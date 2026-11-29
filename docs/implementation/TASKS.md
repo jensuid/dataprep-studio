@@ -13,7 +13,7 @@
 |---|---|---|---|---|---|---|
 | TASK-P1-001 | B | Repo baseline | `git init`, `.gitignore`, baseline commit; `scripts/verify.sh` (build + test) | CI remote | verify hijau; commit baseline ada | DONE (commit bcc5044) |
 | TASK-P1-002 | B | Package + Domain models | Package.swift (P1 targets); Domain: Models/FlowGraph/GraphValidator (review draft `docs/phase-1/draft/` dulu) | Engine, UI | verify hijau | DONE (commit 91de1fb, 23 test) |
-| TASK-P1-003 | B | Persistence layer | ProjectModels + ProjectStore (package `*.dataprep`, atomic save/open, schemaVersion gate + migration stub, checkSources/relink) | Bookmarks sandbox | verify hijau; 8 test persistence | TODO |
+| TASK-P1-003 | B | Persistence layer | ProjectModels + ProjectStore (package `*.dataprep`, atomic save/open, schemaVersion gate + migration stub, checkSources/relink) | Bookmarks sandbox | verify hijau; 8 test persistence | DONE |
 | TASK-P1-004 | B | Test matrix P1 | 12 test domain + 8 test persistence (plan §4) | UI tests | semua hijau via verify.sh | TODO |
 | TASK-P1-005 | D | Design Foundation | `docs/design/tokens.md` + `shell.html` (4 region §3.1, light+dark, data dummy) | Layar fitur | review owner → FROZEN | TODO |
 | TASK-P1-GATE | — | Gate P1 | Independent review (sesi/agent berbeda, §7) terhadap exit criteria P1; QA visual Foundation (C6) | — | Laporan gate + tag `p1-gate` | TODO |
