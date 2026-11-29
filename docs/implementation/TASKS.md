@@ -11,7 +11,7 @@
 
 | Card | Jalur | Judul | Cakupan | Di-luar-cakupan | Kriteria Selesai | Status |
 |---|---|---|---|---|---|---|
-| TASK-P1-001 | B | Repo baseline | `git init`, `.gitignore`, baseline commit; `scripts/verify.sh` (build + test) | CI remote | verify hijau; commit baseline ada | TODO |
+| TASK-P1-001 | B | Repo baseline | `git init`, `.gitignore`, baseline commit; `scripts/verify.sh` (build + test) | CI remote | verify hijau; commit baseline ada | DONE (commit bcc5044) |
 | TASK-P1-002 | B | Package + Domain models | Package.swift (P1 targets); Domain: Models/FlowGraph/GraphValidator (review draft `docs/phase-1/draft/` dulu) | Engine, UI | verify hijau | TODO |
 | TASK-P1-003 | B | Persistence layer | ProjectModels + ProjectStore (package `*.dataprep`, atomic save/open, schemaVersion gate + migration stub, checkSources/relink) | Bookmarks sandbox | verify hijau; 8 test persistence | TODO |
 | TASK-P1-004 | B | Test matrix P1 | 12 test domain + 8 test persistence (plan §4) | UI tests | semua hijau via verify.sh | TODO |

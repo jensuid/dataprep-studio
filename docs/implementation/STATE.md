@@ -42,5 +42,4 @@
 
 ## Card Berikutnya
 
-`TASK-P1-001` — git init + `.gitignore` + baseline commit + `scripts/verify.sh` (build+test skeleton).
-Eksekusi P1 **di sesi baru** (owner menyetujui; protokol S6). Sesi baru: baca STATE.md + TASKS.md + bagian Spek terkait card (§5.4), bukan seluruh Spek.
+`TASK-P1-002` — Package.swift (P1 targets) + Domain models (Models/FlowGraph/GraphValidator) + test domain. Draft `docs/phase-1/draft/` sudah direview; temuan review: (1) bug `FlowGraph.connect` menolak input PERTAMA ke node `join` (incompatibleInputCount saat inputCount=1) → harus diperbaiki + test; (2) semua NodeKind punya requiredInputCount non-nil, cabang `nil` mati; (3) copy graf tak perlu di `connect`. Fix dicatat di card, bukan improvisasi senyap.
