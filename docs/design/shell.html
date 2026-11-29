@@ -19,8 +19,13 @@
   --ds-text-secondary: #6E6E73;
   --ds-text-tertiary: #98989D;
   --ds-accent: #007AFF;
+  --ds-accent-text: #0062CC;
+  --ds-accent-control: #0064D2;
   --ds-accent-contrast: #FFFFFF;
   --ds-accent-muted: rgba(0,122,255,.12);
+  --ds-success-text: #1F7A32;
+  --ds-warning-text: #8F5200;
+  --ds-error-text: #C21F14;
   --ds-success: #34C759;
   --ds-warning: #FF9500;
   --ds-error: #FF3B30;
@@ -56,7 +61,12 @@
   --ds-text-secondary: #A8A8AD;
   --ds-text-tertiary: #7C7C81;
   --ds-accent: #0A84FF;
+  --ds-accent-text: #409CFF;
+  --ds-accent-control: #0069E0;
   --ds-accent-muted: rgba(10,132,255,.22);
+  --ds-success-text: #7BE39A;
+  --ds-warning-text: #FFC46E;
+  --ds-error-text: #FF8F88;
   --ds-success: #30D158;
   --ds-warning: #FF9F0A;
   --ds-error: #FF453A;
@@ -86,17 +96,32 @@ body {
 .mono { font-family: var(--ds-mono); font-size: 12px; }
 
 /* ============ App shell: 4 region (Spek §3.1) ============ */
+/* M-3 (gate r1): layout adaptif — minimum 1100×700 (Spek §3.1).
+   Tidak ada min-width yang memaksa scroll jendela; sidebar bisa collapse;
+   canvas scroll horizontal bila sempit; inspector menyempit otomatis. */
 .app {
   display: grid;
   grid-template-rows: var(--ds-toolbar-h) 1fr;
+  /* minmax(0,1fr): clamp track — konten canvas tidak boleh mendorong
+     grid melampaui viewport (koreksi M-3) */
+  grid-template-columns: minmax(0, 1fr);
   height: 100vh;
-  min-width: 1100px;
+  min-width: 0;
 }
 .main {
   display: grid;
-  grid-template-columns: var(--ds-sidebar-w) 1fr var(--ds-inspector-w);
+  grid-template-columns: var(--ds-sidebar-w) minmax(0, 1fr) var(--ds-inspector-w);
   min-height: 0;
+  min-width: 0;
   border-top: 1px solid var(--ds-border);
+}
+.app.collapsed-sidebar .main {
+  grid-template-columns: minmax(0, 0) minmax(0, 1fr) var(--ds-inspector-w);
+}
+.app.collapsed-sidebar .sidebar { display: none; }
+/* Jendela dekat minimum: panel sekunder menyempit (Spek §3.1 layout behavior) */
+@media (max-width: 1180px) {
+  :root { --ds-sidebar-w: 200px; --ds-inspector-w: 280px; }
 }
 
 /* ============ Region 1: Toolbar ============ */
@@ -124,7 +149,9 @@ body {
   font: inherit; cursor: pointer; white-space: nowrap;
 }
 .tb-btn:hover { background: var(--ds-accent-muted); }
-.tb-btn.primary { background: var(--ds-accent); border-color: var(--ds-accent); color: var(--ds-accent-contrast); }
+/* M-4 (gate r1): tombol primer memakai accent-control (AA terukur untuk
+   label putih), bukan accent mentah */
+.tb-btn.primary { background: var(--ds-accent-control); border-color: var(--ds-accent-control); color: var(--ds-accent-contrast); }
 .tb-btn.primary:hover { filter: brightness(1.08); }
 .tb-btn:disabled { opacity: .45; cursor: default; }
 .tb-btn:disabled:hover { background: var(--ds-surface); }
@@ -137,6 +164,11 @@ body {
 .theme-toggle button.on { background: var(--ds-accent); color: var(--ds-accent-contrast); }
 
 /* ============ Region 2: Sidebar kiri ============ */
+/* Posisi region dikunci ke kolom grid — saat sidebar di-hide (display:none)
+   canvas tetap di kolom 2 dan inspector di kolom 3 (koreksi bug collapse) */
+.sidebar { grid-column: 1; }
+.canvas  { grid-column: 2; }
+.inspector { grid-column: 3; }
 .sidebar {
   background: var(--ds-surface);
   border-right: 1px solid var(--ds-border);
@@ -173,18 +205,21 @@ body {
 .flow-row .glyph svg { width: 11px; height: 11px; }
 .flow-name { display: block; flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .flow-status { margin-left: auto; font-size: 10px; padding: 1px 7px; border-radius: 999px; flex: none; }
-.st-ok { color: #1F7A32; background: rgba(52,199,89,.16); }
-.st-warn { color: #9A5300; background: rgba(255,149,0,.16); }
+/* Chip status memakai varian *-text (M-4: warna semantik mentah bukan untuk teks) */
+.st-ok { color: var(--ds-success-text); background: rgba(52,199,89,.16); }
+.st-warn { color: var(--ds-warning-text); background: rgba(255,149,0,.16); }
 .st-idle { color: var(--ds-text-tertiary); background: rgba(128,128,128,.14); }
-.theme-dark .st-ok { color: #7BE39A; }
-.theme-dark .st-warn { color: #FFC46E; }
 
 /* ============ Region 3: Canvas ============ */
 .canvas {
   position: relative;
   background: var(--ds-surface-muted);
-  overflow: hidden;
+  overflow: auto; /* M-3: konten canvas bisa di-scroll bila jendela minimum */
+  min-width: 0;
 }
+/* Ruang koordinat flow 720×560 — sejajar node px; canvas melempar scrollbar
+   alih-alih memotong node (koreksi M-3) */
+.flow-content { position: absolute; top: 0; left: 0; width: 720px; height: 560px; }
 .canvas-grid {
   position: absolute; inset: 0;
   background-image: radial-gradient(circle, var(--ds-border) 1px, transparent 1px);
@@ -203,7 +238,7 @@ body {
   font-size: 11px; color: var(--ds-text-tertiary);
 }
 /* Ruang koordinat eksak 720×560 — sejajar dengan posisi node px (jangan meregang) */
-.flow-svg { position: absolute; top: 0; left: 0; width: 720px; height: 560px; }
+.flow-svg { position: absolute; inset: 0; width: 720px; height: 560px; }
 .flow-svg path { fill: none; stroke: var(--ds-text-tertiary); stroke-width: 2; }
 .flow-svg path.active { stroke: var(--ds-accent); stroke-width: 2.5; }
 
@@ -249,12 +284,18 @@ body {
   overflow: hidden;
 }
 .tabs { display: flex; gap: var(--ds-space-2); padding: var(--ds-space-3) var(--ds-space-3) 0; }
+/* M-5 (gate r1): tab = <button> asli (fokus keyboard), token accent-text
+   untuk label, dan focus ring global (§3.8) */
 .tab {
   padding: 6px 12px; border-radius: var(--ds-radius-control);
-  font-weight: 500; color: var(--ds-text-secondary); cursor: pointer;
-  border: 1px solid transparent;
+  font: 500 13px var(--ds-font); color: var(--ds-text-secondary); cursor: pointer;
+  border: 1px solid transparent; background: transparent;
 }
-.tab.active { color: var(--ds-accent); background: var(--ds-accent-muted); }
+.tab.active { color: var(--ds-accent-text); background: var(--ds-accent-muted); }
+:focus-visible {
+  outline: 2px solid var(--ds-accent); outline-offset: 1px;
+  border-radius: var(--ds-radius-control);
+}
 .tab-content { flex: 1; overflow-y: auto; padding: var(--ds-space-3); }
 .field-row { display: flex; align-items: center; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid var(--ds-border); }
 .field-label { color: var(--ds-text-secondary); }
@@ -294,14 +335,10 @@ td.num { font-family: var(--ds-mono); font-size: 12px; }
 td.date { font-family: var(--ds-mono); font-size: 12px; }
 td.null { color: var(--ds-text-tertiary); font-style: italic; }
 .tag { font-size: 10px; padding: 1px 7px; border-radius: 999px; }
-.tag.shipped { color: #1F7A32; background: rgba(52,199,89,.16); }
-.tag.delivered { color: #00507E; background: rgba(0,122,255,.14); }
-.tag.pending { color: #9A5300; background: rgba(255,149,0,.16); }
-.tag.cancelled { color: #A02020; background: rgba(255,59,48,.14); }
-.theme-dark .tag.shipped { color: #7BE39A; }
-.theme-dark .tag.delivered { color: #8CC8FF; }
-.theme-dark .tag.pending { color: #FFC46E; }
-.theme-dark .tag.cancelled { color: #FF8F88; }
+.tag.shipped { color: var(--ds-success-text); background: rgba(52,199,89,.16); }
+.tag.delivered { color: var(--ds-accent-text); background: rgba(0,122,255,.14); }
+.tag.pending { color: var(--ds-warning-text); background: rgba(255,149,0,.16); }
+.tag.cancelled { color: var(--ds-error-text); background: rgba(255,59,48,.14); }
 
 /* histogram (profil) */
 .hist { display: flex; flex-direction: column; gap: var(--ds-space-4); }
@@ -319,6 +356,9 @@ td.null { color: var(--ds-text-tertiary); font-style: italic; }
 <div class="app">
   <!-- ===== Region 1: Toolbar (Spek §3.1.1) ===== -->
   <header class="toolbar" aria-label="Toolbar">
+    <button class="tb-btn" id="btn-sidebar" onclick="toggleSidebar()" aria-label="Buka/tutup panel kiri" title="Panel kiri">
+      <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><path d="M6 2.5v11"/></svg>
+    </button>
     <span class="prototype-chip">PROTOTYPE · P1-005 · 1280×820</span>
     <span class="project-title">Orders Q3 2025</span>
     <span class="save-status"><span class="save-dot" aria-hidden="true"></span>Tersimpan <span class="mono">14:32</span></span>
@@ -414,6 +454,7 @@ td.null { color: var(--ds-text-tertiary); font-style: italic; }
     <!-- Ruang koordinat canvas = 720×560 (lebar 1280 − sidebar 240 − inspector 320) -->
     <section class="canvas" aria-label="Canvas alur">
       <div class="canvas-grid"></div>
+      <div class="flow-content">
       <svg class="flow-svg" viewBox="0 0 720 560">
         <!-- Load orders → Filter rows -->
         <path d="M174,103 C180,103 180,103 186,103"/>
@@ -485,6 +526,7 @@ td.null { color: var(--ds-text-tertiary); font-style: italic; }
         </span>
         <span class="node-state"><span class="dot" style="background:var(--ds-text-tertiary)"></span></span>
       </div>
+      </div><!-- /.flow-content -->
 
       <div class="canvas-hint">Drag dari port untuk menghubungkan · Scroll = zoom · Space+drag = pan · Fit ⌥F</div>
       <div class="canvas-zoom mono">
@@ -497,10 +539,11 @@ td.null { color: var(--ds-text-tertiary); font-style: italic; }
     <!-- ===== Region 4: Inspector (Spek §3.1.4) ===== -->
     <aside class="inspector" aria-label="Inspector">
       <div class="panel-head">Inspector — Filter rows</div>
-      <div class="tabs">
-        <span class="tab active" data-tab="config" onclick="setTab('config')">Configuration</span>
-        <span class="tab" data-tab="preview" onclick="setTab('preview')">Preview</span>
-        <span class="tab" data-tab="profile" onclick="setTab('profile')">Profile</span>
+      <!-- M-5 (gate r1): tab = tombol asli, fokus keyboard + ARIA -->
+      <div class="tabs" role="tablist" aria-label="Inspector tabs">
+        <button type="button" class="tab active" role="tab" aria-selected="true" data-tab="config" onclick="setTab('config')">Configuration</button>
+        <button type="button" class="tab" role="tab" aria-selected="false" data-tab="preview" onclick="setTab('preview')">Preview</button>
+        <button type="button" class="tab" role="tab" aria-selected="false" data-tab="profile" onclick="setTab('profile')">Profile</button>
       </div>
 
       <!-- Tab: Configuration -->
@@ -599,8 +642,13 @@ function setTab(id) {
   for (const t of ['config', 'preview', 'profile']) {
     document.getElementById('tab-' + t).hidden = (t !== id);
   }
-  document.querySelectorAll('.tab').forEach(el =>
-    el.classList.toggle('active', el.dataset.tab === id));
+  document.querySelectorAll('.tab').forEach(el => {
+    el.classList.toggle('active', el.dataset.tab === id);
+    el.setAttribute('aria-selected', el.dataset.tab === id ? 'true' : 'false');
+  });
+}
+function toggleSidebar() {
+  document.querySelector('.app').classList.toggle('collapsed-sidebar');
 }
 </script>
 </body>

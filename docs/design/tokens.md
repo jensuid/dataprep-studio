@@ -28,14 +28,30 @@ Semua nilai diambil dari palet sistem macOS (SF system colors) agar native; hex 
 | `color/text-primary` | `#1D1D1F` | `#F2F2F2` | `.labelColor` | teks utama |
 | `color/text-secondary` | `#6E6E73` | `#A8A8AD` | `.secondaryLabelColor` | label sekunder, hint |
 | `color/text-tertiary` | `#98989D` | `#7C7C81` | `.tertiaryLabelColor` | placeholder, disabled |
-| `color/accent` | `#007AFF` | `#0A84FF` | `.tintColor` / `systemBlue` | satu-satunya aksen; CTA, seleksi, fokus |
-| `color/accent-contrast` | `#FFFFFF` | `#FFFFFF` | — | teks/ikon di atas aksen |
+| `color/accent` | `#007AFF` | `#0A84FF` | `.tintColor` / `systemBlue` | satu-satunya aksen; seleksi, fokus, ikon besar |
+| `color/accent-text` | `#0062CC` | `#409CFF` | turunan accent (lebih gelap/terang) | aksen sebagai **teks** (tab, link) — AA terukur 5.80 / 5.35:1 |
+| `color/accent-control` | `#0064D2` | `#0069E0` | turunan accent (tombol primer) | latar tombol CTA dengan label putih — AA terukur 5.59 / 5.13:1 |
+| `color/accent-contrast` | `#FFFFFF` | `#FFFFFF` | — | teks/ikon di atas `accent-control` |
 | `color/accent-muted` | `rgba(0,122,255,.12)` | `rgba(10,132,255,.22)` | `accent 12–22% alpha` | fill seleksi baris, hover |
-| `color/success` | `#28A745`→`systemGreen #34C759` | `#30D158` | `systemGreen` | status sukses, sumber OK |
-| `color/warning` | `#FF9500` | `#FF9F0A` | `systemOrange` | warning, data berubah |
-| `color/error` | `#FF3B30` | `#FF453A` | `systemRed` | error, source hilang |
+| `color/success` | `#34C759` | `#30D158` | `systemGreen` | status sukses — dipakai untuk dot/ikon, BUKAN teks |
+| `color/warning` | `#FF9500` | `#FF9F0A` | `systemOrange` | warning — dot/ikon, bukan teks |
+| `color/error` | `#FF3B30` | `#FF453A` | `systemRed` | error — dot/ikon, bukan teks |
+| `color/success-text` | `#1F7A32` | `#7BE39A` | turunan (untuk teks/chip status) | AA terukur 5.40 / 9.58:1 |
+| `color/warning-text` | `#8F5200` | `#FFC46E` | turunan (untuk teks/chip status) | AA terukur 6.22 / 9.64:1 |
+| `color/error-text` | `#C21F14` | `#FF8F88` | turunan (untuk teks/chip status) | AA terukur 6.00 / 6.87:1 |
 
-**Aturan kontras:** teks selalu diuji AA (≥4.5:1) di kedua tema; warna semantik tidak pernah satu-satunya indikator (selalu berpasangan dengan ikon/teks, §3.8).
+**Aturan kontras (dikoreksi & diukur — gate round 1 M-4; WCAG 2.1 relatif luminansi):**
+
+| Token sebagai teks | Light | Dark | Syarat |
+|---|---|---|---|
+| `text-primary` | ≥ 13:1 | ≥ 13:1 | AA ✓ |
+| `text-secondary` | 5.07:1 | 6.39:1 | AA ✓ |
+| `accent-text` | 5.80:1 | 5.35:1 | AA ✓ |
+| `success-text` / `warning-text` / `error-text` | 5.40 / 6.22 / 6.00:1 | 9.58 / 9.64 / 6.87:1 | AA ✓ |
+| putih di atas `accent-control` | 5.59:1 | 5.13:1 | AA ✓ |
+| `text-tertiary` | 2.87:1 | — | **di-luar klaim AA** — hanya placeholder/disabled; tidak pernah satu-satunya indikator (ikon/label, §3.8) |
+
+Klaim lama "semua teks AA" pada token accent/success/warning/error mentah (4.02–2.20:1) TIDAK BENAR dan dicabut: warna semantik mentah hanya untuk dot/ikon/fill; sebagai teks wajib pakai varian `*-text`.
 
 ## 2. Warna & ikon per tipe node (Spek §3.7 "node-type colors and icon mapping")
 
@@ -71,6 +87,8 @@ Ikon: SF Symbols (nama final diverifikasi saat implementasi P3 — aturan A1 "AP
 | `cancelled` | `text-secondary` | ikon `stop.circle` + label |
 | `stale` | `warning` | ikon `arrow.clockwise` + label "perlu dijalankan ulang" |
 | `disabled` | `text-tertiary` | kartu node dim + label "nonaktif" |
+
+Ketika status dipakai sebagai **teks/chip** (outline, inspector), wajib varian `success-text`/`warning-text`/`error-text` (§1) — bukan warna mentah (koreksi gate round 1 M-4).
 
 ## 4. Tipografi (system font, SF Pro — bukan font web)
 
