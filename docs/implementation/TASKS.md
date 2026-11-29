@@ -16,7 +16,7 @@
 | TASK-P1-003 | B | Persistence layer | ProjectModels + ProjectStore (package `*.dataprep`, atomic save/open, schemaVersion gate + migration stub, checkSources/relink) | Bookmarks sandbox | verify hijau; 8 test persistence | DONE |
 | TASK-P1-004 | B | Test matrix P1 | 12 test domain + 8 test persistence (plan §4) | UI tests | semua hijau via verify.sh | DONE (43/43 test) |
 | TASK-P1-005 | D | Design Foundation | `docs/design/tokens.md` + `shell.html` (4 region §3.1, light+dark, data dummy) | Layar fitur | review owner → FROZEN | DONE (FROZEN — owner setuju + revisi label node; `docs/design/FROZEN.md`) |
-| TASK-P1-GATE | — | Gate P1 | Independent review (sesi/agent berbeda, §7) terhadap exit criteria P1; QA visual Foundation (C6) | — | Laporan gate + tag `p1-gate` | TODO |
+| TASK-P1-GATE | — | Gate P1 | Independent review (sesi/agent berbeda, §7) terhadap exit criteria P1; QA visual Foundation (C6) | — | Laporan gate + tag `p1-gate` | **GATE FAIL** (reviewer independen DeepSeek; `docs/phase-1/gate-report.md` — 1 BLOCKER, 6 MAJOR; tag `p1-gate` belum dibuat; remediasi menunggu keputusan owner) |
 
 ## P2 — Data Engine & Explore (planned, breakdown saat gate P1)
 

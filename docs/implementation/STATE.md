@@ -30,14 +30,23 @@
 
 | Item | Detail |
 |---|---|
-| (kosong — P1-001..P1-005 selesai; tersisa TASK-P1-GATE, dieksekusi di sesi/agent terpisah per protokol §7) | — |
+| TASK-P1-GATE (round 1, 30-11) | **VERDICT: GATE FAIL** — reviewer independen (DeepSeek V4.1 Flash, harness beda dari pembuat, §7); laporan penuh: `docs/phase-1/gate-report.md` (1 BLOCKER, 6 MAJOR, 16 MINOR, 7 CATATAN). Positif terverifikasi: verify.sh 43/43; pemisahan graph config vs runtime data terbukti. **GATE BELUM LOLOS — tag `p1-gate` belum dibuat; remediasi menunggu keputusan owner (lihat Backlog & DEC-BRIEF)** |
 
 **Catatan teknis P1-003/P1-004 (jangan hilang):** (1) content-hash fingerprint = SHA-256 probe head+tail 4KB via CryptoKit — framework sistem, bukan dependency SPM baru (A6 tidak terpicu); (2) atomic write pakai tmp tersembunyi `.uuid.tmp` + `replaceItemAt`; (3) validasi graph saat open (Spek §8.1 "validated on open") belum dipanggil otomatis di `open()` — cakupan card eksklusif (B1); usulan: masukkan ke slice 1.2; (4) backup pra-migrasi (Spek §8.1) wajib saat schemaVersion 2 dibuat; (5) diamond DAG pada matriks item 10 memakai sink `join`/`union` — `output` hanya 1 input (Spek §3.3).
 
 ## Keputusan Tertunda (DEC-BRIEF)
 
 ```
-(kosong — DEC-BRIEF-1/2/3 diratifikasi owner; lihat docs/plan/decision-log.md)
+DEC-BRIEF-4 (dari gate round 1, B-1) — B-1 melanggar exit criteria P1 ("reopened, and validated"):
+  opsi A = implementasi validasi graph di open/save (blocking error vs warning) + test SEKARANG;
+  opsi B = ratifikasi eksplisit penundaan ke slice 1.2 (dengan risiko kriteria exit P1 formal belum terpenuhi).
+  Butuh keputusan owner. Rujukan: gate-report.md B-1, Spek §8.1/§3.3.
+DEC-BRIEF-5 (dari gate round 1, M-1) — FlowEdge tanpa sourcePortID/targetPortID (Spek §5.3):
+  tambahkan port ID (skema tetap v1 karena kosong di lapangan) ATAU ratifikasi deviasi + catat risiko schema v2.
+  Butuh keputusan owner. Rujukan: gate-report.md M-1.
+DEC-BRIEF-6 (dari gate round 1, M-2) — Atomicity per-file, bukan per-package:
+  ratifikasi sebagai batasan terdokumentasi (crash antar-file bisa campur versi) ATAU jadwalkan package-level atomicity.
+  Butuh keputusan owner. Rujukan: gate-report.md M-2.
 ```
 
 ## Backlog
@@ -46,7 +55,8 @@
 |---|---|
 | Apple Silicon benchmark (R-1), stress memory ceiling (R-2) | Phase 0 report |
 | Desain row lineage (AD-7) | Phase 0 architecture-decisions |
+| **Gate FAIL round 1** — remediasi: (1) B-1 validasi graph di open/save + test; (2) M-6 item matriks *reopen → validate*; (3) M-3/M-4/M-5 desain: layout adaptif 1100×700, koreksi klaim kontras AA tokens.md (ukur ulang semua token), aksesibilitas keyboard tab inspector → re-freeze desain; (4) perbaiki komentar kontrak yang tidak sesuai kode (ProjectStore.swift:111, ProjectModels.swift:153-155, FlowGraph.swift:41-43); (5) item matrix lemah (m-11/m-12): source-ghost, edgeChanged dirtySet, fault-injection atomicity | gate-report.md |
 
 ## Card Berikutnya
 
-`TASK-P1-003` — Persistence layer: ProjectModels + ProjectStore (package `*.dataprep`, atomic save/open, schemaVersion gate + migration stub, checkSources/relink). Acuan: Spek §5 (persistence), temuan spike `spikes/PersistenceSpike/` + `docs/phase-0/`. Output: 8 test persistence. Catatan: tambahkan target `Persistence` + `PersistenceTests` ke Package.swift (ditunda dari P1-002).
+Remediasi gate P1 (round 1 → round 2) — urutan usulan: (1) jawab DEC-BRIEF-4/5/6; (2) card remediasi kode: B-1 + M-6 + komentar kontrak (card baru `TASK-P1-003b`/`TASK-P1-REM-1`); (3) card remediasi desain: M-3/M-4/M-5 + re-freeze (TASK-P1-005b); (4) gate round 2 oleh agent berbeda lagi, baru tag `p1-gate`. Full findings: `docs/phase-1/gate-report.md`.
