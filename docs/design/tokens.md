@@ -49,7 +49,7 @@ Semua nilai diambil dari palet sistem macOS (SF system colors) agar native; hex 
 | `accent-text` | 5.80:1 | 5.35:1 | AA ✓ |
 | `success-text` / `warning-text` / `error-text` | 5.40 / 6.22 / 6.00:1 | 9.58 / 9.64 / 6.87:1 | AA ✓ |
 | putih di atas `accent-control` | 5.59:1 | 5.13:1 | AA ✓ |
-| `text-tertiary` | 2.87:1 | — | **di-luar klaim AA** — hanya placeholder/disabled; tidak pernah satu-satunya indikator (ikon/label, §3.8) |
+| `text-tertiary` | 2.87:1 | — | **di-luar klaim AA** — HANYA placeholder/disabled/teks dekoratif; metadata bermakna (hint panel, label sumbu chart, chip status idle) memakai `text-secondary`. (Dikoreksi gate round 2 N-6: shell semula memakai tertiary untuk teks bermakna.) |
 
 Klaim lama "semua teks AA" pada token accent/success/warning/error mentah (4.02–2.20:1) TIDAK BENAR dan dicabut: warna semantik mentah hanya untuk dot/ikon/fill; sebagai teks wajib pakai varian `*-text`.
 

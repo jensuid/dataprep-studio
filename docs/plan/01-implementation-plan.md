@@ -2,10 +2,11 @@
 
 **Baseline input:** `DataPrep_Studio_Improved_Software_Specification_v2.md` + this folder's evaluation.
 **Rule:** one phase / vertical slice at a time; no post-MVP features without approval (per spec §14).
+**Status (30-11):** Phase 0 SELESAI; **Phase 1 sedang dieksekusi** — card P1-001..P1-004 + Design Foundation DONE; gate P1 dalam siklus remediasi (round 1 FAIL → remediasi → round 2 FAIL → remediasi round 3 → round 3 review). Status terkini: `docs/implementation/STATE.md`.
 
 ---
 
-## Phase 0 — Technical validation (current)
+## Phase 0 — Technical validation (selesai — Conditional Go)
 
 **Goal:** prove or refute feasibility of the proposed architecture with evidence, before any production implementation.
 

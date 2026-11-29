@@ -30,25 +30,15 @@
 
 | Item | Detail |
 |---|---|
-| TASK-P1-GATE (round 1, 30-11) | **VERDICT: GATE FAIL** — reviewer independen (DeepSeek V4.1 Flash, harness beda dari pembuat, §7); laporan penuh: `docs/phase-1/gate-report.md` (1 BLOCKER, 6 MAJOR, 16 MINOR, 7 CATATAN). Positif terverifikasi: verify.sh 43/43; pemisahan graph config vs runtime data terbukti. Remediasi round 1: TASK-P1-REM-1 (commit `1ea9e7b`) + TASK-P1-005b (commit `50aff2c`); **round 2 sedang berjalan (reviewer: Kimi K3)** |
-
-**DEC-BRIEF-4/5/6 diratifikasi owner (30-11, semua opsi A)** — lihat decision-log.md: validasi graph on-open/save diimplementasi; port ID FlowEdge (skema tetap v1); package-level atomicity. Entri DEC-BRIEF di §"Keputusan Tertunda" di bawah sudah terealisasi — dipertahankan untuk jejak audit sampai gate round 2.
+| TASK-P1-GATE (siklus 30-11) | Round 1: **GATE FAIL** (`gate-report.md`; reviewer DeepSeek, §7) → remediasi REM-1 `1ea9e7b` + 005b `50aff2c`. Round 2: **GATE FAIL** (`gate-report-round2.md`; reviewer DeepSeek, bukan Kimi K3 — model tersebut butuh kredit owner): 6 temuan tertutup, 6 sebagian, 11 tidak; BLOCKER baru N-1 (asGraph membuang port ID → join valid tak bisa save/open). Round 3 remediasi: kode `7072c52` (N-1..N-4, N-8, N-10; verify 64/64) + desain N-5/N-6/N-7 (toolbar 1100px terukur pas, pemakaian token kontras dikoreksi, rows keyboard-accessible) + sinkronisasi plan/TASKS/STATE; **round 3 review berjalan (DeepSeek, sesi terpisah)** |
 
 **Catatan teknis P1-003/P1-004 (jangan hilang):** (1) content-hash fingerprint = SHA-256 probe head+tail 4KB via CryptoKit — framework sistem, bukan dependency SPM baru (A6 tidak terpicu); (2) atomic write pakai tmp tersembunyi `.uuid.tmp` + `replaceItemAt`; (3) validasi graph saat open (Spek §8.1 "validated on open") belum dipanggil otomatis di `open()` — cakupan card eksklusif (B1); usulan: masukkan ke slice 1.2; (4) backup pra-migrasi (Spek §8.1) wajib saat schemaVersion 2 dibuat; (5) diamond DAG pada matriks item 10 memakai sink `join`/`union` — `output` hanya 1 input (Spek §3.3).
 
 ## Keputusan Tertunda (DEC-BRIEF)
 
 ```
-DEC-BRIEF-4 (dari gate round 1, B-1) — B-1 melanggar exit criteria P1 ("reopened, and validated"):
-  opsi A = implementasi validasi graph di open/save (blocking error vs warning) + test SEKARANG;
-  opsi B = ratifikasi eksplisit penundaan ke slice 1.2 (dengan risiko kriteria exit P1 formal belum terpenuhi).
-  Butuh keputusan owner. Rujukan: gate-report.md B-1, Spek §8.1/§3.3.
-DEC-BRIEF-5 (dari gate round 1, M-1) — FlowEdge tanpa sourcePortID/targetPortID (Spek §5.3):
-  tambahkan port ID (skema tetap v1 karena kosong di lapangan) ATAU ratifikasi deviasi + catat risiko schema v2.
-  Butuh keputusan owner. Rujukan: gate-report.md M-1.
-DEC-BRIEF-6 (dari gate round 1, M-2) — Atomicity per-file, bukan per-package:
-  ratifikasi sebagai batasan terdokumentasi (crash antar-file bisa campur versi) ATAU jadwalkan package-level atomicity.
-  Butuh keputusan owner. Rujukan: gate-report.md M-2.
+(kosong — DEC-BRIEF-4/5/6 diratifikasi owner 30-11, semua opsi A; arsip di docs/plan/decision-log.md.
+ Jejak asli entry tersimpan di git history commit 091f814.)
 ```
 
 ## Backlog
