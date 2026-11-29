@@ -30,7 +30,7 @@
 
 | Item | Detail |
 |---|---|
-| TASK-P1-GATE (siklus 30-11) | Round 1: **GATE FAIL** (`gate-report.md`; reviewer DeepSeek, §7) → remediasi REM-1 `1ea9e7b` + 005b `50aff2c`. Round 2: **GATE FAIL** (`gate-report-round2.md`; reviewer DeepSeek, bukan Kimi K3 — model tersebut butuh kredit owner): 6 temuan tertutup, 6 sebagian, 11 tidak; BLOCKER baru N-1 (asGraph membuang port ID → join valid tak bisa save/open). Round 3 remediasi: kode `7072c52` (N-1..N-4, N-8, N-10; verify 64/64) + desain N-5/N-6/N-7 (toolbar 1100px terukur pas, pemakaian token kontras dikoreksi, rows keyboard-accessible) + sinkronisasi plan/TASKS/STATE; **round 3 review berjalan (DeepSeek, sesi terpisah)** |
+| TASK-P1-GATE (siklus 30-11) | Round 1 **FAIL** (`gate-report.md`) → REM-1 `1ea9e7b` + 005b `50aff2c`. Round 2 **FAIL** (`gate-report-round2.md`): N-1 BLOCKER + 12 temuan. Round 3 remediasi `7072c52` (kode) + `e49a791` (desain/ledger) → Round 3 **GATE FAIL** (`gate-report-round3.md`): kode N-1..N-4/N-8/N-9/N-10 **TERTUTUP** (verify 64/64), desain **SEBAGIAN** — 1100×700 pas & inspector collapse jalan, tetapi **1280×820 rusak** (theme toggle 5,3 px, N-14) dan kontras di latar tint/seleksi 4,09–4,34:1 < AA (N-15); plus N-16 (ARIA), N-17 (port non-kanonik), N-18 (collapse gabungan). Card berikut: **TASK-P1-005c** + **TASK-P1-REM-2**, lalu round 4 |
 
 **Catatan teknis P1-003/P1-004 (jangan hilang):** (1) content-hash fingerprint = SHA-256 probe head+tail 4KB via CryptoKit — framework sistem, bukan dependency SPM baru (A6 tidak terpicu); (2) atomic write pakai tmp tersembunyi `.uuid.tmp` + `replaceItemAt`; (3) validasi graph saat open (Spek §8.1 "validated on open") belum dipanggil otomatis di `open()` — cakupan card eksklusif (B1); usulan: masukkan ke slice 1.2; (4) backup pra-migrasi (Spek §8.1) wajib saat schemaVersion 2 dibuat; (5) diamond DAG pada matriks item 10 memakai sink `join`/`union` — `output` hanya 1 input (Spek §3.3).
 
@@ -47,8 +47,8 @@
 |---|---|
 | Apple Silicon benchmark (R-1), stress memory ceiling (R-2) | Phase 0 report |
 | Desain row lineage (AD-7) | Phase 0 architecture-decisions |
-| **Gate FAIL round 1** — remediasi: (1) B-1 validasi graph di open/save + test; (2) M-6 item matriks *reopen → validate*; (3) M-3/M-4/M-5 desain: layout adaptif 1100×700, koreksi klaim kontras AA tokens.md (ukur ulang semua token), aksesibilitas keyboard tab inspector → re-freeze desain; (4) perbaiki komentar kontrak yang tidak sesuai kode (ProjectStore.swift:111, ProjectModels.swift:153-155, FlowGraph.swift:41-43); (5) item matrix lemah (m-11/m-12): source-ghost, edgeChanged dirtySet, fault-injection atomicity | gate-report.md |
+| **Gate FAIL round 3** — remediasi: (1) N-14 toolbar 1181–1375 px (chip disembunyikan sampai muat, theme toggle tidak shrink) + N-18 collapse gabungan; (2) N-15 kontras terkomposit < AA (chip OK terpilih 4,14; idle 4,34; metadata terpilih 4,34; tab aktif dark 4,09) — opsi nilai token di laporan, butuh ratifikasi owner (C5) + re-freeze #3; (3) N-16 ARIA tabpanel/roving tabindex/Home-End/state baris + chip bg dari token; (4) N-17 parse port kanonik (`in-00`, `in-+1`) + test duplikat logis | gate-report-round3.md §5 |
 
 ## Card Berikutnya
 
-Remediasi gate P1 (round 1 → round 2) — urutan usulan: (1) jawab DEC-BRIEF-4/5/6; (2) card remediasi kode: B-1 + M-6 + komentar kontrak (card baru `TASK-P1-003b`/`TASK-P1-REM-1`); (3) card remediasi desain: M-3/M-4/M-5 + re-freeze (TASK-P1-005b); (4) gate round 2 oleh agent berbeda lagi, baru tag `p1-gate`. Full findings: `docs/phase-1/gate-report.md`.
+Remediasi gate round 3 → round 4: (1) owner meratifikasi opsi nilai token N-15 (C5); (2) **TASK-P1-005c** (D): N-14 toolbar + N-15 kontras terkomposit + N-16 ARIA + N-18 collapse gabungan + re-freeze #3 dengan angka; (3) **TASK-P1-REM-2** (B): N-17 parse port kanonik + test; (4) verify.sh + harness browser, lalu gate round 4 oleh sesi/agent berbeda. Full findings: `docs/phase-1/gate-report-round3.md` §5/§7.
