@@ -162,8 +162,8 @@ body {
 .src-row.selected, .flow-row.selected { background: var(--ds-accent-muted); box-shadow: inset 2px 0 0 var(--ds-accent); }
 .src-ico { color: var(--ds-node-input); flex: none; }
 .src-meta { display: flex; flex-direction: column; min-width: 0; }
-.src-name { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.src-sub { font-size: 11px; color: var(--ds-text-secondary); }
+.src-name { display: block; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.src-sub { display: block; font-size: 11px; color: var(--ds-text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .src-status { margin-left: auto; flex: none; }
 .dot { width: 8px; height: 8px; border-radius: 999px; display: inline-block; }
 .dot.ok { background: var(--ds-success); }
@@ -171,7 +171,7 @@ body {
 .dot.err { background: var(--ds-error); }
 .flow-row .glyph { width: 18px; height: 18px; border-radius: var(--ds-radius-control); display: inline-flex; align-items: center; justify-content: center; flex: none; }
 .flow-row .glyph svg { width: 11px; height: 11px; }
-.flow-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.flow-name { display: block; flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .flow-status { margin-left: auto; font-size: 10px; padding: 1px 7px; border-radius: 999px; flex: none; }
 .st-ok { color: #1F7A32; background: rgba(52,199,89,.16); }
 .st-warn { color: #9A5300; background: rgba(255,149,0,.16); }
@@ -209,13 +209,13 @@ body {
 
 .node {
   position: absolute;
-  width: 148px;
+  width: 168px;
   background: var(--ds-surface-elevated);
   border: 1px solid var(--ds-border);
   border-radius: var(--ds-radius-card);
   box-shadow: var(--ds-shadow);
   padding: 8px 10px 8px 12px;
-  display: flex; align-items: center; gap: 7px;
+  display: flex; align-items: center; gap: 6px;
   cursor: pointer;
 }
 .node::before {
@@ -225,15 +225,20 @@ body {
 }
 .node.selected { border: 2px solid var(--ds-accent); padding: 7px 9px 7px 11px; background: var(--ds-accent-muted); }
 .node-icon {
-  width: 24px; height: 24px; border-radius: var(--ds-radius-control); flex: none;
+  width: 22px; height: 22px; border-radius: var(--ds-radius-control); flex: none;
   display: flex; align-items: center; justify-content: center;
   color: var(--node-color); background: color-mix(in srgb, var(--node-color) 14%, transparent);
 }
 .node-icon svg { width: 13px; height: 13px; }
-.node-text { min-width: 0; }
-.node-title { font-weight: 600; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.node-sub { font-size: 11px; color: var(--ds-text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.node-state { margin-left: auto; flex: none; }
+/* Label node: teks harus block agar ellipsis bekerja dan TIDAK menimpa
+   indikator status (temuan review owner P1-005) */
+.node-text { flex: 1 1 auto; min-width: 0; display: block; }
+.node-title { display: block; font-weight: 600; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.node-sub { display: block; font-size: 11px; color: var(--ds-text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Status node = badge di sudut kanan-atas card: tidak memakan lebar baris
+   teks (temuan review owner P1-005 — label overflow) */
+.node-state { position: absolute; top: -6px; right: -6px; }
+.node-state .dot { width: 10px; height: 10px; border: 2px solid var(--ds-surface-elevated); box-sizing: content-box; }
 .node.disabled { opacity: .55; }
 
 /* ============ Region 4: Inspector ============ */
@@ -411,17 +416,17 @@ td.null { color: var(--ds-text-tertiary); font-style: italic; }
       <div class="canvas-grid"></div>
       <svg class="flow-svg" viewBox="0 0 720 560">
         <!-- Load orders → Filter rows -->
-        <path d="M168,103 C184,103 184,103 200,103"/>
+        <path d="M174,103 C180,103 180,103 186,103"/>
         <!-- Filter rows → Join customers -->
-        <path d="M348,103 C364,103 364,103 380,103"/>
+        <path d="M354,103 C360,103 360,103 366,103"/>
         <!-- Load customers → Join customers (input 2) -->
-        <path d="M168,253 C280,253 290,103 380,103"/>
+        <path d="M174,253 C280,253 290,103 366,103"/>
         <!-- Join customers → Result (edge dari node terpilih → aksen) -->
-        <path class="active" d="M528,103 C544,103 544,103 560,103"/>
+        <path class="active" d="M534,103 C540,103 540,103 546,103"/>
       </svg>
 
       <!-- node: input -->
-      <div class="node" style="--node-color:var(--ds-node-input); left:20px; top:80px">
+      <div class="node" style="--node-color:var(--ds-node-input); left:6px; top:80px">
         <span class="node-icon"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M8 2v8M8 10l-3-3M8 10l3-3M3 13h10"/></svg></span>
         <span class="node-text">
           <span class="node-title">Load orders</span>
@@ -431,7 +436,7 @@ td.null { color: var(--ds-text-tertiary); font-style: italic; }
       </div>
 
       <!-- node: filter (SELECTED) -->
-      <div class="node selected" style="--node-color:var(--ds-node-filter); left:200px; top:80px">
+      <div class="node selected" style="--node-color:var(--ds-node-filter); left:186px; top:80px">
         <span class="node-icon"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 5h10M5 8h6M6.5 11h3"/></svg></span>
         <span class="node-text">
           <span class="node-title">Filter rows</span>
@@ -441,7 +446,7 @@ td.null { color: var(--ds-text-tertiary); font-style: italic; }
       </div>
 
       <!-- node: join -->
-      <div class="node" style="--node-color:var(--ds-node-join); left:380px; top:80px">
+      <div class="node" style="--node-color:var(--ds-node-join); left:366px; top:80px">
         <span class="node-icon"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2 5h4a3 3 0 0 1 0 6H2M14 5h-4a3 3 0 0 0 0 6h4"/></svg></span>
         <span class="node-text">
           <span class="node-title">Join customers</span>
@@ -451,7 +456,7 @@ td.null { color: var(--ds-text-tertiary); font-style: italic; }
       </div>
 
       <!-- node: output -->
-      <div class="node" style="--node-color:var(--ds-node-output); left:560px; top:80px">
+      <div class="node" style="--node-color:var(--ds-node-output); left:546px; top:80px">
         <span class="node-icon"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M3 11.5 8 6.5l5 5H3z"/><path d="M3 4.5 8 9.5l5-5H3z" opacity=".45"/></svg></span>
         <span class="node-text">
           <span class="node-title">Result</span>
@@ -459,9 +464,10 @@ td.null { color: var(--ds-text-tertiary); font-style: italic; }
         </span>
         <span class="node-state"><span class="dot" style="background:var(--ds-text-tertiary)"></span></span>
       </div>
+      <!-- Status: Result belum dijalankan → dot abu-abu (token state idle) -->
 
       <!-- node: input 2 -->
-      <div class="node" style="--node-color:var(--ds-node-input); left:20px; top:230px">
+      <div class="node" style="--node-color:var(--ds-node-input); left:6px; top:230px">
         <span class="node-icon"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M8 2v8M8 10l-3-3M8 10l3-3M3 13h10"/></svg></span>
         <span class="node-text">
           <span class="node-title">Load customers</span>
@@ -471,7 +477,7 @@ td.null { color: var(--ds-text-tertiary); font-style: italic; }
       </div>
 
       <!-- node: dedupe (nonaktif, belum tersambung) -->
-      <div class="node disabled" style="--node-color:var(--ds-node-dedupe); left:200px; top:230px">
+      <div class="node disabled" style="--node-color:var(--ds-node-dedupe); left:186px; top:230px">
         <span class="node-icon"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="5" y="5" width="8" height="8" rx="1.5"/><path d="M11 5V4a1.5 1.5 0 0 0-1.5-1.5h-5A1.5 1.5 0 0 0 3 4v5a1.5 1.5 0 0 0 1.5 1.5H5"/></svg></span>
         <span class="node-text">
           <span class="node-title">Remove duplicates</span>
