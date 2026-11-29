@@ -16,7 +16,9 @@
 | TASK-P1-003 | B | Persistence layer | ProjectModels + ProjectStore (package `*.dataprep`, atomic save/open, schemaVersion gate + migration stub, checkSources/relink) | Bookmarks sandbox | verify hijau; 8 test persistence | DONE |
 | TASK-P1-004 | B | Test matrix P1 | 12 test domain + 8 test persistence (plan §4) | UI tests | semua hijau via verify.sh | DONE (43/43 test) |
 | TASK-P1-005 | D | Design Foundation | `docs/design/tokens.md` + `shell.html` (4 region §3.1, light+dark, data dummy) | Layar fitur | review owner → FROZEN | DONE (FROZEN — owner setuju + revisi label node; `docs/design/FROZEN.md`) |
-| TASK-P1-GATE | — | Gate P1 | Independent review (sesi/agent berbeda, §7) terhadap exit criteria P1; QA visual Foundation (C6) | — | Laporan gate + tag `p1-gate` | **GATE FAIL** (reviewer independen DeepSeek; `docs/phase-1/gate-report.md` — 1 BLOCKER, 6 MAJOR; tag `p1-gate` belum dibuat; remediasi menunggu keputusan owner) |
+| TASK-P1-005b | D | Remediasi desain gate r1 | M-3: layout adaptif 1100×700 (collapse/resize); M-4: koreksi klaim kontras tokens.md (ukur ulang, perbaiki nilai); M-5: tab keyboard-accessible + focus ring → re-freeze (FROZEN.md update) | Layar fitur | C6 lolos di gate round 2 | TODO |
+| TASK-P1-GATE | — | Gate P1 | Independent review (sesi/agent berbeda, §7) terhadap exit criteria P1; QA visual Foundation (C6) | — | Laporan gate + tag `p1-gate` | IN-PROGRESS — round 1 **GATE FAIL** (`docs/phase-1/gate-report.md`); remediasi berjalan; round 2 menyusul |
+| TASK-P1-REM-1 | B | Remediasi kode gate r1 | DEC-BRIEF-4/5/6 opsi A: validasi graph di open/save (blocking vs warning) + test *reopen→validate*; port ID di FlowEdge (skema tetap v1); package-level atomicity + recovery; perbaiki komentar kontrak; item matriks lemah (source-ghost, edgeChanged) | Slice 1.2 lifecycle/undo | verify hijau; matriks +2 test; temuan B-1/M-1/M-2/M-6 tertutup | TODO |
 
 ## P2 — Data Engine & Explore (planned, breakdown saat gate P1)
 

@@ -7,10 +7,25 @@ public enum GraphValidationError: Error, Equatable, Sendable {
     case missingNode(NodeID)                     // edge references a node that does not exist
     case cycleDetected                           // DAG violation (spec §3.3)
     case duplicateEdge(source: NodeID, target: NodeID)
+    case duplicateTargetPort(node: NodeID, portID: String) // two edges into the same target port
     case outputNodeCannotBeSource(NodeID)        // output nodes have no outgoing connection
     case inputNodeCannotBeTarget(NodeID)         // input nodes have no incoming connection
     case incompatibleInputCount(node: NodeID, kind: NodeKind, required: Int, found: Int)
     case nodeNotFound(NodeID)
+
+    /// Severity classification for persistence-time validation (DEC-BRIEF-4):
+    /// - BLOCKING = graph integrity broken (cycle, missing node, duplicate,
+    ///   direction, duplicate port) → the project MUST NOT open/save.
+    /// - WARNING = node "under construction" (incomplete inputs) → the
+    ///   project still opens/saves; reported as diagnostics.
+    public var isBlocking: Bool {
+        switch self {
+        case .incompatibleInputCount: return false
+        case .missingNode, .cycleDetected, .duplicateEdge, .duplicateTargetPort,
+             .outputNodeCannotBeSource, .inputNodeCannotBeTarget, .nodeNotFound:
+            return true
+        }
+    }
 }
 
 // MARK: - Graph changes (what triggered invalidation — spec §5.5)
@@ -39,10 +54,20 @@ public struct FlowGraph: Sendable {
     }
 
     /// Adds an edge without `connect()` rules. Intended for tests and for
-    /// deserialization of already-validated, persisted graphs; free-form edges
-    /// are caught by `GraphValidator` (spec §3.3).
+    /// deserialization of persisted graphs; free-form edges (including
+    /// duplicate target ports) are caught by `GraphValidator` at validation
+    /// time, which now runs in `ProjectStore.open`/`save` (DEC-BRIEF-4).
     public mutating func addEdgeUnsafe(source: NodeID, target: NodeID) {
-        edges.append(FlowEdge(source: source, target: target))
+        edges.append(FlowEdge(source: source,
+                              sourcePortID: FlowEdge.defaultSourcePort,
+                              target: target,
+                              targetPortID: FlowEdge.defaultTargetPort))
+    }
+
+    /// Test/deserialization variant with explicit ports (caught by
+    /// `GraphValidator` at validation time).
+    public mutating func addEdgeUnsafe(_ edge: FlowEdge) {
+        edges.append(edge)
     }
 
     public mutating func removeNode(_ id: NodeID) {
@@ -71,7 +96,13 @@ public struct FlowGraph: Sendable {
         // input capacity. Under-capacity states (node under construction, e.g.
         // join with one input so far) are allowed here and reported by
         // GraphValidator at full-graph validation (TASK-P1-002 review finding 1).
-        edges.append(FlowEdge(source: source, target: target))
+        // Target port is assigned from the current fill order: in-0, in-1, …
+        // (port IDs per Spek §5.3; DEC-BRIEF-5).
+        let targetPort = "in-\(edges.filter { $0.target == target }.count)"
+        edges.append(FlowEdge(source: source,
+                              sourcePortID: FlowEdge.defaultSourcePort,
+                              target: target,
+                              targetPortID: targetPort))
         let inputCount = inputs(of: target).count
         if let required = targetNode.kind.requiredInputCount,
            targetNode.kind != .union, inputCount > required {

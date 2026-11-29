@@ -155,14 +155,47 @@ public struct FlowNode: Hashable, Codable, Identifiable, Sendable {
     }
 }
 
+/// Edge dengan port ID (Spek §5.3): `sourcePortID`/`targetPortID` membuat
+/// port berganda (input kiri/kanan `join`) dapat direpresentasikan dan
+/// divalidasi. Keputusan DEC-BRIEF-5: field ditambahkan dengan skema TETAP v1
+/// (belum ada proyek di lapangan); decoder menerima file lama tanpa port ID
+/// lewat nilai default.
 public struct FlowEdge: Hashable, Codable, Identifiable, Sendable {
-    public var id: String { "\(source.uuidString)->\(target.uuidString)" }
+    public static let defaultSourcePort = "out"
+    public static let defaultTargetPort = "in-0"
+
+    public var id: String { "\(source.uuidString)/\(sourcePortID)->\(target.uuidString)/\(targetPortID)" }
     public let source: NodeID
     public let target: NodeID
+    public var sourcePortID: String
+    public var targetPortID: String
 
     public init(source: NodeID, target: NodeID) {
+        self.init(source: source, sourcePortID: FlowEdge.defaultSourcePort,
+                  target: target, targetPortID: FlowEdge.defaultTargetPort)
+    }
+
+    public init(source: NodeID, sourcePortID: String,
+                target: NodeID, targetPortID: String) {
         self.source = source
         self.target = target
+        self.sourcePortID = sourcePortID
+        self.targetPortID = targetPortID
+    }
+
+    // Decoder toleran: file v1 awal (sebelum DEC-BRIEF-5) tidak punya port ID.
+    private enum CodingKeys: String, CodingKey {
+        case source, target, sourcePortID, targetPortID
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        source = try c.decode(NodeID.self, forKey: .source)
+        target = try c.decode(NodeID.self, forKey: .target)
+        sourcePortID = try c.decodeIfPresent(String.self, forKey: .sourcePortID)
+            ?? FlowEdge.defaultSourcePort
+        targetPortID = try c.decodeIfPresent(String.self, forKey: .targetPortID)
+            ?? FlowEdge.defaultTargetPort
     }
 }
 

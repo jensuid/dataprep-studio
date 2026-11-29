@@ -19,3 +19,6 @@ Owner decisions recorded during sessions. Append-only.
 | 2025-11-29 | DEC-BRIEF-2 | git init + baseline commit = card pertama eksekusi P1 | **RATIFIKASI owner** |
 | 2025-11-29 | DEC-BRIEF-3 | Draft `docs/phase-1/draft/` dipakai setelah review saat eksekusi P1-002 | **RATIFIKASI owner** |
 | 2025-11-29 | SESSI | Eksekusi P1 di **sesi baru** (protokol S6 + konteks perencanaan panjang); sesi ini ditutup dengan handoff | **Owner menyetujui rekomendasi** |
+| 2025-11-30 | DEC-BRIEF-4 | Gate round 1 B-1: **implementasi validasi graph di open/save SEKARANG** (opsi A) — blocking error vs warning dipisah + test *reopen → validate* | **RATIFIKASI owner** |
+| 2025-11-30 | DEC-BRIEF-5 | Gate round 1 M-1: **tambah `sourcePortID`/`targetPortID` ke FlowEdge** (opsi A) — skema tetap v1 (belum ada proyek di lapangan); join kiri/kanan representable | **RATIFIKASI owner** |
+| 2025-11-30 | DEC-BRIEF-6 | Gate round 1 M-2: **jadwalkan package-level atomicity** (opsi A) — implementasi di card remediasi, bukan ratifikasi batasan | **RATIFIKASI owner** |

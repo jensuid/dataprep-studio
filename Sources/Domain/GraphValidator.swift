@@ -19,6 +19,13 @@ public enum GraphValidator {
             errors.append(.duplicateEdge(source: edge.source, target: edge.target))
         }
 
+        // Duplicate target ports (port IDs per Spek §5.3 / DEC-BRIEF-5):
+        // two edges into the same (node, portID) is a wiring error.
+        var usedPorts: Set<String> = []
+        for edge in graph.edges where !usedPorts.insert("\(edge.target.uuidString)/\(edge.targetPortID)").inserted {
+            errors.append(.duplicateTargetPort(node: edge.target, portID: edge.targetPortID))
+        }
+
         // Direction constraints
         for edge in graph.edges {
             if let s = graph.nodes[edge.source], !s.kind.mayHaveOutgoingConnections {

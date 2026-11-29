@@ -31,6 +31,24 @@ public enum ProjectStoreError: Error, Equatable, Sendable {
     case notADataprepPackage(URL)
     /// Relink target does not exist (spec §4.1 "offer relink / locate source").
     case relinkTargetMissing(URL)
+    /// Graph integrity errors found at persistence time (DEC-BRIEF-4):
+    /// `save()` rejects them before writing, `open()` rejects them before
+    /// returning state — a corrupt graph never enters the app (Spek §3.3,
+    /// §8.1 "be validated on open"). Contains only BLOCKING errors.
+    case invalidGraph([GraphValidationError])
+}
+
+/// Result of opening a package: the snapshot plus non-blocking diagnostics
+/// (e.g. nodes under construction) so the UI can surface them (Spek §3.8:
+/// diagnostics must be re-openable, not only color-coded).
+public struct OpenDiagnostics: Sendable {
+    public let snapshot: ProjectSnapshot
+    public let warnings: [GraphValidationError]
+
+    public init(snapshot: ProjectSnapshot, warnings: [GraphValidationError]) {
+        self.snapshot = snapshot
+        self.warnings = warnings
+    }
 }
 
 // MARK: - Source status
@@ -75,43 +93,123 @@ public struct ProjectStore: Sendable {
 
     // MARK: Save
 
-    /// Writes the durable configuration of `snapshot` into a `*.dataprep`
-    /// package at `packageURL`, replacing existing files atomically.
+    /// Validates then writes the durable configuration of `snapshot` into a
+    /// `*.dataprep` package at `packageURL` (DEC-BRIEF-4: invalid connections
+    /// are rejected BEFORE anything is saved — Spek §3.3).
+    ///
+    /// Package-level atomicity (DEC-BRIEF-6): all files are written to a
+    /// staging directory first, then swapped in one move; a crash mid-swap
+    /// leaves the previous package intact and recoverable via `recoverIfNeeded`.
     /// `snapshot.manifest.schemaVersion` is authored by the caller and should
     /// be `ProjectStore.schemaVersion`.
     public func save(_ snapshot: ProjectSnapshot, to packageURL: URL) throws {
-        try fileManager.createDirectory(at: packageURL, withIntermediateDirectories: true)
+        try recoverIfNeeded(at: packageURL)
+
+        // Gate: blocking graph errors must never reach disk (Spek §3.3, §8.1).
+        let blocking = GraphValidator.validate(graph: snapshot.workflow.asGraph())
+            .filter(\.isBlocking)
+        guard blocking.isEmpty else {
+            throw ProjectStoreError.invalidGraph(blocking)
+        }
 
         let encoder = ProjectStore.makeEncoder()
-        try atomicWrite(try encoder.encode(snapshot.manifest),
-                        to: packageURL.appendingPathComponent("manifest.json"))
-        try atomicWrite(try encoder.encode(snapshot.sources),
-                        to: packageURL.appendingPathComponent("sources.json"))
-        try atomicWrite(try encoder.encode(snapshot.workflow),
-                        to: packageURL.appendingPathComponent("workflow.json"))
+        let parent = packageURL.deletingLastPathComponent()
+        let staging = parent.appendingPathComponent(
+            ".\(packageURL.lastPathComponent).staging-\(UUID().uuidString)")
+        try fileManager.createDirectory(at: staging, withIntermediateDirectories: true)
+        try encoder.encode(snapshot.manifest).write(
+            to: staging.appendingPathComponent("manifest.json"), options: .atomic)
+        try encoder.encode(snapshot.sources).write(
+            to: staging.appendingPathComponent("sources.json"), options: .atomic)
+        try encoder.encode(snapshot.workflow).write(
+            to: staging.appendingPathComponent("workflow.json"), options: .atomic)
+
+        try swapIn(staging: staging, package: packageURL)
     }
 
-    /// Writes `data` to a temporary file next to `target`, then swaps it in
-    /// atomically via `replaceItemAt`. A crash mid-write leaves the previous
-    /// file intact; no `.tmp` leftovers survive a completed call.
-    private func atomicWrite(_ data: Data, to target: URL) throws {
-        let tmp = target.deletingLastPathComponent()
-            .appendingPathComponent("." + UUID().uuidString + ".tmp")
-        do {
-            try data.write(to: tmp, options: .atomic)
-            _ = try fileManager.replaceItemAt(target, withItemAt: tmp)
-        } catch {
-            try? fileManager.removeItem(at: tmp)
-            throw error
+    /// Swaps the fully-written staging directory into place in one move.
+    /// Order: package → backup, staging → package, remove backup. A crash
+    /// between the two moves leaves package missing + backup present, which
+    /// `recoverIfNeeded` restores on the next open/save.
+    private func swapIn(staging: URL, package: URL) throws {
+        let parent = package.deletingLastPathComponent()
+        if fileManager.fileExists(atPath: package.path) {
+            let backup = parent.appendingPathComponent(
+                ".\(package.lastPathComponent).backup-\(UUID().uuidString)")
+            try fileManager.moveItem(at: package, to: backup)
+            do {
+                try fileManager.moveItem(at: staging, to: package)
+                try? fileManager.removeItem(at: backup)
+            } catch {
+                // Restore old package rather than leaving nothing.
+                try? fileManager.moveItem(at: backup, to: package)
+                try? fileManager.removeItem(at: staging)
+                throw error
+            }
+        } else {
+            try fileManager.moveItem(at: staging, to: package)
+        }
+        cleanupStaleTempDirs(for: package)
+    }
+
+    /// Restores a package left behind by an interrupted swap (DEC-BRIEF-6):
+    /// package directory missing but a `.backup-` sibling exists → move it
+    /// back. Stale `.staging-` directories are discarded. Returns true if a
+    /// recovery happened.
+    @discardableResult
+    public func recoverIfNeeded(at packageURL: URL) -> Bool {
+        let parent = packageURL.deletingLastPathComponent()
+        let prefix = ".\(packageURL.lastPathComponent)."
+        let entries = (try? fileManager.contentsOfDirectory(
+            atPath: parent.path)) ?? []
+
+        var restored = false
+        if !fileManager.fileExists(atPath: packageURL.path) {
+            if let backup = entries.first(where: { $0.hasPrefix(prefix + "backup-") }) {
+                try? fileManager.moveItem(
+                    at: parent.appendingPathComponent(backup), to: packageURL)
+                restored = true
+            }
+        }
+        for entry in entries where entry.hasPrefix(prefix + "staging-") {
+            try? fileManager.removeItem(at: parent.appendingPathComponent(entry))
+        }
+        // Extra backups (older swaps that already completed) are discarded.
+        for entry in entries where entry.hasPrefix(prefix + "backup-")
+            && !fileManager.fileExists(atPath: packageURL.path) {
+            try? fileManager.removeItem(at: parent.appendingPathComponent(entry))
+        }
+        return restored
+    }
+
+    /// Removes leftover `.staging-`/`.backup-` siblings after a completed swap.
+    private func cleanupStaleTempDirs(for package: URL) {
+        let parent = package.deletingLastPathComponent()
+        let prefix = ".\(package.lastPathComponent)."
+        let entries = (try? fileManager.contentsOfDirectory(atPath: parent.path)) ?? []
+        for entry in entries
+        where entry.hasPrefix(prefix + "staging-") || entry.hasPrefix(prefix + "backup-") {
+            try? fileManager.removeItem(at: parent.appendingPathComponent(entry))
         }
     }
 
     // MARK: Open
 
-    /// Reads and validates a `*.dataprep` package. Unknown future schema
-    /// versions and corrupt files fail cleanly with `ProjectStoreError`
-    /// (test matrix P1 §4 items 5–6).
+    /// Reads and validates a `*.dataprep` package (DEC-BRIEF-4): the graph is
+    /// validated against BLOCKING errors before the snapshot is returned, so
+    /// a corrupt/integrity-broken project never enters the app (Spek §8.1
+    /// "be validated on open"). Unknown future schema versions and corrupt
+    /// files fail cleanly with `ProjectStoreError` (matrix P1 §4 items 5–6).
+    /// Use `openWithDiagnostics` to also receive non-blocking warnings.
     public func open(at packageURL: URL) throws -> ProjectSnapshot {
+        try openWithDiagnostics(at: packageURL).snapshot
+    }
+
+    /// Same as `open`, plus the list of non-blocking warnings (nodes under
+    /// construction) surfaced as diagnostics.
+    public func openWithDiagnostics(at packageURL: URL) throws -> OpenDiagnostics {
+        try recoverIfNeeded(at: packageURL)
+
         let decoder = ProjectStore.makeDecoder()
         let manifestURL = packageURL.appendingPathComponent("manifest.json")
         guard fileManager.fileExists(atPath: manifestURL.path) else {
@@ -147,9 +245,18 @@ public struct ProjectStore: Sendable {
             throw ProjectStoreError.corruptProject(reason: "sources.json: \(error)")
         }
 
-        return ProjectSnapshot(manifest: migrated,
-                               sources: sources,
-                               workflow: workflow)
+        let snapshot = ProjectSnapshot(manifest: migrated,
+                                       sources: sources,
+                                       workflow: workflow)
+
+        // Validation on open (DEC-BRIEF-4): blocking integrity errors abort;
+        // under-construction warnings are surfaced as diagnostics.
+        let errors = GraphValidator.validate(graph: workflow.asGraph())
+        let blocking = errors.filter(\.isBlocking)
+        guard blocking.isEmpty else {
+            throw ProjectStoreError.invalidGraph(blocking)
+        }
+        return OpenDiagnostics(snapshot: snapshot, warnings: errors)
     }
 
     // MARK: Schema version gate + migration hook (stub)
