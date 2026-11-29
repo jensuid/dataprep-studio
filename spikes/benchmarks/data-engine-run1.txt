@@ -1,0 +1,94 @@
+
+=== 1. CSV import — type inference (medium.csv, 100k × 20) ===
+  time: 3.95 s, peak RSS: 92 MB
+  shape: 100000 × 20
+  inferred schema: id:Int, name:String, v1:Int, v2:Int, v3:Int, v4:Int, f1:Double, f2:Double, f3:Double, f4:Double, date_a:String, date_b:String, flag:Bool, region:String, segment:String, channel:String, status:String, category:String, text:String, score:Double
+  [PASS] medium import row count
+
+  small.csv (10k×10): 0.22 s, peak RSS 97 MB, shape 10000×10
+  wide.csv (50k×100): 9.29 s, peak RSS 266 MB, shape 50000×100
+
+=== 2. Import with explicit type override (dirty.csv, all strings) ===
+  time: 0.17 s, shape 20000×5
+  schema: id:String, num:String, date:String, category:String, text:String
+  malformed/unparseable 'num' raw values: 2021
+  [PASS] raw values preserved (malformed > 0) — 2021 values
+
+=== 3. Profiling (medium.csv) ===
+  exact scan of f1 + region: 0.52 s (100k rows)
+  f1: nulls=0 min=0.20 max=9999.97
+  region: distinct=8
+  [PASS] region distinct count — expected 8 (fixture has region_0..7)
+  10k-row sampled distinct(region): 8 in 0.033 s (approximate, must be labeled)
+  built-in summary(): 2.87 s, 20×12
+
+=== 4. Filter (f1 > 5000) ===
+  DataFrame.filter (lazy Slice): 2.51 s → 49993 rows (NOT materialized)
+  [PASS] filter count matches manual scan
+  10k-row filter + row-wise materialize: 1.30 s → 4871 rows (SCALING WARNING)
+
+=== 5. Deduplicate dirty.csv (all-column, keep first) — manual implementation ===
+  time: 0.69 s → keep 18964 of 20000 rows (removed 1036)
+  [PASS] dedupe removed duplicates
+  [PASS] dedupe matches reference (2k prefix) — spike 1885 vs reference 1885
+
+=== 6. Type conversion String→Double with invalid-value policy ===
+  success=17979 invalid=2021
+  [PASS] invalid count matches malformed scan — converted-failures 2021 vs raw-scan 2021
+
+=== 7. Split column by delimiter (name → prefix/suffix on medium) ===
+  time: 1.48 s → 100000×22
+  [PASS] split produced 22 columns
+
+=== 8. Join — TabularData.joined(on columnNames, kind) ===
+  load join tables: 0.64 s (peak RSS 273 MB)
+  INNER unique keys: 5.36 s → 100000 rows × 5 cols
+  [PASS] inner join unique keys = 100,000 — got 100000
+  INNER duplicate keys: 9.26 s → 100000 rows (peak RSS 273 MB)
+  [PASS] inner join duplicate-key count matches reference — engine 100000 vs reference 100000
+  LEFT duplicate keys: 6.13 s → 109153 rows (reference 109153)
+  [PASS] left join duplicate-key count matches reference — engine 109153 vs reference 109153
+  null-key inner join (left {x,nil,y} × right {nil,x,nil}) → 3 rows
+  [PASS] null-key semantics documented (nil matches nil in TabularData) — engine gives 3 rows; ADAPTER MUST handle: spec requires documented null-key behavior
+
+=== 9. Union / append with schema alignment ===
+  time: 3.02 s → 200000 rows × 3 cols
+  [PASS] union row count
+  manual schema-alignment adapter: 1×2, columns=b,a
+  [PASS] manual alignment pads missing column with nil
+
+=== 10. CSV export ===
+  time: 24.01 s → /tmp/phase0_export.csv (peak RSS 273 MB)
+  [PASS] export data row count — got 100001 (expected header + 100,000 data rows)
+
+=== 11. Row-access cost — preview table decision ===
+  iterate 1,000 rows via df.rows (Any? reads): 1.1 ms
+  read 1,000 values via typed column subscript: 0.1 ms
+
+=== JoinKind right/full availability ===
+  JoinKind enum declares cases: inner, left, right, full
+  NOTE: right/full behavior probed in a separate process (see --join-kinds mode)
+  because unsupported kinds may trap rather than throw.
+
+=== RESULT ===
+peak RSS overall: 273 MB
+total wall time: 77.30 s
+ALL CHECKS PASSED (0 failures)
+       77.34 real        15.85 user         0.97 sys
+           286949376  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+               93946  page reclaims
+                   6  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                 633  voluntary context switches
+               35389  involuntary context switches
+         41938743667  instructions retired
+         44231370631  cycles elapsed
+           197394432  peak memory footprint

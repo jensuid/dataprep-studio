@@ -1,0 +1,40 @@
+
+=== Scenario 1: topological execution (full run) ===
+  statuses: Concat=succeeded Filter=succeeded Output=succeeded Dedupe=succeeded Source=succeeded
+  wall: 0.003 s
+  [PASS] all nodes succeeded
+  [PASS] output = concat(filter) rows — expected 13 (5 filtered + 8 deduped)
+
+=== Scenario 2: incremental execution (edit Filter param 2 → 5) ===
+  statuses: Concat=succeeded Filter=succeeded Output=succeeded Dedupe=succeeded Source=succeeded
+  wall: 0.002 s (cached nodes are free)
+  [PASS] recomputed output correct (filter>5 → [6,7]=2 + dedupe 8 = 10) — got 10
+
+=== Scenario 3: canvas position change must not recompute ===
+  [PASS] position change: output result unchanged & reused
+
+=== Scenario 4: cancellation mid-run ===
+  statuses: Concat=stale Filter=cancelled Output=stale Dedupe=cancelled Source=succeeded
+  [PASS] run was cancelled
+  output node after cancel: no result
+  [PASS] no partial/failed result published for output
+
+=== Scenario 5: node failure → downstream stale, previous result intact ===
+  [PASS] pre-failure run ok
+  statuses: Concat=stale Filter=succeeded Output=stale Dedupe=idle Source=succeeded
+  [PASS] previous valid result preserved after failure
+
+=== Scenario 6: cache-key semantics ===
+  [PASS] cacheKey excludes position
+  [PASS] cacheKey includes config
+
+=== DataFrame ownership boundary (compile-time finding) ===
+  TabularData.DataFrame is NOT Sendable. Verified with a compile probe:
+  `let box: @Sendable () -> DataFrame = { DataFrame() }` → compiler error:
+  "type 'DataFrame' does not conform to the 'Sendable' protocol".
+  Design adopted: DataFrames live only inside the Engine actor; the UI receives
+  immutable metadata (counts, schema, preview page) — never the DataFrame itself.
+  No @unchecked Sendable used in this spike.
+
+=== RESULT ===
+ALL CHECKS PASSED

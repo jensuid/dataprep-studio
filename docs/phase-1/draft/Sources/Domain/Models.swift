@@ -1,0 +1,183 @@
+// DataPrep Studio — Domain layer: pure models and rules.
+// No SwiftUI dependency. No file I/O. No runtime execution state in these types.
+//
+// Spec references: DPS-SSD-001 §5.3 (domain model separation), §4.4–4.6 (operations).
+
+import Foundation
+
+// MARK: - Primitives
+
+/// Codable point representation — never use platform geometry types as the
+/// persistence contract (spec §5.3; confirmed by Phase 0 persistence spike).
+public struct PointCodable: Hashable, Codable, Sendable {
+    public var x: Double
+    public var y: Double
+
+    public init(x: Double, y: Double) {
+        self.x = x
+        self.y = y
+    }
+}
+
+public typealias NodeID = UUID
+
+// MARK: - Node kinds and port rules
+
+public enum NodeKind: String, Codable, CaseIterable, Sendable {
+    case input
+    case filter
+    case selectColumns
+    case stringCleanup
+    case nullHandling
+    case dedupe
+    case typeConversion
+    case splitColumn
+    case join
+    case union
+    case output
+
+    /// Number of incoming connections required (nil = no constraint yet / node under construction).
+    public var requiredInputCount: Int? {
+        switch self {
+        case .input: return 0
+        case .join: return 2
+        case .union: return 2 // MVP UI starts with two; engine supports ≥2 (spec §3.3)
+        case .output, .filter, .selectColumns, .stringCleanup, .nullHandling,
+             .dedupe, .typeConversion, .splitColumn: return 1
+        }
+    }
+
+    /// Output nodes have no outgoing data connection (spec §3.3).
+    public var mayHaveOutgoingConnections: Bool {
+        switch self {
+        case .output: return false
+        default: return true
+        }
+    }
+
+    /// Input nodes may not receive incoming connections.
+    public var mayHaveIncomingConnections: Bool {
+        switch self {
+        case .input: return false
+        default: return true
+        }
+    }
+}
+
+// MARK: - Operation configuration (typed, serializable, deterministic — spec §4.4)
+
+public enum FilterOperator: String, Codable, CaseIterable, Sendable {
+    case equals, notEquals
+    case contains, startsWith, endsWith
+    case greaterThan, greaterThanOrEqual, lessThan, lessThanOrEqual
+    case isNull, isNotNull, isEmpty, isNotEmpty
+}
+
+public enum ColumnType: String, Codable, CaseIterable, Sendable {
+    case string, integer, decimal, boolean, date, datetime
+}
+
+public enum InvalidValuePolicy: String, Codable, CaseIterable, Sendable {
+    case keepOriginal
+    case convertToNull
+    case rejectOperation
+}
+
+public enum KeepStrategy: String, Codable, CaseIterable, Sendable {
+    case first, last
+}
+
+public enum CleanupMode: String, Codable, CaseIterable, Sendable {
+    case trim
+    case collapseWhitespace
+    case uppercase
+    case lowercase
+    case titleCase
+}
+
+public enum NullPolicy: Hashable, Codable, Sendable {
+    case keep
+    case replace(value: String)
+    case removeRows
+}
+
+public enum JoinKind: String, Codable, CaseIterable, Sendable {
+    case inner, left // MVP per DPS-DEC-05; right/full are adapter-implemented later
+}
+
+public struct JoinKeyPair: Hashable, Codable, Sendable {
+    public var leftColumn: String
+    public var rightColumn: String
+
+    public init(leftColumn: String, rightColumn: String) {
+        self.leftColumn = leftColumn
+        self.rightColumn = rightColumn
+    }
+}
+
+/// Every operation is a typed, serializable configuration. Operations must be
+/// deterministic for the same input snapshot and configuration (spec §4.4).
+public enum Operation: Hashable, Codable, Sendable {
+    case filter(column: String, op: FilterOperator, value: String)
+    case selectColumns(columns: [String])
+    case stringCleanup(column: String, modes: [CleanupMode])
+    case nullHandling(column: String, policy: NullPolicy)
+    /// Empty `keyColumns` means compare on all columns (spec §4.4 Deduplication).
+    case dedupe(keyColumns: [String], keep: KeepStrategy)
+    case typeConversion(column: String, targetType: ColumnType,
+                        invalidPolicy: InvalidValuePolicy, dateFormat: String?)
+    case splitColumn(column: String, delimiter: String, outputNames: [String])
+    /// Join keys are column-name pairs; the right input comes through an edge, not config.
+    case join(kind: JoinKind, keys: [JoinKeyPair])
+    /// MVP default is exact name matching (spec §4.6).
+    case union(matchByNameExact: Bool)
+}
+
+// MARK: - Graph elements
+
+public struct FlowNode: Hashable, Codable, Identifiable, Sendable {
+    public let id: NodeID
+    public var title: String
+    public var kind: NodeKind
+    public var position: PointCodable
+    public var operation: Operation?
+    public var isEnabled: Bool
+
+    public init(id: NodeID = UUID(), title: String, kind: NodeKind,
+                position: PointCodable = PointCodable(x: 0, y: 0),
+                operation: Operation? = nil, isEnabled: Bool = true) {
+        self.id = id
+        self.title = title
+        self.kind = kind
+        self.position = position
+        self.operation = operation
+        self.isEnabled = isEnabled
+    }
+}
+
+public struct FlowEdge: Hashable, Codable, Identifiable, Sendable {
+    public var id: String { "\(source.uuidString)->\(target.uuidString)" }
+    public let source: NodeID
+    public let target: NodeID
+
+    public init(source: NodeID, target: NodeID) {
+        self.source = source
+        self.target = target
+    }
+}
+
+// MARK: - Runtime execution status (NOT part of persistent project config)
+
+/// Runtime-only vocabulary shared with the execution engine and UI.
+/// These values are never serialized into project configuration (spec §5.3).
+public enum NodeExecutionStatus: String, Sendable {
+    case idle
+    case queued
+    case running
+    case succeeded
+    case succeededWithWarnings
+    case failed
+    case cancelled
+    case stale
+    case disabled
+}

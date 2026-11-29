@@ -1,0 +1,28 @@
+
+=== 1. Save project package ===
+  saved: /tmp/persist_spike/Test.dataprep
+
+=== 2. Reopen project ===
+  [PASS] sources restored
+  [PASS] workflow restored
+  [PASS] source path is a reference (file exists at original location)
+
+=== 3. Source change detection on reopen ===
+  [PASS] unchanged source detected as unchanged
+  [PASS] modified source detected (size/mtime) — size 32 vs 25
+
+=== 4. Missing source detection + relink ===
+  [PASS] missing source detected
+  [PASS] relink updates reference and fingerprint
+
+=== 5. Schema version + corruption handling ===
+  [PASS] future version rejected (decode failure acceptable)
+  [PASS] corrupt workflow fails validation cleanly (error, not crash)
+
+=== 6. Atomic write leaves no torn file ===
+  [PASS] atomic write: file readable after replace
+  [PASS] no .tmp leftovers after atomic write — found: []
+
+=== RESULT ===
+project dir: /tmp/persist_spike/Test.dataprep
+ALL CHECKS PASSED

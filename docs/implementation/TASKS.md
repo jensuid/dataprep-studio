@@ -1,0 +1,31 @@
+# DataPrep Studio — Task Board
+
+> Satu card = satu unit eksekusi (protokol `docs/EXECUTION_PROTOCOL.md` §1–2).
+> Status: `TODO | IN-PROGRESS | DONE | BLOCKED`. Update bersamaan dengan STATE.md.
+> Urutan dikunci: P1 → P2 → P3 → P4 (→ P5). Dua jalur per milestone: **B** (domain/infra) dan **D** (design).
+> Card `[UI]` TIDAK boleh dibuka sebelum Design Spike milestone terkait `FROZEN` (C1).
+
+---
+
+## P1 — Application Foundation
+
+| Card | Jalur | Judul | Cakupan | Di-luar-cakupan | Kriteria Selesai | Status |
+|---|---|---|---|---|---|---|
+| TASK-P1-001 | B | Repo baseline | `git init`, `.gitignore`, baseline commit; `scripts/verify.sh` (build + test) | CI remote | verify hijau; commit baseline ada | TODO |
+| TASK-P1-002 | B | Package + Domain models | Package.swift (P1 targets); Domain: Models/FlowGraph/GraphValidator (review draft `docs/phase-1/draft/` dulu) | Engine, UI | verify hijau | TODO |
+| TASK-P1-003 | B | Persistence layer | ProjectModels + ProjectStore (package `*.dataprep`, atomic save/open, schemaVersion gate + migration stub, checkSources/relink) | Bookmarks sandbox | verify hijau; 8 test persistence | TODO |
+| TASK-P1-004 | B | Test matrix P1 | 12 test domain + 8 test persistence (plan §4) | UI tests | semua hijau via verify.sh | TODO |
+| TASK-P1-005 | D | Design Foundation | `docs/design/tokens.md` + `shell.html` (4 region §3.1, light+dark, data dummy) | Layar fitur | review owner → FROZEN | TODO |
+| TASK-P1-GATE | — | Gate P1 | Independent review (sesi/agent berbeda, §7) terhadap exit criteria P1; QA visual Foundation (C6) | — | Laporan gate + tag `p1-gate` | TODO |
+
+## P2 — Data Engine & Explore (planned, breakdown saat gate P1)
+
+Draf card: engine adapter (import/profile/export + fast paths dari temuan Phase 0), Design Spike Explore (D), card [UI] Explore, gate P2.
+
+## P3 — Visual Workflow & MVP Transformations (planned)
+
+Draf card: execution engine integration, Design Spike Workspace (D), canvas + inspector + operasi MVP, gate P3.
+
+## P4 — Reliability & UX Completion (planned)
+
+Undo/redo, autosave+recovery, aksesibilitas, QA visual penuh, packaging.

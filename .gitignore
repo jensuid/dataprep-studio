@@ -1,0 +1,21 @@
+# macOS
+.DS_Store
+
+# Swift Package Manager
+.build/
+Package.resolved
+
+# Xcode
+DerivedData/
+xcuserdata/
+*.xcscmblueprint
+
+# Build products
+*.o
+*.app
+*.dmg
+
+# Editor
+*.swp
+.idea/
+.vscode/
