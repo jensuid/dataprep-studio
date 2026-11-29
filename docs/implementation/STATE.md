@@ -29,7 +29,7 @@
 
 | Item | Detail |
 |---|---|
-| (kosong — TASK-P1-003 & TASK-P1-004 selesai, handoff bersih) | — |
+| TASK-P1-005 (Design Foundation) | Draft selesai & commit `141000e`: `docs/design/tokens.md` (warna semantik light/dark, node-type color+icon mapping 11 NodeKind, state tokens NodeExecutionStatus, tipografi/spacing/radius/chart palette) + `docs/design/shell.html` (hi-fi 4 region §3.1, dummy dataset orders, tab Config/Preview/Profile, toggle Light/Dark). **BLOKIR: menunggu review owner untuk FROZEN** — kriteria selesai card ini eksplisit butuh review owner |
 
 **Catatan teknis P1-003/P1-004 (jangan hilang):** (1) content-hash fingerprint = SHA-256 probe head+tail 4KB via CryptoKit — framework sistem, bukan dependency SPM baru (A6 tidak terpicu); (2) atomic write pakai tmp tersembunyi `.uuid.tmp` + `replaceItemAt`; (3) validasi graph saat open (Spek §8.1 "validated on open") belum dipanggil otomatis di `open()` — cakupan card eksklusif (B1); usulan: masukkan ke slice 1.2; (4) backup pra-migrasi (Spek §8.1) wajib saat schemaVersion 2 dibuat; (5) diamond DAG pada matriks item 10 memakai sink `join`/`union` — `output` hanya 1 input (Spek §3.3).
 
