@@ -12,7 +12,7 @@
 | Phase 0 | SELESAI — Conditional Go; laporan `docs/phase-0/`; spike `spikes/` |
 | Protokol eksekusi | **NORMATIF** — `docs/EXECUTION_PROTOCOL.md` (diratifikasi owner) |
 | Proses desain | **NORMATIF** — `docs/design/README.md` (diratifikasi owner) |
-| Draft kode P1 | `docs/phase-1/draft/` (Package.swift + 3 file Domain) — **belum dieksekusi, wajib direview sebelum dipakai** |
+| Draft kode P1 | `docs/phase-1/draft/` — sudah direview & dieksekusi di TASK-P1-002 (temuan review di "Selesai") |
 
 ## Selesai & Terverifikasi
 
@@ -20,6 +20,8 @@
 |---|---|
 | Evaluasi harness ClusterLab | `docs/plan/02-harness-evaluation.md` |
 | Decision log | `docs/plan/decision-log.md` (C-1..C-4 + distribusi diratifikasi owner) |
+| TASK-P1-001 | Repo baseline: git init `main`, `.gitignore`, commit `bcc5044`; `scripts/verify.sh` skeleton (build+test aktif saat Package.swift ada) — verify hijau |
+| TASK-P1-002 | Package.swift (Domain saja; target Persistence ditunda ke P1-003 — draft manifest error bila dipakai utuh) + Domain + 23 unit test (Spek §12.1: cycle, port compat, topo, dirty set, Codability) — verify hijau, commit `91de1fb`. Review draft: fix bug `connect()` menolak input pertama `join` (kapasitas-only check); `NodeExecutionStatus` dipastikan tidak Codable (runtime-only, §5.3) |
 
 ## Sedang di Tengah
 
@@ -42,4 +44,4 @@
 
 ## Card Berikutnya
 
-`TASK-P1-002` — Package.swift (P1 targets) + Domain models (Models/FlowGraph/GraphValidator) + test domain. Draft `docs/phase-1/draft/` sudah direview; temuan review: (1) bug `FlowGraph.connect` menolak input PERTAMA ke node `join` (incompatibleInputCount saat inputCount=1) → harus diperbaiki + test; (2) semua NodeKind punya requiredInputCount non-nil, cabang `nil` mati; (3) copy graf tak perlu di `connect`. Fix dicatat di card, bukan improvisasi senyap.
+`TASK-P1-003` — Persistence layer: ProjectModels + ProjectStore (package `*.dataprep`, atomic save/open, schemaVersion gate + migration stub, checkSources/relink). Acuan: Spek §5 (persistence), temuan spike `spikes/PersistenceSpike/` + `docs/phase-0/`. Output: 8 test persistence. Catatan: tambahkan target `Persistence` + `PersistenceTests` ke Package.swift (ditunda dari P1-002).
