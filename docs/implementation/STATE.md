@@ -30,7 +30,9 @@
 
 | Item | Detail |
 |---|---|
-| TASK-P1-GATE (round 1, 30-11) | **VERDICT: GATE FAIL** — reviewer independen (DeepSeek V4.1 Flash, harness beda dari pembuat, §7); laporan penuh: `docs/phase-1/gate-report.md` (1 BLOCKER, 6 MAJOR, 16 MINOR, 7 CATATAN). Positif terverifikasi: verify.sh 43/43; pemisahan graph config vs runtime data terbukti. **GATE BELUM LOLOS — tag `p1-gate` belum dibuat; remediasi menunggu keputusan owner (lihat Backlog & DEC-BRIEF)** |
+| TASK-P1-GATE (round 1, 30-11) | **VERDICT: GATE FAIL** — reviewer independen (DeepSeek V4.1 Flash, harness beda dari pembuat, §7); laporan penuh: `docs/phase-1/gate-report.md` (1 BLOCKER, 6 MAJOR, 16 MINOR, 7 CATATAN). Positif terverifikasi: verify.sh 43/43; pemisahan graph config vs runtime data terbukti. Remediasi round 1: TASK-P1-REM-1 (commit `1ea9e7b`) + TASK-P1-005b (commit `50aff2c`); **round 2 sedang berjalan (reviewer: Kimi K3)** |
+
+**DEC-BRIEF-4/5/6 diratifikasi owner (30-11, semua opsi A)** — lihat decision-log.md: validasi graph on-open/save diimplementasi; port ID FlowEdge (skema tetap v1); package-level atomicity. Entri DEC-BRIEF di §"Keputusan Tertunda" di bawah sudah terealisasi — dipertahankan untuk jejak audit sampai gate round 2.
 
 **Catatan teknis P1-003/P1-004 (jangan hilang):** (1) content-hash fingerprint = SHA-256 probe head+tail 4KB via CryptoKit — framework sistem, bukan dependency SPM baru (A6 tidak terpicu); (2) atomic write pakai tmp tersembunyi `.uuid.tmp` + `replaceItemAt`; (3) validasi graph saat open (Spek §8.1 "validated on open") belum dipanggil otomatis di `open()` — cakupan card eksklusif (B1); usulan: masukkan ke slice 1.2; (4) backup pra-migrasi (Spek §8.1) wajib saat schemaVersion 2 dibuat; (5) diamond DAG pada matriks item 10 memakai sink `join`/`union` — `output` hanya 1 input (Spek §3.3).
 
