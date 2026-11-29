@@ -167,3 +167,114 @@ private extension JSONEncoder {
         let e = JSONEncoder(); e.dateEncodingStrategy = .iso8601; return e
     }
 }
+
+// MARK: - Gate round 2 remediation (N-1..N-4, N-9)
+// Join/union end-to-end persistence — the missing test that let N-1 through.
+
+extension GateRemediationPersistenceTests {
+
+    /// Round 2 probe helper: a fully wired join (2 inputs on distinct ports).
+    private func joinFixture() -> ProjectSnapshot {
+        let in1 = FlowNode(title: "Load orders", kind: .input)
+        let in2 = FlowNode(title: "Load customers", kind: .input)
+        let join = FlowNode(title: "Join", kind: .join,
+                            operation: .join(kind: .left,
+                                             keys: [JoinKeyPair(leftColumn: "id", rightColumn: "id")]))
+        let e1 = FlowEdge(source: in1.id, sourcePortID: "out",
+                          target: join.id, targetPortID: "in-0")
+        let e2 = FlowEdge(source: in2.id, sourcePortID: "out",
+                          target: join.id, targetPortID: "in-1")
+        return ProjectSnapshot(manifest: ProjectManifest(name: "Join"),
+                               sources: [],
+                               workflow: WorkflowDocument(nodes: [in1, in2, join],
+                                                          edges: [e1, e2]))
+    }
+
+    func testJoinTwoInputsSaveOpenRoundTripPreservesPorts() throws {
+        let snapshot = joinFixture()
+        let package = workdir.appendingPathComponent("Join.dataprep")
+        try store.save(snapshot, to: package)          // N-1: must not reject
+
+        let reopened = try store.open(at: package)     // N-1: must not reject
+        XCTAssertEqual(reopened.workflow.edges, snapshot.workflow.edges,
+                       "port IDs must survive persistence")
+        XCTAssertTrue(GraphValidator.validate(graph: reopened.workflow.asGraph()).isEmpty)
+    }
+
+    func testUnionThreeInputsRoundTrip() throws {
+        let inputs = (0..<3).map { FlowNode(title: "in \($0)", kind: .input) }
+        let union = FlowNode(title: "Union", kind: .union,
+                             operation: .union(matchByNameExact: true))
+        let edges = inputs.enumerated().map { i, node in
+            FlowEdge(source: node.id, sourcePortID: "out",
+                     target: union.id, targetPortID: "in-\(i)")
+        }
+        let snapshot = ProjectSnapshot(manifest: ProjectManifest(name: "Union"),
+                                       sources: [],
+                                       workflow: WorkflowDocument(nodes: inputs + [union],
+                                                                  edges: edges))
+        let package = workdir.appendingPathComponent("Union.dataprep")
+        try store.save(snapshot, to: package)
+        let reopened = try store.open(at: package)
+        XCTAssertEqual(reopened.workflow.edges, snapshot.workflow.edges)
+        XCTAssertTrue(GraphValidator.validate(graph: reopened.workflow.asGraph()).isEmpty)
+    }
+
+    func testSaveRejectsOverCapacityInputsAsBlocking() throws {
+        // N-2: join with THREE wired inputs is a wiring error → blocking.
+        let inputs = (0..<3).map { FlowNode(title: "in \($0)", kind: .input) }
+        let join = FlowNode(title: "Join", kind: .join)
+        let edges = inputs.enumerated().map { i, node in
+            FlowEdge(source: node.id, sourcePortID: "out",
+                     target: join.id, targetPortID: "in-\(i)")
+        }
+        let snapshot = ProjectSnapshot(manifest: ProjectManifest(name: "OverCap"),
+                                       sources: [],
+                                       workflow: WorkflowDocument(nodes: inputs + [join],
+                                                                  edges: edges))
+        let package = workdir.appendingPathComponent("OverCap.dataprep")
+        XCTAssertThrowsError(try store.save(snapshot, to: package)) { error in
+            guard case let .invalidGraph(blocking) = error as? ProjectStoreError else {
+                return XCTFail("unexpected error: \(error)")
+            }
+            XCTAssertTrue(blocking.contains(.incompatibleInputCount(
+                node: join.id, kind: .join, required: 2, found: 3)))
+            XCTAssertTrue(blocking.allSatisfy(\.isBlocking))
+        }
+    }
+
+    func testSaveRejectsInvalidPortIDs() throws {
+        // N-3: bogus source port / out-of-range target port must be rejected.
+        let input = FlowNode(title: "Load", kind: .input)
+        let filter = FlowNode(title: "Filter", kind: .filter)
+        let e1 = FlowEdge(source: input.id, sourcePortID: "bogus-source-port",
+                          target: filter.id, targetPortID: "in-0")
+        let e2 = FlowEdge(source: filter.id, sourcePortID: "out",
+                          target: FlowNode(title: "ghost", kind: .filter).id,
+                          targetPortID: "in-7")
+        let snapshot = ProjectSnapshot(manifest: ProjectManifest(name: "BadPorts"),
+                                       sources: [],
+                                       workflow: WorkflowDocument(nodes: [input, filter],
+                                                                  edges: [e1, e2]))
+        let package = workdir.appendingPathComponent("BadPorts.dataprep")
+        XCTAssertThrowsError(try store.save(snapshot, to: package)) { error in
+            guard case let .invalidGraph(blocking) = error as? ProjectStoreError else {
+                return XCTFail("unexpected error: \(error)")
+            }
+            XCTAssertTrue(blocking.contains { $0.isBlocking })
+            XCTAssertTrue(blocking.contains(.incompatiblePort(node: input.id, portID: "bogus-source-port")))
+        }
+    }
+
+    func testOrphanBackupCleanedWhenPackageExists() throws {
+        // N-8: after a completed swap, an orphan backup must be discarded.
+        let (snapshot, package) = try makeValidFixture()
+        try store.save(snapshot, to: package)
+        let orphan = workdir.appendingPathComponent(".\(package.lastPathComponent).backup-orphan")
+        try FileManager.default.createDirectory(at: orphan, withIntermediateDirectories: true)
+
+        _ = store.recoverIfNeeded(at: package)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: orphan.path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: package.path))
+    }
+}

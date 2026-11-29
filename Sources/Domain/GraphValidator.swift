@@ -26,6 +26,25 @@ public enum GraphValidator {
             errors.append(.duplicateTargetPort(node: edge.target, portID: edge.targetPortID))
         }
 
+        // Port compatibility (Spek §3.3 "MUST be validated"; gate r2 N-3):
+        // source port must be the single `out`; target port must be `in-N`
+        // with N inside the kind's input capacity (union: any N ≥ 0).
+        for edge in graph.edges {
+            if let s = graph.nodes[edge.source], s.kind.mayHaveOutgoingConnections,
+               edge.sourcePortID != FlowEdge.defaultSourcePort {
+                errors.append(.incompatiblePort(node: edge.source, portID: edge.sourcePortID))
+            }
+            if let t = graph.nodes[edge.target], t.kind.mayHaveIncomingConnections,
+               let index = parseInputPortIndex(edge.targetPortID) {
+                if let required = t.kind.requiredInputCount, index >= required,
+                   t.kind != .union {
+                    errors.append(.incompatiblePort(node: edge.target, portID: edge.targetPortID))
+                }
+            } else if graph.nodes[edge.target] != nil {
+                errors.append(.incompatiblePort(node: edge.target, portID: edge.targetPortID))
+            }
+        }
+
         // Direction constraints
         for edge in graph.edges {
             if let s = graph.nodes[edge.source], !s.kind.mayHaveOutgoingConnections {
@@ -57,6 +76,13 @@ public enum GraphValidator {
         if hasCycle(graph: graph) { errors.append(.cycleDetected) }
 
         return errors
+    }
+
+    /// `in-3` → 3; anything else → nil.
+    private static func parseInputPortIndex(_ portID: String) -> Int? {
+        guard portID.hasPrefix("in-"), let n = Int(portID.dropFirst(3)), n >= 0
+        else { return nil }
+        return n
     }
 
     public static func hasCycle(graph: FlowGraph) -> Bool {

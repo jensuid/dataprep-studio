@@ -154,8 +154,12 @@ public struct ProjectStore: Sendable {
 
     /// Restores a package left behind by an interrupted swap (DEC-BRIEF-6):
     /// package directory missing but a `.backup-` sibling exists → move it
-    /// back. Stale `.staging-` directories are discarded. Returns true if a
-    /// recovery happened.
+    /// back. Stale `.staging-` directories and orphaned backups (swap already
+    /// completed — gate r2 N-8) are discarded. Returns true if a recovery
+    /// actually happened (false when the restore move failed).
+    /// Known limitation (documented): no inter-process lock (concurrent saves
+    /// from two processes are undefined) and no fsync (power-loss durability
+    /// is not guaranteed; process-crash durability is).
     @discardableResult
     public func recoverIfNeeded(at packageURL: URL) -> Bool {
         let parent = packageURL.deletingLastPathComponent()
@@ -166,18 +170,26 @@ public struct ProjectStore: Sendable {
         var restored = false
         if !fileManager.fileExists(atPath: packageURL.path) {
             if let backup = entries.first(where: { $0.hasPrefix(prefix + "backup-") }) {
-                try? fileManager.moveItem(
-                    at: parent.appendingPathComponent(backup), to: packageURL)
-                restored = true
+                do {
+                    try fileManager.moveItem(
+                        at: parent.appendingPathComponent(backup), to: packageURL)
+                    restored = true
+                } catch {
+                    // Leave the backup in place; caller sees open() fail with
+                    // notADataprepPackage rather than a lost package.
+                    return false
+                }
             }
         }
         for entry in entries where entry.hasPrefix(prefix + "staging-") {
             try? fileManager.removeItem(at: parent.appendingPathComponent(entry))
         }
-        // Extra backups (older swaps that already completed) are discarded.
-        for entry in entries where entry.hasPrefix(prefix + "backup-")
-            && !fileManager.fileExists(atPath: packageURL.path) {
-            try? fileManager.removeItem(at: parent.appendingPathComponent(entry))
+        // Orphaned backups: the package exists again, so any remaining backup
+        // belongs to an already-completed swap (gate r2 N-8).
+        if fileManager.fileExists(atPath: packageURL.path) {
+            for entry in entries where entry.hasPrefix(prefix + "backup-") {
+                try? fileManager.removeItem(at: parent.appendingPathComponent(entry))
+            }
         }
         return restored
     }

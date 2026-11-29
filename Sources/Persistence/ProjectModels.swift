@@ -150,13 +150,16 @@ public struct WorkflowDocument: Codable, Hashable, Sendable {
         self.edges = graph.edges
     }
 
-    /// Rebuilds a `FlowGraph` from the persisted nodes and edges. Edges are
-    /// added without `connect()` rules; they were validated before saving and
-    /// are re-checked by `GraphValidator` (spec §8.1 "be validated on open").
+    /// Rebuilds a `FlowGraph` from the persisted nodes and edges, PRESERVING
+    /// the persisted port IDs (gate r2 N-1: resetting them corrupted valid
+    /// join/union graphs into `duplicateTargetPort`). Edges are added without
+    /// `connect()` rules; they are re-checked by `GraphValidator` at
+    /// `ProjectStore.open`/`save` (spec §8.1 "be validated on open",
+    /// DEC-BRIEF-4).
     public func asGraph() -> FlowGraph {
         var g = FlowGraph()
         for node in nodes { g.addNode(node) }
-        for edge in edges { g.addEdgeUnsafe(source: edge.source, target: edge.target) }
+        for edge in edges { g.addEdgeUnsafe(edge) }
         return g
     }
 }

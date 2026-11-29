@@ -11,18 +11,26 @@ public enum GraphValidationError: Error, Equatable, Sendable {
     case outputNodeCannotBeSource(NodeID)        // output nodes have no outgoing connection
     case inputNodeCannotBeTarget(NodeID)         // input nodes have no incoming connection
     case incompatibleInputCount(node: NodeID, kind: NodeKind, required: Int, found: Int)
+    /// Edge uses a port ID that is not valid for the node kind (Spek §3.3
+    /// "node port compatibility MUST be validated"; gate r2 N-3):
+    /// source must be `out`, target must be `in-N` within the kind's capacity.
+    case incompatiblePort(node: NodeID, portID: String)
     case nodeNotFound(NodeID)
 
     /// Severity classification for persistence-time validation (DEC-BRIEF-4):
     /// - BLOCKING = graph integrity broken (cycle, missing node, duplicate,
     ///   direction, duplicate port) → the project MUST NOT open/save.
-    /// - WARNING = node "under construction" (incomplete inputs) → the
-    ///   project still opens/saves; reported as diagnostics.
+    /// - WARNING = node "under construction" (inputs FEWER than required) →
+    ///   the project still opens/saves; reported as diagnostics.
+    /// - BLOCKING includes OVER-capacity (more inputs than allowed) — that is
+    ///   a wiring error, not a construction state (gate r2 N-2).
     public var isBlocking: Bool {
         switch self {
-        case .incompatibleInputCount: return false
+        case .incompatibleInputCount(_, _, let required, let found):
+            return found > required // under-capacity = warning; over-capacity = blocking
         case .missingNode, .cycleDetected, .duplicateEdge, .duplicateTargetPort,
-             .outputNodeCannotBeSource, .inputNodeCannotBeTarget, .nodeNotFound:
+             .incompatiblePort, .outputNodeCannotBeSource, .inputNodeCannotBeTarget,
+             .nodeNotFound:
             return true
         }
     }
@@ -53,10 +61,11 @@ public struct FlowGraph: Sendable {
         nodes[node.id] = node
     }
 
-    /// Adds an edge without `connect()` rules. Intended for tests and for
-    /// deserialization of persisted graphs; free-form edges (including
-    /// duplicate target ports) are caught by `GraphValidator` at validation
-    /// time, which now runs in `ProjectStore.open`/`save` (DEC-BRIEF-4).
+    /// Adds an edge without `connect()` rules, defaulting its ports. Intended
+    /// for tests; persisted graphs go through `addEdgeUnsafe(_ edge:)` so port
+    /// IDs survive deserialization. Free-form edges (duplicate ports,
+    /// incompatible ports, over-capacity) are caught by `GraphValidator`,
+    /// which runs in `ProjectStore.open`/`save` (DEC-BRIEF-4).
     public mutating func addEdgeUnsafe(source: NodeID, target: NodeID) {
         edges.append(FlowEdge(source: source,
                               sourcePortID: FlowEdge.defaultSourcePort,
@@ -64,8 +73,10 @@ public struct FlowGraph: Sendable {
                               targetPortID: FlowEdge.defaultTargetPort))
     }
 
-    /// Test/deserialization variant with explicit ports (caught by
-    /// `GraphValidator` at validation time).
+    /// Deserialization/test variant that PRESERVES the persisted port IDs
+    /// (gate r2 N-1: `addEdgeUnsafe(source:target:)` used to reset them,
+    /// corrupting valid join/union graphs). Validation happens at
+    /// `GraphValidator`, not here.
     public mutating func addEdgeUnsafe(_ edge: FlowEdge) {
         edges.append(edge)
     }
@@ -96,9 +107,15 @@ public struct FlowGraph: Sendable {
         // input capacity. Under-capacity states (node under construction, e.g.
         // join with one input so far) are allowed here and reported by
         // GraphValidator at full-graph validation (TASK-P1-002 review finding 1).
-        // Target port is assigned from the current fill order: in-0, in-1, …
-        // (port IDs per Spek §5.3; DEC-BRIEF-5).
-        let targetPort = "in-\(edges.filter { $0.target == target }.count)"
+        // Target port = smallest FREE in-N index (gate r2 N-4: fill-order
+        // numbering created duplicate ports after disconnect + reconnect).
+        let usedIndices = Set(edges.filter { $0.target == target }.compactMap { edge in
+            edge.targetPortID.hasPrefix("in-")
+                ? Int(edge.targetPortID.dropFirst(3)) : nil
+        })
+        var index = 0
+        while usedIndices.contains(index) { index += 1 }
+        let targetPort = "in-\(index)"
         edges.append(FlowEdge(source: source,
                               sourcePortID: FlowEdge.defaultSourcePort,
                               target: target,

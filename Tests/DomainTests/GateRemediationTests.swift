@@ -89,3 +89,78 @@ final class GateRemediationDomainTests: XCTestCase {
         XCTAssertTrue(GraphValidationError.missingNode(UUID()).isBlocking)
     }
 }
+
+// MARK: - Gate round 2 remediation (N-2..N-4)
+
+extension GateRemediationDomainTests {
+
+    // N-4: reconnect after disconnect must reuse the freed port, not collide.
+    func testConnectAfterDisconnectReusesFreedPort() {
+        var g = FlowGraph()
+        let a = FlowNode(title: "in-a", kind: .input); g.addNode(a)
+        let b = FlowNode(title: "in-b", kind: .input); g.addNode(b)
+        let c = FlowNode(title: "in-c", kind: .input); g.addNode(c)
+        let join = FlowNode(title: "join", kind: .join); g.addNode(join)
+        guard case .success = g.connect(source: a.id, target: join.id),
+              case .success = g.connect(source: b.id, target: join.id)
+        else { return XCTFail("initial connects must succeed") }
+
+        g.disconnect(source: a.id, target: join.id) // frees in-0
+        guard case .success = g.connect(source: c.id, target: join.id)
+        else { return XCTFail("reconnect must succeed") }
+
+        let ports = g.edges.map(\.targetPortID).sorted()
+        XCTAssertEqual(ports, ["in-0", "in-1"], "freed port must be reused — no duplicates")
+        XCTAssertTrue(GraphValidator.validate(graph: g).isEmpty)
+    }
+
+    // N-2: over-capacity is blocking, under-capacity is warning.
+    func testOverCapacityIsBlockingUnderCapacityIsWarning() {
+        XCTAssertTrue(GraphValidationError.incompatibleInputCount(
+            node: UUID(), kind: .join, required: 2, found: 3).isBlocking)
+        XCTAssertFalse(GraphValidationError.incompatibleInputCount(
+            node: UUID(), kind: .join, required: 2, found: 1).isBlocking)
+        XCTAssertFalse(GraphValidationError.incompatibleInputCount(
+            node: UUID(), kind: .filter, required: 1, found: 0).isBlocking)
+        XCTAssertFalse(GraphValidationError.incompatibleInputCount(
+            node: UUID(), kind: .union, required: 2, found: 0).isBlocking)
+    }
+
+    // N-3: port compatibility is validated.
+    func testValidatorRejectsIncompatiblePortIDs() {
+        var g = FlowGraph()
+        let input = FlowNode(title: "in", kind: .input); g.addNode(input)
+        let filter = FlowNode(title: "filter", kind: .filter); g.addNode(filter)
+        let out = FlowNode(title: "out", kind: .filter); g.addNode(out)
+        g.addEdgeUnsafe(FlowEdge(source: input.id, sourcePortID: "bogus-source-port",
+                                 target: filter.id, targetPortID: "in-0"))
+        g.addEdgeUnsafe(FlowEdge(source: filter.id, sourcePortID: "out",
+                                 target: out.id, targetPortID: "in-7"))
+
+        let errors = GraphValidator.validate(graph: g)
+        XCTAssertTrue(errors.contains(.incompatiblePort(node: input.id, portID: "bogus-source-port")))
+        XCTAssertTrue(errors.contains(.incompatiblePort(node: out.id, portID: "in-7")))
+        XCTAssertTrue(errors.filter { !$0.isBlocking }.isEmpty)
+    }
+
+    // N-3 (positif): union menerima port N berapa pun; join dibatasi in-0/in-1.
+    func testValidatorAcceptsUnionAnyIndexAndRejectsJoinIndexOutOfRange() {
+        var g = FlowGraph()
+        let inputs = (0..<3).map { i -> FlowNode in
+            let n = FlowNode(title: "in \(i)", kind: .input); g.addNode(n); return n
+        }
+        let union = FlowNode(title: "union", kind: .union); g.addNode(union)
+        for (i, n) in inputs.enumerated() {
+            g.addEdgeUnsafe(FlowEdge(source: n.id, sourcePortID: "out",
+                                     target: union.id, targetPortID: "in-\(i)"))
+        }
+        XCTAssertTrue(GraphValidator.validate(graph: g).isEmpty,
+                      "union accepts any in-N index")
+
+        let join = FlowNode(title: "join", kind: .join); g.addNode(join)
+        g.addEdgeUnsafe(FlowEdge(source: inputs[0].id, sourcePortID: "out",
+                                 target: join.id, targetPortID: "in-2"))
+        XCTAssertTrue(GraphValidator.validate(graph: g)
+            .contains(.incompatiblePort(node: join.id, portID: "in-2")))
+    }
+}
