@@ -4,7 +4,7 @@
 
 ## Re-freeze #3, 2026-11-30 (gate round 3: N-14/N-15/N-16/N-18 — TASK-P1-005c)
 
-Perubahan N-15 menerapkan opsi rekomendasi reviewer independen (gate-report-round3.md §5). **Ratifikasi owner C5 / DEC-BRIEF-7: DIRATIFIKASI** (lihat decision-log.md). Tag `p1-gate` tetap menunggu gate round 4 PASS.
+Perubahan N-15 menerapkan opsi rekomendasi reviewer independen (gate-report-round3.md §5). **Ratifikasi owner C5 / DEC-BRIEF-7: DIRATIFIKASI** (lihat decision-log.md). Gate round 4 PASS 2026-12-01 (`docs/phase-1/gate-report-round4.md`); owner mengonfirmasi independensi §7; tag `p1-gate` dibuat. Caveat N-15 residual (dark idle chip pada baris terpilih, 3.86:1, state tidak tampil) dicatat di backlog.
 
 1. **N-15 — nilai token** (klaim AA kini mencakup kontras terkomposit di atas tint/seleksi, bukan hanya di atas surface): `text-secondary` light `#6E6E73 → #5F5F64`; `success-text` light `#1F7A32 → #1A6B2B`; `accent-text` dark `#409CFF → #5CB0FF`. Hasil terkomposit (light/dark): chip OK terpilih 5.06/5.46 · chip idle 5.21/4.93 · metadata baris terpilih 5.44/4.89 · tab aktif 4.97/5.02 — semua ≥ 4.5 AA.
 2. **N-16 — latar chip/tag dari token**: semua `rgba(…)` hard-code di `shell.html` (`.st-ok/.st-warn/.st-idle`, `.tag.*`) diganti `color-mix(in srgb, var(--ds-*) N%, transparent)` (FROZEN #1 kini benar-benar tanpa hard-code warna).

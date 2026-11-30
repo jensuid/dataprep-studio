@@ -7,7 +7,7 @@
 
 | Item | Nilai |
 |---|---|
-| Milestone aktif | **P1 — Application Foundation** (plan + protokol diratifikasi; eksekusi mulai di SESI BARU) |
+| Milestone aktif | **P1 selesai (gate PASS, §7 dikonfirmasi owner, tag `p1-gate`)** — siap mulai P2 sesuai plan |
 | Spek acuan | `DataPrep_Studio_Improved_Software_Specification_v2.md` + `docs/plan/01-implementation-plan.md` |
 | Phase 0 | SELESAI — Conditional Go; laporan `docs/phase-0/`; spike `spikes/` |
 | Protokol eksekusi | **NORMATIF** — `docs/EXECUTION_PROTOCOL.md` (diratifikasi owner) |
@@ -27,12 +27,11 @@
 | TASK-P1-005 | Design Foundation FROZEN: `docs/design/tokens.md` + `shell.html` (draft commit `141000e`; revisi label node per review owner: teks block+ellipsis, node card 168px, ikon 22px, dot status jadi badge sudut; diverifikasi light+dark). Keputusan terkunci di `docs/design/FROZEN.md` — perubahan token selanjutnya butuh review owner eksplisit |
 | TASK-P1-005c | Remediasi desain gate r3 (N-14/N-15/N-16/N-18): toolbar hide <1376px + `theme-toggle` no-shrink, token N-15 terkomposit + chip/row bg `color-mix`, ARIA tabpanel/roving tabindex/Home-End/`aria-current`, collapse gabungan. **Re-freeze #3 final**; C5/DEC-BRIEF-7 diratifikasi owner. Commit `747de84`; `scripts/verify.sh` hijau 70/70 (2026-11-30). |
 | TASK-P1-REM-2 | Remediasi kode gate r3 (N-17): `GraphValidator.parseInputPortIndex` kanonik ASCII ketat dipakai bersama validator + `FlowGraph.connect`; test duplikat logis/grammar/overflow + persistence reopen/save rejection. Commit `9f54da0`; `scripts/verify.sh` hijau 70/70 (2026-11-30). |
+| TASK-P1-GATE (round 4) | **PASS**. Round 3 FAIL (`56524cc`); remediasi N-14..N-18 verified (`1f7f699`, 70/70). Round 4 direview 2026-12-01 (`docs/phase-1/gate-report-round4.md`): N-14/N-16/N-17/N-18 tertutup dengan bukti; N-15 tertutup untuk pasangan yang diklaim `tokens.md` dengan caveat residual non-blocking (dark idle chip selected row 3.86:1, state tidak tampil). Owner mengonfirmasi penerimaan independensi §7 untuk review ini; gate ditutup, tag `p1-gate` dibuat. |
 
 ## Sedang di Tengah
 
-| Item | Detail |
-|---|---|
-| TASK-P1-GATE (menunggu round 4) | Round 3 **FAIL** (`56524cc`, `docs/phase-1/gate-report-round3.md`). Remediasi round 3 committed: `9f54da0` **N-17/REM-2**, `747de84` **N-14/N-15/N-16/N-18/005c**, `82e61e8` docs. **Verifikasi full-access lulus:** `bash scripts/verify.sh` hijau (swift build + swift test, **70 tests, 0 failures**, termasuk GateRemediationDomainTests & GateRemediationPersistenceTests N-17) pada 2026-11-30. **C5/DEC-BRIEF-7 DIRATIFIKASI owner.** Sisa: gate round 4 oleh sesi/agent berbeda (§7). |
+Tidak ada item aktif.
 
 ## Keputusan Tertunda (DEC-BRIEF)
 
@@ -42,8 +41,8 @@ Tidak ada. (DEC-BRIEF-7/C5 diratifikasi owner — lihat `docs/plan/decision-log.
 
 | Item | Catatan |
 |---|---|
-| TASK-P1-GATE | Verdict round 3 **FAIL**. Remediasi N-14/15/16/17/18 committed & **verified hijau** (`scripts/verify.sh`, 70/70, 2026-11-30). Blocker tersisa: **gate round 4 oleh sesi/agent berbeda** (§7) — bukti terukur N-14/N-15/N-16/N-17/N-18 + regresi N-1..N-13. Hanya PASS yang menutup P1 / tag `p1-gate`. |
+| N-15 residual (dark, idle chip pada baris terpilih) | Kontras 3.86:1 (< AA 4.5) pada kombinasi `st-idle` di atas selected row dark; light 4.51:1 borderline. State tidak tampil di shell saat ini. Follow-up kecil sebelum FROZEN berikutnya / REM. Sumber: `docs/phase-1/gate-report-round4.md`. |
 
 ## Card Berikutnya
 
-1. **Gate round 4 (sesi/agent berbeda, §7)** — reviewer independen memeriksa N-14/N-15/N-16/N-17/N-18 dengan bukti terukur (toolbar 1100/1181/1280/1366/1440, theme toggle utuh), N-15 (kontras terkomposit), N-16 (ARIA/keyboard), N-17 (parser kanonik), N-18 (collapse gabungan) + regresi N-1..N-13. Hanya verdict PASS yang menutup P1 / tag `p1-gate`.
+1. **Mulai P2** — tentukan card P2 pertama sesuai `docs/plan/01-implementation-plan.md` dan `docs/implementation/TASKS.md`; baca bagian Spek relevan sebelum eksekusi (protokol §5.4).
