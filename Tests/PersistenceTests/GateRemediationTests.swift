@@ -278,3 +278,65 @@ extension GateRemediationPersistenceTests {
         XCTAssertTrue(FileManager.default.fileExists(atPath: package.path))
     }
 }
+
+// MARK: - Gate round 3 remediation (N-17: canonical port grammar at the
+// persistence boundary — a corrupted port ID must not save or open cleanly)
+
+extension GateRemediationPersistenceTests {
+
+    /// Round 3 probe helper: join wired with `in-0` + the alias `in-00`
+    /// (both occupy logical port 0; the r3 probe accepted this graph).
+    private func nonCanonicalPortFixture() -> ProjectSnapshot {
+        let in1 = FlowNode(title: "Load orders", kind: .input)
+        let in2 = FlowNode(title: "Load customers", kind: .input)
+        let join = FlowNode(title: "Join", kind: .join)
+        let e1 = FlowEdge(source: in1.id, sourcePortID: "out",
+                          target: join.id, targetPortID: "in-0")
+        let e2 = FlowEdge(source: in2.id, sourcePortID: "out",
+                          target: join.id, targetPortID: "in-00") // non-canonical
+        return ProjectSnapshot(manifest: ProjectManifest(name: "NonCanonical"),
+                               sources: [],
+                               workflow: WorkflowDocument(nodes: [in1, in2, join],
+                                                          edges: [e1, e2]))
+    }
+
+    func testSaveRejectsNonCanonicalLogicalDuplicatePort() throws {
+        let package = workdir.appendingPathComponent("NonCanonical.dataprep")
+        XCTAssertThrowsError(try store.save(nonCanonicalPortFixture(), to: package)) { error in
+            guard case let .invalidGraph(blocking) = error as? ProjectStoreError else {
+                return XCTFail("unexpected error: \(error)")
+            }
+            XCTAssertTrue(blocking.contains { isPortError($0, portID: "in-00") },
+                          "must flag the in-00 edge, got: \(blocking)")
+            XCTAssertTrue(blocking.allSatisfy(\.isBlocking))
+        }
+        XCTAssertFalse(FileManager.default.fileExists(atPath: package.path))
+    }
+
+    func testReopenRejectsInjectedNonCanonicalPort() throws {
+        let snapshot = joinFixture() // canonical in-0/in-1 → saves fine
+        let package = workdir.appendingPathComponent("Injected.dataprep")
+        try store.save(snapshot, to: package)
+
+        // External edit corrupts a port ID in the persisted workflow.json.
+        let workflowURL = package.appendingPathComponent("workflow.json")
+        var doc = try JSONDecoder.dateConfigured()
+            .decode(WorkflowDocument.self, from: Data(contentsOf: workflowURL))
+        doc.edges[1].targetPortID = "in-+1"
+        try JSONEncoder.dateConfigured().encode(doc).write(to: workflowURL)
+
+        XCTAssertThrowsError(try store.open(at: package)) { error in
+            guard case let .invalidGraph(blocking) = error as? ProjectStoreError else {
+                return XCTFail("unexpected error: \(error)")
+            }
+            XCTAssertTrue(blocking.contains { isPortError($0, portID: "in-+1") },
+                          "must flag the in-+1 edge, got: \(blocking)")
+        }
+    }
+}
+
+/// True when `error` is an `.incompatiblePort` carrying exactly `portID`.
+private func isPortError(_ error: GraphValidationError, portID: String) -> Bool {
+    if case let .incompatiblePort(_, port) = error { return port == portID }
+    return false
+}

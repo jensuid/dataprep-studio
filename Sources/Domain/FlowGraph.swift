@@ -108,10 +108,11 @@ public struct FlowGraph: Sendable {
         // join with one input so far) are allowed here and reported by
         // GraphValidator at full-graph validation (TASK-P1-002 review finding 1).
         // Target port = smallest FREE in-N index (gate r2 N-4: fill-order
-        // numbering created duplicate ports after disconnect + reconnect).
-        let usedIndices = Set(edges.filter { $0.target == target }.compactMap { edge in
-            edge.targetPortID.hasPrefix("in-")
-                ? Int(edge.targetPortID.dropFirst(3)) : nil
+        // numbering created duplicate ports after disconnect + reconnect);
+        // parsed with the canonical grammar (gate r3 N-17) so a non-canonical
+        // persisted ID cannot make connect() allocate a colliding port.
+        let usedIndices = Set(edges.filter { $0.target == target }.compactMap {
+            GraphValidator.parseInputPortIndex($0.targetPortID)
         })
         var index = 0
         while usedIndices.contains(index) { index += 1 }

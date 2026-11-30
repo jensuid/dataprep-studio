@@ -164,3 +164,76 @@ extension GateRemediationDomainTests {
             .contains(.incompatiblePort(node: join.id, portID: "in-2")))
     }
 }
+
+// MARK: - Gate round 3 remediation (N-17: canonical port grammar)
+
+extension GateRemediationDomainTests {
+
+    // N-17: non-canonical IDs must be rejected, not accepted as aliases of the
+    // logical port they mimic (`in-00` → 0 let two edges share join's port 0
+    // with zero violations).
+    func testValidatorRejectsLeadingZeroPortAsLogicalDuplicate() {
+        var g = FlowGraph()
+        let a = FlowNode(title: "in-a", kind: .input); g.addNode(a)
+        let b = FlowNode(title: "in-b", kind: .input); g.addNode(b)
+        let join = FlowNode(title: "join", kind: .join); g.addNode(join)
+        g.addEdgeUnsafe(FlowEdge(source: a.id, sourcePortID: "out",
+                                 target: join.id, targetPortID: "in-0"))
+        g.addEdgeUnsafe(FlowEdge(source: b.id, sourcePortID: "out",
+                                 target: join.id, targetPortID: "in-00")) // alias of in-0
+        let errors = GraphValidator.validate(graph: g)
+        XCTAssertFalse(errors.isEmpty, "in-0 + in-00 must not pass as distinct ports")
+        XCTAssertTrue(errors.contains(.incompatiblePort(node: join.id, portID: "in-00")))
+        XCTAssertTrue(errors.allSatisfy(\.isBlocking))
+    }
+
+    func testValidatorRejectsSignedAndPaddedPortIDs() {
+        var g = FlowGraph()
+        let a = FlowNode(title: "in-a", kind: .input); g.addNode(a)
+        let b = FlowNode(title: "in-b", kind: .input); g.addNode(b)
+        let filter = FlowNode(title: "filter", kind: .filter); g.addNode(filter)
+        g.addEdgeUnsafe(FlowEdge(source: a.id, sourcePortID: "out",
+                                 target: filter.id, targetPortID: "in-+1"))
+        g.addEdgeUnsafe(FlowEdge(source: b.id, sourcePortID: "out",
+                                 target: filter.id, targetPortID: "in-01"))
+        let errors = GraphValidator.validate(graph: g)
+        XCTAssertTrue(errors.contains(.incompatiblePort(node: filter.id, portID: "in-+1")))
+        XCTAssertTrue(errors.contains(.incompatiblePort(node: filter.id, portID: "in-01")))
+    }
+
+    // The canonical grammar, pinned directly: one parser shared by the
+    // validator and connect()'s port allocation.
+    func testCanonicalPortIndexParserGrammar() {
+        XCTAssertEqual(GraphValidator.parseInputPortIndex("in-0"), 0)
+        XCTAssertEqual(GraphValidator.parseInputPortIndex("in-12"), 12)
+        XCTAssertNil(GraphValidator.parseInputPortIndex("in-00"))
+        XCTAssertNil(GraphValidator.parseInputPortIndex("in-01"))
+        XCTAssertNil(GraphValidator.parseInputPortIndex("in-+1"))
+        XCTAssertNil(GraphValidator.parseInputPortIndex("in--1"))
+        XCTAssertNil(GraphValidator.parseInputPortIndex("in-"))
+        XCTAssertNil(GraphValidator.parseInputPortIndex("in- 1"))
+        XCTAssertNil(GraphValidator.parseInputPortIndex("out"))
+        XCTAssertNil(GraphValidator.parseInputPortIndex(""))
+    }
+
+    // connect() allocates from the CANONICAL free set: a non-canonical
+    // persisted ID (`in-00`) must not be read as port 0, so the next connect
+    // still takes `in-0`. The graph remains invalid until the bad edge is
+    // fixed — GraphValidator (save/open) keeps flagging it as blocking.
+    func testConnectDoesNotReservePortForNonCanonicalEdge() {
+        var g = FlowGraph()
+        let a = FlowNode(title: "in-a", kind: .input); g.addNode(a)
+        let b = FlowNode(title: "in-b", kind: .input); g.addNode(b)
+        let join = FlowNode(title: "join", kind: .join); g.addNode(join)
+        g.addEdgeUnsafe(FlowEdge(source: a.id, sourcePortID: "out",
+                                 target: join.id, targetPortID: "in-00"))
+        guard case .success = g.connect(source: b.id, target: join.id)
+        else { return XCTFail("connect must succeed (capacity-only check)") }
+
+        XCTAssertEqual(g.edges.first { $0.source == b.id }?.targetPortID, "in-0",
+                       "in-00 must not reserve canonical index 0")
+        let errors = GraphValidator.validate(graph: g)
+        XCTAssertTrue(errors.contains(.incompatiblePort(node: join.id, portID: "in-00")))
+        XCTAssertTrue(errors.allSatisfy(\.isBlocking))
+    }
+}

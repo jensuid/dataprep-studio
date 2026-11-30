@@ -78,11 +78,20 @@ public enum GraphValidator {
         return errors
     }
 
-    /// `in-3` → 3; anything else → nil.
-    private static func parseInputPortIndex(_ portID: String) -> Int? {
-        guard portID.hasPrefix("in-"), let n = Int(portID.dropFirst(3)), n >= 0
+    /// Canonical input-port parser (gate r3 N-17): accepts exactly `in-` +
+    /// `0` or a digit string without leading zeros — `in-0`, `in-1`, `in-12`.
+    /// Non-canonical IDs (`in-00`, `in-+1`, `in- 1`, unicode digits) → nil, so
+    /// they surface as `.incompatiblePort` instead of colliding with the
+    /// logical port they mimic. Shared with `FlowGraph.connect()` port
+    /// allocation so the writer and the validator agree on one grammar.
+    public static func parseInputPortIndex(_ portID: String) -> Int? {
+        guard portID.hasPrefix("in-") else { return nil }
+        let digits = portID.dropFirst(3)
+        guard let first = digits.first, first.isASCII, first.isNumber,
+              digits.allSatisfy({ $0.isASCII && $0.isNumber })
         else { return nil }
-        return n
+        if digits.count > 1 && first == "0" { return nil } // leading zero
+        return Int(digits) // nil on overflow → absurd IDs are non-canonical too
     }
 
     public static func hasCycle(graph: FlowGraph) -> Bool {
