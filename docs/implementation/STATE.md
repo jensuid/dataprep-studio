@@ -25,12 +25,14 @@
 | TASK-P1-003 | Persistence layer: target `Persistence` + `PersistenceTests` ditambah ke Package.swift; `Sources/Persistence/ProjectModels.swift` (ProjectManifest schemaVersion=1, SourceReference+SourceFingerprint mtime detik-penuh, ImportConfiguration CSV/TSV §4.2, WorkflowDocument, ProjectSnapshot) + `ProjectStore.swift` (atomic save/open `*.dataprep` via `replaceItemAt`, gate schemaVersion + stub migrasi, checkSources ok/changed/missing, relink, error bersih) + 8 test persistence (matriks plan §4) — verify hijau 31/31, commit `2469903`; catatan teknis di §"Sedang di Tengah" |
 | TASK-P1-004 | Test matrix P1 lengkap: `Tests/DomainTests/TestMatrixP1Tests.swift` — 12 test baru menutup item matriks plan §4 yang belum tercakup (empty graph clean, linear DAG clean, validasi output-as-source/input-as-target, union 1-input gagal + ≥3-input valid, duplicate edge & missing node via validator, topo diamond DAG, dirtySet fingerprint, Operation round-trip semua case + seluruh vocabularies). Test P1-002 tidak diubah (A4). Total 43/43 hijau via verify.sh (35 Domain + 8 Persistence) |
 | TASK-P1-005 | Design Foundation FROZEN: `docs/design/tokens.md` + `shell.html` (draft commit `141000e`; revisi label node per review owner: teks block+ellipsis, node card 168px, ikon 22px, dot status jadi badge sudut; diverifikasi light+dark). Keputusan terkunci di `docs/design/FROZEN.md` — perubahan token selanjutnya butuh review owner eksplisit |
+| TASK-P1-005c | Remediasi desain gate r3 (N-14/N-15/N-16/N-18): toolbar hide <1376px + `theme-toggle` no-shrink, token N-15 terkomposit + chip/row bg `color-mix`, ARIA tabpanel/roving tabindex/Home-End/`aria-current`, collapse gabungan. **Re-freeze #3 final**; C5/DEC-BRIEF-7 diratifikasi owner. Commit `747de84`; `scripts/verify.sh` hijau 70/70 (2026-11-30). |
+| TASK-P1-REM-2 | Remediasi kode gate r3 (N-17): `GraphValidator.parseInputPortIndex` kanonik ASCII ketat dipakai bersama validator + `FlowGraph.connect`; test duplikat logis/grammar/overflow + persistence reopen/save rejection. Commit `9f54da0`; `scripts/verify.sh` hijau 70/70 (2026-11-30). |
 
 ## Sedang di Tengah
 
 | Item | Detail |
 |---|---|
-| TASK-P1-GATE (lanjutan pasca round 3 FAIL) | Round 3 **FAIL** (`56524cc`, `docs/phase-1/gate-report-round3.md`). Sesi ini (lanjutan terputus) menerapkan remediasi di working tree: **N-17/TASK-P1-REM-2** (kode) — `GraphValidator.parseInputPortIndex` kanonik ASCII ketat dipakai bersama validator+`FlowGraph.connect`; test duplikat logis/grammar/overflow/persistence reopen-save ditambah. `swift build` **PASS**. `swift test`/`scripts/verify.sh` **belum lulus di sandbox ini** karena `no such module 'XCTest'` (artefak env sama seperti gate r3) — verifikasi wajib di env full-access. **N-14/N-15/N-16/N-18/TASK-P1-005c** (desain) — chip disembunyikan <1376px + toggle `flex:0 0 auto`; token N-15 opsi reviewer diterapkan + chip/row bg via `color-mix`; tabpanel/aria-labelledby/roving tabindex/Home-End/`aria-current`; aturan collapse gabungan sidebar+inspector. Kontras terkomposit dihitung ulang: semua pasangan N-15 ≥ 4.5. **C5/DEC-BRIEF-7 DIRATIFIKASI owner.** Belum ada commit remediasi ini. |
+| TASK-P1-GATE (menunggu round 4) | Round 3 **FAIL** (`56524cc`, `docs/phase-1/gate-report-round3.md`). Remediasi round 3 committed: `9f54da0` **N-17/REM-2**, `747de84` **N-14/N-15/N-16/N-18/005c**, `82e61e8` docs. **Verifikasi full-access lulus:** `bash scripts/verify.sh` hijau (swift build + swift test, **70 tests, 0 failures**, termasuk GateRemediationDomainTests & GateRemediationPersistenceTests N-17) pada 2026-11-30. **C5/DEC-BRIEF-7 DIRATIFIKASI owner.** Sisa: gate round 4 oleh sesi/agent berbeda (§7). |
 
 ## Keputusan Tertunda (DEC-BRIEF)
 
@@ -40,9 +42,8 @@ Tidak ada. (DEC-BRIEF-7/C5 diratifikasi owner — lihat `docs/plan/decision-log.
 
 | Item | Catatan |
 |---|---|
-| TASK-P1-GATE | Verdict round 3 **FAIL**. Remediasi N-14/15/16/17/18 sudah diterapkan di working tree (belum commit, belum verify penuh). Blocker tersisa: `scripts/verify.sh` hijau di env full-access; gate round 4 oleh sesi/agent berbeda. C5/DEC-BRIEF-7 sudah diratifikasi owner. |
+| TASK-P1-GATE | Verdict round 3 **FAIL**. Remediasi N-14/15/16/17/18 committed & **verified hijau** (`scripts/verify.sh`, 70/70, 2026-11-30). Blocker tersisa: **gate round 4 oleh sesi/agent berbeda** (§7) — bukti terukur N-14/N-15/N-16/N-17/N-18 + regresi N-1..N-13. Hanya PASS yang menutup P1 / tag `p1-gate`. |
 
 ## Card Berikutnya
 
-1. **Verifikasi full-access** — jalankan `bash scripts/verify.sh` di env dengan XCTest tersedia; konfirmasi test hijau termasuk N-17. Jika hijau, commit remediasi TASK-P1-REM-2 + TASK-P1-005c (pisah atau terstruktur sesuai protokol) dan perbarui status re-freeze #3 di `docs/design/FROZEN.md`.
-2. **Gate round 4 (sesi/agent berbeda)** — reviewer independen memeriksa N-14/N-15/N-16/N-17/N-18 dengan bukti terukur (toolbar 1100/1280, kontras terkomposit, ARIA/keyboard, parser kanonik, collapse gabungan) + regresi N-1..N-13. Verdict PASS baru boleh tag `p1-gate`.
+1. **Gate round 4 (sesi/agent berbeda, §7)** — reviewer independen memeriksa N-14/N-15/N-16/N-17/N-18 dengan bukti terukur (toolbar 1100/1181/1280/1366/1440, theme toggle utuh), N-15 (kontras terkomposit), N-16 (ARIA/keyboard), N-17 (parser kanonik), N-18 (collapse gabungan) + regresi N-1..N-13. Hanya verdict PASS yang menutup P1 / tag `p1-gate`.

@@ -1,6 +1,6 @@
 # FROZEN — Design Foundation (P1)
 
-**Tanggal freeze:** 2026-11-29 (sesi eksekusi TASK-P1-005) · **Re-freeze (remediasi gate r1):** 2026-11-30 — TASK-P1-005b · **Re-freeze #3 (draft, remediasi gate r3):** 2026-11-30 — TASK-P1-005c; **C5/DEC-BRIEF-7 (nilai N-15) diratifikasi owner; tag `p1-gate` tetap menunggu gate round 4 PASS**.
+**Tanggal freeze:** 2026-11-29 (sesi eksekusi TASK-P1-005) · **Re-freeze (remediasi gate r1):** 2026-11-30 — TASK-P1-005b · **Re-freeze #3 (final, remediasi gate r3):** 2026-11-30 — TASK-P1-005c; **C5/DEC-BRIEF-7 (nilai N-15) diratifikasi owner; tag `p1-gate` menunggu gate round 4 PASS**.
 
 ## Re-freeze #3, 2026-11-30 (gate round 3: N-14/N-15/N-16/N-18 — TASK-P1-005c)
 
