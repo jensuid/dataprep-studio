@@ -16,14 +16,14 @@
   --ds-surface-muted: #F5F5F5;
   --ds-border: #D9D9D9;
   --ds-text-primary: #1D1D1F;
-  --ds-text-secondary: #6E6E73;
+  --ds-text-secondary: #5F5F64;
   --ds-text-tertiary: #98989D;
   --ds-accent: #007AFF;
   --ds-accent-text: #0062CC;
   --ds-accent-control: #0064D2;
   --ds-accent-contrast: #FFFFFF;
   --ds-accent-muted: rgba(0,122,255,.12);
-  --ds-success-text: #1F7A32;
+  --ds-success-text: #1A6B2B;
   --ds-warning-text: #8F5200;
   --ds-error-text: #C21F14;
   --ds-success: #34C759;
@@ -61,7 +61,7 @@
   --ds-text-secondary: #A8A8AD;
   --ds-text-tertiary: #7C7C81;
   --ds-accent: #0A84FF;
-  --ds-accent-text: #409CFF;
+  --ds-accent-text: #5CB0FF;
   --ds-accent-control: #0069E0;
   --ds-accent-muted: rgba(10,132,255,.22);
   --ds-success-text: #7BE39A;
@@ -123,14 +123,23 @@ body {
   grid-template-columns: var(--ds-sidebar-w) minmax(0, 1fr) minmax(0, 0);
 }
 .app.collapsed-inspector .inspector { display: none; }
-/* Jendela dekat minimum: panel sekunder menyempit (Spek §3.1 layout behavior);
-   chip prototype disembunyikan agar toolbar tidak overflow (gate r2 N-5) */
+/* N-18 (gate r3): collapse gabungan — tanpa rule ini grid menyisakan kolom
+   kosong 200 px (sidebar display:none tapi track-nya tidak di-nol-kan). */
+.app.collapsed-sidebar.collapsed-inspector .main {
+  grid-template-columns: minmax(0, 0) minmax(0, 1fr) minmax(0, 0);
+}
+/* Jendela dekat minimum: panel sekunder menyempit (Spek §3.1 layout behavior) */
 @media (max-width: 1180px) {
   :root { --ds-sidebar-w: 200px; --ds-inspector-w: 280px; }
-  .prototype-chip { display: none; }
   /* .app .toolbar: specificity lebih tinggi dari rule dasar .toolbar yang
      ditulis SETELAH blok media ini (urutan sumber menimpa gap) */
   .app .toolbar { gap: var(--ds-space-2); }
+}
+/* N-14 (gate r3): konten toolbar dengan chip butuh ±1376 px — chip disembunyikan
+   sampai toolbar benar-benar muat (1181–1375 px dulu rusak: scroll horizontal,
+   theme-toggle terhimpit 5,3 px di 1280×820). Panel tetap 240/320 di rentang ini. */
+@media (max-width: 1375px) {
+  .prototype-chip { display: none; }
 }
 
 /* ============ Region 1: Toolbar ============ */
@@ -165,7 +174,9 @@ body {
 .tb-btn:disabled { opacity: .45; cursor: default; }
 .tb-btn:disabled:hover { background: var(--ds-surface); }
 .tb-sep { width: 1px; height: 20px; background: var(--ds-border); }
-.theme-toggle { display: flex; border: 1px solid var(--ds-border); border-radius: var(--ds-radius-control); overflow: hidden; }
+/* N-14 (gate r3): flex 0 0 auto — toggle tidak ikut menyusut saat toolbar sempit
+   (dulu shrink default memotong label Light/Dark hingga 5,3 px di 1280×820) */
+.theme-toggle { display: flex; flex: 0 0 auto; border: 1px solid var(--ds-border); border-radius: var(--ds-radius-control); overflow: hidden; }
 .theme-toggle button {
   border: 0; background: var(--ds-surface); color: var(--ds-text-secondary);
   font: 500 11px var(--ds-font); padding: 6px 10px; cursor: pointer;
@@ -222,10 +233,11 @@ button.src-row, button.flow-row {
 .flow-row .glyph svg { width: 11px; height: 11px; }
 .flow-name { display: block; flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .flow-status { margin-left: auto; font-size: 10px; padding: 1px 7px; border-radius: 999px; flex: none; }
-/* Chip status memakai varian *-text (M-4: warna semantik mentah bukan untuk teks) */
-.st-ok { color: var(--ds-success-text); background: rgba(52,199,89,.16); }
-.st-warn { color: var(--ds-warning-text); background: rgba(255,149,0,.16); }
-.st-idle { color: var(--ds-text-secondary); background: rgba(128,128,128,.14); }
+/* Chip status memakai varian *-text (M-4: warna semantik mentah bukan untuk teks);
+   latar dari token via color-mix (N-16 gate r3: tanpa hard-code rgba, FROZEN #1) */
+.st-ok { color: var(--ds-success-text); background: color-mix(in srgb, var(--ds-success) 16%, transparent); }
+.st-warn { color: var(--ds-warning-text); background: color-mix(in srgb, var(--ds-warning) 16%, transparent); }
+.st-idle { color: var(--ds-text-secondary); background: color-mix(in srgb, var(--ds-text-secondary) 14%, transparent); }
 
 /* ============ Region 3: Canvas ============ */
 .canvas {
@@ -350,12 +362,16 @@ table.preview tr:nth-child(even) td { background: var(--ds-surface-muted); }
 table.preview tr.selected td { background: var(--ds-accent-muted); }
 td.num { font-family: var(--ds-mono); font-size: 12px; }
 td.date { font-family: var(--ds-mono); font-size: 12px; }
-td.null { color: var(--ds-text-tertiary); font-style: italic; }
+/* "null" = nilai data (bermakna), bukan placeholder → text-secondary sesuai
+   aturan N-6 yang dibekukan (r3: 2,46/2,79:1 di atas seleksi; miring tetap
+   membedakannya dari string "null") */
+td.null { color: var(--ds-text-secondary); font-style: italic; }
+/* Latar tag juga dari token (N-16/FROZEN #1: tanpa hard-code rgba) */
 .tag { font-size: 10px; padding: 1px 7px; border-radius: 999px; }
-.tag.shipped { color: var(--ds-success-text); background: rgba(52,199,89,.16); }
-.tag.delivered { color: var(--ds-accent-text); background: rgba(0,122,255,.14); }
-.tag.pending { color: var(--ds-warning-text); background: rgba(255,149,0,.16); }
-.tag.cancelled { color: var(--ds-error-text); background: rgba(255,59,48,.14); }
+.tag.shipped { color: var(--ds-success-text); background: color-mix(in srgb, var(--ds-success) 16%, transparent); }
+.tag.delivered { color: var(--ds-accent-text); background: color-mix(in srgb, var(--ds-accent) 14%, transparent); }
+.tag.pending { color: var(--ds-warning-text); background: color-mix(in srgb, var(--ds-warning) 16%, transparent); }
+.tag.cancelled { color: var(--ds-error-text); background: color-mix(in srgb, var(--ds-error) 14%, transparent); }
 
 /* histogram (profil) */
 .hist { display: flex; flex-direction: column; gap: var(--ds-space-4); }
@@ -423,7 +439,7 @@ td.null { color: var(--ds-text-tertiary); font-style: italic; }
     <nav class="sidebar" aria-label="Panel data dan alur">
       <div class="section sources">
         <div class="panel-head">Data Sources <span class="hint">2 sumber</span></div>
-        <button type="button" class="src-row selected">
+        <button type="button" class="src-row selected" aria-current="true">
           <span class="src-ico"><svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M2 3.5C2 2.7 4.7 2 8 2s6 .7 6 1.5S11.3 5 8 5 2 4.3 2 3.5zM2 6.2c1.4.8 3.7 1.3 6 1.3s4.6-.5 6-1.3v6.3c0 .8-2.7 1.5-6 1.5s-6-.7-6-1.5V6.2z"/></svg></span>
           <span class="src-meta">
             <span class="src-name">orders.csv</span>
@@ -443,7 +459,7 @@ td.null { color: var(--ds-text-tertiary); font-style: italic; }
 
       <div class="section flow-outline">
         <div class="panel-head">Flow Outline <span class="hint">5 langkah</span></div>
-        <button type="button" class="flow-row selected">
+        <button type="button" class="flow-row selected" aria-current="true">
           <span class="glyph" style="color:var(--ds-node-input);background:color-mix(in srgb,var(--ds-node-input) 14%,transparent)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M8 2v8M8 10l-3-3M8 10l3-3M3 13h10"/></svg></span>
           <span class="flow-name">1 · Load orders</span>
           <span class="flow-status st-ok mono">OK</span>
@@ -560,15 +576,17 @@ td.null { color: var(--ds-text-tertiary); font-style: italic; }
     <!-- ===== Region 4: Inspector (Spek §3.1.4) ===== -->
     <aside class="inspector" aria-label="Inspector">
       <div class="panel-head">Inspector — Filter rows</div>
-      <!-- M-5/N-7: tab = tombol asli, fokus keyboard + ARIA + panah kiri/kanan -->
+      <!-- M-5/N-7: tab = tombol asli, fokus keyboard + ARIA + panah kiri/kanan.
+           N-16 (gate r3): tab ber-id + roving tabindex (aktif 0, lain -1) +
+           Home/End; panel ber-role tabpanel + aria-labelledby. -->
       <div class="tabs" role="tablist" aria-label="Inspector tabs">
-        <button type="button" class="tab active" role="tab" aria-selected="true" aria-controls="tab-config" data-tab="config" onclick="setTab('config')">Configuration</button>
-        <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="tab-preview" data-tab="preview" onclick="setTab('preview')">Preview</button>
-        <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="tab-profile" data-tab="profile" onclick="setTab('profile')">Profile</button>
+        <button type="button" id="tab-btn-config" class="tab active" role="tab" aria-selected="true" aria-controls="tab-config" tabindex="0" data-tab="config" onclick="setTab('config')">Configuration</button>
+        <button type="button" id="tab-btn-preview" class="tab" role="tab" aria-selected="false" aria-controls="tab-preview" tabindex="-1" data-tab="preview" onclick="setTab('preview')">Preview</button>
+        <button type="button" id="tab-btn-profile" class="tab" role="tab" aria-selected="false" aria-controls="tab-profile" tabindex="-1" data-tab="profile" onclick="setTab('profile')">Profile</button>
       </div>
 
       <!-- Tab: Configuration -->
-      <div class="tab-content" id="tab-config">
+      <div class="tab-content" id="tab-config" role="tabpanel" aria-labelledby="tab-btn-config">
         <div class="field-row"><span class="field-label">Kolom</span><span class="field-value">total</span></div>
         <div class="field-row"><span class="field-label">Operator</span><span class="field-value">lebih besar dari</span></div>
         <div class="field-row"><span class="field-label">Nilai</span><span class="field-value mono">0</span></div>
@@ -593,7 +611,7 @@ td.null { color: var(--ds-text-tertiary); font-style: italic; }
       </div>
 
       <!-- Tab: Preview -->
-      <div class="tab-content" id="tab-preview" hidden>
+      <div class="tab-content" id="tab-preview" role="tabpanel" aria-labelledby="tab-btn-preview" hidden>
         <div class="tbl-status">
           <span class="mono">1–8 dari 11,742 baris · 6 kolom</span>
           <span class="pager">
@@ -623,7 +641,7 @@ td.null { color: var(--ds-text-tertiary); font-style: italic; }
       </div>
 
       <!-- Tab: Profile -->
-      <div class="tab-content" id="tab-profile" hidden>
+      <div class="tab-content" id="tab-profile" role="tabpanel" aria-labelledby="tab-btn-profile" hidden>
         <div class="hist">
           <div class="hist-block">
             <h4>total — distribusi <span>n = 11,742</span></h4>
@@ -667,14 +685,21 @@ function setTab(id) {
   document.querySelectorAll('.tab').forEach(el => {
     el.classList.toggle('active', el.dataset.tab === id);
     el.setAttribute('aria-selected', el.dataset.tab === id ? 'true' : 'false');
+    // N-16: roving tabindex — hanya tab aktif dalam Tab-order
+    el.setAttribute('tabindex', el.dataset.tab === id ? '0' : '-1');
   });
 }
-/* N-7: navigasi panah kiri/kanan di dalam tablist (WAI-ARIA pattern) */
+/* N-7: navigasi panah kiri/kanan di dalam tablist (WAI-ARIA pattern);
+   N-16: Home/End melompat ke tab pertama/terakhir */
 document.querySelector('.tabs').addEventListener('keydown', (e) => {
-  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
   const tabs = [...document.querySelectorAll('.tab')];
   const cur = tabs.findIndex(t => t.classList.contains('active'));
-  const next = (cur + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length;
+  let next = null;
+  if (e.key === 'ArrowRight') next = (cur + 1) % tabs.length;
+  else if (e.key === 'ArrowLeft') next = (cur + tabs.length - 1) % tabs.length;
+  else if (e.key === 'Home') next = 0;
+  else if (e.key === 'End') next = tabs.length - 1;
+  if (next === null) return;
   setTab(tabs[next].dataset.tab);
   tabs[next].focus();
   e.preventDefault();

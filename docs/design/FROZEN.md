@@ -1,6 +1,17 @@
 # FROZEN — Design Foundation (P1)
 
-**Tanggal freeze:** 2026-11-29 (sesi eksekusi TASK-P1-005) · **Re-freeze (remediasi gate r1):** 2026-11-30 — TASK-P1-005b
+**Tanggal freeze:** 2026-11-29 (sesi eksekusi TASK-P1-005) · **Re-freeze (remediasi gate r1):** 2026-11-30 — TASK-P1-005b · **Re-freeze #3 (draft, remediasi gate r3):** 2026-11-30 — TASK-P1-005c; **C5/DEC-BRIEF-7 (nilai N-15) diratifikasi owner; tag `p1-gate` tetap menunggu gate round 4 PASS**.
+
+## Re-freeze #3, 2026-11-30 (gate round 3: N-14/N-15/N-16/N-18 — TASK-P1-005c)
+
+Perubahan N-15 menerapkan opsi rekomendasi reviewer independen (gate-report-round3.md §5). **Ratifikasi owner C5 / DEC-BRIEF-7: DIRATIFIKASI** (lihat decision-log.md). Tag `p1-gate` tetap menunggu gate round 4 PASS.
+
+1. **N-15 — nilai token** (klaim AA kini mencakup kontras terkomposit di atas tint/seleksi, bukan hanya di atas surface): `text-secondary` light `#6E6E73 → #5F5F64`; `success-text` light `#1F7A32 → #1A6B2B`; `accent-text` dark `#409CFF → #5CB0FF`. Hasil terkomposit (light/dark): chip OK terpilih 5.06/5.46 · chip idle 5.21/4.93 · metadata baris terpilih 5.44/4.89 · tab aktif 4.97/5.02 — semua ≥ 4.5 AA.
+2. **N-16 — latar chip/tag dari token**: semua `rgba(…)` hard-code di `shell.html` (`.st-ok/.st-warn/.st-idle`, `.tag.*`) diganti `color-mix(in srgb, var(--ds-*) N%, transparent)` (FROZEN #1 kini benar-benar tanpa hard-code warna).
+3. **N-14 — toolbar**: chip prototype disembunyikan `@media (max-width:1375px)` (konten toolbar dengan chip butuh ±1376 px); `.theme-toggle` `flex: 0 0 auto` (tidak ikut menyusut). Penyempitan panel 200/280 tetap `≤1180px`. Target terukur round 4: `document.scrollWidth == innerWidth` dan theme-toggle penuh pada 1100/1181/1280/1366/1440.
+4. **N-16 — ARIA**: tab ber-`id` + `role="tabpanel"` + `aria-labelledby`; roving tabindex (aktif 0, lain −1); Home/End di tablist; baris terpilih diekspos `aria-current="true"`.
+5. **N-18 — collapse gabungan**: `.app.collapsed-sidebar.collapsed-inspector .main` → kedua track panel `minmax(0,0)`; canvas memakai lebar penuh (1100 px pada 1100×700).
+6. Implementasi SwiftUI wajib memakai nilai token baru (`*` di tokens.md §1) — implementasi view TIDAK meng-hard-code warna apa pun.
 
 ## Re-freeze #2, 2026-11-30 (gate round 2: sisa M-3/M-4/M-5 → N-5/N-6/N-7)
 

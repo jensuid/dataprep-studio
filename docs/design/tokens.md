@@ -26,17 +26,17 @@ Semua nilai diambil dari palet sistem macOS (SF system colors) agar native; hex 
 | `color/surface-muted` | `#F5F5F5` | `#333333` | `.underPageBackgroundColor` | area canvas, latar preview tabel zebra |
 | `color/border` | `#D9D9D9` | `#3A3A3A` | `.separatorColor` | pemisah panel, outline kartu |
 | `color/text-primary` | `#1D1D1F` | `#F2F2F2` | `.labelColor` | teks utama |
-| `color/text-secondary` | `#6E6E73` | `#A8A8AD` | `.secondaryLabelColor` | label sekunder, hint |
+| `color/text-secondary` | `#5F5F64`* | `#A8A8AD` | `.secondaryLabelColor` (deviasi AA — lihat catatan re-freeze #3) | label sekunder, hint — terkomposit: 5.44 di `accent-muted`, 6.35 di surface (light) |
 | `color/text-tertiary` | `#98989D` | `#7C7C81` | `.tertiaryLabelColor` | placeholder, disabled |
 | `color/accent` | `#007AFF` | `#0A84FF` | `.tintColor` / `systemBlue` | satu-satunya aksen; seleksi, fokus, ikon besar |
-| `color/accent-text` | `#0062CC` | `#409CFF` | turunan accent (lebih gelap/terang) | aksen sebagai **teks** (tab, link) — AA terukur 5.80 / 5.35:1 |
+| `color/accent-text` | `#0062CC` | `#5CB0FF`* | turunan accent (lebih gelap/terang) | aksen sebagai **teks** (tab, link) — terkomposit: 5.80 / 6.56 di surface; 4.97 / 5.02 di `accent-muted` |
 | `color/accent-control` | `#0064D2` | `#0069E0` | turunan accent (tombol primer) | latar tombol CTA dengan label putih — AA terukur 5.59 / 5.13:1 |
 | `color/accent-contrast` | `#FFFFFF` | `#FFFFFF` | — | teks/ikon di atas `accent-control` |
 | `color/accent-muted` | `rgba(0,122,255,.12)` | `rgba(10,132,255,.22)` | `accent 12–22% alpha` | fill seleksi baris, hover |
 | `color/success` | `#34C759` | `#30D158` | `systemGreen` | status sukses — dipakai untuk dot/ikon, BUKAN teks |
 | `color/warning` | `#FF9500` | `#FF9F0A` | `systemOrange` | warning — dot/ikon, bukan teks |
 | `color/error` | `#FF3B30` | `#FF453A` | `systemRed` | error — dot/ikon, bukan teks |
-| `color/success-text` | `#1F7A32` | `#7BE39A` | turunan (untuk teks/chip status) | AA terukur 5.40 / 9.58:1 |
+| `color/success-text` | `#1A6B2B`* | `#7BE39A` | turunan (untuk teks/chip status) | terkomposit: 6.60 / 9.58 di surface; 5.06 / 5.46 di chip terpilih |
 | `color/warning-text` | `#8F5200` | `#FFC46E` | turunan (untuk teks/chip status) | AA terukur 6.22 / 9.64:1 |
 | `color/error-text` | `#C21F14` | `#FF8F88` | turunan (untuk teks/chip status) | AA terukur 6.00 / 6.87:1 |
 
@@ -45,13 +45,15 @@ Semua nilai diambil dari palet sistem macOS (SF system colors) agar native; hex 
 | Token sebagai teks | Light | Dark | Syarat |
 |---|---|---|---|
 | `text-primary` | ≥ 13:1 | ≥ 13:1 | AA ✓ |
-| `text-secondary` | 5.07:1 | 6.39:1 | AA ✓ |
-| `accent-text` | 5.80:1 | 5.35:1 | AA ✓ |
-| `success-text` / `warning-text` / `error-text` | 5.40 / 6.22 / 6.00:1 | 9.58 / 9.64 / 6.87:1 | AA ✓ |
+| `text-secondary` | 6.35:1 | 6.39:1 | AA ✓ — terkomposit 5.44 / 4.89 di atas `accent-muted` (seleksi baris) |
+| `accent-text` | 5.80:1 | 6.56:1 | AA ✓ — terkomposit 4.97 / 5.02 di atas `accent-muted` (tab aktif) |
+| `success-text` / `warning-text` / `error-text` | 6.60 / 6.22 / 6.00:1 | 9.58 / 9.64 / 6.87:1 | AA ✓ — `success-text` di chip terpilih 5.06 / 5.46 |
 | putih di atas `accent-control` | 5.59:1 | 5.13:1 | AA ✓ |
 | `text-tertiary` | 2.87:1 | — | **di-luar klaim AA** — HANYA placeholder/disabled/teks dekoratif; metadata bermakna (hint panel, label sumbu chart, chip status idle) memakai `text-secondary`. (Dikoreksi gate round 2 N-6: shell semula memakai tertiary untuk teks bermakna.) |
 
 Klaim lama "semua teks AA" pada token accent/success/warning/error mentah (4.02–2.20:1) TIDAK BENAR dan dicabut: warna semantik mentah hanya untuk dot/ikon/fill; sebagai teks wajib pakai varian `*-text`.
+
+**Kontras terkomposit (gate r3 N-15 — re-freeze #3, diratifikasi owner):** klaim AA diukur terhadap latar **efektif** tempat teks berada — tint chip status dan fill seleksi dihitung dengan alpha dikomposit berlapis, bukan warna token di atas surface saja. Nilai token berubah (ditandai `*`): `text-secondary` light `#6E6E73 → #5F5F64`, `success-text` light `#1F7A32 → #1A6B2B`, `accent-text` dark `#409CFF → #5CB0FF`. Latar chip/tag wajib dari token via `color-mix(in srgb, var(--ds-*) N%, transparent)` — tanpa rgba hard-code (FROZEN #1). Angka pasangan minimum terkomposit (light/dark): chip OK terpilih 5.06/5.46 · chip idle 5.21/4.93 · metadata baris terpilih 5.44/4.89 · tab aktif 4.97/5.02 — semua ≥ 4.5 (AA).
 
 ## 2. Warna & ikon per tipe node (Spek §3.7 "node-type colors and icon mapping")
 
