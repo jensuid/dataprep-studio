@@ -23,3 +23,8 @@ Owner decisions recorded during sessions. Append-only.
 | 2025-11-30 | DEC-BRIEF-5 | Gate round 1 M-1: **tambah `sourcePortID`/`targetPortID` ke FlowEdge** (opsi A) — skema tetap v1 (belum ada proyek di lapangan); join kiri/kanan representable | **RATIFIKASI owner** |
 | 2025-11-30 | DEC-BRIEF-6 | Gate round 1 M-2: **jadwalkan package-level atomicity** (opsi A) — implementasi di card remediasi, bukan ratifikasi batasan | **RATIFIKASI owner** |
 | 2025-11-30 | DEC-BRIEF-7 | Gate round 3 N-15: nilai token kontras terkomposit mengikuti opsi rekomendasi reviewer (`text-secondary` light `#5F5F64`, `success-text` light `#1A6B2B`, `accent-text` dark `#5CB0FF`); chip/tag bg dari token via `color-mix` (gate-report-round3.md §5 N-15) | **RATIFIKASI owner (C5)** |
+| 2026-12-01 | DEC-BRIEF-8 | Gate P2 r1 B-04: **opsi A — rekam drop/reorder/override (tipe+policy) di tombstone dan replay saat reload** | **RATIFIKASI owner** |
+| 2026-12-01 | DEC-BRIEF-9 | Gate P2 r1 M-08: **opsi A — `pin` adalah kontrak resmi "currently in use"; UI wajib pin dataset aktif** | **RATIFIKASI owner** |
+| 2026-12-01 | DEC-BRIEF-10 | Gate P2 r1 B-02: **opsi A — pisahkan `ProfileStatistic` (nilai) dari `ProfileLabel` (basis)** | **RATIFIKASI owner** |
+| 2026-12-01 | DEC-BRIEF-11 | Gate P2 r1: **gate round 2 = gate engine**; M-06 benchmark, M-07 settings persistence, M-09 histogram/confidence, M-10 export preflight didefer ke P3/P6 | **RATIFIKASI owner** |
+| 2026-12-01 | P2-REM-1 | Lingkup remediasi: blocking B-01..B-04 + M-01..M-04 + M-08 sebelum gate round 2; minor sisanya backlog | **RATIFIKASI owner** |
