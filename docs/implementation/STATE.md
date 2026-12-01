@@ -7,7 +7,7 @@
 
 | Item | Nilai |
 |---|---|
-| Milestone aktif | **P2 — Data Engine & Explore (IN-PROGRESS)** — P2-001 (import) + P2-002 (preview/profiling/runtime metadata) DONE; card berikutnya P2-003 (memory/export). |
+| Milestone aktif | **P2 — Data Engine & Explore (IN-PROGRESS)** — P2-001/P2-002/P2-003 DONE; card berikutnya P2-004 (integration + persiapan gate P2). |
 | Spek acuan | `DataPrep_Studio_Improved_Software_Specification_v2.md` + `docs/plan/01-implementation-plan.md` |
 | Phase 0 | SELESAI — Conditional Go; laporan `docs/phase-0/`; spike `spikes/` |
 | Protokol eksekusi | **NORMATIF** — `docs/EXECUTION_PROTOCOL.md` (diratifikasi owner) |
@@ -30,10 +30,11 @@
 | TASK-P1-GATE (round 4) | **PASS**. Round 3 FAIL (`56524cc`); remediasi N-14..N-18 verified (`1f7f699`, 70/70). Round 4 direview 2026-12-01 (`docs/phase-1/gate-report-round4.md`): N-14/N-16/N-17/N-18 tertutup dengan bukti; N-15 tertutup untuk pasangan yang diklaim `tokens.md` dengan caveat residual non-blocking (dark idle chip selected row 3.86:1, state tidak tampil). Owner mengonfirmasi penerimaan independensi §7 untuk review ini; gate ditutup, tag `p1-gate` dibuat. |
 | TASK-P2-001 | Import contract hardened (§4.2/§4.4): settings lengkap + Codable replay; tokenizer quote/escape/multiline/BOM/CRLF; malformed policy fail/skip/quarantine (counted + raw text); bounded `ImportReport` (read/skipped/quarantined/omitted + issues, cap 1000); inference semua baris (int/decimal/boolean/date/datetime) + override; source values preserved (`0001`→1→`0001`); `schemaOverride` mengembalikan conversion report. Commit `b84ba94`; 27 test kontrak import, total **118/118** via `./scripts/verify.sh` (2026-12-01). |
 | TASK-P2-002 | Preview/profiling contract + runtime metadata (§3.5/§4.3/§5.3): `PreviewQuery` projection + filter/sort/search deterministik, `PreviewPage.totalRows/columns/rowIDs` (identitas baris stabil), page bound configurable; profiling quick/full + `ProfileBasis` + sampling configurable, cache per generation+mode+config, progress/cancel; `ProfileStatistic` decimal/date exact tanpa truncation; `DatasetRuntimeMetadata` metadata-only (tanpa DataFrame, non-Codable). Commit `0256c9f`; 31 test baru, total **149/149** via `./scripts/verify.sh` (2026-12-01). |
+| TASK-P2-003 | Result handles + memory budget + export (§5.3/§5.4/§5.6/§4.8): metadata tombstone setelah eviction (schema/order/row count/import config/runtime snapshot), pin/unpin + evict eksplisit, reload dari source+config; estimasi footprint (typed + source frame) + budget LRU (bukan count FIFO), tidak pernah evict pinned/non-recomputable, `MemoryStatus` over-budget; preflight 128 KB sniff (estimasi rows/columns/bytes + rekomendasi); export encoding/null/overwrite eksplisit, menolak path source, artifact metadata, parity round-trip. Commit `41fcc6c`; 14 test baru, total **163/163** via `./scripts/verify.sh` (2026-12-01). |
 
 ## Sedang di Tengah
 
-Tidak ada card IN-PROGRESS. P2-001 (118/118) dan P2-002 (149/149) ditutup 2026-12-01; card berikutnya P2-003.
+Tidak ada card IN-PROGRESS. P2-001 (118/118), P2-002 (149/149), P2-003 (163/163) ditutup 2026-12-01; card berikutnya P2-004.
 
 ## Keputusan Tertunda (DEC-BRIEF)
 
@@ -41,7 +42,7 @@ Tidak ada. (DEC-BRIEF-7/C5 diratifikasi owner — lihat `docs/plan/decision-log.
 
 ## Checklist P2-001 — hasil eksekusi (2026-12-01)
 
-> P2-001 = kontrak **import** (lihat `TASKS.md`). Item checklist yang bukan import dipindah eksplisit ke P2-002/P2-003 dan **tidak** diklaim selesai di sesi ini.
+> P2-001 = kontrak **import** (lihat `TASKS.md`). Item non-import ditutup di card lanjutan (P2-002/P2-003); status di bawah adalah status akhir setelah P2-003.
 
 | # | Area | Status P2-001 | Bukti / residual |
 |---|---|---|---|
@@ -51,9 +52,9 @@ Tidak ada. (DEC-BRIEF-7/C5 diratifikasi owner — lihat `docs/plan/decision-log.
 | 4 | Profiling exact vs sampled | **CLOSED by P2-002** | Quick/full mode, `ProfileBasis` (rows total/scanned/sampled + config), sampling configurable, progress/cancel, cache per generation+mode+config; sampled never labeled exact; decimal/date min/max bertipe benar. |
 | 5 | Preview pagination + filter/sort/search | **CLOSED by P2-002** | Projection, filter (null semantics terdokumentasi), search case-insensitive, stable sort preview-only; page bounded + `totalRows`/`rowIDs`; sort tidak mengubah urutan dataset. |
 | 6 | Layer boundary & runtime separation | **CLOSED (engine) by P2-002** | DataFrame hanya di dalam actor; `DatasetRuntimeMetadata` (status/result/diagnostics/cache/progress type) metadata-only, non-Codable, diaudit via Mirror. Wiring UI menunggu card `[UI]` Explore. |
-| 7 | Export parity & source safety | **DEFERRED → P2-003** | Export atomic + delimiter/header ada; encoding, overwrite-confirm, parity, dan source-unchanged test belum. |
+| 7 | Export parity & source safety | **CLOSED by P2-003** | Encoding + null representation + overwrite opt-in (`.failIfExists` default); tujuan = source selalu ditolak; parity round-trip (quote/newline/null/unicode) + source bytes unchanged teruji. |
 | 8 | Main-thread responsiveness | **DEFERRED → P2-004** | Import/profiling berjalan di actor (bukan MainActor), tetapi guard responsivitas terukur baru dibuat di P2-004. |
-| 9 | Large-file measured behavior | **DEFERRED → P2-003** | Belum ada preflight/limit signal/benchmark; `sourceFrame` menambah memori (lihat Backlog). |
+| 9 | Large-file measured behavior | **CLOSED (documented limitation) by P2-003** | `preflightImport` (sniff 128 KB → estimasi rows/columns/bytes, rekomendasi proceed/previewFirst) + catatan limitasi. Benchmark 1M row/release belum → P2-004. |
 
 ## Checklist P2-002 — hasil eksekusi (2026-12-01)
 
@@ -65,18 +66,31 @@ Tidak ada. (DEC-BRIEF-7/C5 diratifikasi owner — lihat `docs/plan/decision-log.
 | (d) Compute background, progress/cancel, cache by version | **CLOSED (contract)** | Profiling di actor (bukan MainActor); progress per kolom; `CancellationError` diuji; cache key generation+mode+config + `fromCache`; test cache invalidation. Guard responsivitas terukur → P2-004. |
 | (e) Runtime metadata separation | **CLOSED (engine)** | `DatasetRuntimeMetadata`/`ResultMetadata`/`CacheMetadata`/`RuntimeDiagnostic` tanpa DataFrame, tidak Codable, status + diagnostics dari import/override; audit Mirror. UI wiring saat card `[UI]`. |
 
+## Checklist P2-003 — hasil eksekusi (2026-12-01)
+
+| Area (card) | Status | Bukti / residual |
+|---|---|---|
+| (a) Handle lifecycle / artifact | **CLOSED** | Tombstone metadata (schema/order/counts/config/runtime snapshot), `pin`/`unpin`/`evict`/`reload`, `ExportArtifact`; query data pada evicted → `datasetEvicted` eksplisit. |
+| (b) Budget/cost-aware memory policy | **CLOSED** | Estimasi footprint typed + source frame; budget LRU configurable (`0` = unlimited); pinned & non-recomputable tidak pernah dievict; `MemoryStatus` over-budget. Count FIFO dihapus (test lama diganti, alasan di commit). |
+| (c) Large-file preflight/limitation | **CLOSED (estimated)** | `preflightImport` sniff 128 KB → estimasi rows/columns/resident bytes vs budget + rekomendasi; bukan jaminan RAM (sesuai §5.6). Benchmark 1M row → P2-004. |
+| (d) Export artifact + safety/parity | **CLOSED** | Encoding/null/overwrite policy; source path selalu ditolak (canonical); atomic write; parity round-trip + source unchanged; `ExportArtifact` row/column/bytes. |
+
 ## Backlog
 
 | Item | Catatan |
 |---|---|
 | N-15 residual (dark, idle chip pada baris terpilih) | Kontras 3.86:1 (< AA 4.5) pada kombinasi `st-idle` di atas selected row dark; light 4.51:1 borderline. State tidak tampil di shell saat ini. Follow-up kecil sebelum FROZEN berikutnya / REM. Sumber: `docs/phase-1/gate-report-round4.md`. |
-| P2-001 residual: persist/replay settings | `CSVImportConfig` belum disatukan dengan `Persistence.ImportConfiguration` dan belum ditulis ke `*.dataprep`; replay dari project belum terbukti. Target wiring P2-003. |
-| P2-001 residual: `sourceFrame` memory | Import menyimpan typed frame + string source frame (duplikasi); perlu diukur terhadap budget/preflight P2-003. |
+| P2-001 residual: persist/replay settings | `CSVImportConfig` belum disatukan dengan `Persistence.ImportConfiguration` dan belum ditulis ke `*.dataprep`; replay dari project belum terbukti. Belum ada card; kandidat wiring P3/project lifecycle. |
+| P2-001 residual: `sourceFrame` memory | Import menyimpan typed frame + string source frame (duplikasi); estimasi sudah masuk budget P2-003, pengukuran nyata → P2-004 benchmark. |
 | P2-001 residual: large-file/perf | Import fixture 10k×10 (`small.csv`) ±5–10 dtk di debug build sesi ini (termasuk profiling); belum release/1M-row benchmark → P2-003/P2-004. |
 | P2-002 residual: preview query scaling | Filter/sort mengevaluasi indeks baris atas seluruh dataset per request (output bounded, sort O(n log n)); benchmark 1M row/UI latency → P2-004. |
+| P2-003 residual: eviction uses estimates | Budget memakai estimasi footprint, bukan RSS terukur; spec §5.6 melarang klaim ceiling tanpa benchmark. Validasi angka default 256 MB → P2-004/P6. |
+| P2-003 residual: reload tanpa fingerprint | `reload` menghitung ulang dari source+config, tetapi belum membandingkan fingerprint source; file yang berubah akan tampak sebagai versi generation lama. Fingerprint/staleness → P3. |
+| P2-003 residual: export formatting | Tanggal selalu ISO8601 dan decimal memakai representasi Double; opsi format tanggal/decimal di dialog §4.8 belum ada. |
+| P2-003 residual: 1M-row benchmark | Preflight memakai heuristik 16 byte/value + ukuran file; belum ada benchmark release/1M row untuk memvalidasi estimasi dan waktu import. → P2-004. |
 | P2-002 residual: default profiling thresholds | Default 100k/10k diwarisi scaffold; belum divalidasi benchmark. Configurable, tetapi angka final menunggu pengukuran P2-004/P6. |
 | P2-002 residual: UI wiring | Preview/profiling/metadata contract belum dikonsumsi UI; menunggu Design Spike Explore FROZEN + card `[UI]`. |
 
 ## Card Berikutnya
 
-1. **TASK-P2-003 — Result handles + memory budget policy + export**: handle lifecycle eksplisit, eviction berbasis budget/footprint (bukan count FIFO) + never evict in-use, preflight/limitation signal large-file, export menulis artifact baru (source unchanged, overwrite-confirm, parity). Baca Spek §5.3/§5.4/§5.6/§4.8 sebelum eksekusi.
+1. **TASK-P2-004 — Integration tests + P2 gate prep**: import → profile → preview page → export round-trip, main-thread responsiveness guard, memory/handle contract checks, source unchanged, fixture corpus; siapkan gate note untuk review independen (§7).
