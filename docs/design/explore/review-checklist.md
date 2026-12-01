@@ -1,6 +1,6 @@
 # Explore — Review Checklist (P2)
 
-> **Status: REVISION 1 — review UX/visual r1 FAIL; D1–D12 decided (2026-12-01); FROZEN pending r2.** Keputusan tercatat di
+> **Status: REVISION 2 — r2 PASS-WITH-CAVEATS; D1–D12 decided; FROZEN pending sign-off.** Keputusan tercatat di
 > `docs/design/FROZEN.md`; FROZEN final menunggu review UX/visual independen (C6) + visual sign-off owner.
 > Card `[UI]` TASK-P2-005 tetap **BLOCKED** sampai FROZEN. TASK-P2-REM-4 sudah selesai (`6bbdc59`).
 > Respons r1: `design-review-round1-response.md`; sign-off visual masih pending.
@@ -10,7 +10,7 @@
 ## 1. Cara review (30–45 menit)
 
 1. Baca `design-review-round1-response.md`; verifikasi F-01..F-17 dan bukti ukuran.
-2. Buka `wireframes.html`; toggle light/dark; periksa W4 (1100×700) dan W4b (1280×820), serta W1/W7 sheet.
+2. Buka `wireframes.html`; toggle light/dark; periksa W4 (1100×700) dan W4b (1280×820), serta W1/W7 sheet. Untuk W4b, gunakan viewport ≥1328 px; pada 1280 frame-wrap scroll 48 px.
 3. Baca `flow.md` §1–§6 dan `state-inventory.md` §5–§6; cek angka sample/partial dan basis.
 4. D1–D12 sudah decided; jangan diputuskan ulang. Fokus pada verifikasi eksekusi dan minor F-18..F-27.
 5. Review UX/visual r2 oleh sesi/agent berbeda (C6); owner visual review sebelum FROZEN.
@@ -96,6 +96,8 @@ tetap sampai sheet ditutup. Jangan “memperbesar” handle draft (tidak ada API
 **Keputusan owner (decided 2026-12-01):** ☑ A (conditional; P2 has no .error) ☐ B ☐ C
 **Catatan eksekusi:** engine P2 hanya menghasilkan `severity: .warning`; tidak ada sumber `.error`. Mock
 “Export anyway” di W7e diberi label **contractual/future** dan tidak diklaim sebagai state nyata.
+FROZEN harus mencatat **D6 = conditional/future, bukan acceptance criterion P2**; `[UI]` tidak boleh
+mengimplementasikan “Export anyway” sampai ada sumber `.error`.
 
 ### D7 — Source changed / missing
 
@@ -172,7 +174,7 @@ diputuskan sebelum `[UI]` agar tidak mencampur bahasa.
 | Null representation | **Automatic — recorded null policy** | “Write null as NA” | Harus round-trip |
 | Export success | **orders_clean.csv was exported.** + rows/cols/bytes/source unchanged | “Export complete” | Artifact sebagai bukti |
 
-**Keputusan copy:** ☑ disetujui owner; dikoreksi di Revision 1 untuk F-01/F-02/F-03/F-05/F-12.
+**Keputusan copy:** ☑ disetujui owner; dikoreksi di Revision 1 (F-01/F-02/F-03/F-05/F-12) dan Revision 2 (R2-04/R2-05/R2-10).
 **Perubahan:** partial counts; empty-string pindah ke kolom string; warning 2 kategori + basis sampled.
 
 ---
@@ -246,6 +248,7 @@ diputuskan sebelum `[UI]` agar tidak mencampur bahasa.
 | Preview filter/sort O(n) | Dataset 1M bisa lambat | Debounce, loading, “Stop waiting” (hasil telat dibuang) |
 | Import 10k 5–10 dtk (debug) | Terasa freeze tanpa progress | Indeterminate + copy; progress API needs contract |
 | Export sheet 720×660 | Body scroll internal; muat di window 700 | Diukur W10 §10.6; bukan 698/700,3 |
+| Column fit W4/W4b | 8 selected; **5** penuh @538; **7** penuh @718; 4 hidden tidak di DOM | Copy “selected/fully visible”; scroll untuk sisa kolom terpilih |
 
 ---
 
@@ -259,11 +262,11 @@ FROZEN (oleh owner, bukan agent) hanya jika:
 - [ ] A11y §7 disetujui; A1–A9 masih menunggu bukti `[UI]` (kontrak W10 §10.1–10.7 sudah lengkap).
 - [x] Needs contract §6 diterima; N6 closed; tidak ada gap yang dirender sebagai fitur.
 - [x] TASK-P2-REM-4 selesai (`6bbdc59`, 204/204) — prasyarat `[UI]` terpenuhi.
-- [ ] Review UX + visual r2 oleh sesi/agent berbeda (C6); r1 FAIL + respons tercatat.
+- [x] Review UX + visual r2 oleh sesi/agent berbeda (C6) — PASS-WITH-CAVEATS, 2026-12-02.
 - [ ] Owner melakukan visual review light+dark pada 1280×820 dan 1100×700.
 - [ ] Entri FROZEN ditulis di `docs/design/FROZEN.md` (tanggal + daftar layar + keputusan terkunci).
 
-**Status saat ini:** **Revision 1 — review r1 FAIL; FROZEN pending r2.** Tidak ada card `[UI]` yang boleh dibuka.
+**Status saat ini:** **Revision 2 — r2 PASS-WITH-CAVEATS; FROZEN pending sign-off.** Tidak ada card `[UI]` yang boleh dibuka.
 
 ---
 
@@ -272,9 +275,9 @@ FROZEN (oleh owner, bukan agent) hanya jika:
 | Peran | Nama | Tanggal | Keputusan | Catatan |
 |---|---|---|---|---|
 | Owner (product) | owner | 2026-12-01 | ☑ D1–D12 decided; FROZEN pending | Lihat `FROZEN.md` |
-| UX review (sesi lain) | p2-design-reviewer | 2026-12-01 | ☑ r1 FAIL — 6 blocking | `design-review-round1.md` |
-| Visual review (sesi lain) | p2-design-reviewer | 2026-12-01 | ☑ r1 FAIL — lihat F-01..F-27 | Menunggu r2 |
+| UX review (sesi lain) | p2-design-reviewer | 2026-12-02 | ☑ r2 PASS-WITH-CAVEATS | `design-review-round2.md`; r1 FAIL historis |
+| Visual review (sesi lain) | p2-design-reviewer | 2026-12-02 | ☑ r2 PASS-WITH-CAVEATS | R2-01/R2-02/R2-03 fixed di Revision 2 |
 | A11y review | — | — | ☐ lolos ☐ temuan | Menunggu `[UI]` |
 
-**Blocker yang tersisa:** F-01..F-17 sudah diperbaiki di Revision 1; r2 memverifikasi. F-18..F-27 sebagian fixed/deferred (lihat response).
+**Blocker yang tersisa:** tidak ada blocking; F-09 dicatat conditional/future di FROZEN, F-21 bukti native menunggu `[UI]`; owner belum visual sign-off.
 **Keputusan yang ditunda:** tidak ada D1–D12; D6 conditional/future; relink tetap needs contract.

@@ -1,6 +1,6 @@
 # Explore — Tiga Arah Desain & Rekomendasi (P2)
 
-> **Status: REVISION 1 — review r1 FAIL; belum FROZEN.** Tiga arah di bawah adalah alternatif tata letak untuk slice
+> **Status: REVISION 2 — r2 PASS-WITH-CAVEATS; FROZEN pending sign-off.** Tiga arah di bawah adalah alternatif tata letak untuk slice
 > Explore yang sama (import → preview → profile → export). Token, copy, dan state tidak berubah antar-arah;
 > yang berubah adalah **di mana perhatian pengguna diletakkan** dan **berapa lebar yang dialokasikan untuk grid**.
 

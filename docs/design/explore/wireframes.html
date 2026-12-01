@@ -550,7 +550,7 @@ table.sample td.mono { font-size: 12px; }
       verify 204/204 · window minimum 1100×700.</div>
   </div>
   <div class="spacer"></div>
-  <span class="badge-status">REVISION 1 — REVIEW R1 FAIL</span>
+  <span class="badge-status">REVISION 2 — R2 PASS-WITH-CAVEATS</span>
   <button class="theme-toggle" id="themeToggle" type="button" aria-pressed="false">Dark</button>
 </header>
 
@@ -676,7 +676,7 @@ table.sample td.mono { font-size: 12px; }
               </div>
               <div class="stack" style="margin-top:7px">
                 <span class="radio on"><span class="dot"></span><span>Empty unquoted field = <b>null</b><span class="hint"> — recommended when blanks mean “missing”.</span></span></span>
-                <span class="radio"><span class="dot"></span><span>Empty unquoted field = <b>empty string</b> (string columns only; distinct from null).</span></span>
+                <span class="radio"><span class="dot"></span><span>Empty unquoted field is kept as <b>empty string</b>; only string columns can store it (numeric columns then fail conversion → null/invalid).</span></span>
               </div>
               <div class="banner" style="margin-top:7px;padding:6px 8px">
                 <span class="bicon">i</span>
@@ -964,7 +964,7 @@ table.sample td.mono { font-size: 12px; }
             <div class="report" style="margin-top:0;font-size:11px">
               <span>Read <b>89,214</b></span><span>Loaded <b>5,000</b></span><span>Skipped <b>12</b></span>
               <span>Quarantined <b>0</b></span><span>Not loaded <b>84,202</b></span>
-              <span>Issues <b>12</b> · showing <b>4</b></span>
+              <span>Row issues <b>12</b> + conversion <b>1</b> · showing <b>4</b></span>
             </div>
             <div style="margin-top:9px;border:1px solid var(--ds-border);border-radius:4px;overflow:hidden">
               <div class="diag-item" style="padding:7px 9px">
@@ -988,7 +988,7 @@ table.sample td.mono { font-size: 12px; }
                 <span class="btn quiet sm" style="margin-left:auto">Show value</span>
               </div>
             </div>
-            <div class="hint" style="margin-top:6px">Report retains up to 1,000 issues with a truncation flag; 4 of 12 are shown. Counts stay exact.</div>
+            <div class="hint" style="margin-top:6px">Report retains up to 1,000 issues with a truncation flag; 4 of 13 are shown (12 row + 1 conversion). Counts stay exact.</div>
             <div class="banner warn" style="margin-top:10px;padding:6px 8px">
               <span class="bicon">⚠</span>
               <span class="grow"><b>Quarantine mode</b> additionally keeps the raw row text. It does not restore the row to the dataset.</span>
@@ -1252,7 +1252,7 @@ table.sample td.mono { font-size: 12px; }
           </div>
           <div class="grid-tools">
             <span class="search" data-ex-id="EX-PRV-SEARCH">⌕ <span class="ph">Search all columns</span><span style="margin-left:auto;color:var(--ds-text-secondary);font-size:11px">⌄</span></span>
-            <span class="btn sm" data-ex-id="EX-PRV-COLUMNS">Columns <b class="mono" style="font-weight:500">8</b> / 12</span>
+            <span class="btn sm" data-ex-id="EX-PRV-COLUMNS">Columns <b class="mono" style="font-weight:500">8</b> selected / 12</span>
             <span class="chip accent">status = paid <span class="x">×</span></span>
             <span class="btn sm">＋ Filter</span>
             <span class="chip warn" data-ex-id="EX-PRV-SORT">Sort: total ↓ <span class="x">×</span></span>
@@ -1261,7 +1261,7 @@ table.sample td.mono { font-size: 12px; }
           <div class="view-strip">
             <span class="tag">PREVIEW-ONLY</span>
             <span>Filtered to <b>status = paid</b> and sorted by <b>total</b>, descending. Source row order is unchanged.</span>
-            <span style="margin-left:auto" class="hint">Scroll → for 4 more columns</span>
+            <span style="margin-left:auto" class="hint">5 of 8 selected fit · scroll → for items, order_date, note</span>
           </div>
           <div class="table-scroll">
             <table class="grid" role="grid" aria-label="Preview of orders.csv, filtered to paid, sorted by total descending" aria-rowcount="178942" aria-colcount="12" data-ex-id="EX-PRV-GRID">
@@ -1286,7 +1286,7 @@ table.sample td.mono { font-size: 12px; }
                   <td class="mono">100007</td><td class="mono">5052</td><td class="num">999.99</td>
                   <td>paid</td><td><span class="cell-null">⊘ NULL</span></td><td class="num">12</td><td class="mono">2026-10-30</td><td>gift wrap</td>
                 </tr>
-                <tr class="sel-row" aria-current="true" aria-rowindex="2">
+                <tr class="sel-row" aria-selected="true" aria-rowindex="2">
                   <td class="sel"><span class="cb on">✓</span></td>
                   <td class="rid">4</td>
                   <td class="mono">100004</td><td class="mono">5033</td><td class="num">210.75</td>
@@ -1353,7 +1353,7 @@ table.sample td.mono { font-size: 12px; }
             <span class="input" style="width:84px;height:20px;font-size:11px">100 / page <span class="chev">⌄</span></span>
           </div>
           <div class="statusbar">
-            <span>8 of 12 columns visible</span><span>·</span><span>1 row selected · Row ID 4</span>
+            <span>8 of 12 selected · 5 fully visible</span><span>·</span><span>1 row selected · Row ID 4</span>
             <span style="margin-left:auto">Sort: preview-only</span>
           </div>
         </main>
@@ -1362,7 +1362,7 @@ table.sample td.mono { font-size: 12px; }
           <div class="pane-head">
             <div class="tabs" role="tablist" aria-label="Inspector">
               <span class="tab on" role="tab" aria-selected="true" data-ex-id="EX-PRF-TAB">Profile</span>
-              <span class="tab" role="tab" aria-selected="false" data-ex-id="EX-DIA-TAB">Diagnostics <span class="chip warn" style="height:18px;font-size:11px">⚠ 2 warnings</span></span>
+              <span class="tab" role="tab" aria-selected="false" data-ex-id="EX-DIA-TAB">Diagnostics <span class="chip warn" style="height:18px;font-size:11px">⚠ 2 categories</span></span>
             </div>
             <span class="icon-btn" title="Inspector actions">⋯</span>
           </div>
@@ -1419,16 +1419,16 @@ table.sample td.mono { font-size: 12px; }
       </div>
     </div>
   </div>
-  <p class="frame-caption"><b>Ukuran terukur:</b> frame 1100×700; grid 538 px; sidebar 240 · inspector 320. Wireframe menggambar 10 dari 100 baris per halaman; pagination tetap 100/page.</p>
+  <p class="frame-caption"><b>Ukuran terukur:</b> frame 1100×700; grid 538 px; sidebar 240 · inspector 320. Wireframe menggambar 10 dari 100 baris. <b>Kolom:</b> 8 dipilih dari 12; 5 muat penuh pada 538 px; 3 sisanya lewat scroll; 4 kolom hidden tidak ada di DOM dan diaktifkan lewat popover Columns.</p>
   <ol class="notes">
     <li><b>1 Dataset pinned</b> — chip <span class="mono">pinned</span> di sidebar, header, dan status; aksi Evict disabled selama pinned (DEC-BRIEF-9). Pindah dataset: pin baru dulu, baru unpin lama.</li>
     <li><b>2 Bounded page</b> — 100 baris per halaman, <span class="mono">totalRows</span> = 178,942 setelah filter; 10 baris digambar di wireframe.</li>
     <li><b>3 Filter + sort konsisten</b> — semua baris <span class="mono">status = paid</span> dan <span class="mono">total</span> menurun (999.99 → 0.00). Sort tetap preview-only; urutan sumber tidak berubah.</li>
     <li><b>4 Null vs empty vs invalid</b> — <span class="cell-null">⊘ NULL</span> (discount/items/note), <span class="cell-empty">&quot;&quot;</span> hanya pada kolom string <span class="mono">note</span>, <span class="cell-invalid">⚠ n/a</span> pada <span class="mono">items</span>. Nilai <span class="mono">0.00</span> tetap angka.</li>
     <li><b>5 Row identity</b> — kolom <span class="mono">#</span> adalah row ID stabil; baris mengikuti urutan hasil sort, bukan urutan sumber.</li>
-    <li><b>6 Selected row</b> — fill <span class="mono">accent-muted</span> + checkbox + <span class="mono">aria-current</span>; teks tetap <span class="mono">text-primary</span>. Baris 5 menunjukkan focus ring pada sel <span class="mono">total</span>.</li>
+    <li><b>6 Selected row</b> — fill <span class="mono">accent-muted</span> + checkbox + <span class="mono">aria-selected</span>; <span class="mono">aria-current</span> hanya untuk source aktif. Teks tetap <span class="mono">text-primary</span>. Baris 5 menunjukkan focus ring pada sel <span class="mono">total</span>.</li>
     <li><b>7 Profile status</b> — quick sample 10,000/248,310; top values hanya untuk kolom string/low-cardinality. <span class="mono">total</span> (distinct 3,412) tidak menampilkan top values. Jangan mengekstrapolasi count sample ke populasi.</li>
-    <li><b>8 Columns</b> — 8 dari 12 terlihat pada 1100 px; horizontal scroll untuk 4 kolom tersembunyi. Popover visibility ada di W5.</li>
+    <li><b>8 Columns</b> — 8 dari 12 dipilih; hanya 5 yang muat penuh pada 538 px. Scroll menampilkan sisa 3 dari 8 terpilih; 4 kolom hidden diaktifkan lewat popover W5.</li>
     <li><b>9 Toolbar subset</b> — P2 Explore hanya memakai Add Data/Export; Add Step, Run, Undo/Redo masuk bersama canvas P3.</li>
     <li><b>10 IA adaptasi</b> — inspector memakai tab Profile/Diagnostics karena preview ada di tengah; saat canvas P3 hadir, preview node kembali ke inspector (keputusan D1).</li>
     <li><b>11 Sinkronisasi kolom (D2)</b> — header <span class="mono">status</span> disorot karena profile menampilkan <span class="mono">status</span>; aksi “Profile this column” ada di header. Ini menutup F-16.</li>
@@ -1484,31 +1484,31 @@ table.sample td.mono { font-size: 12px; }
           </div>
           <div class="grid-tools">
             <span class="search">⌕ <span class="ph">Search all columns</span><span style="margin-left:auto;color:var(--ds-text-secondary);font-size:11px">⌄</span></span>
-            <span class="btn sm">Columns <b class="mono">8</b> / 12</span>
+            <span class="btn sm">Columns <b class="mono">8</b> selected / 12</span>
             <span class="chip accent">status = paid <span class="x">×</span></span>
             <span class="btn sm">＋ Filter</span>
             <span class="chip warn">Sort: total ↓ <span class="x">×</span></span>
             <span class="btn quiet sm">Clear view</span>
           </div>
-          <div class="view-strip"><span class="tag">PREVIEW-ONLY</span><span>Filtered to <b>status = paid</b>, sorted by <b>total</b> descending. Source order unchanged.</span><span style="margin-left:auto" class="hint">Scroll → for 4 more columns</span></div>
+          <div class="view-strip"><span class="tag">PREVIEW-ONLY</span><span>Filtered to <b>status = paid</b>, sorted by <b>total</b> descending. Source order unchanged.</span><span style="margin-left:auto" class="hint">7 of 8 selected fit · scroll → for note</span></div>
           <div class="table-scroll">
             <table class="grid" role="grid" aria-label="Preview of orders.csv at 1280" aria-rowcount="178942" aria-colcount="12">
               <thead><tr><th class="sel"><span class="cb"></span></th><th class="rid">#</th><th>order_id</th><th>customer_id</th><th class="num">total</th><th class="col-selected">status</th><th class="num">discount</th><th class="num">items</th><th>order_date</th><th>note</th></tr></thead>
               <tbody>
-                <tr><td class="sel"><span class="cb"></span></td><td class="rid">7</td><td class="mono">100007</td><td class="mono">5052</td><td class="num">999.99</td><td>paid</td><td><span class="cell-null">⊘ NULL</span></td><td class="num">12</td><td class="mono">2026-10-30</td><td>gift wrap</td></tr>
-                <tr class="sel-row" aria-current="true"><td class="sel"><span class="cb on">✓</span></td><td class="rid">4</td><td class="mono">100004</td><td class="mono">5033</td><td class="num">210.75</td><td>paid</td><td class="num">0.10</td><td class="num">6</td><td class="mono">2026-11-01</td><td><span class="cell-empty">&quot;&quot;</span></td></tr>
-                <tr><td class="sel"><span class="cb"></span></td><td class="rid">1</td><td class="mono">100001</td><td class="mono">5012</td><td class="num">128.40</td><td>paid</td><td class="num">0.10</td><td class="num">3</td><td class="mono">2026-11-02</td><td>expedite</td></tr>
-                <tr><td class="sel"><span class="cb"></span></td><td class="rid">2</td><td class="mono">100002</td><td class="mono">5018</td><td class="num">87.00</td><td>paid</td><td><span class="cell-null">⊘ NULL</span></td><td class="num">1</td><td class="mono">2026-11-02</td><td>gift wrap</td></tr>
-                <tr><td class="sel"><span class="cb"></span></td><td class="rid">10</td><td class="mono">100010</td><td class="mono">5088</td><td class="num">73.10</td><td>paid</td><td class="num">0.05</td><td><span class="cell-null">⊘ NULL</span></td><td class="mono">2026-10-29</td><td><span class="cell-null">⊘ NULL</span></td></tr>
-                <tr><td class="sel"><span class="cb"></span></td><td class="rid">5</td><td class="mono">100005</td><td class="mono">5040</td><td class="num">64.20</td><td>paid</td><td class="num">0.05</td><td class="num">2</td><td class="mono">2026-10-31</td><td>call before</td></tr>
+                <tr aria-rowindex="1"><td class="sel"><span class="cb"></span></td><td class="rid">7</td><td class="mono">100007</td><td class="mono">5052</td><td class="num">999.99</td><td>paid</td><td><span class="cell-null">⊘ NULL</span></td><td class="num">12</td><td class="mono">2026-10-30</td><td>gift wrap</td></tr>
+                <tr class="sel-row" aria-selected="true" aria-rowindex="2"><td class="sel"><span class="cb on">✓</span></td><td class="rid">4</td><td class="mono">100004</td><td class="mono">5033</td><td class="num">210.75</td><td>paid</td><td class="num">0.10</td><td class="num">6</td><td class="mono">2026-11-01</td><td><span class="cell-empty">&quot;&quot;</span></td></tr>
+                <tr aria-rowindex="3"><td class="sel"><span class="cb"></span></td><td class="rid">1</td><td class="mono">100001</td><td class="mono">5012</td><td class="num">128.40</td><td>paid</td><td class="num">0.10</td><td class="num">3</td><td class="mono">2026-11-02</td><td>expedite</td></tr>
+                <tr aria-rowindex="4"><td class="sel"><span class="cb"></span></td><td class="rid">2</td><td class="mono">100002</td><td class="mono">5018</td><td class="num">87.00</td><td>paid</td><td><span class="cell-null">⊘ NULL</span></td><td class="num">1</td><td class="mono">2026-11-02</td><td>gift wrap</td></tr>
+                <tr aria-rowindex="5"><td class="sel"><span class="cb"></span></td><td class="rid">10</td><td class="mono">100010</td><td class="mono">5088</td><td class="num">73.10</td><td>paid</td><td class="num">0.05</td><td><span class="cell-null">⊘ NULL</span></td><td class="mono">2026-10-29</td><td><span class="cell-null">⊘ NULL</span></td></tr>
+                <tr aria-rowindex="6"><td class="sel"><span class="cb"></span></td><td class="rid">5</td><td class="mono">100005</td><td class="mono">5040</td><td class="num">64.20</td><td>paid</td><td class="num">0.05</td><td class="num">2</td><td class="mono">2026-10-31</td><td>call before</td></tr>
               </tbody>
             </table>
           </div>
           <div class="pager"><span>Rows <b class="mono">1–100</b> of <b class="mono">178,942</b></span><span class="grow"></span><span class="pages"><span class="pg">‹</span><span class="pg on">1</span><span class="pg">2</span><span class="pg">3</span><span class="pg">…</span><span class="pg">1,790</span><span class="pg">›</span></span><span class="input" style="width:84px;height:20px;font-size:11px">100 / page <span class="chev">⌄</span></span></div>
-          <div class="statusbar"><span>8 of 12 columns visible</span><span>·</span><span>1 row selected · Row ID 4</span><span style="margin-left:auto">Sort: preview-only</span></div>
+          <div class="statusbar"><span>8 of 12 selected · 7 fully visible</span><span>·</span><span>1 row selected · Row ID 4</span><span style="margin-left:auto">Sort: preview-only</span></div>
         </main>
         <aside class="inspector" aria-label="Profile">
-          <div class="pane-head"><div class="tabs" role="tablist"><span class="tab on" role="tab" aria-selected="true">Profile</span><span class="tab" role="tab" aria-selected="false">Diagnostics <span class="chip warn" style="height:18px;font-size:11px">⚠ 2 warnings</span></span></div></div>
+          <div class="pane-head"><div class="tabs" role="tablist"><span class="tab on" role="tab" aria-selected="true">Profile</span><span class="tab" role="tab" aria-selected="false">Diagnostics <span class="chip warn" style="height:18px;font-size:11px">⚠ 2 categories</span></span></div></div>
           <div class="profile-top">
             <div class="row" style="justify-content:space-between"><span class="seg"><span class="on">Quick</span><span>Full</span></span><span class="btn sm">Run full profile…</span></div>
             <div class="basis-line"><span class="chip">~ sampled <span class="mono">10,000 / 248,310</span></span></div>
@@ -1533,7 +1533,7 @@ table.sample td.mono { font-size: 12px; }
       </div>
     </div>
   </div>
-  <p class="frame-caption"><b>Terukur:</b> 1280×820; grid 718 px; sidebar 240 · inspector 320. Kolom yang terlihat tetap 8/12 karena 4 kolom disembunyikan, bukan karena lebar. Pada viewport browser &lt; 1328 px, frame-wrap scroll horizontal.</p>
+  <p class="frame-caption"><b>Terukur:</b> 1280×820; grid 718 px; sidebar 240 · inspector 320. <b>Kolom:</b> 8 dipilih dari 12; 7 muat penuh pada 718 px; `note` lewat scroll; 4 kolom hidden tidak ada di DOM. Cuplikan: 6 dari 100 baris dan 3 dari 5 top values. Pada viewport browser &lt; 1328 px, frame-wrap scroll horizontal.</p>
 </section>
 
 <!-- =====================================================================
@@ -1580,10 +1580,10 @@ table.sample td.mono { font-size: 12px; }
       <div class="gh"><span>Loading next page</span><span class="chip">loading</span></div>
       <div class="gb">
         <div class="row" style="justify-content:space-between;margin-bottom:8px">
-          <span class="hint">Loading rows <span class="mono">101–200</span>…</span>
+          <span class="hint">◌ Loading next page (rows <span class="mono">101–200</span>)… <b>indeterminate</b></span>
           <span class="btn sm">Stop waiting</span>
         </div>
-        <div class="progress"><i style="width:62%"></i></div>
+        <div class="hint" style="margin-top:2px">Preview queries have no progress API; no percentage is claimed.</div>
         <div style="border:1px solid var(--ds-border);border-radius:4px;overflow:hidden;margin-top:8px">
           <div style="height:28px;background:var(--ds-surface-muted);border-bottom:1px solid var(--ds-border)"></div>
           <div style="height:28px;border-bottom:1px solid var(--ds-border);background:color-mix(in srgb, var(--ds-surface-muted) 60%, transparent)"></div>
@@ -1613,7 +1613,7 @@ table.sample td.mono { font-size: 12px; }
     </div>
 
     <div class="gpanel">
-      <div class="gh"><span>Columns popover</span><span class="chip">12 columns</span></div>
+      <div class="gh"><span>Columns popover</span><span class="chip">8 selected · 4 hidden</span></div>
       <div class="gb">
         <div class="input" style="margin-bottom:6px">⌕ <span class="ph">Filter columns</span></div>
         <div class="stack" style="gap:3px;font-size:11px">
@@ -1671,7 +1671,7 @@ table.sample td.mono { font-size: 12px; }
   </div>
   <ol class="notes">
     <li><b>Empty-file ≠ no-match</b> — header-only = <span class="mono">ImportError.emptyFile</span> dan tidak membuat dataset; filter tanpa hasil tetap dataset penuh yang tidak berubah.</li>
-    <li><b>Loading</b> — pertahankan halaman lama, tampilkan progress; “Stop waiting” membuang hasil query telat, bukan dataset.</li>
+    <li><b>Loading</b> — pertahankan halaman lama, tampilkan indikator indeterminate tanpa persentase; “Stop waiting” membuang hasil query telat, bukan dataset.</li>
     <li><b>Evicted</b> — metadata tetap; tombol Reload adalah satu-satunya jalan kembali ke data. Jangan tampilkan baris lama dari cache UI.</li>
     <li><b>Filter operator</b> — daftar operator berasal dari <span class="mono">FilterOperator</span>; <span class="mono">isNull</span>/<span class="mono">isEmpty</span> wajib ada karena perbedaan semantik ini inti JTBD-2.</li>
     <li><b>Column visibility</b> — hanya view setting; tidak ada pemanggilan engine yang mengubah schema.</li>
@@ -2034,7 +2034,7 @@ table.sample td.mono { font-size: 12px; }
       <div class="gb">
         <div class="banner warn">
           <span class="bicon">⚠</span>
-          <span class="grow"><b>Mock only — not a P2 state.</b> The P2 engine emits <span class="mono">severity: .warning</span> only; no source currently produces <span class="mono">.error</span>. This step applies only if a future contract adds an error severity.</span>
+          <span class="grow"><b>Mock only — not a P2 state.</b> The P2 engine emits <span class="mono">severity: .warning</span> only; no source currently produces <span class="mono">.error</span>. D6 is <b>not a P2 acceptance criterion</b>; FROZEN records it as conditional/future and <span class="mono">[UI]</span> must not implement “Export anyway” until an <span class="mono">.error</span> source exists.</span>
         </div>
         <div class="row" style="margin-top:9px"><span class="cb"></span><span class="hint">I understand the exported file may contain unresolved errors.</span></div>
         <div class="row" style="margin-top:9px"><span class="btn">Cancel</span><span class="btn danger">⚠ Export anyway</span></div>
@@ -2148,9 +2148,10 @@ table.sample td.mono { font-size: 12px; }
       <div class="gb">
         <div class="banner">
           <span class="bicon">⚑</span>
-          <span class="grow"><b>orders.csv is pinned and cannot be evicted.</b> Pinned is the engine’s “currently in use” contract. Switching datasets pins the new dataset first, then unpins this one; unpin only after another dataset is active.</span>
-          <span class="actions"><span class="btn">Unpin…</span><span class="btn">Keep pinned</span></span>
+          <span class="grow"><b>orders.csv is the active dataset, so it stays pinned.</b> Switching datasets pins the new dataset first; only then can this one be unpinned. The active dataset is never unpinned by this action.</span>
+          <span class="actions"><span class="btn disabled" aria-disabled="true" title="Switch to another dataset first">Unpin (switch first)</span><span class="btn primary">Keep pinned</span></span>
         </div>
+        <div class="hint" style="margin-top:6px">Unpin is disabled while <span class="mono">orders.csv</span> is active; it is only available for a dataset that is no longer displayed.</div>
       </div>
     </div>
 
@@ -2160,7 +2161,7 @@ table.sample td.mono { font-size: 12px; }
     <li><b>Evicted</b> — metadata tetap (schema, row count, config, runtime snapshot); jangan tampilkan preview lama. Reload bisa gagal karena source berubah/hilang → dua state di bawah.</li>
     <li><b>Changed vs missing</b> — dua error berbeda dari engine (<span class="mono">sourceChangedOnReload</span> vs <span class="mono">sourceMissingOnReload</span>); copy tidak boleh menyamakan keduanya.</li>
     <li><b>Over budget</b> — angka adalah estimasi footprint, bukan RSS (Spek §5.6). Budget hanya di-set saat init; tidak ada tombol raise/lower.</li>
-    <li><b>Pinned</b> — eviction eksplisit ditolak engine (<span class="mono">datasetPinned</span>); UI menonaktifkan aksi dan menjelaskan alasan.</li>
+    <li><b>Pinned</b> — dataset aktif selalu pinned; <span class="mono">Unpin</span> disabled selama aktif. Eviction eksplisit ditolak engine (<span class="mono">datasetPinned</span>) untuk dataset pinned.</li>
   </ol>
 </section>
 
@@ -2276,7 +2277,7 @@ table.sample td.mono { font-size: 12px; }
       <tr><td>Sel null</td><td>“Row 2, discount, null” (bukan “kosong”)</td></tr>
       <tr><td>Sel empty</td><td>“Row 4, note, empty string” (string column; bukan “null”)</td></tr>
       <tr><td>Sel invalid</td><td>“Row 3, items, invalid, original n/a, integer conversion failed”</td></tr>
-      <tr><td>Row selected</td><td>“Row 4, selected” + <span class="mono">aria-current</span>; jumlah terpilih diumumkan saat berubah</td></tr>
+      <tr><td>Row selected</td><td>“Row 4, selected” + <span class="mono">aria-selected</span>/<span class="mono">.isSelected</span>; jumlah terpilih diumumkan saat berubah. <span class="mono">aria-current</span> hanya untuk source aktif.</td></tr>
       <tr><td>Sort preview-only</td><td>“Sorted by total, descending, preview only. Source order unchanged.”</td></tr>
       <tr><td>Profile basis</td><td>“Quick profile, sampled, 10,000 of 248,310 rows” / “Full profile, exact, 248,310 rows”</td></tr>
       <tr><td>Progress</td><td>“Full profile, 4 of 12 columns, 33 percent” (accessibilityValue)</td></tr>
@@ -2311,8 +2312,8 @@ table.sample td.mono { font-size: 12px; }
   <h3 style="font-size:14px;margin:18px 0 8px">10.5 Semantik sheet &amp; grid</h3>
   <ul class="small-list">
     <li><b>Sheet:</b> <span class="mono">role="dialog"</span>, <span class="mono">aria-modal="true"</span>, <span class="mono">aria-labelledby</span> menunjuk judul sheet. SwiftUI native sheet/NSWindow sheet adalah default; jika custom overlay, semantik ini wajib.</li>
-    <li><b>Grid:</b> <span class="mono">role="grid"</span>, <span class="mono">aria-rowcount</span> (total setelah filter), <span class="mono">aria-colcount</span> (12), dan header kolom terasosiasi. <span class="mono">aria-rowindex</span> mengikuti posisi tampilan, bukan row ID sumber.</li>
-    <li><b>Row/column header:</b> setiap sel membawa row ID stabil + nama kolom; badge <span class="mono">⚠ 2 warnings</span> bukan warna saja.</li>
+    <li><b>Grid:</b> <span class="mono">role="grid"</span>, <span class="mono">aria-rowcount</span> (total setelah filter), <span class="mono">aria-colcount</span> (12), header kolom terasosiasi, dan <span class="mono">aria-rowindex</span> pada setiap baris (W4b juga). Seleksi baris memakai <span class="mono">aria-selected</span>/<span class="mono">.isSelected</span>; <span class="mono">aria-current</span> hanya untuk item aktif seperti source.</li>
+    <li><b>Row/column header:</b> setiap sel membawa row ID stabil + nama kolom; badge <span class="mono">⚠ 2 categories</span> bukan warna saja.</li>
     <li><b>Traceability:</b> wireframe memuat <span class="mono">data-ex-id</span> untuk kontrol utama (mis. <span class="mono">EX-PRV-GRID</span>, <span class="mono">EX-EXP-PRIMARY</span>) dan dipetakan di <span class="mono">prototype-hooks.md</span> §2.1.</li>
   </ul>
 
@@ -2323,6 +2324,7 @@ table.sample td.mono { font-size: 12px; }
       <tr><td>Frame W4</td><td>1100 × 700</td><td>window minimum; grid 538 px</td></tr>
       <tr><td>Frame W4b</td><td>1280 × 820</td><td>design target; grid 718 px</td></tr>
       <tr><td>Sidebar / inspector</td><td>240 / 320</td><td>sesuai token</td></tr>
+      <tr><td>Kolom terpilih vs muat penuh</td><td>8 selected; **5** penuh @538, **7** penuh @718</td><td>4 kolom hidden tidak ada di DOM; scroll hanya untuk sisa kolom terpilih</td></tr>
       <tr><td>Import sheet</td><td>920 × 668</td><td>body scroll internal; tidak melebihi window 700</td></tr>
       <tr><td>Export sheet</td><td>720 × 660</td><td>body scroll internal; tidak melebihi window 700</td></tr>
       <tr><td>Overwrite / source-protection</td><td>720 × auto (&lt; 400)</td><td>tidak perlu scroll</td></tr>
@@ -2343,7 +2345,7 @@ table.sample td.mono { font-size: 12px; }
 <hr class="rule">
 <p class="footer">
   Wireframes ini low-fi dan non-interaktif. Token dari <span class="mono">docs/design/tokens.md</span> (FROZEN).
-  Status: <b>REVISION 1 — review r1 FAIL; D1–D12 decided; FROZEN pending r2</b>.
+  Status: <b>REVISION 2 — r2 PASS-WITH-CAVEATS; D1–D12 decided; FROZEN pending sign-off</b>.
   Respons: <span class="mono">design-review-round1-response.md</span>. Data dummy domain orders/customers (konsisten dengan shell) — bukan lorem ipsum.
 </p>
 

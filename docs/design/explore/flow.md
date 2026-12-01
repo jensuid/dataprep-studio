@@ -1,6 +1,6 @@
 # Explore — Flow Map (P2)
 
-> **Status: REVISION 1 — review r1 FAIL; belum FROZEN.** Basis: Spek §1.4, §3.1–§3.5, §4.2, §4.3, §4.8, §7.1; kontrak
+> **Status: REVISION 2 — r2 PASS-WITH-CAVEATS; FROZEN pending sign-off.** Basis: Spek §1.4, §3.1–§3.5, §4.2, §4.3, §4.8, §7.1; kontrak
 > engine P2 (`DataEngine`, 204/204, tag `p2-engine-gate`). Semua state di bawah harus dapat dipetakan ke
 > API/tipe yang ada; yang belum ada ditandai **[needs contract]** dan tidak divisualkan sebagai fitur jadi.
 
@@ -171,7 +171,7 @@ dicatat sebagai D1 di `review-checklist.md` — bukan deviasi senyap.
 | `E-EXP-WRITE` | IO error (bukan tipe engine; localized) | Banner "Export failed: …" + path; tidak ada artifact | Coba path lain |
 | `E-REL-MISSING` | `EngineError.sourceMissingOnReload(path)` | Dialog/banner: "Source file is missing at …" | Re-import (relink belum ada) |
 | `E-REL-CHANGED` | `EngineError.sourceChangedOnReload(path)` | Banner: "Source file changed since import. Reload blocked." | Re-import (config terekam) |
-| `E-PIN-EVICT` | `EngineError.datasetPinned` | Menu Evict disabled + tooltip "Pinned — unpin first" | Unpin |
+| `E-PIN-EVICT` | `EngineError.datasetPinned` | Menu Evict disabled + tooltip "Pinned — unpin first" | Unpin hanya untuk dataset non-aktif |
 | `E-EVICT-NOTRECOMP` | `EngineError.datasetNotRecomputable` | Menu Evict disabled + tooltip "No source file" | — |
 
 ### 5.2 Partial states (bukan error)
@@ -215,8 +215,9 @@ import sukses
 ```
 
 **Aturan UI yang mengikat wiring:**
-1. Dataset yang sedang ditampilkan **selalu** di-pin (DEC-BRIEF-9). Pindah dataset → unpin yang lama
-   *setelah* dataset baru berhasil ditampilkan.
+1. Dataset yang sedang ditampilkan **selalu** di-pin (DEC-BRIEF-9). Pindah dataset → pin dataset baru
+   *dulu*, baru unpin yang lama. Aksi `Unpin` **disabled** selama dataset tersebut aktif; hanya dataset
+   lama/non-aktif yang boleh di-unpin.
 2. `evict` tidak pernah otomatis dari UI; hanya aksi eksplisit di menu dataset, dan tombolnya disabled
    bila `isPinned` atau `sourceDisplayName == nil`.
 3. Saat evicted, grid/profile/export diganti state metadata-only; **jangan** menampilkan data lama dari cache

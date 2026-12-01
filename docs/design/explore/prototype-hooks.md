@@ -1,6 +1,6 @@
 # Explore — Prototype Hooks (P2)
 
-> **Status: REVISION 1 — review r1 FAIL; belum FROZEN.** Dokumen ini adalah kontrak wiring untuk card `[UI]` TASK-P2-005.
+> **Status: REVISION 2 — r2 PASS-WITH-CAVEATS; FROZEN pending sign-off.** Dokumen ini adalah kontrak wiring untuk card `[UI]` TASK-P2-005.
 > Semua nama API di bawah diverifikasi dari `Sources/DataEngine/*.swift` (P2 `p2-engine-gate`), bukan diasumsikan.
 > Tidak ada kode yang diubah di `Sources/`; pseudocode hanya ilustrasi.
 
@@ -209,7 +209,7 @@ case let .invalid(original):
 
 ### 4.3 Selection & keyboard
 
-- Selection state: `Set<Int>` berisi rowID. `aria-current`/`.accessibilityAddTraits(.isSelected)` untuk baris.
+- Selection state: `Set<Int>` berisi rowID. Gunakan `aria-selected`/`.accessibilityAddTraits(.isSelected)` untuk baris; `aria-current` hanya untuk item aktif (source).
 - Fokus sel: `(rowID, columnName)`; arrow keys memindahkan fokus; `Space` memilih baris; `Home/End` halaman.
 - Kolom `#` menampilkan rowID + 1 untuk keterbacaan, tetapi **tooltip**: “Stable row ID, not the physical CSV line”.
 - Grid tidak melakukan edit in-place (bukan bagian P2).
@@ -346,7 +346,7 @@ Aturan:
 | ID | Kontrol | Engine call | Aturan |
 |---|---|---|---|
 | `EX-SRC-ROW-<id>` | pilih dataset | `await engine.runtimeMetadata(for:)` | pin dataset baru sebelum menampilkan |
-| `EX-SRC-PIN` | Pin/Unpin | `await engine.pin(handle:)` / `await engine.unpin(handle:)` | pin = “currently in use” (DEC-BRIEF-9) |
+| `EX-SRC-PIN` | Pin/Unpin | `await engine.pin(handle:)` / `await engine.unpin(handle:)` | pin = “currently in use”; `Unpin` disabled bila handle == activeHandle, alasan “switch first” |
 | `EX-SRC-EVICT` | Evict | `evict(handle:)` | disabled bila `isPinned` atau tidak punya source; error `datasetPinned`/`datasetNotRecomputable` |
 | `EX-DS-RELOAD` | Reload | `await engine.reload(handle:)` | state `.reloading`; error source changed/missing |
 | `EX-DS-REIMPORT` | Re-import… | buka import sheet dengan `importConfig(for:)` | membuat handle baru; bukan relink |
@@ -365,7 +365,9 @@ datasetPhase = metadata.isResident
 ```
 
 Aturan:
-1. Dataset yang sedang ditampilkan **wajib** pinned. Jangan pin saat evicted (tidak ada frame); pin setelah reload.
+1. Dataset yang sedang ditampilkan **wajib** pinned. Aksi `Unpin` disabled selama `isActive`; hanya dataset
+   non-aktif yang boleh di-unpin, setelah dataset baru berhasil ditampilkan. Jangan pin saat evicted (tidak
+   ada frame); pin setelah reload.
 2. `evict` hanya aksi eksplisit; tidak ada eviction dari UI. Auto-eviction dilakukan engine saat import.
 3. Setelah evict: `datasetPhase = .evicted(metadata)`; buang `PreviewPage`/`ProfileResult` dari UI (jangan
    menampilkan data lama sebagai resident).
@@ -392,7 +394,7 @@ Aturan:
 | `EX-PRV-CELL-<id>-<col>` | `.cell` | “Row 4, total, 210.75, decimal”; null/empty/invalid sesuai §4.2 |
 | `EX-PRV-ROW-<id>` | `.row` | “Row 4, selected” + `.isSelected` |
 | `EX-PRV-SORT` | `.button` | “Sort by total, descending, preview only” |
-| `EX-PRV-COLUMNS` | `.button` | “Columns, 8 of 12 visible” |
+| `EX-PRV-COLUMNS` | `.button` | “Columns, 8 of 12 selected; 5 fully visible” |
 | `EX-PRV-PAGE` | `.adjustable` | “Page 1 of 2,484” |
 | `EX-PRF-BASIS` | `.staticText` | “Quick profile, sampled, 10,000 of 248,310 rows” |
 | `EX-PRF-PROGRESS` | `.progressIndicator` | value “4 of 12 columns, 33 percent” |

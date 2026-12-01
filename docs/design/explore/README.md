@@ -1,6 +1,6 @@
 # Design Spike — Explore (P2)
 
-> **Card:** TASK-P2-DESIGN · **Status: REVISION 1 — review UX/visual r1 FAIL; D1–D12 decided; FROZEN pending r2.**
+> **Card:** TASK-P2-DESIGN · **Status: REVISION 2 — r2 PASS-WITH-CAVEATS; D1–D12 decided; FROZEN pending sign-off.**
 > Artefak ini disiapkan untuk review owner. Tidak ada status FROZEN yang diklaim di sini;
 > FROZEN hanya lewat review eksplisit owner (`docs/design/FROZEN.md`).
 > **Basis kontrak:** engine P2 `p2-engine-gate` (verify 204/204, 2026-12-01; REM-4 `6bbdc59`) + Design Foundation FROZEN (`tokens.md`, `shell.html`).
@@ -31,7 +31,8 @@ canvas/transformasi (P3), chart library, persistence project (`*.dataprep` repla
 - **Golden path:** `Add Data → Import sheet (preview dulu) → Load full file → Preview grid → Profile
   quick/full → Export sheet → artifact`. Detail di `flow.md`.
 - **Prinsip copy:** istilah engine dipakai apa adanya — `sampled`, `invalid`, `preview-only`, `pinned`,
-  `evicted`, `Rows read / imported / skipped / quarantined / omitted`.
+  `evicted`. Pemetaan report: `rowsRead` = “read”, `rowsImported` = “loaded”, `rowsSkipped` = “skipped”,
+  `rowsQuarantined` = “quarantined”, `rowsOmitted` = “not loaded”.
 - **Prinsip kejujuran:** partial import, sampled stats, dan estimasi memori selalu diberi label eksplisit;
   tidak ada angka yang diklaim *exact* bila basisnya sample (gate B-02).
 
@@ -39,15 +40,16 @@ canvas/transformasi (P3), chart library, persistence project (`*.dataprep` repla
 
 | File | Isi | Status |
 |---|---|---|
-| `README.md` | Tujuan, ringkasan, daftar artefak, status | Revision 1 |
-| `flow.md` | Problem frame, JTBD, golden path import→preview→profile→export, cabang error/empty/cancel/evicted | Revision 1 |
-| `wireframes.html` | Low-fi semua layar/overlay + state error/limitasi; token Foundation, light+dark; frame 1100 & 1280 | Revision 1 |
-| `directions.md` | 3 arah desain, trade-off, skor, rekomendasi | Revision 1 |
-| `state-inventory.md` | Matriks state per layar + sample vs full profile | Revision 1 |
-| `token-mapping.md` | Pemetaan elemen → token existing + catatan kontras N-15 | Revision 1 |
-| `prototype-hooks.md` | ID/annotation + engine call untuk wiring SwiftUI | Revision 1 |
-| `review-checklist.md` | Keputusan owner (decided), copy, prioritas state, a11y, gap "needs contract" | **Revision 1 — FROZEN pending r2** |
-| `design-review-round1-response.md` | Tabel F-01..F-27 → status + bukti | Revision 1 |
+| `README.md` | Tujuan, ringkasan, daftar artefak, status | Revision 2 |
+| `flow.md` | Problem frame, JTBD, golden path import→preview→profile→export, cabang error/empty/cancel/evicted | Revision 2 |
+| `wireframes.html` | Low-fi semua layar/overlay + state error/limitasi; token Foundation, light+dark; frame 1100 & 1280 | Revision 2 |
+| `directions.md` | 3 arah desain, trade-off, skor, rekomendasi | Revision 2 |
+| `state-inventory.md` | Matriks state per layar + sample vs full profile | Revision 2 |
+| `token-mapping.md` | Pemetaan elemen → token existing + catatan kontras N-15 | Revision 2 |
+| `prototype-hooks.md` | ID/annotation + engine call untuk wiring SwiftUI | Revision 2 |
+| `review-checklist.md` | Keputusan owner (decided), copy, prioritas state, a11y, gap "needs contract" | **Revision 2 — FROZEN pending sign-off** |
+| `design-review-round1-response.md` | Respons r1 (historis) | Revision 1 |
+| `design-review-round2-response.md` | Respons R2-01..R2-12 → status + bukti | Revision 2 |
 
 Cara review r2: buka `wireframes.html` (toggle tema di kanan atas), baca `design-review-round1-response.md`, lalu verifikasi F-01..F-17 dan ukuran frame/sheet di W10 §10.6.
 

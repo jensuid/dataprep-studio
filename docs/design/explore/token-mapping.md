@@ -1,6 +1,6 @@
 # Explore — Token Mapping (P2)
 
-> **Status: REVISION 1 — review r1 FAIL; belum FROZEN.** Semua elemen memakai token FROZEN di `docs/design/tokens.md`.
+> **Status: REVISION 2 — r2 PASS-WITH-CAVEATS; FROZEN pending sign-off.** Semua elemen memakai token FROZEN di `docs/design/tokens.md`.
 > **Tidak ada token baru** dan tidak ada hard-code warna baru; tint memakai `color-mix(in srgb, var(--ds-*) N%, transparent)`
 > sesuai FROZEN #1 / N-16. Wireframe `wireframes.html` memakai nama variabel `--ds-*` yang sama.
 
@@ -22,7 +22,7 @@
 | Table header | `surface-muted` | label `text-secondary`, 11 px |
 | Table row | `surface` | pemisah `border`; tanpa zebra (lihat §7) |
 | Row hover | `accent-muted` | tidak permanen, bukan status |
-| Row terpilih | `accent-muted` + inset 2 px `accent` | teks tetap `text-primary`; `aria-current` |
+| Row terpilih | `accent-muted` + inset 2 px `accent` | teks tetap `text-primary`; `aria-selected`/`.isSelected` (bukan `aria-current`) |
 | Focus sel / kontrol | `focus/ring` = 2 px `accent`, offset 1 px | contoh di W4 |
 | Sel nilai | `text-primary` (teks) / `mono` untuk angka | nol tetap angka `0.00` |
 | Sel **null** | `text-secondary` + border dashed `border` | label teks `NULL` + ikon ⊘ |

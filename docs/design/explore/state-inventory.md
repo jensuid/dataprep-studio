@@ -1,6 +1,6 @@
 # Explore — State Inventory (P2)
 
-> **Status: REVISION 1 — review r1 FAIL; belum FROZEN.** Setiap state di bawah dipetakan ke sinyal engine yang benar-benar ada.
+> **Status: REVISION 2 — r2 PASS-WITH-CAVEATS; FROZEN pending sign-off.** Setiap state di bawah dipetakan ke sinyal engine yang benar-benar ada.
 > Yang belum ada ditandai **[needs contract]** dan tidak boleh dirender sebagai tombol/angka palsu.
 
 ---
@@ -9,7 +9,7 @@
 
 | State | Definisi di Explore | Pembawa sinyal (engine) | Aturan tampilan |
 |---|---|---|---|
-| **empty** | Tidak ada data untuk ditampilkan, tetapi layar tetap bermakna | `rowCount == 0`, `PreviewPage.totalRows == 0`, daftar source kosong | Copy + satu aksi utama; jangan tampilkan tabel kosong tanpa penjelasan |
+| **empty** | Tidak ada data untuk ditampilkan: belum ada source, atau filter/search tidak cocok | Daftar source kosong, atau `PreviewPage.totalRows == 0` setelah filter | Copy + satu aksi utama; **bukan** dataset 0 baris — header-only = `emptyFile` |
 | **loading** | Operasi sedang berjalan dan belum ada hasil baru | Task aktif; `ProfileProgress`; query preview | Pertahankan hasil lama bila ada; progress yang dapat dibatalkan untuk operasi mahal |
 | **partial** | Hasil sah tetapi tidak lengkap | `ImportReport.isPartial`, `rowsOmitted > 0`; `ProfileBasis.isSampled`; `rowsScanned < rowsTotal` | Label eksplisit di tempat angka itu dipakai, bukan tooltip tersembunyi |
 | **warning** | Ada kualitas/limitation yang perlu diketahui, tidak memblokir | `RuntimeDiagnostic.severity == .warning`; `rowsSkipped`; `rowsQuarantined`; `isOverBudget` | Banner/chiptext + angka; never color-only; dapat dibuka ulang |
@@ -92,9 +92,9 @@ kombinasi kontras N-15 (idle chip di atas baris terpilih).
 | State | Trigger | Yang terlihat | Aksi / exit | A11y |
 |---|---|---|---|---|
 | empty (no match) | Filter/search menghasilkan 0 dari dataset yang ada | “No rows match this view” + ringkasan filter; total dataset tetap terlihat | Clear filters/search | Jumlah hasil diumumkan; fokus tetap di toolbar |
-| loading | Query halaman berjalan | Baris lama tetap terlihat + progress tipis/intermediate; tombol “Stop waiting” | Stop waiting (hasil telat dibuang) | `aria-busy` pada grid; jangan blanking |
+| loading | Query halaman berjalan | Baris lama tetap terlihat + indikator indeterminate tanpa persentase; tombol “Stop waiting” | Stop waiting (hasil telat dibuang) | `aria-busy` pada grid; jangan blanking |
 | partial | `isPartial` true | Banner “Rows read 89,214 · loaded 5,000 · skipped 12 · not loaded 84,202…” + Load full file | Load full / Continue | Banner `role="status"`; tidak auto-fokus |
-| warning | Diagnostic warning / skipped rows / over budget | Badge “⚠ 2 warnings” (kategori) + status bar; banner hanya untuk isu baru yang penting | Buka Diagnostics | Teks + ikon, bukan warna saja |
+| warning | Diagnostic warning / skipped rows / over budget | Badge “⚠ 2 categories” + status bar; banner hanya untuk isu baru yang penting | Buka Diagnostics | Teks + ikon, bukan warna saja |
 | error | `datasetEvicted` / `datasetNotFound` / query error | Banner state yang sesuai (lihat §4) + metadata; grid diganti state | Reload / Re-import | Fokus ke banner; grid `aria-disabled` |
 | cancel | Query dibatalkan | Kembali ke halaman sebelumnya; tidak ada perubahan offset permanen | — | Live region “Loading cancelled” |
 | success | Halaman baru dimuat | Baris baru + “Rows 101–200 of 248,310” | — | Posisi fokus sel dipertahankan bila memungkinkan |
@@ -153,7 +153,7 @@ kombinasi kontras N-15 (idle chip di atas baris terpilih).
 | **Reload running** | “Reloading orders.csv from source…” | metadata | Stop waiting (hasil telat dibuang) | Reload memakai config terekam; replay transform |
 | **Source changed** | “Source file changed since import; reload was rejected.” | fingerprint (size+mtime), imported date | Re-import… | `sourceChangedOnReload`; bukan error file hilang |
 | **Source missing** | “Source file is missing.” | path, metadata | Re-import… | `sourceMissingOnReload`; relink **[needs contract]** |
-| **Pinned** | “orders.csv is pinned and cannot be evicted. Switching pins the new dataset first; unpin only after another dataset is active.” | row/col, memory | Unpin… | `datasetPinned`; pin = in-use contract |
+| **Pinned** | “orders.csv is active, so it stays pinned. Switching pins the new dataset first; unpin only after another dataset is active.” | row/col, memory | Unpin disabled untuk aktif; hanya non-aktif | `datasetPinned`; pin = in-use contract |
 | **Over budget** | “Memory estimate exceeds the budget: 312 MB of 256 MB.” | resident/evicted/pinned counts | Evict dataset… | `MemoryStatus.isOverBudget`; estimasi, bukan RSS |
 | **Not recomputable** | “This dataset has no source file and cannot be reloaded.” | metadata | Keep / Remove | `datasetNotRecomputable`; hasil pipeline P3 |
 

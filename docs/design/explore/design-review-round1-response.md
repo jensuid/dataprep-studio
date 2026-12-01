@@ -1,6 +1,7 @@
 # Respons Review UX/Visual Ronde 1 — Explore (P2)
 
 > **Status: REVISION 1 — review r1 FAIL; D1–D12 decided; FROZEN pending r2.**
+> **Historis:** revisi aktif ada di `design-review-round2-response.md` (r2 PASS-WITH-CAVEATS).
 > Basis kontrak: engine P2 `p2-engine-gate` + REM-4 `6bbdc59` (verify 204/204); Design Foundation FROZEN.
 > Cakupan perubahan: hanya `docs/design/explore/`. Tidak ada perubahan kode/test/FROZEN/STATE/TASKS.
 > Tidak ada `swift build`/`swift test`.
@@ -61,7 +62,7 @@ mengikuti perilaku engine aktual dan instruksi lead.
 | Sidebar / inspector | 240 / 320 | token |
 | Import sheet (W1/W2) | **920 × 668** | body client 560; konten 930/831 → scroll internal |
 | Export sheet (W7a) | **720 × 660** | body client 551; konten 678 → scroll internal |
-| Overwrite / source protection | 720 × ≈403 / 401 | tidak perlu scroll |
+| Overwrite / source protection | 720 × 290,9 / 289,8 (body 183/182) | tidak perlu scroll |
 | Halaman | 1280 = innerWidth | tidak ada horizontal page scroll |
 
 HTML: **0 tag mismatch**, **0 duplicate ID**, semua anchor TOC valid. Kontras dihitung ulang: `text-secondary`
