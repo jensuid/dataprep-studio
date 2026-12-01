@@ -1,7 +1,7 @@
 # P2 Gate Readiness — Data Engine & Explore
 
-> **GATE ROUND 2 (2026-12-01): FAIL — 0 blocking, 7 major, 4 minor.** Lihat `gate-report-round2.md`.
-> Blocking r1 FIXED, tetapi M-03/M-04 PARTIAL dan N-01..N-05 terbuka.
+> **GATE ROUND 2 (2026-12-01): FAIL → REMEDIATED `c096494`; round 3 PENDING.** Lihat `gate-report-round2.md`.
+> N-01..N-05/N-08..N-11 + M-05 ditutup; N-06/N-07 diratifikasi owner.
 > **POST-REVIEW (2026-12-01): gate round 1 FAILED.** Lihat `gate-report-round1.md`.
 > Klaim PASS untuk sampled-vs-exact dan memory/handle di dokumen ini terbukti overstated (B-02/B-04).
 >

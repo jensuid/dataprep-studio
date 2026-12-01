@@ -28,3 +28,6 @@ Owner decisions recorded during sessions. Append-only.
 | 2026-12-01 | DEC-BRIEF-10 | Gate P2 r1 B-02: **opsi A — pisahkan `ProfileStatistic` (nilai) dari `ProfileLabel` (basis)** | **RATIFIKASI owner** |
 | 2026-12-01 | DEC-BRIEF-11 | Gate P2 r1: **gate round 2 = gate engine**; M-06 benchmark, M-07 settings persistence, M-09 histogram/confidence, M-10 export preflight didefer ke P3/P6 | **RATIFIKASI owner** |
 | 2026-12-01 | P2-REM-1 | Lingkup remediasi: blocking B-01..B-04 + M-01..M-04 + M-08 sebelum gate round 2; minor sisanya backlog | **RATIFIKASI owner** |
+| 2026-12-01 | DEC-BRIEF-12 | Gate r2 N-06/M-05: **opsi B — implementasi fingerprint source (size+mtime); reload menolak file yang berubah** | **RATIFIKASI owner** |
+| 2026-12-01 | DEC-BRIEF-13 | Gate r2 N-07: **opsi A — ratifikasi konvensi "quoted = literal" + dokumentasi kontrak import** | **RATIFIKASI owner** |
+| 2026-12-01 | P2-REM-2 | Lingkup: tutup N-01..N-05 + N-08..N-11 + M-05 fingerprint sebelum gate round 3 | **RATIFIKASI owner** |
