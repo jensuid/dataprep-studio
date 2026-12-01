@@ -1,6 +1,6 @@
 # Design Spike — Explore (P2)
 
-> **Card:** TASK-P2-DESIGN · **Status: KEPUTUSAN OWNER DIRATIFIKASI; REVIEW UX/VISUAL R1 FAIL — REVISI DIPERLUKAN; FROZEN BELUM.**
+> **Card:** TASK-P2-DESIGN · **Status: REVISION 1 — review UX/visual r1 FAIL; D1–D12 decided; FROZEN pending r2.**
 > Artefak ini disiapkan untuk review owner. Tidak ada status FROZEN yang diklaim di sini;
 > FROZEN hanya lewat review eksplisit owner (`docs/design/FROZEN.md`).
 > **Basis kontrak:** engine P2 `p2-engine-gate` (verify 204/204, 2026-12-01; REM-4 `6bbdc59`) + Design Foundation FROZEN (`tokens.md`, `shell.html`).
@@ -39,17 +39,17 @@ canvas/transformasi (P3), chart library, persistence project (`*.dataprep` repla
 
 | File | Isi | Status |
 |---|---|---|
-| `README.md` | Tujuan, ringkasan, daftar artefak, status | Reviewable |
-| `flow.md` | Problem frame, JTBD, golden path import→preview→profile→export, cabang error/empty/cancel/evicted | Reviewable |
-| `wireframes.html` | Low-fi semua layar/overlay + state error/limitasi; token Foundation, light+dark | Reviewable |
-| `directions.md` | 3 arah desain, trade-off, skor, rekomendasi | Reviewable |
-| `state-inventory.md` | Matriks state per layar + sample vs full profile | Reviewable |
-| `token-mapping.md` | Pemetaan elemen → token existing + catatan kontras N-15 | Reviewable |
-| `prototype-hooks.md` | ID/annotation + engine call untuk wiring SwiftUI | Reviewable |
-| `review-checklist.md` | Keputusan owner, copy, prioritas state, a11y, gap "needs contract" | **Menunggu owner** |
+| `README.md` | Tujuan, ringkasan, daftar artefak, status | Revision 1 |
+| `flow.md` | Problem frame, JTBD, golden path import→preview→profile→export, cabang error/empty/cancel/evicted | Revision 1 |
+| `wireframes.html` | Low-fi semua layar/overlay + state error/limitasi; token Foundation, light+dark; frame 1100 & 1280 | Revision 1 |
+| `directions.md` | 3 arah desain, trade-off, skor, rekomendasi | Revision 1 |
+| `state-inventory.md` | Matriks state per layar + sample vs full profile | Revision 1 |
+| `token-mapping.md` | Pemetaan elemen → token existing + catatan kontras N-15 | Revision 1 |
+| `prototype-hooks.md` | ID/annotation + engine call untuk wiring SwiftUI | Revision 1 |
+| `review-checklist.md` | Keputusan owner (decided), copy, prioritas state, a11y, gap "needs contract" | **Revision 1 — FROZEN pending r2** |
+| `design-review-round1-response.md` | Tabel F-01..F-27 → status + bukti | Revision 1 |
 
-Cara review: buka `wireframes.html` di browser (toggle tema di kanan atas), baca `flow.md` dan
-`directions.md` berurutan, lalu isi keputusan di `review-checklist.md`.
+Cara review r2: buka `wireframes.html` (toggle tema di kanan atas), baca `design-review-round1-response.md`, lalu verifikasi F-01..F-17 dan ukuran frame/sheet di W10 §10.6.
 
 ## 4. Basis & batas
 
@@ -70,18 +70,17 @@ Cara review: buka `wireframes.html` di browser (toggle tema di kanan atas), baca
 | N-15 residual | Dark idle chip di atas baris terpilih 3.86:1; light 4.51:1 (borderline) | Explore **tidak menempatkan chip `idle` di baris terpilih**; status dataset tidak memakai `idle` | Known issue, backlog P1 |
 | N-22 | Export default tidak mewarisi `encoding`/`quoteCharacter` | **Fixed `6bbdc59`** — default mewarisi config; sheet menampilkan nilai efektif dan boleh override encoding | Selesai (REM-4) |
 | N-21 | Separator numerik newline/quote diterima export | **Fixed `6bbdc59`** — validator menolak newline/delimiter/quote | Selesai (REM-4) |
-| M-09 deferral | Histogram bin & type confidence belum ada di engine | Profile menampilkan **top values** (kontrak ada); histogram tidak dirender | Needs contract |
+| M-09 deferral | Histogram bin & type confidence belum ada di engine | Top values hanya dirender bila `topDistribution != nil` (string/low-cardinality); `total` distinct >20 → `nil`. Histogram tidak dirender. | Needs contract |
 | M-07 deferral | Import config belum dipersist ke `*.dataprep` | Reopen project belum dijanjikan di Explore; hanya replay dalam sesi | Needs contract |
 | M-06 deferral | Preflight = estimasi, bukan jaminan RAM | Copy memakai "estimate", bukan "fits"; benchmark 1M row → P6 | Known issue |
 | DEC-BRIEF-9 | `pin` = kontrak "currently in use" | Dataset aktif di Explore wajib di-pin; UI menampilkan pin state | Wajib wiring |
 | DEC-BRIEF-13 | Quoted = literal | Import sheet menjelaskan `"NA"` ≠ null; preview menampilkan hasilnya | Copy decision |
 
-Gap kontrak lengkap (histogram, confidence, diagnostics evidence, export preflight, relink, quote export)
-didaftar di `review-checklist.md` §6 sebagai **needs contract** — bukan diklaim ada.
+Gap kontrak lengkap (histogram, confidence, diagnostics evidence, export preflight, relink) didaftar di
+`review-checklist.md` §6 sebagai **needs contract** — bukan diklaim ada. N-21/N-22 sudah **fixed** oleh REM-4.
 
 ## 6. Langkah berikut
 
-1. Review owner: putuskan arah (D1–D2), setujui copy (`review-checklist.md` §4), prioritas state (§5), dan a11y (§7).
-2. Revisi artefak → review UX/visual di sesi berbeda (protokol §4a/C6).
-3. FROZEN hanya setelah keputusan tercatat; card `[UI]` TASK-P2-005 baru boleh dibuka setelah
-   **TASK-P2-REM-4** selesai (DEC-BRIEF-15).
+1. R2 review memverifikasi F-01..F-17 dan bukti ukuran; minor F-18..F-27 boleh menyusul sebelum `[UI]` bila dicatat.
+2. Jika r2 PASS → owner visual review 1280×820 + 1100×700 → FROZEN dicatat di `docs/design/FROZEN.md`.
+3. Card `[UI]` TASK-P2-005 tetap **BLOCKED** sampai FROZEN; REM-4 sudah selesai (`6bbdc59`).

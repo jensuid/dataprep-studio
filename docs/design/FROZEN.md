@@ -74,8 +74,8 @@ Owner menyetujui rekomendasi Design Spike Explore (`docs/design/explore/`, commi
 | Prioritas | P0/P1/P2 §5 disetujui; needs-contract §6 diterima non-blocking (N6 sudah selesai di REM-4) |
 | A11y | Rencana A1–A12 diterima; bukti implementasi wajib saat `[UI]` |
 
-**Status: keputusan terkunci; review UX/visual r1 FAIL (6 blocking) — revisi diperlukan; BELUM FROZEN.** Laporan: `docs/design/explore/design-review-round1.md`. Checklist DoD FROZEN masih membuka:
-- review UX/visual oleh sesi/agent berbeda (C6) — **sudah dijalankan r1: FAIL**, menunggu revisi + r2;
+**Status: keputusan terkunci; review r1 FAIL → REVISI 1 disubmit; review r2 pending; BELUM FROZEN.** Laporan: `docs/design/explore/design-review-round1.md` + `design-review-round1-response.md`. Checklist DoD FROZEN masih membuka:
+- review UX/visual oleh sesi/agent berbeda (C6) — **r1 FAIL, revisi 1 disubmit, r2 pending**;
 - visual sign-off owner light+dark pada 1280×820 dan 1100×700 — belum dicatat eksplisit;
 - sign-off a11y (bukti implementasi) — dilakukan saat `[UI]`.
 

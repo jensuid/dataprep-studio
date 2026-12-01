@@ -1,6 +1,6 @@
 # Explore — Prototype Hooks (P2)
 
-> **Status: REVIEWABLE — belum FROZEN.** Dokumen ini adalah kontrak wiring untuk card `[UI]` TASK-P2-005.
+> **Status: REVISION 1 — review r1 FAIL; belum FROZEN.** Dokumen ini adalah kontrak wiring untuk card `[UI]` TASK-P2-005.
 > Semua nama API di bawah diverifikasi dari `Sources/DataEngine/*.swift` (P2 `p2-engine-gate`), bukan diasumsikan.
 > Tidak ada kode yang diubah di `Sources/`; pseudocode hanya ilustrasi.
 
@@ -254,6 +254,9 @@ Aturan label:
 - Row count dataset dari `DatasetRuntimeMetadata.result.rowCount` (exact setelah full import) — jangan mengambil
   dari sample.
 - `fromCache` ditampilkan sebagai teks sekunder (“cached · generation N”), bukan status sukses.
+- Count sample tidak boleh melebihi 10.000: `missingCount`/`distinctCount` adalah count pada sample
+  (contoh 500 dan 3.412), bukan populasi. `topDistribution` hanya dirender bila tidak `nil`; numeric dengan
+  distinct > 20 (mis. `total`) tidak punya top values.
 - Cancel: kembalikan hasil quick sebelumnya; jangan menyimpan hasil parsial (engine tidak mengembalikannya).
 
 ---
@@ -267,8 +270,13 @@ Aturan label:
 | `EX-DIA-REPORT` | Import report | `ImportResult.report` | counts + `issuesTruncated` |
 
 `RuntimeDiagnostic` hanya menyediakan `severity`, `code`, `message`, `column?`. **Jangan** merender
-“Suggested action”, “Evidence”, “Basis” sebagai data engine; itu **[needs contract]** (Spek §7.1/§7.2).
-Basis hanya boleh dirender bila datang dari `ImportReport`/`ProfileBasis`.
+“Suggested action”, “Evidence”, “Basis”, atau `missingValueRate` sebagai data engine; itu **[needs contract]**
+(Spek §7.1/§7.2). Null-rate adalah statistik profile dan harus membawa label `sampled 10,000 / 248,310`.
+
+**Agregasi badge (kontrak UI):** badge tab = jumlah **kode** diagnostic (`Set(diagnostics.map(\.code)).count`),
+bukan jumlah item. `metadata.diagnostics` dibatasi engine ke 100 item; `ImportReport.issues` dibatasi 1.000
+dengan `issuesTruncated`. Panel menampilkan ringkasan per kode + “first 100 retained” dan tidak mengklaim
+daftar lengkap.
 
 ---
 
@@ -280,6 +288,7 @@ Basis hanya boleh dirender bila datang dari `ImportReport`/`ProfileBasis`.
 | `EX-EXP-DEST` | Choose destination | `NSSavePanel` | default nama baru (`<source>_clean.csv`) |
 | `EX-EXP-DELIM` | Delimiter | `CSVExportSettings.delimiter` | `nil` = inherit; UI mengirim nilai eksplisit |
 | `EX-EXP-ENCODING` | Encoding | `.encoding` | opsional; `nil` mewarisi config (N-22 fixed) |
+| `EX-EXP-QUOTE` | Quote character | `.quoteCharacter` | opsional; `nil` mewarisi config; nilai efektif `"` untuk dataset ini (N-22 fixed) |
 | `EX-EXP-HEADER` | Header | `.includeHeader` | — |
 | `EX-EXP-NULL` | Null representation | `.nullRepresentation` | `""` = automatic; non-empty harus salah satu `missingValueTokens` |
 | `EX-EXP-DATE` | Date formats | `.dateFormats`, `.localeIdentifier` | kosong = inherit |
@@ -295,6 +304,7 @@ var settings = CSVExportSettings(
     delimiter: config.delimiter,            // explicit inherit
     includeHeader: true,
     encoding: nil,                          // warisi config; override bila user memilih
+    quoteCharacter: nil,                    // warisi config; override bila user memilih
     nullRepresentation: "",                 // automatic
     overwritePolicy: .failIfExists,
     dateFormats: config.dateFormats,
@@ -315,13 +325,15 @@ do {
 Aturan:
 - **Estimasi** baris/kolom dari `runtimeMetadata.result` (exact untuk resident). Tidak ada estimasi byte
   sebelum tulis; `ExportArtifact.byteCount` baru ada setelah artifact.
-- **Unresolved warnings** dari `diagnostics`; export tidak diblokir engine. UI menampilkan warning + meminta
-  konfirmasi hanya untuk severity `error` (keputusan D6).
+- **Unresolved warnings** dari `diagnostics`; export tidak diblokir engine. P2 engine tidak pernah menghasilkan
+  `severity: .error`; D6 “Export anyway” adalah **conditional/future** dan hanya dirender sebagai mock berlabel
+  contractual (lihat `wireframes.html` W7e). Jangan mengklaim state `.error` nyata.
 - **Source protection**: engine membandingkan canonical URL. UI menyimpan URL source untuk precheck; bila UI
   tidak punya URL (mis. project reopen tanpa source record), jangan menampilkan klaim “blocked” lebih awal —
   tangani error setelah panggilan.
-- **Quote**: `CSVExportSettings` tidak punya field quote. Jangan menambahkan field di UI; tampilkan nilai tetap
-  quote efektif warisan config; `CSVExportSettings.quoteCharacter` tersedia untuk override.
+- **Quote**: `CSVExportSettings.quoteCharacter` opsional dan mewarisi config import (N-22 fixed). Tampilkan
+  nilai efektif dataset; jangan menulis “fixed” atau `"` bila dataset memakai quote `'`. Override eksplisit
+  hanya jika UI menyediakannya.
 - **Overwrite**: dua langkah; jangan pernah mengirim `.overwrite` sebelum konfirmasi eksplisit. Jangan
   menawarkan overwrite untuk path source.
 - **Cancel saat menulis**: engine menulis atomik; Task cancellation belum tentu menghentikan write. Sheet
@@ -451,7 +463,7 @@ menghentikan I/O di tengah jalan. UI harus:
 
 | Test | ID yang di-assert |
 |---|---|
-| Import preview partial | `EX-IMP-REPORT` menampilkan `5,000`, `4,988`, `12`, `0`, `84,214`; chip `partial` |
+| Import preview partial | `EX-IMP-REPORT` menampilkan `89,214` read, `5,000` loaded, `12` skipped, `0` quarantined, `84,202` not loaded; invariant 5,000+12+0+84,202=89,214; chip `partial` |
 | Null/empty/invalid distinct | `EX-PRV-CELL-2-discount` label null; `...-4-discount` empty; `...-3-items` invalid |
 | Sort preview-only | `EX-PRV-SORT` label “preview only”; source order kembali setelah Clear |
 | Quick sampled | `EX-PRF-BASIS` label “sampled 10,000 / 248,310”; tidak ada `exact` |
@@ -477,7 +489,6 @@ ring terlihat.
 | Quality rules (numeric-looking strings, high null rate, dup keys) | `RuntimeDiagnostic` hanya dari import/conversion | §7.1, DEC-BRIEF-11 |
 | Suggested action / evidence / basis per diagnostic | field tidak ada | §7.1/§7.2 |
 | Export byte estimate / preflight | `ExportArtifact` post-write | M-10 |
-| Export quote setting | `CSVExportSettings.quoteCharacter` (opsional, warisi config) | Selesai REM-4 |
 | Relink source | engine hanya `reload`; tidak ada update URL | §4.1 / P3 |
 | Cancel export / progress | tidak ada progress/cancel API | [needs contract] |
 | Raise memory budget | `memoryBudgetBytes` hanya init | [needs contract] |

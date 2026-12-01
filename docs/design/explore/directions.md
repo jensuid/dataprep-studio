@@ -1,6 +1,6 @@
 # Explore — Tiga Arah Desain & Rekomendasi (P2)
 
-> **Status: REVIEWABLE — belum FROZEN.** Tiga arah di bawah adalah alternatif tata letak untuk slice
+> **Status: REVISION 1 — review r1 FAIL; belum FROZEN.** Tiga arah di bawah adalah alternatif tata letak untuk slice
 > Explore yang sama (import → preview → profile → export). Token, copy, dan state tidak berubah antar-arah;
 > yang berubah adalah **di mana perhatian pengguna diletakkan** dan **berapa lebar yang dialokasikan untuk grid**.
 
@@ -18,7 +18,7 @@ Bobot diturunkan dari Spek dan JTBD di `flow.md`, bukan selera:
 | Layak pada window minimum 1100×700 | 15% | §3.1 layout behavior |
 | Risiko implementasi & state | 20% | C1 gate; anti big-design-up-front |
 
-Asumsi lebar: sidebar 240 + inspector 320 = 560; pada 1100 tersisa **540 px** untuk grid. Pada 1280 tersisa 720 px.
+Asumsi lebar: sidebar 240 + inspector 320 = 560; pada 1100 tersisa **538 px** untuk grid. Pada 1280 tersisa 718 px.
 Angka ini yang membedakan arah A dan C, karena keduanya sama-sama memakai inspector.
 
 ---
@@ -33,7 +33,7 @@ Ini adalah bentuk yang paling dekat dengan `shell.html` yang sudah FROZEN.
 │ Toolbar: project · Add Data · Export                          │
 ├──────────────┬──────────────────────────────┬────────────────┤
 │ Data Sources │ PREVIEW GRID (utama)         │ Inspector      │
-│  orders  📌  │  search · filter · sort      │ [Profile] [Diag]│
+│  orders  ⚑  │  search · filter · sort      │ [Profile] [Diag]│
 │  returns     │  ┌────────────────────────┐  │ quick | full   │
 │  customers   │  │ #  order_id  total ... │  │ sampled 10k/248k│
 │              │  │ 1  100001    128.40    │  │ total 0–1999.99 │
@@ -45,7 +45,7 @@ Ini adalah bentuk yang paling dekat dengan `shell.html` yang sudah FROZEN.
 
 **Kelebihan**
 - Grid mendapat seluruh sisa lebar dan dapat **collapse inspector** → 1.040 px pada window 1280, 860 px pada 1100.
-  Dengan inspector terbuka: 540 px (1100) / 720 px (1280), memakai horizontal scroll yang memang dibutuhkan
+  Dengan inspector terbuka: 538 px (1100) / 718 px (1280), memakai horizontal scroll yang memang dibutuhkan
   dataset lebar (§3.5).
 - Profile tetap terlihat berdampingan dengan grid (tab default), jadi JTBD-2 (null/empty/invalid) dan JTBD-4
   (basis exact/sampled) tidak memerlukan pindah layar.
@@ -55,7 +55,7 @@ Ini adalah bentuk yang paling dekat dengan `shell.html` yang sudah FROZEN.
 
 **Risiko**
 - Inspector 320 px sempit untuk histogram/distribusi kaya; solusinya bukan melebarkan inspector, tetapi
-  **top values + drill-down** (kontrak yang ada) dan chart penuh di P3/P6 bila kontrak histogram tersedia.
+  **top values + drill-down** hanya untuk kolom yang `topDistribution != nil` (string/low-cardinality); chart penuh di P3/P6 bila kontrak histogram tersedia.
 - Butuh sinkronisasi seleksi kolom ↔ profile; tanpa itu, pengguna harus mencari kolom dua kali.
 - Import sheet padat (banyak field); perlu hierarki grup dan scroll, bukan wizard.
 
@@ -76,7 +76,7 @@ Profil kolom menjadi panggung utama; grid menjadi pelengkap (sample di bawah ata
 │  order_id    │  exact?  sampled 10k/248k    │ #  total  status│
 │ ▸ total      │  min 0.00 · max 1,999.99     │ 1  128.40 paid │
 │  status      │  missing 0% · distinct 18k   │ 2   87.00 paid │
-│  discount    │  top values ████ 0.00        │ 3    0.00 ref. │
+│  status      │  top values ████ paid        │ 3    0.00 ref. │
 │  order_date  │  [Run full profile]          │ ...            │
 └──────────────┴──────────────────────────────┴────────────────┘
 ```
@@ -110,7 +110,7 @@ Seleksi kolom di grid langsung mengubah rail.
 │ Toolbar                                                       │
 ├──────────┬────────────────────────────┬──────────────────────┤
 │ Sources  │ GRID                        │ PROFILE RAIL (fixed) │
-│ orders📌 │ search/filter/sort          │ quick | full         │
+│ orders⚑ │ search/filter/sort          │ quick | full         │
 │ returns  │ #  order_id  total  status  │ sampled 10k/248k     │
 │          │ 1  100001    128.40 paid    │ total ▸ 0–1,999.99   │
 │          │ 2  100002     87.00 paid    │ status 5 distinct    │
@@ -128,7 +128,7 @@ Seleksi kolom di grid langsung mengubah rail.
 **Risiko**
 - Secara visual dan implementasi **menduplikasi inspector** §3.1; saat canvas P3 hadir, rail profile bersaing
   dengan inspector node. Perlu keputusan IA baru yang belum ada di Foundation.
-- Pada 1100 px, rail permanen mengurangi grid menjadi 540 px **selalu**, kecuali collapse; state collapse
+- Pada 1100 px, rail permanen mengurangi grid menjadi 538 px **selalu**, kecuali collapse; state collapse
   menambah kombinasi layout yang harus diuji (sidebar × rail × inspector).
 - Dua area scroll dan sinkronisasi seleksi/fokus menaikkan biaya a11y (urutan fokus, VoiceOver) dan risiko bug.
 - Lebih mahal untuk gate P2 tanpa manfaat yang sebanding dengan A.
@@ -145,7 +145,7 @@ node tidak lagi memuat profile. Belum saat ini.
 | JTBD (30%) | **5** — grid+profile+diagnostics berdampingan | 3 — grid tersier, lintas kolom sulit | 4 — profile selalu terlihat, grid menyempit |
 | Fidelity §3.1/Foundation (20%) | **5** — empat region, inspector tab | 2 — pola dossier baru | 3 — rail menduplikasi inspector |
 | A11y (15%) | 4 — grid + tab, satu area scroll | 3 — kandidat satu area, tapi kaya kontrol | 3 — dua area scroll + sinkronisasi fokus |
-| Window 1100×700 (15%) | 4 — 540 px grid, collapse → 860 | **5** — tidak menuntut lebar grid | 3 — 540 px permanen |
+| Window 1100×700 (15%) | 4 — 538 px grid, collapse → 860 | **5** — tidak menuntut lebar grid | 3 — 538 px permanen |
 | Risiko implementasi (20%) | **5** — paling dekat shell, state sederhana | 2 — pola baru + data tipis | 3 — state gabungan |
 | **Terbobot** | **4.70** | 2.90 | 3.30 |
 
@@ -172,7 +172,7 @@ Selisih A–C = 1.40; tidak ada kombinasi wajar yang membalik urutan tanpa mengu
   harus menjadi fokus, bukan halaman kedua.
 - JTBD-4 (basis exact/sampled) tetap terpenuhi karena profile selalu satu klik/tab dan setiap statistik
   membawa label; tidak perlu rail permanen.
-- Window minimum 1100 px: A masih memberi 540 px grid + opsi collapse; C memakan 320 px permanen tanpa
+- Window minimum 1100 px: A masih memberi 538 px grid + opsi collapse; C memakan 320 px permanen tanpa
   manfaat tambahan yang tidak bisa dicapai tab.
 - Risiko gate: A dapat direview terhadap `shell.html` baris demi baris; B/C memerlukan persetujuan IA baru
   yang belum ada di Foundation, menunda `[UI]` dan menambah beban review.

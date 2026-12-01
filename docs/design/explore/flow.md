@@ -1,6 +1,6 @@
 # Explore — Flow Map (P2)
 
-> **Status: REVIEWABLE — belum FROZEN.** Basis: Spek §1.4, §3.1–§3.5, §4.2, §4.3, §4.8, §7.1; kontrak
+> **Status: REVISION 1 — review r1 FAIL; belum FROZEN.** Basis: Spek §1.4, §3.1–§3.5, §4.2, §4.3, §4.8, §7.1; kontrak
 > engine P2 (`DataEngine`, 204/204, tag `p2-engine-gate`). Semua state di bawah harus dapat dipetakan ke
 > API/tipe yang ada; yang belum ada ditandai **[needs contract]** dan tidak divisualkan sebagai fitur jadi.
 
@@ -58,7 +58,7 @@ Explore adalah **mode** dari workspace 4-region FROZEN, bukan jendela baru:
 │ Status bar: memory · pinned · preview-only indicator · source fingerprint  │
 └─────────────────────────────────────────────────────────────────────────────┘
 
-Overlay: Import sheet (900×680)        Overlay: Export sheet (720×620)
+Overlay: Import sheet (920×668)        Overlay: Export sheet (720×660)
          Preflight panel (inline)               Overwrite confirmation (sheet step)
 ```
 
@@ -162,7 +162,7 @@ dicatat sebagai D1 di `review-checklist.md` — bukan deviasi senyap.
 | `E-IMP-NOVALID` | `ImportError.noValidRows(skipped:quarantined:)` | Empty state error: "No usable rows. 12 skipped, 3 quarantined." | Ubah policy/settings |
 | `E-IMP-CONV` | `ImportError.conversionRejected(column:failed:examples:)` atau `ColumnConversionReport.failed > 0` | Per-column error/warning; contoh nilai; kebijakan `.convertToNull`/`.keepOriginal`/`.rejectOperation` terlihat | Ganti tipe/policy |
 | `E-IMP-CANCEL` | Task dibatalkan | Draft handle dihapus; sheet utuh; tidak ada dataset baru | Ulangi |
-| `E-PRV-EMPTY` | `PreviewPage.totalRows == 0` (dataset 0 baris / filter tidak cocok) | Empty grid: "No rows match this view." / "This dataset has 0 rows." + Clear filters | Clear / import lain |
+| `E-PRV-EMPTY` | `PreviewPage.totalRows == 0` setelah filter/search | Empty grid: "No rows match this view." + ringkasan filter; dataset tetap penuh | Clear filters / clear search |
 | `E-PRV-EVICTED` | `EngineError.datasetEvicted` | Banner evicted + Reload; grid diganti metadata-only | Reload |
 | `E-PRF-CANCEL` | `CancellationError` | Progress berhenti; chip "Cancelled" pada panel; kembali ke quick/cached | Run full lagi |
 | `E-EXP-EXISTS` | `EngineError.exportDestinationExists` | Step konfirmasi Replace | Replace / pilih nama lain |
@@ -178,7 +178,7 @@ dicatat sebagai D1 di `review-checklist.md` — bukan deviasi senyap.
 
 | State | Sumber | Visual | Aksi |
 |---|---|---|---|
-| **Preview import partial** | `ImportReport.isPartial == true`, `rowsOmitted > 0` | Banner netral-warning di grid: "Preview import: 5,000 of 89,214 rows loaded. 84,214 rows not loaded." | "Load full file" (import ulang dengan config sama) |
+| **Preview import partial** | `ImportReport.isPartial == true`, `rowsOmitted > 0` | Banner netral-warning di grid: "Rows read 89,214 · loaded 5,000 · skipped 12 · not loaded 84,202 (preview limit)." Invariant 5,000 + 12 + 0 + 84,202 = 89,214. | "Load full file" (import ulang dengan config sama) |
 | **Sampled quick profile** | `ProfileBasis.isSampled == true`, `rowsScanned < rowsTotal` | Chip `sampled 10,000 / 248,310` pada header profile + setiap statistik dengan `statLabel`/`ProfileStatistic.sampledValue` | "Run full profile" |
 | **Cache hit** | `ProfileResult.fromCache == true` | Teks kecil "cached · generation 3" (bukan state sukses) | Tidak ada CTA; cache invalid saat generation berubah |
 | **Skipped/quarantined** | `report.rowsSkipped`/`rowsQuarantined` | Warning banner + angka; tidak pernah silent | Buka report |
@@ -190,10 +190,8 @@ dicatat sebagai D1 di `review-checklist.md` — bukan deviasi senyap.
 |---|---|---|
 | Workspace kosong | "No data sources yet." / "Import a CSV or TSV file to explore its schema, preview rows, and profile columns." | **Import CSV…** |
 | Sidebar kosong | "Data sources will appear here." | Import CSV… |
-| Preview kosong (0 baris) | "This dataset has 0 rows. Check the import settings or source file." | Back to import / View report |
 | Profile kosong (0 kolom) | "No columns to profile." | Preview / Import |
 | Diagnostics kosong | "No issues found in this import." | — |
-| Export kosong (0 baris) | Warning "This dataset has 0 rows; the exported file will contain only a header." | Cancel / Export anyway |
 
 ## 6. Dataset lifecycle (pin / evict / reload)
 
@@ -235,7 +233,7 @@ import sukses
 | F1 | Apakah import sheet boleh melakukan **preview import** (membuat handle draft) sebelum "Load full file"? | Ya — satu-satunya cara jujur menampilkan §4.2 "preview sample" dengan kontrak saat ini; draft di-pin & dibuang saat batal/tutup | Owner (D5) |
 | F2 | Setelah preview import, apakah "Load full file" memakai handle baru atau memperbesar handle yang sama? | Handle baru (engine tidak punya "expand"); UI menghapus draft setelah sukses | Owner (D5) |
 | F3 | Apakah sort/filter/search di preview boleh memicu query ulang per keystroke? | Debounce 200–300 ms, bukan auto per karakter tanpa debounce; tetap preview-only | Desain (dapat diputuskan implementasi) |
-| F4 | Apakah Export diblokir saat ada diagnostic `error`? | Tidak diblokir oleh engine; UI menampilkan warning + butuh konfirmasi "Export anyway" untuk error severity | Owner (D6) |
+| F4 | Apakah Export diblokir saat ada diagnostic `error`? | **Conditional**: P2 engine hanya menghasilkan `.warning` (tidak ada sumber `.error`); D6 hanya berlaku bila kontrak masa depan menambah `.error`. Mock “Export anyway” diberi label contractual. | Owner (D6, decided; mock conditional) |
 | F5 | Apakah "Re-import" tersedia untuk source berubah/hilang? | Ya, membuka import sheet dengan config terekam; **bukan** relink | Owner (D7) |
 | F6 | Kapan full profile dijalankan otomatis? | Tidak otomatis; quick profile otomatis setelah import, full on demand (Spek §4.3) | Sesuai Spek |
 

@@ -1,6 +1,6 @@
 # Explore — Token Mapping (P2)
 
-> **Status: REVIEWABLE — belum FROZEN.** Semua elemen memakai token FROZEN di `docs/design/tokens.md`.
+> **Status: REVISION 1 — review r1 FAIL; belum FROZEN.** Semua elemen memakai token FROZEN di `docs/design/tokens.md`.
 > **Tidak ada token baru** dan tidak ada hard-code warna baru; tint memakai `color-mix(in srgb, var(--ds-*) N%, transparent)`
 > sesuai FROZEN #1 / N-16. Wireframe `wireframes.html` memakai nama variabel `--ds-*` yang sama.
 
@@ -26,7 +26,7 @@
 | Focus sel / kontrol | `focus/ring` = 2 px `accent`, offset 1 px | contoh di W4 |
 | Sel nilai | `text-primary` (teks) / `mono` untuk angka | nol tetap angka `0.00` |
 | Sel **null** | `text-secondary` + border dashed `border` | label teks `NULL` + ikon ⊘ |
-| Sel **empty string** | `text-secondary` + border solid `border` | label `""` (mono), bukan kosong |
+| Sel **empty string** | `text-secondary` + border solid `border` | label `""` (mono); hanya untuk kolom string — blank numerik = NULL/invalid |
 | Sel **invalid** | `error-text` + garis putus-putus `error-text` | label `⚠ n/a`; detail menyimpan original |
 | Baris “preview-only” | `surface-muted` + `warning-text` + border dashed warning | label teks `PREVIEW-ONLY`, bukan warna saja |
 | Status bar | `surface-muted` + `text-secondary` | angka `mono` |
@@ -35,7 +35,7 @@
 | Profile basis exact | `success-text` + tint success 12% | ikon ✓ + teks `exact` |
 | Profile basis sampled | `text-secondary` + `surface-muted` | ikon `~` + teks `sampled`; **bukan** warning/error |
 | Progress bar | track `surface-muted`, isi `accent` | progress bukan status sukses |
-| Top-values bar | `chart/1` | hanya satu seri; label + count |
+| Top-values bar | `chart/1` | hanya bila `topDistribution != nil` (string/low-cardinality); count adalah count sample |
 | Diagnostic warning | `warning-text` + ikon `exclamationmark.triangle` | severity bukan warna saja |
 | Diagnostic error | `error-text` + ikon `xmark.octagon` | |
 | Diagnostic info | `text-secondary` + ikon `info.circle` | |
@@ -48,7 +48,7 @@
 | Placeholder | `text-tertiary` | hanya placeholder; bukan pesan |
 | Disabled | `text-tertiary` + `surface-muted` | alasan tetap ditulis di teks |
 | Tombol destruktif (Replace) | `error-text` + tint `error` 12% + border `error` 45% | tidak ada token “destructive control”; lihat §7 |
-| Pin chip | `accent-muted` + `accent` border + `accent-text` | ikon 📌 + teks `pinned` |
+| Pin chip | `accent-muted` + `accent` border + `accent-text` | ikon ⚑ + teks `pinned` |
 | Evicted/stale | `warning-text` + `surface-muted` | ikon `arrow.clockwise`; status engine `.stale` |
 | Meter memori | track `surface-muted`, isi `accent` | over budget → isi `warning` + label |
 
@@ -74,7 +74,7 @@ Aturan tambahan:
 - Baris body 1.35; tinggi baris tabel preview **28 px** (tokens §4); header tabel 30 px.
 - `type/tertiary` bukan role tipografi — itu warna. Placeholder memakai `text-tertiary`; pesan bermakna memakai `text-secondary`.
 - Label tombol dan field tidak pernah lebih kecil dari 11 px; 11 px hanya caption, bukan isi utama.
-- Wireframe dokumen (header review, catatan anotasi, tabel W10) memakai 18–20 px dan tidak mewakili UI produk.
+- Chrome dokumen review memakai header 20/18 px, catatan/tabel 11 px, dan nomor anotasi 9 px; semuanya bukan UI produk.
 
 ---
 
@@ -109,9 +109,9 @@ Tidak ada shadow bertingkat, gradient, atau glow. Garis pemisah selalu 1 px `bor
 | `sampled` | `text-secondary` + `~` | “sampled 10,000 / 248,310” |
 | `exact` | `success-text` + `✓` | “exact 248,310” |
 | `preview-only` | `warning-text` + dashed border + `eye.slash`/teks | “PREVIEW-ONLY — source order unchanged” |
-| `pinned` | `accent-text` + 📌 | “pinned” |
+| `pinned` | `accent-text` + ⚑ | “pinned” |
 | `evicted` / status `.stale` | `warning-text` + `arrow.clockwise` | “Evicted — reload to refresh” |
-| `partial` | `warning-text` + `exclamationmark.triangle` | “partial · 5,000 / 89,214” |
+| `partial` | `warning-text` + `exclamationmark.triangle` | “partial · 5,000 loaded / 89,214 read” |
 | `invalid` | `error-text` + `exclamationmark.triangle` | “invalid” + original value |
 | `null` | `text-secondary` + `circle.slash` | “NULL” |
 | `empty` | `text-secondary` + tanda kutip | `""` |
@@ -191,11 +191,11 @@ Aturan implementasi (C2/C5):
 
 | # | Deviasi | Alasan | Status |
 |---|---|---|---|
-| T1 | Tabel preview **tanpa zebra**; pemisah baris + hover/seleksi | Header sudah `surface-muted`; zebra ganda membuat hierarki ramai; tidak ada larangan di tokens | Perlu persetujuan owner (D8) |
-| T2 | Tombol destruktif memakai `error-text` + tint error, bukan filled red | Tidak ada token “destructive control”; memakai token error yang ada, bukan token baru | Perlu persetujuan owner (D9) |
-| T3 | `sampled` memakai chip netral, bukan warning | Sampled adalah limitation yang wajar, bukan kualitas buruk; warning berlebihan melemahkan warning nyata | Perlu persetujuan owner (D10) |
-| T4 | Path/format string memakai `type/mono` 12, sama seperti angka | Konsisten dengan role mono; path di wireframe masih muat di 420 px | Sesuai token (bukan deviasi) |
-| T5 | Anotasi review bernomor 9 px di atas frame | Chrome dokumen review, bukan UI produk | Tidak berlaku untuk implementasi |
+| T1 | Tabel preview **tanpa zebra**; pemisah baris + hover/seleksi | Header sudah `surface-muted`; zebra ganda membuat hierarki ramai | D8 decided |
+| T2 | Tombol destruktif memakai `error-text` + tint error + ikon, bukan filled red | Tidak ada token “destructive control”; memakai token error yang ada, bukan token baru | D9 decided (ikon ditambahkan) |
+| T3 | `sampled` memakai chip netral, bukan warning | Sampled adalah limitation yang wajar, bukan kualitas buruk | D10 decided |
+| T4 | Path/format string memakai `type/mono` 12, sama seperti angka | Konsisten dengan role mono; path masih muat | D11 decided (bukan deviasi) |
+| T5 | Anotasi review bernomor 9 px; header dokumen 20/18 px | Chrome dokumen review, bukan UI produk; teks produk tetap 16/13/12/11 | Tidak berlaku untuk implementasi |
 | T6 | Top-values bar memakai `chart/1` saja | Hanya satu seri; `chart/2..6` disiapkan untuk before/after P3 | Sesuai tokens §7 |
 
 **Tidak ada token baru yang diajukan.** Jika owner memilih T1/T2/T3 berbeda, perubahan tetap memakai token

@@ -7,7 +7,7 @@
 
 | Item | Nilai |
 |---|---|
-| Milestone aktif | **P2 — Data Engine & Explore (IN-PROGRESS)** — gate engine PASS-WITH-CAVEATS + REM-4 DONE; Explore D1–D12 ratified, tetapi **review desain r1 FAIL (6 blocking)** → revisi + r2 + sign-off; `[UI]` blocked. |
+| Milestone aktif | **P2 — Data Engine & Explore (IN-PROGRESS)** — gate engine PASS-WITH-CAVEATS + REM-4 DONE; Explore D1–D12 ratified; **revisi 1 disubmit, review desain r2 pending**; `[UI]` blocked. |
 | Spek acuan | `DataPrep_Studio_Improved_Software_Specification_v2.md` + `docs/plan/01-implementation-plan.md` |
 | Phase 0 | SELESAI — Conditional Go; laporan `docs/phase-0/`; spike `spikes/` |
 | Protokol eksekusi | **NORMATIF** — `docs/EXECUTION_PROTOCOL.md` (diratifikasi owner) |
@@ -40,7 +40,7 @@
 
 ## Sedang di Tengah
 
-Tidak ada card IN-PROGRESS. REM-4 **DONE** (`6bbdc59`, 204/204). **P2-DESIGN REVISION 1**: review UX/visual independen **FAIL** — 6 blocking/11 major (`docs/design/explore/design-review-round1.md`); D1–D12 tetap ratified, tetapi angka/copy/state harus diperbaiki. FROZEN + `[UI]` tetap BLOCKED.
+Tidak ada card IN-PROGRESS. REM-4 **DONE** (`6bbdc59`, 204/204). **P2-DESIGN REVISION 1 disubmit** — F-01..F-06 + major/minor diperbaiki (`design-review-round1-response.md`); **review r2 pending**; FROZEN + `[UI]` tetap BLOCKED.
 
 ## Keputusan Tertunda (DEC-BRIEF)
 
@@ -60,7 +60,7 @@ DEC-BRIEF-8..17 **diratifikasi owner** (lihat decision-log). Pekerjaan FROZEN ya
 - Konteks: review r1 `FAIL` — 6 blocking (F-01..F-06): angka `rowsRead`/partial, statistik sampled mustahil, empty string di kolom decimal, “raise budget” fiktif, diagnostic fiktif, state 0-row; plus 11 major (filter/sort demo, ukuran sheet, copy, a11y).
 - Syarat: desainer merevisi artefak; reviewer yang sama melakukan r2; owner visual sign-off 1280×820/1100×700 light+dark; entri FROZEN final.
 - Opsi: **A** revisi + r2 (jalur normal, direkomendasikan); **B** owner override C6 dan FROZEN dengan caveat (risiko dicatat); **C** tunda.
-- Status: **REVIEW R1 FAIL — revisi dikirim ke desainer**.
+- Status: **REVISI 1 SUBMITTED — r2 pending**.
 
 ## Checklist P2-001 — hasil eksekusi (2026-12-01)
 
@@ -140,4 +140,4 @@ r4 findings: 0 blocking/0 major/4 minor. N-19/N-20 dikoreksi; **N-21/N-22 ditutu
 
 ## Card Berikutnya
 
-1. **Revisi Design Spike Explore** (F-01..F-06 + major) → review UX/visual r2 → sign-off owner → FROZEN. `[UI]` TASK-P2-005 tetap BLOCKED sampai itu selesai.
+1. **Review UX/visual r2** atas revisi 1 (`design-review-round1-response.md`); setelah PASS → sign-off owner → FROZEN. `[UI]` TASK-P2-005 tetap BLOCKED.

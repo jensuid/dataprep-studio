@@ -84,7 +84,7 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 .mono { font-family: var(--ds-mono); font-size: 12px; }
-.wrap { max-width: 1180px; margin: 0 auto; }
+.wrap { max-width: 1340px; margin: 0 auto; }
 
 /* ---------- Review header ---------- */
 .doc-head {
@@ -145,16 +145,17 @@ body {
 
 /* ---------- App window frame ---------- */
 .frame {
-  width: 1100px; flex: none; background: var(--ds-surface);
+  width: 1100px; height: 700px; flex: none; background: var(--ds-surface);
   border: 1px solid var(--ds-border); border-radius: var(--ds-radius-panel);
   box-shadow: var(--ds-shadow); overflow: hidden; color: var(--ds-text-primary);
-  position: relative;
+  position: relative; display: flex; flex-direction: column;
 }
+.frame.wide { width: 1280px; height: 820px; }
 .frame.sheet-frame { width: 920px; }
 .frame.narrow { width: 720px; }
 .frame.mid { width: 760px; }
 .app-toolbar {
-  height: var(--ds-toolbar-h); display: flex; align-items: center; gap: 8px;
+  height: var(--ds-toolbar-h); flex: none; display: flex; align-items: center; gap: 8px;
   padding: 0 12px; border-bottom: 1px solid var(--ds-border); background: var(--ds-surface);
 }
 .app-toolbar .project { font-size: 15px; font-weight: 600; white-space: nowrap; }
@@ -165,7 +166,7 @@ body {
 .workspace {
   display: grid;
   grid-template-columns: var(--ds-sidebar-w) minmax(0, 1fr) var(--ds-inspector-w);
-  height: 648px; min-height: 0;
+  flex: 1 1 0; height: auto; min-height: 0; overflow: hidden;
 }
 .sidebar { background: var(--ds-surface); border-right: 1px solid var(--ds-border); display: flex; flex-direction: column; min-height: 0; }
 .center { background: var(--ds-surface); display: flex; flex-direction: column; min-width: 0; min-height: 0; }
@@ -307,6 +308,10 @@ table.grid thead th {
   background: var(--ds-surface-muted); color: var(--ds-text-secondary);
   font-size: 11px; font-weight: 600; border-bottom: 1px solid var(--ds-border);
 }
+table.grid thead th.col-selected {
+  background: var(--ds-accent-muted); color: var(--ds-accent-text);
+  box-shadow: inset 0 -2px 0 var(--ds-accent);
+}
 table.grid td.num, table.grid th.num { text-align: right; font-family: var(--ds-mono); font-size: 11.5px; }
 table.grid th.sel, table.grid td.sel { width: 30px; padding: 0 0 0 8px; position: sticky; left: 0; z-index: 1; background: var(--ds-surface); }
 table.grid thead th.sel { z-index: 3; background: var(--ds-surface-muted); }
@@ -371,7 +376,18 @@ table.grid tr.focus-row td.total { outline: 2px solid var(--ds-accent); outline-
   width: 920px; flex: none; background: var(--ds-surface-elevated);
   border: 1px solid var(--ds-border); border-radius: var(--ds-radius-panel);
   box-shadow: var(--ds-shadow); overflow: hidden; color: var(--ds-text-primary);
+  display: flex; flex-direction: column;
 }
+/* Final measured sizes (F-13): 920x668 import, 720x660 export. Body scrolls
+   rather than overflowing the 700-pt minimum window. */
+.sheet.import-sheet { width: 920px; height: 668px; }
+.sheet.export-sheet { width: 720px; height: 660px; }
+.sheet.import-sheet .sheet-body,
+.sheet.export-sheet .sheet-body { flex: 1 1 auto; min-height: 0; overflow: hidden; }
+.sheet.import-sheet .sheet-col,
+.sheet.export-sheet .sheet-col { overflow: auto; }
+.sheet.import-sheet .sheet-scroll { max-height: none; overflow: visible; }
+.sheet > .sheet-head, .sheet > .sheet-foot { flex: none; }
 .sheet.narrow { width: 720px; }
 .sheet.mid { width: 760px; }
 .sheet-head { padding: 14px 16px 10px; border-bottom: 1px solid var(--ds-border); }
@@ -515,7 +531,7 @@ table.sample td.mono { font-size: 12px; }
 .sheet table.matrix td.mono { font-size: 12px; }
 
 @media print {
-  body { background: #fff; padding: 0; }
+  body { background: var(--ds-surface); padding: 0; }
   .theme-toggle, .toc { display: none; }
   .screen { break-inside: avoid; }
   .frame, .sheet { box-shadow: none; }
@@ -534,13 +550,13 @@ table.sample td.mono { font-size: 12px; }
       verify 204/204 · window minimum 1100×700.</div>
   </div>
   <div class="spacer"></div>
-  <span class="badge-status">REVIEWABLE — BELUM FROZEN</span>
+  <span class="badge-status">REVISION 1 — REVIEW R1 FAIL</span>
   <button class="theme-toggle" id="themeToggle" type="button" aria-pressed="false">Dark</button>
 </header>
 
 <div class="legend" role="note" aria-label="Legenda status sel dan penanda">
   <span class="item"><span class="cell-null">⊘ NULL</span> null</span>
-  <span class="item"><span class="cell-empty">&quot;&quot;</span> empty string</span>
+  <span class="item"><span class="cell-empty">&quot;&quot;</span> empty string (string columns)</span>
   <span class="item"><span class="cell-invalid">⚠ n/a</span> invalid (gagal konversi)</span>
   <span class="item"><span class="chip ok">✓ exact 248,310</span> basis full scan</span>
   <span class="item"><span class="chip">~ sampled 10,000 / 248,310</span> basis sample</span>
@@ -553,6 +569,7 @@ table.sample td.mono { font-size: 12px; }
   <a href="#w2">W2 Import — sample, policy, types</a>
   <a href="#w3">W3 Import — error &amp; preflight</a>
   <a href="#w4">W4 Workspace — preview</a>
+  <a href="#w4b">W4b Workspace — 1280×820</a>
   <a href="#w5">W5 Preview — states &amp; popovers</a>
   <a href="#w6">W6 Profile — quick/full/diagnostics</a>
   <a href="#w7">W7 Export — settings &amp; konfirmasi</a>
@@ -571,9 +588,9 @@ table.sample td.mono { font-size: 12px; }
     <span class="purpose">Dialog lengkap §4.2, posisi scroll atas. Semua field terlihat sebelum preview.</span>
   </div>
   <div class="frame-wrap">
-    <div class="sheet" role="group" aria-label="Wireframe import CSV — file dan parsing">
+    <div class="sheet import-sheet" role="dialog" aria-modal="true" aria-labelledby="imp-title" data-ex-id="EX-IMP-SHEET">
       <div class="sheet-head">
-        <h3>Import CSV</h3>
+        <h3 id="imp-title">Import CSV</h3>
         <div class="sub">Choose a file, confirm how it is parsed, then preview before loading the full dataset.</div>
       </div>
       <div class="sheet-body">
@@ -599,8 +616,9 @@ table.sample td.mono { font-size: 12px; }
               <div class="form-grid">
                 <div class="field full">
                   <span class="lab">Delimiter <span class="anno">1</span></span>
-                  <div class="row">
+                  <div class="row" data-ex-id="EX-IMP-DELIM">
                     <span class="seg"><span class="on">,</span><span>;</span><span>Tab</span><span>|</span><span>Other</span></span>
+                    <span class="input" style="width:64px;height:20px"><span class="ph">char</span></span>
                   </div>
                   <span class="hint">CSV defaults to comma; TSV defaults to Tab. Choose the character actually used by this file.</span>
                 </div>
@@ -658,7 +676,7 @@ table.sample td.mono { font-size: 12px; }
               </div>
               <div class="stack" style="margin-top:7px">
                 <span class="radio on"><span class="dot"></span><span>Empty unquoted field = <b>null</b><span class="hint"> — recommended when blanks mean “missing”.</span></span></span>
-                <span class="radio"><span class="dot"></span><span>Empty unquoted field = <b>empty string</b> (distinct from null).</span></span>
+                <span class="radio"><span class="dot"></span><span>Empty unquoted field = <b>empty string</b> (string columns only; distinct from null).</span></span>
               </div>
               <div class="banner" style="margin-top:7px;padding:6px 8px">
                 <span class="bicon">i</span>
@@ -682,12 +700,11 @@ table.sample td.mono { font-size: 12px; }
             <span style="font-size:13px;font-weight:600">Sample</span>
             <span class="chip">no preview yet</span>
             <span class="grow" style="flex:1"></span>
-            <span class="btn sm">Preview first 5,000 rows</span>
           </div>
           <div class="banner" style="padding:8px 10px">
             <span class="bicon">▤</span>
-            <span class="grow">A preview is a <b>partial</b> dataset. It parses the first 5,000 rows and labels the rest as omitted.
-              Run it before choosing <b>Load full file</b>.</span>
+            <span class="grow">A preview is a <b>partial</b> dataset. All rows are scanned; the first 5,000 well-formed rows are loaded,
+              and the rest are counted as <b>not loaded</b> (preview limit). Run it before choosing <b>Load full file</b>.</span>
           </div>
           <div style="margin-top:12px;border:1px dashed var(--ds-border);border-radius:6px;padding:22px 12px;text-align:center">
             <div style="font-size:13px;font-weight:600;margin-bottom:3px">No sample parsed yet</div>
@@ -712,7 +729,7 @@ table.sample td.mono { font-size: 12px; }
         <span class="note">Nothing is written to the project until you load a dataset.</span>
         <span class="grow"></span>
         <span class="btn">Cancel</span>
-        <span class="btn primary">Preview first 5,000 rows</span>
+        <span class="btn primary" data-ex-id="EX-IMP-PREVIEW">Preview first 5,000 rows</span>
       </div>
     </div>
   </div>
@@ -735,14 +752,14 @@ table.sample td.mono { font-size: 12px; }
     <span class="purpose">Setelah preview sukses. Report dan partial counts terlihat sebelum “Load full file”.</span>
   </div>
   <div class="frame-wrap">
-    <div class="sheet" role="group" aria-label="Wireframe import CSV — preview sample dan tipe kolom">
+    <div class="sheet import-sheet" role="dialog" aria-modal="true" aria-labelledby="imp2-title" data-ex-id="EX-IMP-SHEET-PREVIEW">
       <div class="sheet-head">
         <div class="row" style="justify-content:space-between">
           <div>
-            <h3>Import CSV</h3>
+            <h3 id="imp2-title">Import CSV</h3>
             <div class="sub">orders.csv · preview parsed with 12 columns, comma delimiter, UTF-8.</div>
           </div>
-          <span class="chip warn">partial · 5,000 of 89,214 rows</span>
+          <span class="chip warn">partial · 5,000 loaded / 89,214 read</span>
         </div>
       </div>
       <div class="sheet-body">
@@ -779,15 +796,16 @@ table.sample td.mono { font-size: 12px; }
             <div class="group">
               <div class="group-head"><span class="group-title">Import report <span class="anno">1</span></span></div>
               <div class="kv" style="font-size:11px">
-                <span class="k">Rows read</span><span class="v">5,000</span>
-                <span class="k">Rows imported</span><span class="v">4,988</span>
+                <span class="k">Rows read</span><span class="v">89,214</span>
+                <span class="k">Rows loaded</span><span class="v">5,000</span>
                 <span class="k">Skipped</span><span class="v">12</span>
                 <span class="k">Quarantined</span><span class="v">0</span>
-                <span class="k">Omitted (preview limit)</span><span class="v">84,214</span>
+                <span class="k">Not loaded (preview limit)</span><span class="v">84,202</span>
               </div>
               <div class="banner warn" style="margin-top:7px;padding:6px 8px">
                 <span class="bicon">⚠</span>
-                <span class="grow"><b>12 rows skipped</b> — malformed: expected 12 columns, found 13. <span class="btn quiet sm">View report</span></span>
+                <span class="grow"><b>Rows read 89,214 · loaded 5,000 · skipped 12 · not loaded 84,202 (preview limit).</b>
+                  Invariant: 5,000 + 12 + 0 + 84,202 = 89,214. <span class="btn quiet sm">View report</span></span>
               </div>
             </div>
 
@@ -815,26 +833,26 @@ table.sample td.mono { font-size: 12px; }
         <div class="sheet-col right">
           <div class="sample-head">
             <span style="font-size:13px;font-weight:600">Sample</span>
-            <span class="chip">5,000 rows read</span>
+            <span class="chip">5,000 loaded</span>
             <span class="chip mono">generation 0</span>
             <span style="flex:1"></span>
             <span class="btn sm">Update preview</span>
           </div>
           <div style="border:1px solid var(--ds-border);border-radius:4px;overflow:auto">
             <table class="sample" aria-label="Sample of parsed rows">
-              <thead><tr><th>#</th><th>order_id</th><th>total</th><th>status</th><th>discount</th><th>items</th></tr></thead>
+              <thead><tr><th>#</th><th>order_id</th><th>total</th><th>status</th><th>discount</th><th>note</th></tr></thead>
               <tbody>
-                <tr><td class="mono">1</td><td class="mono">1</td><td class="mono">128.40</td><td>paid</td><td class="mono">0.10</td><td class="mono">3</td></tr>
-                <tr><td class="mono">2</td><td class="mono">2</td><td class="mono">87.00</td><td>paid</td><td><span class="cell-null">⊘ NULL</span></td><td class="mono">1</td></tr>
-                <tr><td class="mono">3</td><td class="mono">3</td><td class="mono">0.00</td><td>refunded</td><td class="mono">0.00</td><td><span class="cell-invalid">⚠ n/a</span></td></tr>
-                <tr><td class="mono">4</td><td class="mono">4</td><td class="mono">64.20</td><td>pending</td><td class="mono">0.05</td><td class="mono">2</td></tr>
-                <tr><td class="mono">5</td><td class="mono">5</td><td class="mono">210.75</td><td>paid</td><td><span class="cell-empty">&quot;&quot;</span></td><td class="mono">6</td></tr>
+                <tr><td class="mono">1</td><td class="mono">1</td><td class="mono">128.40</td><td>paid</td><td class="mono">0.10</td><td>gift wrap</td></tr>
+                <tr><td class="mono">2</td><td class="mono">2</td><td class="mono">87.00</td><td>paid</td><td><span class="cell-null">⊘ NULL</span></td><td><span class="cell-empty">&quot;&quot;</span></td></tr>
+                <tr><td class="mono">3</td><td class="mono">3</td><td class="mono">0.00</td><td>refunded</td><td class="mono">0.00</td><td>refund adj</td></tr>
+                <tr><td class="mono">4</td><td class="mono">4</td><td class="mono">64.20</td><td>paid</td><td><span class="cell-invalid" title="Quoted empty field; decimal conversion failed">⚠ &lt;invalid&gt;</span></td><td>call before</td></tr>
+                <tr><td class="mono">5</td><td class="mono">5</td><td class="mono">210.75</td><td>paid</td><td><span class="cell-null">⊘ NULL</span></td><td>gift wrap</td></tr>
               </tbody>
             </table>
           </div>
           <div class="report">
-            <span>Read <b>5,000</b></span><span>Imported <b>4,988</b></span><span>Skipped <b>12</b></span>
-            <span>Quarantined <b>0</b></span><span>Omitted <b>84,214</b></span><span class="chip warn" style="height:18px;font-size:11px">isPartial</span>
+            <span>Read <b>89,214</b></span><span>Loaded <b>5,000</b></span><span>Skipped <b>12</b></span>
+            <span>Quarantined <b>0</b></span><span>Not loaded <b>84,202</b></span><span class="chip warn" style="height:18px;font-size:11px">isPartial</span>
           </div>
 
           <div style="margin-top:12px">
@@ -862,13 +880,13 @@ table.sample td.mono { font-size: 12px; }
         <span class="note">Preview dataset is temporary. Loading the full file replaces it.</span>
         <span class="grow"></span>
         <span class="btn">Cancel</span>
-        <span class="btn">Preview first 5,000 rows</span>
-        <span class="btn primary">Load full file</span>
+        <span class="btn" data-ex-id="EX-IMP-UPDATE">Update preview</span>
+        <span class="btn primary" data-ex-id="EX-IMP-LOAD-FULL">Load full file</span>
       </div>
     </div>
   </div>
   <ol class="notes">
-    <li><b>1 Import report</b> — lima angka dari <span class="mono">ImportReport</span> (read/imported/skipped/quarantined/omitted) + <span class="mono">isPartial</span>; invarian <span class="mono">read = imported + skipped + quarantined + omitted</span> harus tampak konsisten.</li>
+    <li><b>1 Import report</b> — <span class="mono">rowsRead 89,214</span> (semua baris dipindai), <span class="mono">rowsImported 5,000</span>, skipped 12, quarantined 0, <span class="mono">rowsOmitted 84,202</span>; invarian 5,000 + 12 + 0 + 84,202 = 89,214. “Not loaded” bukan “not read”.</li>
     <li><b>2 Type override</b> — mengubah tipe memicu konversi dari <i>source values</i> yang dipertahankan; hasilnya <span class="mono">ColumnConversionReport</span> (attempted/succeeded/failed/examples/policy), bukan klaim sukses.</li>
     <li><b>3 “Load full file”</b> — aksi primer setelah preview; membuat handle baru tanpa <span class="mono">previewRowLimit</span>, lalu draft preview dibuang. Bukan “memperbesar” handle preview.</li>
     <li><b>4 Basis</b> — preview belum menjalankan profil penuh; chip <span class="mono">generation 0</span> menandai konteks runtime, bukan status selesai.</li>
@@ -881,16 +899,16 @@ table.sample td.mono { font-size: 12px; }
 <section class="screen" id="w3">
   <div class="screen-head">
     <span class="screen-num">W3</span>
-    <h2>Import — malformed fail/skip/quarantine, conversion failure, large-file preflight</h2>
-    <span class="purpose">Empat state yang harus terlihat sebelum dataset dibuat. Tidak ada baris yang dibuang diam-diam.</span>
+    <h2>Import — malformed fail/skip/quarantine, empty/no-valid, conversion failure, preflight, loading</h2>
+    <span class="purpose">State yang harus terlihat sebelum dataset dibuat. Tidak ada baris yang dibuang diam-diam; quarantine dan emptyFile punya frame sendiri.</span>
   </div>
   <div class="stack-panels">
 
     <!-- W3a fail -->
     <div class="frame-wrap">
-      <div class="sheet narrow" role="group" aria-label="Wireframe import gagal karena baris malformed">
+      <div class="sheet narrow" role="dialog" aria-modal="true" aria-labelledby="w3a-title">
         <div class="sheet-head">
-          <h3>Import CSV</h3>
+          <h3 id="w3a-title">Import CSV</h3>
           <div class="sub">orders.csv · policy <b>Fail</b></div>
         </div>
         <div class="sheet-body single">
@@ -931,12 +949,12 @@ table.sample td.mono { font-size: 12px; }
 
     <!-- W3b skip/report -->
     <div class="frame-wrap">
-      <div class="sheet narrow" role="group" aria-label="Wireframe import report dengan baris skipped dan quarantined">
+      <div class="sheet narrow" role="dialog" aria-modal="true" aria-labelledby="w3b-title">
         <div class="sheet-head">
           <div class="row" style="justify-content:space-between">
             <div>
-              <h3>Import report</h3>
-              <div class="sub">orders.csv · preview 5,000 rows</div>
+              <h3 id="w3b-title">Import report</h3>
+              <div class="sub">orders.csv · preview limit 5,000 · 89,214 rows read</div>
             </div>
             <span class="chip warn">12 skipped · 0 quarantined</span>
           </div>
@@ -944,9 +962,9 @@ table.sample td.mono { font-size: 12px; }
         <div class="sheet-body single">
           <div class="sheet-col" style="padding-top:10px">
             <div class="report" style="margin-top:0;font-size:11px">
-              <span>Read <b>5,000</b></span><span>Imported <b>4,988</b></span><span>Skipped <b>12</b></span>
-              <span>Quarantined <b>0</b></span><span>Omitted <b>84,214</b></span>
-              <span>Issues retained <b>12 of 12</b></span>
+              <span>Read <b>89,214</b></span><span>Loaded <b>5,000</b></span><span>Skipped <b>12</b></span>
+              <span>Quarantined <b>0</b></span><span>Not loaded <b>84,202</b></span>
+              <span>Issues <b>12</b> · showing <b>4</b></span>
             </div>
             <div style="margin-top:9px;border:1px solid var(--ds-border);border-radius:4px;overflow:hidden">
               <div class="diag-item" style="padding:7px 9px">
@@ -970,7 +988,7 @@ table.sample td.mono { font-size: 12px; }
                 <span class="btn quiet sm" style="margin-left:auto">Show value</span>
               </div>
             </div>
-            <div class="hint" style="margin-top:6px">Issues are capped at 1,000 with a truncation flag. The first 12 are shown here; counts stay exact.</div>
+            <div class="hint" style="margin-top:6px">Report retains up to 1,000 issues with a truncation flag; 4 of 12 are shown. Counts stay exact.</div>
             <div class="banner warn" style="margin-top:10px;padding:6px 8px">
               <span class="bicon">⚠</span>
               <span class="grow"><b>Quarantine mode</b> additionally keeps the raw row text. It does not restore the row to the dataset.</span>
@@ -989,9 +1007,9 @@ table.sample td.mono { font-size: 12px; }
 
     <!-- W3c preflight -->
     <div class="frame-wrap">
-      <div class="sheet mid" role="group" aria-label="Wireframe preflight file besar">
+      <div class="sheet mid" role="dialog" aria-modal="true" aria-labelledby="w3c-title">
         <div class="sheet-head">
-          <h3>This file may not fit in memory</h3>
+          <h3 id="w3c-title">This file may not fit in memory</h3>
           <div class="sub">orders_2026_full.csv · checked before loading</div>
         </div>
         <div class="sheet-body single">
@@ -1030,9 +1048,9 @@ table.sample td.mono { font-size: 12px; }
 
     <!-- W3d conversion rejected -->
     <div class="frame-wrap">
-      <div class="sheet narrow" role="group" aria-label="Wireframe conversion ditolak">
+      <div class="sheet narrow" role="dialog" aria-modal="true" aria-labelledby="w3d-title">
         <div class="sheet-head">
-          <h3>Type override was rejected</h3>
+          <h3 id="w3d-title">Type override was rejected</h3>
           <div class="sub">Column <span class="mono">items</span> → integer, policy <b>Reject operation</b></div>
         </div>
         <div class="sheet-body single">
@@ -1043,10 +1061,9 @@ table.sample td.mono { font-size: 12px; }
                 The import was rejected before the dataset changed. No partial column was written.</span>
             </div>
             <div class="kv" style="margin-top:9px;font-size:11px">
-              <span class="k">Attempted</span><span class="v">4,988</span>
-              <span class="k">Succeeded</span><span class="v">4,981</span>
               <span class="k">Failed</span><span class="v">7</span>
               <span class="k">Examples</span><span class="v">n/a, -, unknown</span>
+              <span class="k">Policy</span><span class="v">reject operation</span>
             </div>
             <div class="stack" style="margin-top:10px">
               <span class="radio on"><span class="dot"></span><span><b>Convert failures to null</b><span class="hint"> — keep the row, clear the cell.</span></span></span>
@@ -1058,6 +1075,92 @@ table.sample td.mono { font-size: 12px; }
           <span class="btn">Cancel override</span>
           <span class="grow"></span>
           <span class="btn primary">Apply with convert-to-null</span>
+        </div>
+      </div>
+    </div>
+    <!-- W3e quarantine -->
+    <div class="frame-wrap">
+      <div class="sheet narrow" role="dialog" aria-modal="true" aria-labelledby="w3e-title">
+        <div class="sheet-head">
+          <div class="row" style="justify-content:space-between">
+            <div>
+              <h3 id="w3e-title">Import report — quarantined</h3>
+              <div class="sub">orders.csv · preview limit 5,000 · 89,214 rows read</div>
+            </div>
+            <span class="chip warn">12 quarantined · 0 skipped</span>
+          </div>
+        </div>
+        <div class="sheet-body single">
+          <div class="sheet-col" style="padding-top:10px">
+            <div class="report" style="margin-top:0;font-size:11px">
+              <span>Read <b>89,214</b></span><span>Loaded <b>5,000</b></span><span>Skipped <b>0</b></span>
+              <span>Quarantined <b>12</b></span><span>Not loaded <b>84,202</b></span>
+            </div>
+            <div style="margin-top:9px;border:1px solid var(--ds-border);border-radius:4px;overflow:hidden">
+              <div class="diag-item" style="padding:7px 9px">
+                <span class="sev w">⚠</span>
+                <span class="msg"><b>Quarantined row</b> · line 4,201 <span class="code">malformedRow · expected 12, found 13</span></span>
+                <span class="btn quiet sm" style="margin-left:auto">Show raw</span>
+              </div>
+              <div class="diag-item" style="padding:7px 9px">
+                <span class="sev w">⚠</span>
+                <span class="msg"><b>Quarantined row</b> · line 4,388 <span class="code">unterminatedQuote · raw text retained</span></span>
+                <span class="btn quiet sm" style="margin-left:auto">Show raw</span>
+              </div>
+              <div style="padding:7px 9px;font-family:var(--ds-mono);font-size:11px;background:var(--ds-surface-muted);white-space:pre;overflow:auto">1004201,5121,64.00,paid,0.05,2,2026-11-02,north,web,false,,EXTRA</div>
+            </div>
+            <div class="banner warn" style="margin-top:10px;padding:6px 8px">
+              <span class="bicon">⚠</span>
+              <span class="grow"><b>Quarantined rows are not in the dataset.</b> Raw text is retained for inspection; it does not restore the row.</span>
+            </div>
+            <div class="hint" style="margin-top:6px">Invariant: 5,000 loaded + 0 skipped + 12 quarantined + 84,202 not loaded = 89,214 read.</div>
+          </div>
+        </div>
+        <div class="sheet-foot">
+          <span class="btn">Close</span>
+          <span class="grow"></span>
+          <span class="btn">Change policy</span>
+          <span class="btn primary">Load full file</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- W3f empty file / no valid rows / reading -->
+    <div class="gallery">
+      <div class="gpanel">
+        <div class="gh"><span>Import failed — no usable rows</span><span class="chip err">noValidRows</span></div>
+        <div class="gb">
+          <div class="banner err">
+            <span class="bicon">✕</span>
+            <span class="grow"><b>No usable data rows.</b> All rows were skipped or quarantined, so no dataset was created.</span>
+          </div>
+          <div class="kv" style="margin-top:9px">
+            <span class="k">Skipped</span><span class="v">12</span>
+            <span class="k">Quarantined</span><span class="v">3</span>
+            <span class="k">Rows read</span><span class="v">15</span>
+          </div>
+          <div class="row" style="margin-top:9px"><span class="btn">Change policy</span><span class="btn">Choose another file…</span></div>
+        </div>
+      </div>
+      <div class="gpanel">
+        <div class="gh"><span>Import failed — empty file</span><span class="chip err">emptyFile</span></div>
+        <div class="gb">
+          <div class="banner err">
+            <span class="bicon">✕</span>
+            <span class="grow"><b>This file has no data rows.</b> A header-only file is rejected; it is not imported as a 0-row dataset.</span>
+          </div>
+          <div class="hint" style="margin-top:8px">Source: <span class="mono">empty_orders.csv</span> · 0 data rows after the header.</div>
+          <div class="row" style="margin-top:9px"><span class="btn primary">Choose another file…</span><span class="btn">Cancel</span></div>
+        </div>
+      </div>
+      <div class="gpanel">
+        <div class="gh"><span>Reading file… (indeterminate)</span><span class="chip">loading</span></div>
+        <div class="gb">
+          <div class="row" style="justify-content:space-between;margin-top:2px">
+            <span class="hint">◌ Reading and parsing <span class="mono">orders.csv</span>… <b>indeterminate</b></span>
+            <span class="btn sm">Cancel</span>
+          </div>
+          <div class="hint" style="margin-top:6px">Import has no progress API; no percentage is claimed. Cancel stops waiting and discards the late result.</div>
         </div>
       </div>
     </div>
@@ -1077,16 +1180,16 @@ table.sample td.mono { font-size: 12px; }
   <div class="screen-head">
     <span class="screen-num">W4</span>
     <h2>Workspace — preview grid, 1100×700 (window minimum)</h2>
-    <span class="purpose">Golden path setelah full import: dataset pinned, preview page bounded, sort ditandai preview-only.</span>
+    <span class="purpose">Golden path setelah full import. Filter dan sort aktif; data mock konsisten dengan keduanya.</span>
   </div>
   <div class="frame-wrap">
-    <div class="frame" role="group" aria-label="Wireframe workspace Explore dengan preview grid">
+    <div class="frame" role="group" aria-label="Wireframe workspace Explore dengan preview grid" data-ex-id="EX-ROOT">
       <div class="app-toolbar">
         <span class="project">Q1 Orders — Explore</span>
-        <span class="save-state">Saved 12:04</span>
+        <span class="save-state">Session only · not saved</span>
         <span class="grow"></span>
         <span class="btn primary">＋ Add Data</span>
-        <span class="btn">Export</span>
+        <span class="btn" data-ex-id="EX-TOOL-EXPORT">Export</span>
         <span class="divider"></span>
         <span class="icon-btn" title="Collapse sidebar">◧</span>
         <span class="icon-btn" title="Appearance">☾</span>
@@ -1099,7 +1202,7 @@ table.sample td.mono { font-size: 12px; }
             <span style="flex:1"></span>
             <span class="icon-btn" title="Add data">＋</span>
           </div>
-          <div class="src selected" role="button" aria-current="true" tabindex="0">
+          <div class="src selected" role="button" aria-current="true" tabindex="0" data-ex-id="EX-SRC-ROW-ORDERS">
             <span class="glyph">▤</span>
             <span class="body">
               <span class="name">orders.csv</span>
@@ -1111,7 +1214,7 @@ table.sample td.mono { font-size: 12px; }
             <span class="glyph">▤</span>
             <span class="body">
               <span class="name">returns_2025.csv</span>
-              <span class="meta">5,000 of 89,214 · preview</span>
+              <span class="meta">5,000 loaded / 89,214 read · preview</span>
             </span>
             <span class="side"><span class="chip warn">partial</span></span>
           </div>
@@ -1126,7 +1229,7 @@ table.sample td.mono { font-size: 12px; }
           <div class="sidebar-foot">
             Memory <span class="mono">89.0 MB</span> of <span class="mono">256 MB</span>
             <div class="meter"><i></i></div>
-            <div style="margin-top:4px">1 pinned · 1 evicted</div>
+            <div style="margin-top:4px">1 pinned · 1 evicted · datasets are session-only</div>
           </div>
         </aside>
 
@@ -1138,31 +1241,30 @@ table.sample td.mono { font-size: 12px; }
               <span class="chip accent">⚑ pinned</span>
               <span class="chip">quick profile · ~ sampled</span>
               <span style="flex:1"></span>
+              <span class="btn sm" data-ex-id="EX-PRV-PROFILE-COL">Profile this column</span>
               <span class="icon-btn" title="Dataset actions">⋯</span>
             </div>
             <div class="grid-counts">
               <span><b class="mono" style="color:var(--ds-text-primary)">248,310</b> rows × <b class="mono" style="color:var(--ds-text-primary)">12</b> columns</span>
               <span>·</span>
-              <span>Row <span class="mono">1–100</span> of <span class="mono">248,310</span></span>
-              <span>·</span>
-              <span>source unchanged</span>
+              <span>filtered view <b class="mono">178,942</b> rows · rows <span class="mono">1–100</span></span>
             </div>
           </div>
           <div class="grid-tools">
-            <span class="search">⌕ <span class="ph">Search all columns</span><span style="margin-left:auto;color:var(--ds-text-secondary);font-size:11px">⌄</span></span>
-            <span class="btn sm">Columns <b class="mono" style="font-weight:500">12</b> / 12</span>
+            <span class="search" data-ex-id="EX-PRV-SEARCH">⌕ <span class="ph">Search all columns</span><span style="margin-left:auto;color:var(--ds-text-secondary);font-size:11px">⌄</span></span>
+            <span class="btn sm" data-ex-id="EX-PRV-COLUMNS">Columns <b class="mono" style="font-weight:500">8</b> / 12</span>
             <span class="chip accent">status = paid <span class="x">×</span></span>
             <span class="btn sm">＋ Filter</span>
-            <span class="chip warn">Sort: total ↓ <span class="x">×</span></span>
+            <span class="chip warn" data-ex-id="EX-PRV-SORT">Sort: total ↓ <span class="x">×</span></span>
             <span class="btn quiet sm">Clear view</span>
           </div>
           <div class="view-strip">
             <span class="tag">PREVIEW-ONLY</span>
-            <span>Sorted by <b>total</b>, descending. Source row order is unchanged and this sort is not a transformation.</span>
-            <span style="margin-left:auto" class="hint">Scroll → for 6 more columns</span>
+            <span>Filtered to <b>status = paid</b> and sorted by <b>total</b>, descending. Source row order is unchanged.</span>
+            <span style="margin-left:auto" class="hint">Scroll → for 4 more columns</span>
           </div>
           <div class="table-scroll">
-            <table class="grid" aria-label="Preview of orders.csv, rows 1 to 100">
+            <table class="grid" role="grid" aria-label="Preview of orders.csv, filtered to paid, sorted by total descending" aria-rowcount="178942" aria-colcount="12" data-ex-id="EX-PRV-GRID">
               <thead>
                 <tr>
                   <th class="sel"><span class="cb"></span></th>
@@ -1170,83 +1272,83 @@ table.sample td.mono { font-size: 12px; }
                   <th>order_id</th>
                   <th>customer_id</th>
                   <th class="num">total</th>
-                  <th>status</th>
+                  <th class="col-selected">status <span class="hint">▾ profile</span></th>
                   <th class="num">discount</th>
                   <th class="num">items</th>
                   <th>order_date</th>
-                  <th>region</th>
+                  <th>note</th>
                 </tr>
               </thead>
               <tbody>
-                <tr>
-                  <td class="sel"><span class="cb"></span></td>
-                  <td class="rid">1</td>
-                  <td class="mono">100001</td><td class="mono">5012</td><td class="num">128.40</td>
-                  <td>paid</td><td class="num">0.10</td><td class="num">3</td><td class="mono">2026-11-02</td><td>north</td>
-                </tr>
-                <tr>
-                  <td class="sel"><span class="cb"></span></td>
-                  <td class="rid">2</td>
-                  <td class="mono">100002</td><td class="mono">5018</td><td class="num">87.00</td>
-                  <td>paid</td><td><span class="cell-null">⊘ NULL</span></td><td class="num">1</td><td class="mono">2026-11-02</td><td>north</td>
-                </tr>
-                <tr>
-                  <td class="sel"><span class="cb"></span></td>
-                  <td class="rid">3</td>
-                  <td class="mono">100003</td><td class="mono">5021</td><td class="num">0.00</td>
-                  <td>refunded</td><td class="num">0.00</td><td><span class="cell-invalid" title="Invalid integer. Original value: n/a">⚠ n/a</span></td><td class="mono">2026-11-01</td><td>south</td>
-                </tr>
-                <tr class="sel-row" aria-current="true">
-                  <td class="sel"><span class="cb on">✓</span></td>
-                  <td class="rid">4</td>
-                  <td class="mono">100004</td><td class="mono">5033</td><td class="num">210.75</td>
-                  <td>paid</td><td><span class="cell-empty">&quot;&quot;</span></td><td class="num">6</td><td class="mono">2026-11-01</td><td>east</td>
-                </tr>
-                <tr class="focus-row">
-                  <td class="sel"><span class="cb"></span></td>
-                  <td class="rid">5</td>
-                  <td class="mono">100005</td><td class="mono">5040</td><td class="num">64.20</td>
-                  <td>pending</td><td class="num">0.05</td><td class="num">2</td><td class="mono">2026-10-31</td><td>west</td>
-                </tr>
-                <tr>
-                  <td class="sel"><span class="cb"></span></td>
-                  <td class="rid">6</td>
-                  <td class="mono">100006</td><td class="mono">5041</td><td class="num">0.00</td>
-                  <td>cancelled</td><td class="num">0.00</td><td class="num">0</td><td class="mono">2026-10-31</td><td>east</td>
-                </tr>
-                <tr>
+                <tr aria-rowindex="1">
                   <td class="sel"><span class="cb"></span></td>
                   <td class="rid">7</td>
                   <td class="mono">100007</td><td class="mono">5052</td><td class="num">999.99</td>
-                  <td>paid</td><td><span class="cell-null">⊘ NULL</span></td><td class="num">12</td><td class="mono">2026-10-30</td><td>north</td>
+                  <td>paid</td><td><span class="cell-null">⊘ NULL</span></td><td class="num">12</td><td class="mono">2026-10-30</td><td>gift wrap</td>
                 </tr>
-                <tr>
+                <tr class="sel-row" aria-current="true" aria-rowindex="2">
+                  <td class="sel"><span class="cb on">✓</span></td>
+                  <td class="rid">4</td>
+                  <td class="mono">100004</td><td class="mono">5033</td><td class="num">210.75</td>
+                  <td>paid</td><td class="num">0.10</td><td class="num">6</td><td class="mono">2026-11-01</td><td><span class="cell-empty" title="Empty string (note is a string column)">&quot;&quot;</span></td>
+                </tr>
+                <tr aria-rowindex="3">
                   <td class="sel"><span class="cb"></span></td>
-                  <td class="rid">8</td>
-                  <td class="mono">100008</td><td class="mono">5060</td><td class="num">15.00</td>
-                  <td>paid</td><td class="num">0.15</td><td class="num">1</td><td class="mono">2026-10-30</td><td>south</td>
+                  <td class="rid">1</td>
+                  <td class="mono">100001</td><td class="mono">5012</td><td class="num">128.40</td>
+                  <td>paid</td><td class="num">0.10</td><td class="num">3</td><td class="mono">2026-11-02</td><td>expedite</td>
                 </tr>
-                <tr>
+                <tr aria-rowindex="4">
                   <td class="sel"><span class="cb"></span></td>
-                  <td class="rid">9</td>
-                  <td class="mono">100009</td><td class="mono">5071</td><td class="num">42.30</td>
-                  <td>pending</td><td class="num">0.00</td><td class="num">3</td><td class="mono">2026-10-29</td><td>west</td>
+                  <td class="rid">2</td>
+                  <td class="mono">100002</td><td class="mono">5018</td><td class="num">87.00</td>
+                  <td>paid</td><td><span class="cell-null">⊘ NULL</span></td><td class="num">1</td><td class="mono">2026-11-02</td><td>gift wrap</td>
                 </tr>
-                <tr>
+                <tr class="focus-row" aria-rowindex="5">
                   <td class="sel"><span class="cb"></span></td>
                   <td class="rid">10</td>
                   <td class="mono">100010</td><td class="mono">5088</td><td class="num">73.10</td>
-                  <td>paid</td><td class="num">0.05</td><td><span class="cell-null">⊘ NULL</span></td><td class="mono">2026-10-29</td><td>east</td>
+                  <td>paid</td><td class="num">0.05</td><td><span class="cell-null">⊘ NULL</span></td><td class="mono">2026-10-29</td><td><span class="cell-null">⊘ NULL</span></td>
+                </tr>
+                <tr aria-rowindex="6">
+                  <td class="sel"><span class="cb"></span></td>
+                  <td class="rid">5</td>
+                  <td class="mono">100005</td><td class="mono">5040</td><td class="num">64.20</td>
+                  <td>paid</td><td class="num">0.05</td><td class="num">2</td><td class="mono">2026-10-31</td><td>call before</td>
+                </tr>
+                <tr aria-rowindex="7">
+                  <td class="sel"><span class="cb"></span></td>
+                  <td class="rid">9</td>
+                  <td class="mono">100009</td><td class="mono">5071</td><td class="num">42.30</td>
+                  <td>paid</td><td class="num">0.00</td><td class="num">3</td><td class="mono">2026-10-29</td><td>gift wrap</td>
+                </tr>
+                <tr aria-rowindex="8">
+                  <td class="sel"><span class="cb"></span></td>
+                  <td class="rid">8</td>
+                  <td class="mono">100008</td><td class="mono">5060</td><td class="num">15.00</td>
+                  <td>paid</td><td class="num">0.15</td><td class="num">1</td><td class="mono">2026-10-30</td><td><span class="cell-null">⊘ NULL</span></td>
+                </tr>
+                <tr aria-rowindex="9">
+                  <td class="sel"><span class="cb"></span></td>
+                  <td class="rid">3</td>
+                  <td class="mono">100003</td><td class="mono">5021</td><td class="num">0.00</td>
+                  <td>paid</td><td class="num">0.00</td><td><span class="cell-invalid" title="Invalid integer. Original value: n/a">⚠ n/a</span></td><td class="mono">2026-11-01</td><td>refund adj</td>
+                </tr>
+                <tr aria-rowindex="10">
+                  <td class="sel"><span class="cb"></span></td>
+                  <td class="rid">6</td>
+                  <td class="mono">100006</td><td class="mono">5041</td><td class="num">0.00</td>
+                  <td>paid</td><td class="num">0.00</td><td class="num">0</td><td class="mono">2026-10-31</td><td>void</td>
                 </tr>
               </tbody>
             </table>
           </div>
           <div class="pager">
-            <span>Rows <b class="mono">1–100</b> of <b class="mono">248,310</b></span>
+            <span>Rows <b class="mono">1–100</b> of <b class="mono">178,942</b></span>
             <span class="grow"></span>
-            <span class="pages">
+            <span class="pages" data-ex-id="EX-PRV-PAGE">
               <span class="pg">‹</span><span class="pg on">1</span><span class="pg">2</span><span class="pg">3</span>
-              <span class="pg">…</span><span class="pg">2,484</span><span class="pg">›</span>
+              <span class="pg">…</span><span class="pg">1,790</span><span class="pg">›</span>
             </span>
             <span class="input" style="width:84px;height:20px;font-size:11px">100 / page <span class="chev">⌄</span></span>
           </div>
@@ -1259,87 +1361,179 @@ table.sample td.mono { font-size: 12px; }
         <aside class="inspector" aria-label="Profile and diagnostics">
           <div class="pane-head">
             <div class="tabs" role="tablist" aria-label="Inspector">
-              <span class="tab on" role="tab" aria-selected="true">Profile</span>
-              <span class="tab" role="tab" aria-selected="false">Diagnostics <span class="chip warn" style="height:18px;font-size:11px">3</span></span>
+              <span class="tab on" role="tab" aria-selected="true" data-ex-id="EX-PRF-TAB">Profile</span>
+              <span class="tab" role="tab" aria-selected="false" data-ex-id="EX-DIA-TAB">Diagnostics <span class="chip warn" style="height:18px;font-size:11px">⚠ 2 warnings</span></span>
             </div>
             <span class="icon-btn" title="Inspector actions">⋯</span>
           </div>
           <div class="profile-top">
             <div class="row" style="justify-content:space-between">
               <span class="seg"><span class="on">Quick</span><span>Full</span></span>
-              <span class="btn sm">Run full profile…</span>
+              <span class="btn sm" data-ex-id="EX-PRF-RUN">Run full profile…</span>
             </div>
-            <div class="basis-line">
+            <div class="basis-line" data-ex-id="EX-PRF-BASIS">
               <span class="chip">~ sampled <span class="mono">10,000 / 248,310</span></span>
               <span>· updated 12:04</span>
             </div>
-            <div class="hint" style="margin-top:4px">Quick profile scans a sample. Run a full profile for exact statistics.</div>
+            <div class="hint" style="margin-top:4px">Quick profile samples the full dataset; grid filters do not change profile values. Run full for exact statistics.</div>
           </div>
           <div class="col-list" role="list">
             <div class="col-row" role="listitem">
               <span class="cb"></span>
-              <span><span class="col-name">order_id</span><span class="col-meta">integer · missing 0 (0%)</span></span>
-              <span class="col-stat"><span class="mono">1 … 248,310</span><br><span class="chip" style="height:18px;font-size:11px">~ sampled</span></span>
+              <span><span class="col-name">total</span><span class="col-meta">decimal · missing 0 · distinct 3,412 (sample)</span></span>
+              <span class="col-stat"><span class="mono">0.00 … 1,999.99</span><br><span class="chip" style="height:18px;font-size:11px">~ sampled</span></span>
             </div>
             <div class="col-row on" role="listitem" aria-current="true">
               <span class="cb on">✓</span>
-              <span><span class="col-name">total</span><span class="col-meta">decimal · missing 0 (0%)</span></span>
-              <span class="col-stat"><span class="mono">0.00 … 1,999.99</span><br><span class="chip" style="height:18px;font-size:11px">~ sampled</span></span>
-            </div>
-            <div class="col-row" role="listitem">
-              <span class="cb"></span>
               <span><span class="col-name">status</span><span class="col-meta">string · missing 0 (0%)</span></span>
-              <span class="col-stat"><span class="mono">5 distinct</span><br><span class="chip" style="height:18px;font-size:11px">~ sampled</span></span>
+              <span class="col-stat"><span class="mono">5 distinct · sample</span><br><span class="chip" style="height:18px;font-size:11px">~ sampled</span></span>
             </div>
             <div class="col-row" role="listitem">
               <span class="cb"></span>
-              <span><span class="col-name">discount</span><span class="col-meta">decimal · missing 12,406 (5.0%)</span></span>
+              <span><span class="col-name">discount</span><span class="col-meta">decimal · missing 500 (5.0% of sample)</span></span>
               <span class="col-stat"><span class="mono">0.00 … 0.50</span><br><span class="chip" style="height:18px;font-size:11px">~ sampled</span></span>
             </div>
             <div class="col-row" role="listitem">
               <span class="cb"></span>
               <span><span class="col-name">order_date</span><span class="col-meta">date · missing 0 (0%)</span></span>
-              <span class="col-stat"><span class="mono">2026-01-01 … 11-30</span><br><span class="chip" style="height:18px;font-size:11px">~ sampled</span></span>
+              <span class="col-stat"><span class="mono">2026-01-01 … 2026-11-30</span><br><span class="chip" style="height:18px;font-size:11px">~ sampled</span></span>
             </div>
           </div>
           <div class="detail">
-            <h3>total — selected <span class="chip" style="height:18px;font-size:11px">~ sampled</span></h3>
+            <h3>status — selected <span class="chip" style="height:18px;font-size:11px">~ sampled</span></h3>
             <div class="kv">
               <span class="k">Missing</span><span class="v">0 (0.0%)</span>
-              <span class="k">Distinct</span><span class="v">18,204</span>
-              <span class="k">Min</span><span class="v">0.00</span>
-              <span class="k">Max</span><span class="v">1,999.99</span>
+              <span class="k">Distinct</span><span class="v">5</span>
+              <span class="k">Sample rows</span><span class="v">10,000</span>
             </div>
-            <div class="diag-item" style="margin-top:8px">
-              <span class="sev w">⚠</span>
-              <span class="msg"><b>3 warnings</b> from import <span class="code">596 malformed rows skipped · 349 conversion failures</span>
-                <span class="btn quiet sm">Open Diagnostics</span></span>
+            <div class="bars" aria-label="Top values for status">
+              <div class="bar-row"><span class="lbl">paid</span><span class="bar"><i style="width:92%"></i></span><span class="n">7,120</span></div>
+              <div class="bar-row"><span class="lbl">refunded</span><span class="bar"><i style="width:32%"></i></span><span class="n">1,240</span></div>
+              <div class="bar-row"><span class="lbl">pending</span><span class="bar"><i style="width:24%"></i></span><span class="n">980</span></div>
+              <div class="bar-row"><span class="lbl">cancelled</span><span class="bar"><i style="width:14%"></i></span><span class="n">520</span></div>
+              <div class="bar-row"><span class="lbl">failed</span><span class="bar"><i style="width:5%"></i></span><span class="n">140</span></div>
             </div>
-            <div class="bars" aria-label="Top values for total">
-              <div class="bar-row"><span class="lbl">0.00</span><span class="bar"><i style="width:92%"></i></span><span class="n">412</span></div>
-              <div class="bar-row"><span class="lbl">9.99</span><span class="bar"><i style="width:71%"></i></span><span class="n">318</span></div>
-              <div class="bar-row"><span class="lbl">19.99</span><span class="bar"><i style="width:58%"></i></span><span class="n">260</span></div>
-              <div class="bar-row"><span class="lbl">49.99</span><span class="bar"><i style="width:44%"></i></span><span class="n">197</span></div>
-              <div class="bar-row"><span class="lbl">99.99</span><span class="bar"><i style="width:31%"></i></span><span class="n">139</span></div>
-            </div>
-            <div class="hint" style="margin-top:4px">Top 5 values by frequency.</div>
+            <div class="hint" style="margin-top:4px">Top values from the 10,000-row sample; counts are sample counts, not population totals.</div>
           </div>
         </aside>
       </div>
     </div>
   </div>
+  <p class="frame-caption"><b>Ukuran terukur:</b> frame 1100×700; grid 538 px; sidebar 240 · inspector 320. Wireframe menggambar 10 dari 100 baris per halaman; pagination tetap 100/page.</p>
   <ol class="notes">
-    <li><b>1 Dataset pinned</b> — chip <span class="mono">pinned</span> di sidebar, header, dan status; aksi Evict disabled selama pinned (DEC-BRIEF-9).</li>
-    <li><b>2 Bounded page</b> — 100 baris per halaman, <span class="mono">totalRows</span> tetap 248,310; tidak ada materialisasi seluruh dataset sebagai row view.</li>
-    <li><b>3 Sort preview-only</b> — strip kuning + label <span class="mono">PREVIEW-ONLY</span> menyatakan urutan sumber tidak berubah. “Clear view” mengembalikan urutan asli.</li>
-    <li><b>4 Null vs empty vs invalid</b> — tiga bentuk berbeda: <span class="cell-null">⊘ NULL</span>, <span class="cell-empty">&quot;&quot;</span>, <span class="cell-invalid">⚠ n/a</span>; nilai <span class="mono">0.00</span> tetap angka, bukan null (nol ≠ missing).</li>
-    <li><b>5 Row identity</b> — kolom <span class="mono">#</span> adalah row ID stabil untuk seleksi/lineage, bukan nomor baris fisik CSV (file bisa punya quote multiline).</li>
+    <li><b>1 Dataset pinned</b> — chip <span class="mono">pinned</span> di sidebar, header, dan status; aksi Evict disabled selama pinned (DEC-BRIEF-9). Pindah dataset: pin baru dulu, baru unpin lama.</li>
+    <li><b>2 Bounded page</b> — 100 baris per halaman, <span class="mono">totalRows</span> = 178,942 setelah filter; 10 baris digambar di wireframe.</li>
+    <li><b>3 Filter + sort konsisten</b> — semua baris <span class="mono">status = paid</span> dan <span class="mono">total</span> menurun (999.99 → 0.00). Sort tetap preview-only; urutan sumber tidak berubah.</li>
+    <li><b>4 Null vs empty vs invalid</b> — <span class="cell-null">⊘ NULL</span> (discount/items/note), <span class="cell-empty">&quot;&quot;</span> hanya pada kolom string <span class="mono">note</span>, <span class="cell-invalid">⚠ n/a</span> pada <span class="mono">items</span>. Nilai <span class="mono">0.00</span> tetap angka.</li>
+    <li><b>5 Row identity</b> — kolom <span class="mono">#</span> adalah row ID stabil; baris mengikuti urutan hasil sort, bukan urutan sumber.</li>
     <li><b>6 Selected row</b> — fill <span class="mono">accent-muted</span> + checkbox + <span class="mono">aria-current</span>; teks tetap <span class="mono">text-primary</span>. Baris 5 menunjukkan focus ring pada sel <span class="mono">total</span>.</li>
-    <li><b>7 Profile</b> — quick profile dari import (<span class="mono">sampled 10,000 / 248,310</span>); setiap statistik membawa chip <span class="mono">~ sampled</span>. Tombol “Run full profile…” membuka state W6.</li>
-    <li><b>8 Columns</b> — 8 dari 12 terlihat pada 1100 px; horizontal scroll di dalam tabel, bukan scroll halaman. Popover visibility ada di W5.</li>
-    <li><b>9 Toolbar subset</b> — P2 Explore hanya memakai Add Data/Export; Add Step, Run, Undo/Redo masuk bersama canvas P3 (bukan fitur yang diklaim ada sekarang).</li>
+    <li><b>7 Profile status</b> — quick sample 10,000/248,310; top values hanya untuk kolom string/low-cardinality. <span class="mono">total</span> (distinct 3,412) tidak menampilkan top values. Jangan mengekstrapolasi count sample ke populasi.</li>
+    <li><b>8 Columns</b> — 8 dari 12 terlihat pada 1100 px; horizontal scroll untuk 4 kolom tersembunyi. Popover visibility ada di W5.</li>
+    <li><b>9 Toolbar subset</b> — P2 Explore hanya memakai Add Data/Export; Add Step, Run, Undo/Redo masuk bersama canvas P3.</li>
     <li><b>10 IA adaptasi</b> — inspector memakai tab Profile/Diagnostics karena preview ada di tengah; saat canvas P3 hadir, preview node kembali ke inspector (keputusan D1).</li>
+    <li><b>11 Sinkronisasi kolom (D2)</b> — header <span class="mono">status</span> disorot karena profile menampilkan <span class="mono">status</span>; aksi “Profile this column” ada di header. Ini menutup F-16.</li>
+    <li><b>12 Session-only</b> — tidak ada indikator “Saved”: import config belum dipersist ke project (M-07). Export artifact tetap tersimpan di disk setelah sukses.</li>
   </ol>
+</section>
+
+<!-- =====================================================================
+     W4b — SAME WORKSPACE AT 1280×820 (measured target)
+     ===================================================================== -->
+<section class="screen" id="w4b">
+  <div class="screen-head">
+    <span class="screen-num">W4b</span>
+    <h2>Workspace — 1280×820 (design target)</h2>
+    <span class="purpose">Frame yang benar-benar dirender di 1280×820; grid 718 px. State sama dengan W4.</span>
+  </div>
+  <div class="frame-wrap">
+    <div class="frame wide" role="group" aria-label="Wireframe workspace Explore pada 1280 kali 820" data-ex-id="EX-ROOT-1280">
+      <div class="app-toolbar">
+        <span class="project">Q1 Orders — Explore</span>
+        <span class="save-state">Session only · not saved</span>
+        <span class="grow"></span>
+        <span class="btn primary">＋ Add Data</span>
+        <span class="btn">Export</span>
+        <span class="divider"></span>
+        <span class="icon-btn" title="Collapse sidebar">◧</span>
+        <span class="icon-btn" title="Appearance">☾</span>
+      </div>
+      <div class="workspace">
+        <aside class="sidebar" aria-label="Data sources">
+          <div class="pane-head"><span class="pane-title">Data Sources</span><span class="chip mono">3</span><span style="flex:1"></span><span class="icon-btn">＋</span></div>
+          <div class="src selected" role="button" aria-current="true" tabindex="0">
+            <span class="glyph">▤</span><span class="body"><span class="name">orders.csv</span><span class="meta">248,310 rows · 12 cols · full import</span></span>
+            <span class="side"><span class="chip accent">⚑ pinned</span></span>
+          </div>
+          <div class="src" role="button" tabindex="0">
+            <span class="glyph">▤</span><span class="body"><span class="name">returns_2025.csv</span><span class="meta">5,000 loaded / 89,214 read · preview</span></span>
+            <span class="side"><span class="chip warn">partial</span></span>
+          </div>
+          <div class="src" role="button" tabindex="0">
+            <span class="glyph">▥</span><span class="body"><span class="name">customers.csv</span><span class="meta">12,480 rows · metadata only</span></span>
+            <span class="side"><span class="chip">evicted</span></span>
+          </div>
+          <div class="sidebar-foot">Memory <span class="mono">89.0 MB</span> of <span class="mono">256 MB</span><div class="meter"><i></i></div><div style="margin-top:4px">1 pinned · 1 evicted</div></div>
+        </aside>
+        <main class="center" aria-label="Data preview">
+          <div class="grid-head">
+            <div class="grid-title-row">
+              <span class="grid-title">orders.csv</span><span class="chip accent">⚑ pinned</span><span class="chip">quick profile · ~ sampled</span>
+              <span style="flex:1"></span><span class="btn sm">Profile this column</span><span class="icon-btn">⋯</span>
+            </div>
+            <div class="grid-counts"><span><b class="mono">248,310</b> rows × <b class="mono">12</b> columns</span><span>·</span><span>filtered view <b class="mono">178,942</b> · rows <span class="mono">1–100</span></span></div>
+          </div>
+          <div class="grid-tools">
+            <span class="search">⌕ <span class="ph">Search all columns</span><span style="margin-left:auto;color:var(--ds-text-secondary);font-size:11px">⌄</span></span>
+            <span class="btn sm">Columns <b class="mono">8</b> / 12</span>
+            <span class="chip accent">status = paid <span class="x">×</span></span>
+            <span class="btn sm">＋ Filter</span>
+            <span class="chip warn">Sort: total ↓ <span class="x">×</span></span>
+            <span class="btn quiet sm">Clear view</span>
+          </div>
+          <div class="view-strip"><span class="tag">PREVIEW-ONLY</span><span>Filtered to <b>status = paid</b>, sorted by <b>total</b> descending. Source order unchanged.</span><span style="margin-left:auto" class="hint">Scroll → for 4 more columns</span></div>
+          <div class="table-scroll">
+            <table class="grid" role="grid" aria-label="Preview of orders.csv at 1280" aria-rowcount="178942" aria-colcount="12">
+              <thead><tr><th class="sel"><span class="cb"></span></th><th class="rid">#</th><th>order_id</th><th>customer_id</th><th class="num">total</th><th class="col-selected">status</th><th class="num">discount</th><th class="num">items</th><th>order_date</th><th>note</th></tr></thead>
+              <tbody>
+                <tr><td class="sel"><span class="cb"></span></td><td class="rid">7</td><td class="mono">100007</td><td class="mono">5052</td><td class="num">999.99</td><td>paid</td><td><span class="cell-null">⊘ NULL</span></td><td class="num">12</td><td class="mono">2026-10-30</td><td>gift wrap</td></tr>
+                <tr class="sel-row" aria-current="true"><td class="sel"><span class="cb on">✓</span></td><td class="rid">4</td><td class="mono">100004</td><td class="mono">5033</td><td class="num">210.75</td><td>paid</td><td class="num">0.10</td><td class="num">6</td><td class="mono">2026-11-01</td><td><span class="cell-empty">&quot;&quot;</span></td></tr>
+                <tr><td class="sel"><span class="cb"></span></td><td class="rid">1</td><td class="mono">100001</td><td class="mono">5012</td><td class="num">128.40</td><td>paid</td><td class="num">0.10</td><td class="num">3</td><td class="mono">2026-11-02</td><td>expedite</td></tr>
+                <tr><td class="sel"><span class="cb"></span></td><td class="rid">2</td><td class="mono">100002</td><td class="mono">5018</td><td class="num">87.00</td><td>paid</td><td><span class="cell-null">⊘ NULL</span></td><td class="num">1</td><td class="mono">2026-11-02</td><td>gift wrap</td></tr>
+                <tr><td class="sel"><span class="cb"></span></td><td class="rid">10</td><td class="mono">100010</td><td class="mono">5088</td><td class="num">73.10</td><td>paid</td><td class="num">0.05</td><td><span class="cell-null">⊘ NULL</span></td><td class="mono">2026-10-29</td><td><span class="cell-null">⊘ NULL</span></td></tr>
+                <tr><td class="sel"><span class="cb"></span></td><td class="rid">5</td><td class="mono">100005</td><td class="mono">5040</td><td class="num">64.20</td><td>paid</td><td class="num">0.05</td><td class="num">2</td><td class="mono">2026-10-31</td><td>call before</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="pager"><span>Rows <b class="mono">1–100</b> of <b class="mono">178,942</b></span><span class="grow"></span><span class="pages"><span class="pg">‹</span><span class="pg on">1</span><span class="pg">2</span><span class="pg">3</span><span class="pg">…</span><span class="pg">1,790</span><span class="pg">›</span></span><span class="input" style="width:84px;height:20px;font-size:11px">100 / page <span class="chev">⌄</span></span></div>
+          <div class="statusbar"><span>8 of 12 columns visible</span><span>·</span><span>1 row selected · Row ID 4</span><span style="margin-left:auto">Sort: preview-only</span></div>
+        </main>
+        <aside class="inspector" aria-label="Profile">
+          <div class="pane-head"><div class="tabs" role="tablist"><span class="tab on" role="tab" aria-selected="true">Profile</span><span class="tab" role="tab" aria-selected="false">Diagnostics <span class="chip warn" style="height:18px;font-size:11px">⚠ 2 warnings</span></span></div></div>
+          <div class="profile-top">
+            <div class="row" style="justify-content:space-between"><span class="seg"><span class="on">Quick</span><span>Full</span></span><span class="btn sm">Run full profile…</span></div>
+            <div class="basis-line"><span class="chip">~ sampled <span class="mono">10,000 / 248,310</span></span></div>
+            <div class="hint" style="margin-top:4px">Quick profile samples the full dataset; grid filters do not change profile values. Run full for exact statistics.</div>
+          </div>
+          <div class="col-list">
+            <div class="col-row"><span class="cb"></span><span><span class="col-name">total</span><span class="col-meta">decimal · missing 0 · distinct 3,412</span></span><span class="col-stat"><span class="mono">0.00 … 1,999.99</span><br><span class="chip" style="height:18px;font-size:11px">~ sampled</span></span></div>
+            <div class="col-row on" aria-current="true"><span class="cb on">✓</span><span><span class="col-name">status</span><span class="col-meta">string · missing 0</span></span><span class="col-stat"><span class="mono">5 distinct · sample</span><br><span class="chip" style="height:18px;font-size:11px">~ sampled</span></span></div>
+            <div class="col-row"><span class="cb"></span><span><span class="col-name">discount</span><span class="col-meta">decimal · missing 500 (sample)</span></span><span class="col-stat"><span class="mono">0.00 … 0.50</span><br><span class="chip" style="height:18px;font-size:11px">~ sampled</span></span></div>
+          </div>
+          <div class="detail">
+            <h3>status — selected <span class="chip" style="height:18px;font-size:11px">~ sampled</span></h3>
+            <div class="kv"><span class="k">Missing</span><span class="v">0 (0.0%)</span><span class="k">Distinct</span><span class="v">5</span><span class="k">Sample rows</span><span class="v">10,000</span></div>
+            <div class="bars" aria-label="Top values for status">
+              <div class="bar-row"><span class="lbl">paid</span><span class="bar"><i style="width:92%"></i></span><span class="n">7,120</span></div>
+              <div class="bar-row"><span class="lbl">refunded</span><span class="bar"><i style="width:32%"></i></span><span class="n">1,240</span></div>
+              <div class="bar-row"><span class="lbl">pending</span><span class="bar"><i style="width:24%"></i></span><span class="n">980</span></div>
+            </div>
+            <div class="hint" style="margin-top:4px">Sample counts, not population totals.</div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </div>
+  <p class="frame-caption"><b>Terukur:</b> 1280×820; grid 718 px; sidebar 240 · inspector 320. Kolom yang terlihat tetap 8/12 karena 4 kolom disembunyikan, bukan karena lebar. Pada viewport browser &lt; 1328 px, frame-wrap scroll horizontal.</p>
 </section>
 
 <!-- =====================================================================
@@ -1348,20 +1542,21 @@ table.sample td.mono { font-size: 12px; }
 <section class="screen" id="w5">
   <div class="screen-head">
     <span class="screen-num">W5</span>
-    <h2>Preview — empty, no-match, loading, evicted, and disclosure popovers</h2>
-    <span class="purpose">State yang mudah terlupakan: dataset kosong, filter tanpa hasil, query berjalan, dataset tidak resident.</span>
+    <h2>Preview — empty-file failure, no-match, loading, evicted, and disclosure popovers</h2>
+    <span class="purpose">State yang mudah terlupakan: file kosong gagal import, filter tanpa hasil, query berjalan, dataset tidak resident.</span>
   </div>
   <div class="gallery">
 
     <div class="gpanel">
-      <div class="gh"><span>Empty dataset — 0 rows</span><span class="chip">empty</span></div>
+      <div class="gh"><span>Import failed — empty file</span><span class="chip err">emptyFile</span></div>
       <div class="gb">
-        <div class="grid-title-row" style="margin-bottom:8px"><span class="grid-title">empty_orders.csv</span><span class="chip">0 rows × 12 cols</span></div>
-        <div style="border:1px dashed var(--ds-border);border-radius:6px;padding:26px 14px;text-align:center">
-          <div style="font-size:13px;font-weight:600;margin-bottom:4px">This dataset has 0 rows</div>
-          <div class="hint" style="max-width:330px;margin:0 auto 10px">Check the import settings or the source file. A header-only file imports with 0 rows and 12 columns.</div>
-          <span class="btn sm">Back to import</span> <span class="btn sm">View report</span>
+        <div class="grid-title-row" style="margin-bottom:8px"><span class="grid-title">empty_orders.csv</span><span class="chip err">no dataset</span></div>
+        <div class="banner err">
+          <span class="bicon">✕</span>
+          <span class="grow"><b>This file has no data rows.</b> A header-only file is rejected with <span class="mono">ImportError.emptyFile</span>; it is not imported as a 0-row dataset.</span>
         </div>
+        <div class="hint" style="margin-top:8px">No preview, profile, or export exists for this file. Choose another file or correct the header/parsing.</div>
+        <div class="row" style="margin-top:9px"><span class="btn primary sm">Choose another file…</span><span class="btn sm">Back to settings</span></div>
       </div>
     </div>
 
@@ -1386,7 +1581,7 @@ table.sample td.mono { font-size: 12px; }
       <div class="gb">
         <div class="row" style="justify-content:space-between;margin-bottom:8px">
           <span class="hint">Loading rows <span class="mono">101–200</span>…</span>
-          <span class="btn sm">Cancel</span>
+          <span class="btn sm">Stop waiting</span>
         </div>
         <div class="progress"><i style="width:62%"></i></div>
         <div style="border:1px solid var(--ds-border);border-radius:4px;overflow:hidden;margin-top:8px">
@@ -1427,7 +1622,12 @@ table.sample td.mono { font-size: 12px; }
           <span class="row"><span class="cb on">✓</span> total</span>
           <span class="row"><span class="cb on">✓</span> status</span>
           <span class="row"><span class="cb on">✓</span> discount</span>
-          <span class="row"><span class="cb">　</span> <span style="color:var(--ds-text-secondary)">note</span></span>
+          <span class="row"><span class="cb on">✓</span> items</span>
+          <span class="row"><span class="cb on">✓</span> order_date</span>
+          <span class="row"><span class="cb on">✓</span> note</span>
+          <span class="row"><span class="cb">　</span> <span style="color:var(--ds-text-secondary)">region</span></span>
+          <span class="row"><span class="cb">　</span> <span style="color:var(--ds-text-secondary)">channel</span></span>
+          <span class="row"><span class="cb">　</span> <span style="color:var(--ds-text-secondary)">is_gift</span></span>
           <span class="row"><span class="cb">　</span> <span style="color:var(--ds-text-secondary)">updated_at</span></span>
         </div>
         <div class="row" style="margin-top:7px"><span class="btn quiet sm">Show all</span><span class="btn quiet sm">Hide all</span></div>
@@ -1439,11 +1639,11 @@ table.sample td.mono { font-size: 12px; }
       <div class="gh"><span>Filter builder</span><span class="chip">preview-only</span></div>
       <div class="gb">
         <div class="form-grid" style="grid-template-columns:1fr 1fr;gap:7px">
-          <div class="field"><span class="lab">Column</span><span class="input">discount <span class="chev">⌄</span></span></div>
+          <div class="field"><span class="lab">Column</span><span class="input">note <span class="chev">⌄</span></span></div>
           <div class="field"><span class="lab">Operator</span><span class="input">is empty <span class="chev">⌄</span></span></div>
           <div class="field full"><span class="lab">Value</span><span class="input disabled" style="color:var(--ds-text-tertiary)">not used for this operator</span></div>
         </div>
-        <div class="hint" style="margin-top:6px"><b>is null</b> and <b>is empty</b> are different operators. Null is a missing value; empty is a present zero-length string.</div>
+        <div class="hint" style="margin-top:6px"><b>is empty</b> applies to string columns only. For numeric/date columns a blank is <b>null</b> or <b>invalid</b> depending on policy; use <b>is null</b> there.</div>
         <div class="row" style="margin-top:8px"><span class="grow" style="flex:1"></span><span class="btn sm">Cancel</span><span class="btn primary sm">Apply filter</span></div>
       </div>
     </div>
@@ -1453,25 +1653,25 @@ table.sample td.mono { font-size: 12px; }
       <div class="gb">
         <div class="diag-item" style="padding-top:0">
           <span class="sev i">∅</span>
-          <span class="msg"><b>discount = empty string</b><span class="code">quoted empty field “”; type decimal; value is present but zero-length</span></span>
+          <span class="msg"><b>note = empty string</b><span class="code">string column; quoted empty field “”; value is present but zero-length</span></span>
         </div>
         <div class="diag-item">
           <span class="sev i">⊘</span>
-          <span class="msg"><b>discount = null</b><span class="code">unquoted token “NA”; no value present</span></span>
+          <span class="msg"><b>discount = null</b><span class="code">decimal column; unquoted blank or null token; no value present</span></span>
         </div>
         <div class="diag-item">
           <span class="sev e">⚠</span>
-          <span class="msg"><b>items = invalid</b><span class="code">original “n/a” could not convert to integer; policy convert-to-null</span></span>
+          <span class="msg"><b>items = invalid</b><span class="code">integer column; original “n/a” could not convert; policy convert-to-null</span></span>
         </div>
-        <div class="hint" style="margin-top:6px">The raw original value is available here even when the cell shows a status label. Long values wrap; the grid never expands row height.</div>
-        <div class="row" style="margin-top:7px"><span class="btn quiet sm">Filter is empty</span><span class="btn quiet sm">Filter is null</span></div>
+        <div class="hint" style="margin-top:6px">Only string columns can hold an empty string. A blank decimal is null (unquoted) or invalid (quoted empty / failed conversion). The grid never expands row height.</div>
+        <div class="row" style="margin-top:7px"><span class="btn quiet sm">Filter note is empty</span><span class="btn quiet sm">Filter discount is null</span></div>
       </div>
     </div>
 
   </div>
   <ol class="notes">
-    <li><b>Empty ≠ no-match</b> — dataset 0 baris dan filter tanpa hasil memakai copy berbeda; yang kedua tidak mengubah angka dataset.</li>
-    <li><b>Loading</b> — pertahankan halaman lama, tampilkan progress; cancel membatalkan query, bukan dataset.</li>
+    <li><b>Empty-file ≠ no-match</b> — header-only = <span class="mono">ImportError.emptyFile</span> dan tidak membuat dataset; filter tanpa hasil tetap dataset penuh yang tidak berubah.</li>
+    <li><b>Loading</b> — pertahankan halaman lama, tampilkan progress; “Stop waiting” membuang hasil query telat, bukan dataset.</li>
     <li><b>Evicted</b> — metadata tetap; tombol Reload adalah satu-satunya jalan kembali ke data. Jangan tampilkan baris lama dari cache UI.</li>
     <li><b>Filter operator</b> — daftar operator berasal dari <span class="mono">FilterOperator</span>; <span class="mono">isNull</span>/<span class="mono">isEmpty</span> wajib ada karena perbedaan semantik ini inti JTBD-2.</li>
     <li><b>Column visibility</b> — hanya view setting; tidak ada pemanggilan engine yang mengubah schema.</li>
@@ -1507,7 +1707,7 @@ table.sample td.mono { font-size: 12px; }
             <span class="k">Column count</span><span class="v">12 <span class="chip" style="height:18px;font-size:11px">exact</span></span>
             <span class="k">total min</span><span class="v">0.00 <span class="chip" style="height:18px;font-size:11px">~ sampled</span></span>
             <span class="k">total max</span><span class="v">1,999.99 <span class="chip" style="height:18px;font-size:11px">~ sampled</span></span>
-            <span class="k">discount missing</span><span class="v">12,406 (5.0%) <span class="chip" style="height:18px;font-size:11px">~ sampled</span></span>
+            <span class="k">discount missing</span><span class="v">500 (5.0% of sample) <span class="chip" style="height:18px;font-size:11px">~ sampled</span></span>
           </div>
           <div class="banner" style="margin-top:8px;padding:6px 8px">
             <span class="bicon">i</span>
@@ -1596,24 +1796,21 @@ table.sample td.mono { font-size: 12px; }
 
     <!-- diagnostics -->
     <div class="gpanel panel-320">
-      <div class="gh"><span>Diagnostics tab</span><span class="chip warn">3</span></div>
+      <div class="gh"><span>Diagnostics tab</span><span class="chip warn">⚠ 2 categories</span></div>
       <div class="gb" style="padding:0">
         <div class="detail">
+          <div class="hint" style="margin-bottom:4px">From import report · 945 issues across 2 codes. Runtime metadata retains the first 100 issues.</div>
           <div class="diag-item" style="padding-top:0">
             <span class="sev w">⚠</span>
-            <span class="msg"><b>596 malformed rows skipped</b><span class="code">malformedRow · basis: import report (exact)</span></span>
+            <span class="msg"><b>malformedRow</b> · 596 rows skipped<span class="code">malformedRow · column — · first issue line 4,201</span></span>
           </div>
           <div class="diag-item">
             <span class="sev w">⚠</span>
-            <span class="msg"><b>349 values failed integer conversion</b><span class="code">conversionFailed · column items · policy convert-to-null</span></span>
-          </div>
-          <div class="diag-item">
-            <span class="sev w">⚠</span>
-            <span class="msg"><b>5.0% of discount is null</b><span class="code">missingValueRate · sampled 10,000 / 248,310</span></span>
+            <span class="msg"><b>conversionFailed</b> · 349 values failed<span class="code">conversionFailed · column items · policy convert-to-null</span></span>
           </div>
           <div class="banner" style="margin-top:8px;padding:6px 8px">
             <span class="bicon">i</span>
-            <span class="grow">Warnings come from the import report and the profile scan. Select one to read its details.</span>
+            <span class="grow">Badge counts categories, not individual issues. Per-issue list is capped by the engine; import report retains up to 1,000.</span>
           </div>
           <div class="hint" style="margin-top:8px">Exporting the diagnostics report is not part of this milestone.</div>
         </div>
@@ -1626,7 +1823,7 @@ table.sample td.mono { font-size: 12px; }
       <div class="gb">
         <div style="border:1px dashed var(--ds-border);border-radius:6px;padding:22px 12px;text-align:center">
           <div style="font-size:13px;font-weight:600;margin-bottom:3px">No issues found</div>
-          <div class="hint">This import produced no malformed rows, conversion failures, or null-rate warnings.</div>
+          <div class="hint">This import produced no malformed rows and no conversion failures.</div>
         </div>
       </div>
     </div>
@@ -1655,9 +1852,9 @@ table.sample td.mono { font-size: 12px; }
 
     <!-- W7a export settings -->
     <div class="frame-wrap">
-      <div class="sheet narrow" role="group" aria-label="Wireframe export CSV settings">
+      <div class="sheet export-sheet" role="dialog" aria-modal="true" aria-labelledby="exp-title" data-ex-id="EX-EXP-SHEET">
         <div class="sheet-head">
-          <h3>Export data</h3>
+          <h3 id="exp-title">Export data</h3>
           <div class="row" style="justify-content:space-between">
             <div class="sub">orders.csv · <b class="mono">248,310</b> rows × <b class="mono">12</b> columns</div>
             <span class="chip ok">✓ exact counts</span>
@@ -1666,9 +1863,9 @@ table.sample td.mono { font-size: 12px; }
         <div class="sheet-body single">
           <div class="sheet-col">
             <div class="group">
-              <div class="group-head"><span class="group-title">Destination</span><span class="chip warn">new file by default</span></div>
+              <div class="group-head"><span class="group-title">Destination</span><span class="chip">new file by default</span></div>
               <div class="row">
-                <span class="input grow mono" style="font-size:12px">~/Documents/orders_clean.csv</span>
+                <span class="input grow mono" style="font-size:12px" data-ex-id="EX-EXP-DEST">~/Documents/orders_clean.csv</span>
                 <span class="btn">Choose…</span>
               </div>
               <div class="hint" style="margin-top:5px">Source: <span class="mono">/Users/jensu/Data/orders.csv</span> — it will never be modified or overwritten.</div>
@@ -1683,18 +1880,22 @@ table.sample td.mono { font-size: 12px; }
                 </div>
                 <div class="field">
                   <span class="lab">Encoding</span>
-                  <span class="input">UTF-8 <span class="hint" style="margin-left:2px">recorded</span> <span class="chev">⌄</span></span>
+                  <span class="input">UTF-8 <span class="hint" style="margin-left:2px">inherited</span> <span class="chev">⌄</span></span>
+                </div>
+                <div class="field">
+                  <span class="lab">Quote character <span class="anno">1</span></span>
+                  <span class="input"><span class="mono">&quot;</span> <span class="hint" style="margin-left:2px">effective</span> <span class="chev">⌄</span></span>
                 </div>
                 <div class="field full">
                   <span class="lab">Header row</span>
                   <span class="toggle"><span class="track"></span> Include column names</span>
                 </div>
               </div>
-              <div class="hint" style="margin-top:6px">Quote: <span class="mono">&quot;</span> (fixed in this engine version) <span class="anno">1</span> · delimiter and encoding are inherited from the import and sent explicitly.</div>
+              <div class="hint" style="margin-top:6px">Delimiter, encoding, and quote inherit from this dataset's import. An explicit value overrides. A dataset imported with <span class="mono">'</span> exports with <span class="mono">'</span> (N-22 fixed).</div>
             </div>
 
             <div class="group">
-              <div class="group-head"><span class="group-title">Values</span><span class="chip warn">round-trip</span></div>
+              <div class="group-head"><span class="group-title">Values</span><span class="chip">round-trip</span></div>
               <div class="form-grid">
                 <div class="field full">
                   <span class="lab">Null representation <span class="anno">2</span></span>
@@ -1722,28 +1923,29 @@ table.sample td.mono { font-size: 12px; }
               </div>
               <div class="banner warn" style="margin-top:7px">
                 <span class="bicon">⚠</span>
-                <span class="grow"><b>3 unresolved warnings:</b> 596 rows skipped, 349 conversion failures, 5.0% null.
+                <span class="grow"><b>2 unresolved warning categories:</b> malformedRow 596 rows skipped; conversionFailed 349 values.
                   Only imported rows are exported. <span class="btn quiet sm">Review</span></span>
               </div>
+              <div class="hint" style="margin-top:5px">Quality note: 5.0% of <span class="mono">discount</span> is null (quick profile, sampled 10,000 / 248,310 — not a diagnostic).</div>
             </div>
 
           </div>
         </div>
         <div class="sheet-foot">
-          <span class="note">New file by default · overwrite asks first · source unchanged</span>
+          <span class="note">New file by default · overwrite asks first · source protected</span>
           <span class="grow"></span>
           <span class="btn">Cancel</span>
-          <span class="btn primary">Export CSV</span>
+          <span class="btn primary" data-ex-id="EX-EXP-PRIMARY">Export CSV</span>
         </div>
       </div>
     </div>
 
     <!-- W7b overwrite -->
     <div class="frame-wrap">
-      <div class="sheet narrow" role="group" aria-label="Wireframe konfirmasi overwrite">
+      <div class="sheet narrow" role="dialog" aria-modal="true" aria-labelledby="exp-overwrite-title">
         <div class="sheet-head">
-          <h3>Replace existing file?</h3>
-          <div class="sub">This step appears only after you confirm the destination exists.</div>
+          <h3 id="exp-overwrite-title">Replace existing file?</h3>
+          <div class="sub">This step appears only after the engine reports that the destination exists.</div>
         </div>
         <div class="sheet-body single">
           <div class="sheet-col">
@@ -1766,16 +1968,16 @@ table.sample td.mono { font-size: 12px; }
           <span class="btn">Cancel</span>
           <span class="grow"></span>
           <span class="btn">Choose another name…</span>
-          <span class="btn danger">Replace file</span>
+          <span class="btn danger">⚠ Replace file</span>
         </div>
       </div>
     </div>
 
     <!-- W7c source protection -->
     <div class="frame-wrap">
-      <div class="sheet narrow" role="group" aria-label="Wireframe proteksi source saat export">
+      <div class="sheet narrow" role="dialog" aria-modal="true" aria-labelledby="exp-source-title">
         <div class="sheet-head">
-          <h3>Export data</h3>
+          <h3 id="exp-source-title">Export data</h3>
           <div class="sub">orders.csv · 248,310 rows × 12 columns</div>
         </div>
         <div class="sheet-body single">
@@ -1826,6 +2028,19 @@ table.sample td.mono { font-size: 12px; }
       </div>
     </div>
 
+    <!-- W7e export anyway — conditional mock (D6) -->
+    <div class="gpanel" style="max-width:720px">
+      <div class="gh"><span>Export anyway — conditional (D6)</span><span class="chip">contractual / future</span></div>
+      <div class="gb">
+        <div class="banner warn">
+          <span class="bicon">⚠</span>
+          <span class="grow"><b>Mock only — not a P2 state.</b> The P2 engine emits <span class="mono">severity: .warning</span> only; no source currently produces <span class="mono">.error</span>. This step applies only if a future contract adds an error severity.</span>
+        </div>
+        <div class="row" style="margin-top:9px"><span class="cb"></span><span class="hint">I understand the exported file may contain unresolved errors.</span></div>
+        <div class="row" style="margin-top:9px"><span class="btn">Cancel</span><span class="btn danger">⚠ Export anyway</span></div>
+      </div>
+    </div>
+
   </div>
   <ol class="notes">
     <li><b>1 Quote</b> — <span class="mono">CSVExportSettings.quoteCharacter</span> opsional dan mewarisi config (N-22 fixed); UI menampilkan quote efektif.</li>
@@ -1853,11 +2068,12 @@ table.sample td.mono { font-size: 12px; }
       <div class="gb">
         <div class="banner warn">
           <span class="bicon">⚠</span>
-          <span class="grow"><b>Preview import: 5,000 of 89,214 rows loaded.</b> 84,214 rows were not read. Counts and profiles describe the loaded rows only.</span>
+          <span class="grow"><b>Rows read 89,214 · loaded 5,000 · skipped 12 · not loaded 84,202 (preview limit).</b>
+            Counts and profiles describe the 5,000 loaded rows only.</span>
           <span class="actions"><span class="btn">Continue with preview</span><span class="btn primary">Load full file</span></span>
         </div>
         <div class="row" style="margin-top:7px;font-size:11px;color:var(--ds-text-secondary)">
-          <span class="mono">rowsOmitted 84,214</span><span>·</span><span class="mono">isPartial true</span><span>·</span>
+          <span class="mono">rowsOmitted 84,202</span><span>·</span><span class="mono">isPartial true</span><span>·</span>
           <span>config: comma · UTF-8 · header · skip malformed</span>
           <span style="margin-left:auto">The full file is re-imported with the same recorded settings.</span>
         </div>
@@ -1870,7 +2086,7 @@ table.sample td.mono { font-size: 12px; }
         <div class="banner warn">
           <span class="bicon">⚠</span>
           <span class="grow"><b>orders.csv was evicted to free memory.</b> 248,310 rows × 12 columns and the import configuration are still known, but rows and profile are unavailable until reload.</span>
-          <span class="actions"><span class="btn">Reload</span><span class="btn primary">Reload now</span></span>
+          <span class="actions"><span class="btn primary" data-ex-id="EX-DS-RELOAD">Reload</span><span class="btn">Re-import…</span></span>
         </div>
         <div class="row" style="margin-top:7px;font-size:11px;color:var(--ds-text-secondary)">
           <span>Pinned: <b>no</b></span><span>·</span><span>Source present at last check</span><span>·</span>
@@ -1897,7 +2113,7 @@ table.sample td.mono { font-size: 12px; }
     </div>
 
     <div class="gpanel wide">
-      <div class="gh"><span>Source missing — reload blocked, relink belum ada</span><span class="chip err">missing</span></div>
+      <div class="gh"><span>Source missing — reload blocked</span><span class="chip err">missing</span></div>
       <div class="gb">
         <div class="banner err">
           <span class="bicon">✕</span>
@@ -1917,7 +2133,7 @@ table.sample td.mono { font-size: 12px; }
       <div class="gb">
         <div class="banner warn">
           <span class="bicon">⚠</span>
-          <span class="grow"><b>Memory estimate exceeds the budget: 312 MB of 256 MB.</b> Evict a dataset you no longer need, or raise the budget in settings before importing more data.</span>
+          <span class="grow"><b>Memory estimate exceeds the budget: 312 MB of 256 MB.</b> Evict a dataset you no longer need before importing more data.</span>
           <span class="actions"><span class="btn">Evict dataset…</span><span class="btn">Memory details</span></span>
         </div>
         <div class="row" style="margin-top:7px;font-size:11px;color:var(--ds-text-secondary)">
@@ -1932,7 +2148,7 @@ table.sample td.mono { font-size: 12px; }
       <div class="gb">
         <div class="banner">
           <span class="bicon">⚑</span>
-          <span class="grow"><b>orders.csv is pinned and cannot be evicted.</b> Pinned is the engine’s “currently in use” contract. Unpin it before evicting or switching datasets.</span>
+          <span class="grow"><b>orders.csv is pinned and cannot be evicted.</b> Pinned is the engine’s “currently in use” contract. Switching datasets pins the new dataset first, then unpins this one; unpin only after another dataset is active.</span>
           <span class="actions"><span class="btn">Unpin…</span><span class="btn">Keep pinned</span></span>
         </div>
       </div>
@@ -1940,10 +2156,10 @@ table.sample td.mono { font-size: 12px; }
 
   </div>
   <ol class="notes">
-    <li><b>Partial</b> — satu-satunya state yang menawarkan “Load full file” langsung dari banner; tidak ada klaim bahwa 5.000 baris mewakili 89.214.</li>
+    <li><b>Partial</b> — satu-satunya state yang menawarkan “Load full file” langsung dari banner. 5.000 loaded dari 89.214 read; 84.202 tidak dimuat; 12 skipped. Tidak ada klaim bahwa 5.000 baris mewakili populasi.</li>
     <li><b>Evicted</b> — metadata tetap (schema, row count, config, runtime snapshot); jangan tampilkan preview lama. Reload bisa gagal karena source berubah/hilang → dua state di bawah.</li>
     <li><b>Changed vs missing</b> — dua error berbeda dari engine (<span class="mono">sourceChangedOnReload</span> vs <span class="mono">sourceMissingOnReload</span>); copy tidak boleh menyamakan keduanya.</li>
-    <li><b>Over budget</b> — angka adalah estimasi footprint, bukan RSS (Spek §5.6). Tombol “raise the budget” belum ada; jangan mengarang setting.</li>
+    <li><b>Over budget</b> — angka adalah estimasi footprint, bukan RSS (Spek §5.6). Budget hanya di-set saat init; tidak ada tombol raise/lower.</li>
     <li><b>Pinned</b> — eviction eksplisit ditolak engine (<span class="mono">datasetPinned</span>); UI menonaktifkan aksi dan menjelaskan alasan.</li>
   </ol>
 </section>
@@ -1971,7 +2187,7 @@ table.sample td.mono { font-size: 12px; }
           <span class="k">Rows</span><span class="v">248,310</span>
           <span class="k">Columns</span><span class="v">12</span>
           <span class="k">File size</span><span class="v">38.4 MB</span>
-          <span class="k">Delimiter / encoding</span><span class="v">, / UTF-8</span>
+          <span class="k">Delimiter / encoding / quote</span><span class="v">, / UTF-8 / &quot;</span>
           <span class="k">Source</span><span class="v">unchanged ✓</span>
         </div>
         <div class="hint" style="margin-top:7px">File size is reported by the engine after the file is written.</div>
@@ -1985,7 +2201,8 @@ table.sample td.mono { font-size: 12px; }
         <div class="banner err">
           <span class="bicon">✕</span>
           <span class="grow"><b>Could not write the export file.</b><br>
-            The destination folder is not writable or the disk is full. No artifact was created; the source is unchanged.</span>
+            <span class="mono">Error: You don’t have permission to save the file “orders_clean.csv” in the folder “Documents”.</span>
+            Check permissions or free disk space, or choose another destination. No artifact was created; the source is unchanged.</span>
         </div>
         <div class="kv" style="margin-top:9px">
           <span class="k">Destination</span><span class="v">~/Documents/orders_clean.csv</span>
@@ -2045,7 +2262,7 @@ table.sample td.mono { font-size: 12px; }
 
   <h3 style="font-size:14px;margin:18px 0 8px">10.2 Fokus &amp; target</h3>
   <ul class="small-list">
-    <li>Focus ring: outline 2 px <span class="mono">accent</span>, offset 1 px (token <span class="mono">focus/ring</span>), terlihat di light dan dark. Contoh: sel <span class="mono">total</span> baris 5 di W4.</li>
+    <li>Focus ring: outline 2 px <span class="mono">accent</span>, offset 1 px (token <span class="mono">focus/ring</span>). Contoh: sel <span class="mono">total</span> baris ke-5 di W4.</li>
     <li>Target pointer minimum 24×24 px untuk kontrol ikon (WCAG 2.2 AA 2.5.8). Kontrol visual tetap 22 px; area klik diperluas lewat padding, bukan token baru.</li>
     <li>Baris grid tinggi 28 px; checkbox seleksi 13 px di dalam area 24×24; seluruh baris dapat diklik untuk seleksi.</li>
     <li>Urutan fokus mengikuti urutan baca visual; tidak ada focus trap di sheet selain sheet itu sendiri.</li>
@@ -2057,7 +2274,7 @@ table.sample td.mono { font-size: 12px; }
     <tbody>
       <tr><td>Sel nilai</td><td>“Row 4, total, 210.75, decimal”</td></tr>
       <tr><td>Sel null</td><td>“Row 2, discount, null” (bukan “kosong”)</td></tr>
-      <tr><td>Sel empty</td><td>“Row 4, discount, empty string” (bukan “null”)</td></tr>
+      <tr><td>Sel empty</td><td>“Row 4, note, empty string” (string column; bukan “null”)</td></tr>
       <tr><td>Sel invalid</td><td>“Row 3, items, invalid, original n/a, integer conversion failed”</td></tr>
       <tr><td>Row selected</td><td>“Row 4, selected” + <span class="mono">aria-current</span>; jumlah terpilih diumumkan saat berubah</td></tr>
       <tr><td>Sort preview-only</td><td>“Sorted by total, descending, preview only. Source order unchanged.”</td></tr>
@@ -2065,12 +2282,12 @@ table.sample td.mono { font-size: 12px; }
       <tr><td>Progress</td><td>“Full profile, 4 of 12 columns, 33 percent” (accessibilityValue)</td></tr>
       <tr><td>Pin</td><td>“orders.csv, pinned; will not be evicted”</td></tr>
       <tr><td>Evicted</td><td>“orders.csv, evicted; metadata only; reload to use”</td></tr>
-      <tr><td>Export warning</td><td>“3 unresolved warnings will not block export; review before exporting”</td></tr>
+      <tr><td>Export warning</td><td>“2 warning categories will not block export; review before exporting”</td></tr>
     </tbody>
   </table>
 
   <h3 style="font-size:14px;margin:18px 0 8px">10.4 Kontras terukur (token existing)</h3>
-  <p class="hint" style="margin:0 0 8px">Diukur untuk spike ini dengan luminansi relatif WCAG 2.1, latar terkomposit untuk tint 8–12%.
+  <p class="hint" style="margin:0 0 8px">Diukur untuk spike ini dengan luminansi relatif WCAG 2.1, latar terkomposit untuk tint 12%.
     Nilai di bawah konsisten dengan klaim <span class="mono">tokens.md</span>; tidak ada token baru.</p>
   <table class="matrix">
     <thead><tr><th>Pasangan</th><th>Light</th><th>Dark</th><th>Status</th></tr></thead>
@@ -2091,22 +2308,43 @@ table.sample td.mono { font-size: 12px; }
     dengan label teks, bukan <span class="mono">idle</span>. Jika pola itu diperlukan di layar lain, harus lewat review token (bukan diakali di view).
   </div>
 
-  <h3 style="font-size:14px;margin:18px 0 8px">10.5 Motion, ukuran teks, dan batasan</h3>
+  <h3 style="font-size:14px;margin:18px 0 8px">10.5 Semantik sheet &amp; grid</h3>
+  <ul class="small-list">
+    <li><b>Sheet:</b> <span class="mono">role="dialog"</span>, <span class="mono">aria-modal="true"</span>, <span class="mono">aria-labelledby</span> menunjuk judul sheet. SwiftUI native sheet/NSWindow sheet adalah default; jika custom overlay, semantik ini wajib.</li>
+    <li><b>Grid:</b> <span class="mono">role="grid"</span>, <span class="mono">aria-rowcount</span> (total setelah filter), <span class="mono">aria-colcount</span> (12), dan header kolom terasosiasi. <span class="mono">aria-rowindex</span> mengikuti posisi tampilan, bukan row ID sumber.</li>
+    <li><b>Row/column header:</b> setiap sel membawa row ID stabil + nama kolom; badge <span class="mono">⚠ 2 warnings</span> bukan warna saja.</li>
+    <li><b>Traceability:</b> wireframe memuat <span class="mono">data-ex-id</span> untuk kontrol utama (mis. <span class="mono">EX-PRV-GRID</span>, <span class="mono">EX-EXP-PRIMARY</span>) dan dipetakan di <span class="mono">prototype-hooks.md</span> §2.1.</li>
+  </ul>
+
+  <h3 style="font-size:14px;margin:18px 0 8px">10.6 Ukuran terukur</h3>
+  <table class="matrix">
+    <thead><tr><th>Elemen</th><th>Terukur (Chromium, border-box)</th><th>Catatan</th></tr></thead>
+    <tbody>
+      <tr><td>Frame W4</td><td>1100 × 700</td><td>window minimum; grid 538 px</td></tr>
+      <tr><td>Frame W4b</td><td>1280 × 820</td><td>design target; grid 718 px</td></tr>
+      <tr><td>Sidebar / inspector</td><td>240 / 320</td><td>sesuai token</td></tr>
+      <tr><td>Import sheet</td><td>920 × 668</td><td>body scroll internal; tidak melebihi window 700</td></tr>
+      <tr><td>Export sheet</td><td>720 × 660</td><td>body scroll internal; tidak melebihi window 700</td></tr>
+      <tr><td>Overwrite / source-protection</td><td>720 × auto (&lt; 400)</td><td>tidak perlu scroll</td></tr>
+    </tbody>
+  </table>
+
+  <h3 style="font-size:14px;margin:18px 0 8px">10.7 Motion, ukuran teks, dan batasan</h3>
   <ul class="small-list">
     <li>Tidak ada animasi dekoratif. Progress bar hanya bergerak saat progres berubah; tidak ada animasi loop.</li>
     <li>Hormati <span class="mono">accessibilityReduceMotion</span>: transisi sheet menjadi fade 0 ms; progress tetap.</li>
     <li>Ukuran teks mengikuti dynamic type sistem sampai batas yang tidak memecah grid; kolom lebar minimum 80 px dan nilai panjang dipotong dengan ellipsis + detail sel.</li>
     <li>Status tidak pernah hanya warna: selalu ada ikon + teks (<span class="mono">NULL</span>, <span class="mono">&quot;&quot;</span>, <span class="mono">invalid</span>, <span class="mono">sampled</span>, <span class="mono">pinned</span>).</li>
     <li>Hint tidak time-limited; report dan diagnostics dapat dibuka ulang kapan saja (Spek §3.8).</li>
-    <li><b>Gap:</b> SwiftUI <span class="mono">Table</span> vs custom grid untuk 100 kolom belum diputuskan; jika custom, <span class="mono">role="grid"</span>/<span class="mono">aria-rowindex</span> setara harus diekspos (lihat <span class="mono">prototype-hooks.md</span>).</li>
+    <li><b>Gap:</b> SwiftUI <span class="mono">Table</span> vs custom grid untuk 100 kolom belum diputuskan; semantik §10.5 wajib ditutup di <span class="mono">[UI]</span>.</li>
   </ul>
 </section>
 
 <hr class="rule">
 <p class="footer">
   Wireframes ini low-fi dan non-interaktif. Token dari <span class="mono">docs/design/tokens.md</span> (FROZEN).
-  Status: <b>reviewable, belum FROZEN</b>. Keputusan owner tercatat di <span class="mono">review-checklist.md</span>.
-  Data dummy domain orders/customers (konsisten dengan shell) — bukan lorem ipsum.
+  Status: <b>REVISION 1 — review r1 FAIL; D1–D12 decided; FROZEN pending r2</b>.
+  Respons: <span class="mono">design-review-round1-response.md</span>. Data dummy domain orders/customers (konsisten dengan shell) — bukan lorem ipsum.
 </p>
 
 </div>
