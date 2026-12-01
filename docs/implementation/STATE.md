@@ -126,4 +126,4 @@ r4 findings: 0 blocking/0 major/4 minor. N-19/N-20 dikoreksi; **N-21/N-22 ditutu
 
 ## Card Berikutnya
 
-1. **TASK-P2-005 `[UI]` Explore** (post-FROZEN): app/SwiftUI target scaffolding + Explore slice (import flow, preview grid, profiling panel, export action), wiring ke engine. Rekomendasi sesi baru (mode UI).
+1. **TASK-P2-005 `[UI]` Explore** (post-FROZEN): app/SwiftUI target scaffolding + Explore slice (import flow, preview grid, profiling panel, export action), wiring ke engine. Handoff siap: `docs/handoff/P2-005-explore-ui.md`. Rekomendasi sesi baru (mode UI).
