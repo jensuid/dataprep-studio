@@ -1,6 +1,7 @@
 # P2 Gate Readiness — Data Engine & Explore
 
-> **POST-REMEDIATION (2026-12-01): blocking r1 FIXED (commit `4890a0f`, 178/178); gate round 2 PENDING.**
+> **GATE ROUND 2 (2026-12-01): FAIL — 0 blocking, 7 major, 4 minor.** Lihat `gate-report-round2.md`.
+> Blocking r1 FIXED, tetapi M-03/M-04 PARTIAL dan N-01..N-05 terbuka.
 > **POST-REVIEW (2026-12-01): gate round 1 FAILED.** Lihat `gate-report-round1.md`.
 > Klaim PASS untuk sampled-vs-exact dan memory/handle di dokumen ini terbukti overstated (B-02/B-04).
 >

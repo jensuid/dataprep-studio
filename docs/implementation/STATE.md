@@ -7,7 +7,7 @@
 
 | Item | Nilai |
 |---|---|
-| Milestone aktif | **P2 — Data Engine & Explore (IN-PROGRESS)** — P2-001..P2-004 DONE; gate r1 FAIL → **remediasi selesai (`4890a0f`, 178/178)**; **gate round 2 menunggu sesi independen**. |
+| Milestone aktif | **P2 — Data Engine & Explore (IN-PROGRESS)** — P2-001..P2-004 DONE; gate r1 FAIL → remediasi `4890a0f`; **gate r2 FAIL (0 blocking, 7 major)**; TASK-P2-REM-2 pending keputusan owner. |
 | Spek acuan | `DataPrep_Studio_Improved_Software_Specification_v2.md` + `docs/plan/01-implementation-plan.md` |
 | Phase 0 | SELESAI — Conditional Go; laporan `docs/phase-0/`; spike `spikes/` |
 | Protokol eksekusi | **NORMATIF** — `docs/EXECUTION_PROTOCOL.md` (diratifikasi owner) |
@@ -36,11 +36,23 @@
 
 ## Sedang di Tengah
 
-Tidak ada card IN-PROGRESS. Gate r1 FAIL → TASK-P2-REM-1 **DONE** (commit `4890a0f`, 178/178): B-01..B-04, M-01..M-04, M-08 diperbaiki + 11 test regresi. **Gate round 2 belum dijalankan** dan wajib sesi/agent independen.
+Tidak ada card IN-PROGRESS. Gate r2 **FAIL** (2026-12-01): 0 blocking/7 major/4 minor (`docs/phase-2/gate-report-round2.md`). B-01..B-04 dan M-01/M-02/M-08 FIXED; M-03/M-04 PARTIAL; N-01..N-05 major implementasi + N-06/N-07 gap ratifikasi. TASK-P2-REM-2 belum dimulai; menunggu DEC-BRIEF-12/13 dan lingkup.
 
 ## Keputusan Tertunda (DEC-BRIEF)
 
-Tidak ada. DEC-BRIEF-8/9/10/11 + lingkup REM-1 **diratifikasi owner 2026-12-01** dan dipindahkan ke `docs/plan/decision-log.md`.
+DEC-BRIEF-8/9/10/11 + lingkup REM-1 **diratifikasi owner 2026-12-01** dan dipindahkan ke `docs/plan/decision-log.md`. Dua keputusan baru menunggu owner:
+
+**DEC-BRIEF-12: Deferral M-05 (reload tanpa fingerprint)**
+- Konteks: gate r2 N-06 — M-05 tidak tercantum di DEC-BRIEF-11, padahal STATE mengklaim “M-05..M-10 didefer resmi”. Probe: source 2→4 baris, reload sukses dengan `generation=0`, tanpa diagnostic.
+- Opsi: **A** ratifikasi deferral resmi (reload selalu recompute; generation tetap; risiko didokumentasikan); **B** implementasikan fingerprint (size/mtime) + `stale`/diagnostic sebelum gate r3.
+- Acuan: §4.2/§5.5.
+- Status: **MENUNGGU OWNER**.
+
+**DEC-BRIEF-13: Konvensi “quoted = literal”**
+- Konteks: gate r2 N-07 — import memperlakukan field ber-quote sebagai literal (`"NA"` ≠ null, `""` = empty) sehingga quoting mengubah arti `EmptyStringPolicy`/null tokens; belum ada ratifikasi/update dokumentasi.
+- Opsi: **A** ratifikasi konvensi + dokumentasikan di kontrak import/Spek; **B** tambah flag kompatibilitas `treatQuotedFieldsAsLiteral` (default lama); **C** revert ke perilaku lama.
+- Acuan: §4.2 (null tokens & empty-string policy), A2/§8.
+- Status: **MENUNGGU OWNER**.
 
 ## Checklist P2-001 — hasil eksekusi (2026-12-01)
 
@@ -54,9 +66,9 @@ Tidak ada. DEC-BRIEF-8/9/10/11 + lingkup REM-1 **diratifikasi owner 2026-12-01**
 | 2 | Malformed rows & parser robustness | **FIXED (B-01) — r2 pending** | Tokenizer quote/escape/multiline/BOM/CRLF; policy fail/skip/quarantine; report invariant teruji. **Gap:** header collision (`a,a,a_2`) memicu duplikat + trap `SIGILL` (B-01). |
 | 3 | Schema/type inference + override | **FIXED (B-03/M-01) — r2 pending** | Inference semua baris, source preservation, override policy ada. **Gap:** force-unwrap crash saat cancellation (B-03); `failed` di-cap 5 padahal 7 kegagalan (M-01). |
 | 4 | Profiling exact vs sampled | **FIXED (B-02) — r2 pending** | Quick/full, basis, sampling, cache, progress/cancel ada. **Gap:** min/max dari sample tetap `.exact*` (`isExact == true`) — melanggar §4.3 (B-02). |
-| 5 | Preview pagination + filter/sort/search | **FIXED (M-02) — r2 pending** | Projection/filter/search/stable sort/`rowIDs` lulus. **Gap:** null vs empty vs invalid collapse menjadi `""` di cell tampilan (M-02). |
+| 5 | Preview pagination + filter/sort/search | **FIXED (M-02)** | Projection/filter/search/stable sort/`rowIDs` lulus. **Gap:** null vs empty vs invalid collapse menjadi `""` di cell tampilan (M-02). |
 | 6 | Layer boundary & runtime separation | **CLOSED (engine) by P2-002** | DataFrame hanya di dalam actor; `DatasetRuntimeMetadata` (status/result/diagnostics/cache/progress type) metadata-only, non-Codable, diaudit via Mirror. Wiring UI menunggu card `[UI]` Explore. |
-| 7 | Export parity & source safety | **FIXED (M-03/M-04) — r2 pending** | Source safety PASS (langsung + symlink), encoding/null/overwrite ada. **Gap:** null vs empty berubah saat round-trip (M-03); date/decimal type regression (M-04). |
+| 7 | Export parity & source safety | **PARTIAL (M-03/M-04; N-01..N-03)** | Source safety PASS (langsung + symlink), encoding/null/overwrite ada. **Gap:** null vs empty berubah saat round-trip (M-03); date/decimal type regression (M-04). |
 | 8 | Main-thread responsiveness | **DEFERRED → P2-004** | Import/profiling berjalan di actor (bukan MainActor), tetapi guard responsivitas terukur baru dibuat di P2-004. |
 | 9 | Large-file measured behavior | **PARTIAL (M-06, menunggu owner)** | Preflight estimasi + rekomendasi ada. **Gap:** §4.2 "MUST be measured" belum; benchmark 1M/release belum → ratifikasi DEC-BRIEF-11. |
 
@@ -74,7 +86,7 @@ Tidak ada. DEC-BRIEF-8/9/10/11 + lingkup REM-1 **diratifikasi owner 2026-12-01**
 
 | Area (card) | Status | Bukti / residual |
 |---|---|---|
-| (a) Handle lifecycle / artifact | **FIXED (B-04) — r2 pending** | Tombstone/pin/evict/reload ada. **Gap:** reload mengabaikan drop/reorder/policy dan mengembalikan data lama secara diam-diam (B-04). |
+| (a) Handle lifecycle / artifact | **PARTIAL (B-04 fixed; N-05 edge)** | Tombstone/pin/evict/reload ada. **Gap:** reload mengabaikan drop/reorder/policy dan mengembalikan data lama secara diam-diam (B-04). |
 | (b) Budget/cost-aware memory policy | **CLOSED (pin contract DEC-BRIEF-9)** | Estimasi footprint typed + source frame; budget LRU configurable (`0` = unlimited); pinned & non-recomputable tidak pernah dievict; `MemoryStatus` over-budget. Count FIFO dihapus (test lama diganti, alasan di commit). |
 | (c) Large-file preflight/limitation | **CLOSED (estimated)** | `preflightImport` sniff 128 KB → estimasi rows/columns/resident bytes vs budget + rekomendasi; bukan jaminan RAM (sesuai §5.6). Benchmark 1M row → P6. |
 | (d) Export artifact + safety/parity | **CLOSED** | Encoding/null/overwrite policy; source path selalu ditolak (canonical); atomic write; parity round-trip + source unchanged; `ExportArtifact` row/column/bytes. |
@@ -88,9 +100,9 @@ Status: **FAIL r1 → REMEDIATED (commit `4890a0f`); gate round 2 PENDING.** Lap
 | Import/profile/export integration | `P2IntegrationTests`, total 167/167 | PASS |
 | Main-thread responsiveness | ticker guard import/full profile/export | PASS |
 | Sampled vs exact labeling | `sampledValue` + regresi test; tidak pernah exact | **FIXED (B-02)** |
-| Memory/handle + source safety | reload replay drop/reorder/policy; export bytes PASS | **FIXED (B-04)** |
+| Memory/handle + source safety | reload replay OK untuk skenario r1; edge `rejectOperation` gagal (N-05) | **PARTIAL (B-04/N-05)** |
 
-B-01 crash header-collision dan B-03 crash cancellation juga FIXED dengan test regresi. M-01..M-04/M-08 FIXED; M-05/M-06/M-07/M-09/M-10 didefer resmi (DEC-BRIEF-11). **Round 2 harus direview sesi/agent independen.**
+**Gate r2 (2026-12-01): FAIL** — 0 blocking/7 major/4 minor (`docs/phase-2/gate-report-round2.md`). FIXED: B-01..B-04, M-01/M-02/M-08. PARTIAL: M-03 (N-01/N-02), M-04 (N-03). Major baru: N-04 (cancellation commit), N-05 (reload reject), N-06 (M-05 deferral tak diratifikasi), N-07 (konvensi quoted=literal). Round 3 setelah REM-2.
 
 ## Backlog
 
@@ -105,9 +117,14 @@ B-01 crash header-collision dan B-03 crash cancellation juga FIXED dengan test r
 | P2-003 residual: reload tanpa fingerprint | `reload` menghitung ulang dari source+config, tetapi belum membandingkan fingerprint source; file yang berubah akan tampak sebagai versi generation lama. Fingerprint/staleness → P3. |
 | P2-003 residual: export formatting | Tanggal selalu ISO8601 dan decimal memakai representasi Double; opsi format tanggal/decimal di dialog §4.8 belum ada. |
 | P2-003 residual: 1M-row benchmark | Preflight memakai heuristik 16 byte/value + ukuran file; belum ada benchmark release/1M row untuk memvalidasi estimasi dan waktu import. → P6. |
+| Gate r2 N-01/N-02 | Export null vs empty: policy `.emptyString` dan `nullRepresentation` kustom belum round-trip; target REM-2. |
+| Gate r2 N-03 | Export belum menghormati `decimalSeparator`/`thousandsSeparator`; target REM-2. |
+| Gate r2 N-04 | `schemaOverride` meng-commit mutasi sebelum `CancellationError`; target REM-2 (atomik/rollback). |
+| Gate r2 N-05 | Reload gagal untuk config `.rejectOperation` + override `.keepOriginal`; target REM-2. |
+| Gate r2 N-08..N-11 | Minor: invalid display, schema vs columnOrder, import preview 100, assertion cancellation state; target REM-2. |
 | P2-002 residual: default profiling thresholds | Default 100k/10k diwarisi scaffold; belum divalidasi benchmark. Configurable, tetapi angka final menunggu pengukuran P6. |
 | P2-002 residual: UI wiring | Preview/profiling/metadata contract belum dikonsumsi UI; menunggu Design Spike Explore FROZEN + card `[UI]`. |
 
 ## Card Berikutnya
 
-1. **TASK-P2-GATE round 2** (sesi/agent independen, §7): review ulang `docs/phase-2/gate-report-round1.md` + commit remediasi `4890a0f`, jalankan verify sendiri, uji regresi B-01..B-04 + M-01..M-04/M-08, lalu beri verdict. Gate scope = engine (DEC-BRIEF-11); P2-DESIGN/UI tetap TODO dan bukan bagian gate ini.
+1. **TASK-P2-REM-2 — remediasi gate r2** (setelah owner memutuskan DEC-BRIEF-12/13 + lingkup): tutup N-01..N-05 + N-08..N-11 dengan test regresi yang meng-assert nilai/state, lalu gate round 3 independen.
