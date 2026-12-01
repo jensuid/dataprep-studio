@@ -52,7 +52,7 @@ Kontrak visual terkunci. Perubahan apa pun pada token memerlukan review eksplisi
 
 ---
 
-## P2 Explore — Keputusan owner diratifikasi 2026-12-01 (FROZEN PENDING QA)
+## P2 Explore — FROZEN 2026-12-02 (owner visual sign-off)
 
 Owner menyetujui rekomendasi Design Spike Explore (`docs/design/explore/`, commit `2ee7966`). Keputusan yang dikunci:
 
@@ -74,9 +74,12 @@ Owner menyetujui rekomendasi Design Spike Explore (`docs/design/explore/`, commi
 | Prioritas | P0/P1/P2 §5 disetujui; needs-contract §6 diterima non-blocking (N6 sudah selesai di REM-4) |
 | A11y | Rencana A1–A12 diterima; bukti implementasi wajib saat `[UI]` |
 
-**Status: keputusan terkunci; r1 FAIL → revisi 1 → r2 PASS-WITH-CAVEATS → revisi 2 → r3 PASS-WITH-CAVEATS; menunggu owner visual sign-off + entri final; BELUM FROZEN.** Laporan: `design-review-round1.md`, `design-review-round1-response.md`, `design-review-round2.md`. Checklist DoD FROZEN masih membuka:
-- review UX/visual oleh sesi/agent berbeda (C6) — **r1 FAIL → r2/r3 PASS-WITH-CAVEATS; tinggal owner visual sign-off**;
-- visual sign-off owner light+dark pada 1280×820 dan 1100×700 — belum dicatat eksplisit;
-- sign-off a11y (bukti implementasi) — dilakukan saat `[UI]`.
+**Status: FROZEN — owner visual sign-off 2026-12-02.** Riwayat review: r1 FAIL (6 blocking) → revisi 1 → r2 PASS-WITH-CAVEATS → revisi 2 → r3 PASS-WITH-CAVEATS. Tidak ada blocker desain tersisa.
 
-Card `[UI]` TASK-P2-005 **tetap BLOCKED** sampai entri FROZEN final ditulis. Jangan menutup FROZEN hanya karena keputusan D1–D12 sudah disetujui.
+**Caveat yang dikunci saat FROZEN:**
+- **D6 conditional/future:** “Export anyway” hanya dirender sebagai mock contractual; tidak boleh diimplementasikan di `[UI]` sampai engine memiliki sumber diagnostic `severity == .error`. D6 bukan acceptance criterion P2.
+- **F-21:** kontrak a11y (role dialog/grid, aria-modal/labelledby, aria-selected/rowindex) selesai; bukti native sheet/grid/VoiceOver/focus menunggu `[UI]`/P4.
+- **R3-01 (minor):** `aria-current` pada kolom profile terpilih masih ada padahal kontrak “hanya source aktif”; perbaiki/verifikasi saat `[UI]`.
+- **A11y A1–A12:** rencana disetujui; bukti implementasi (keyboard, VoiceOver, target 24×24, Reduce Motion) wajib saat `[UI]`.
+
+**Artefak terkunci:** `docs/design/explore/` (revisi 2, commit `b398cbc`) + review r1–r3. **Card `[UI]` TASK-P2-005 dibuka** setelah entri ini; perubahan visual setelah FROZEN memerlukan review owner eksplisit (C5).

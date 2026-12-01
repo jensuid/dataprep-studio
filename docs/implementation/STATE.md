@@ -7,7 +7,7 @@
 
 | Item | Nilai |
 |---|---|
-| Milestone aktif | **P2 — Data Engine & Explore (IN-PROGRESS)** — gate engine PASS-WITH-CAVEATS + REM-4 DONE; Explore D1–D12 ratified; **r3 PASS-WITH-CAVEATS; menunggu owner visual sign-off + entri FROZEN**; `[UI]` blocked. |
+| Milestone aktif | **P2 — Data Engine & Explore (IN-PROGRESS)** — gate engine PASS-WITH-CAVEATS + REM-4 DONE; **Explore FROZEN 2026-12-02**; `[UI]` TASK-P2-005 dibuka (app target + slice). |
 | Spek acuan | `DataPrep_Studio_Improved_Software_Specification_v2.md` + `docs/plan/01-implementation-plan.md` |
 | Phase 0 | SELESAI — Conditional Go; laporan `docs/phase-0/`; spike `spikes/` |
 | Protokol eksekusi | **NORMATIF** — `docs/EXECUTION_PROTOCOL.md` (diratifikasi owner) |
@@ -36,31 +36,16 @@
 | TASK-P2-REM-2 | Remediasi gate r2: N-01/N-02 null-vs-empty export (token tervalidasi/efektif), N-03 decimal/thousands export, N-04 `schemaOverride` atomik saat cancellation, N-05 reload replay-safe untuk `.rejectOperation`, M-05/N-06 fingerprint source (reload menolak file berubah), N-07 quoted-literal diratifikasi + didokumentasikan, N-08 invalid display, N-09 schema order, N-10 import preview bound, N-11 assertion state. Commit `c096494`; 12 test (8 regresi perilaku + 3 kontrak/ratifikasi + 1 compile-red; N-15), total **190/190** via `./scripts/verify.sh` (2026-12-01). M-04 dilanjutkan dan ditutup di REM-3 (`67b7164`). |
 | TASK-P2-REM-3 | Remediasi gate r3: N-12 format desimal fixed-point (tanpa eksponen, kedua locale), N-13 error source hilang vs berubah, N-14 invalid-empty display `<invalid>`, N-17 validasi decimal≠thousands & separator≠delimiter, N-18 export mewarisi delimiter import; koreksi klaim N-15/N-16. Commit `67b7164`; 6 test (5 regresi perilaku + 1 compile-red, N-20), total **196/196** via `./scripts/verify.sh` (2026-12-01). |
 | TASK-P2-GATE (engine) | **PASS-WITH-CAVEATS** owner-ratified 2026-12-01 (DEC-BRIEF-16). r1 4 blocking → r2 7 major → r3 1 major → r4 0 blocking/0 major/4 minor. Remediasi `4890a0f`, `c096494`, `67b7164`; exit criteria engine terpenuhi; verify **196/196**; tag `p2-engine-gate`. Caveat N-21/N-22 → TASK-P2-REM-4 (prasyarat UI); P2-DESIGN/UI belum. |
+| TASK-P2-DESIGN | Design Spike Explore **FROZEN 2026-12-02** (owner visual sign-off): arah A — table-first/profile inspector; D1–D12 + copy + prioritas + needs-contract; r1 FAIL → r2/r3 PASS-WITH-CAVEATS. Artefak `docs/design/explore/` (revisi 2 `b398cbc`). Caveat: D6 conditional/future, F-21 native evidence `[UI]`, R3-01 minor, a11y evidence `[UI]`. |
 | TASK-P2-REM-4 | Export parity N-21/N-22: `encoding`/`quoteCharacter` opsional mewarisi config, quote efektif untuk quoting/doubling, validasi separator newline/delimiter/quote + encoding lossless; 8 test parity; commit `6bbdc59`; verify **204/204** (2026-12-01). Prasyarat `[UI]` terpenuhi. |
 
 ## Sedang di Tengah
 
-Tidak ada card IN-PROGRESS. REM-4 **DONE** (`6bbdc59`, 204/204). **P2-DESIGN r3 PASS-WITH-CAVEATS** — F-08/F-14/fake progress fixed; F-21 kontrak selesai (bukti native `[UI]`), F-09 conditional, R3-01 minor. **Menunggu owner visual sign-off + entri FROZEN**; `[UI]` tetap BLOCKED.
+Tidak ada card IN-PROGRESS. **P2-DESIGN FROZEN 2026-12-02** — owner visual sign-off light+dark 1280/1100; caveat D6 conditional/F-21 native evidence/R3-01 minor di `FROZEN.md`. REM-4 DONE. **TASK-P2-005 `[UI]` siap dibuka** (app target + Explore slice).
 
 ## Keputusan Tertunda (DEC-BRIEF)
 
-DEC-BRIEF-8..17 **diratifikasi owner** (lihat decision-log). Satu langkah FROZEN yang belum terpenuhi (bukan keputusan desain, melainkan QA):
-
-**FROZEN-GATE-1: Review UX/visual Explore (C6) + sign-off owner**
-- Konteks: D1–D12, copy, prioritas, needs-contract sudah disetujui; `docs/design/explore/` masih berstatus reviewable.
-- Syarat: review UX/visual oleh sesi/agent berbeda + owner membuka `wireframes.html` pada 1280×820/1100×700 light+dark; temuan ditutup/dicatat.
-- Opsi: **A** jalankan reviewer desain independen sekarang lalu sign-off; **B** owner override C6 secara eksplisit dan FROZEN langsung (risiko dicatat); **C** tunda.
-- Status: **MENUNGGU OWNER**.
-
-## Keputusan Tertunda (DEC-BRIEF)
-
-DEC-BRIEF-8..17 **diratifikasi owner** (lihat decision-log). Pekerjaan FROZEN yang tersisa:
-
-**FROZEN-GATE-1: revisi design + review UX/visual r2 + sign-off owner**
-- Konteks: review r1 `FAIL` — 6 blocking (F-01..F-06): angka `rowsRead`/partial, statistik sampled mustahil, empty string di kolom decimal, “raise budget” fiktif, diagnostic fiktif, state 0-row; plus 11 major (filter/sort demo, ukuran sheet, copy, a11y).
-- Syarat: desainer merevisi artefak; reviewer yang sama melakukan r2; owner visual sign-off 1280×820/1100×700 light+dark; entri FROZEN final.
-- Opsi: **A** revisi + r2 (jalur normal, direkomendasikan); **B** owner override C6 dan FROZEN dengan caveat (risiko dicatat); **C** tunda.
-- Status: **r3 PASS-WITH-CAVEATS — menunggu owner visual sign-off + entri FROZEN**.
+Tidak ada. DEC-BRIEF-8..17 + FROZEN Explore **diratifikasi owner** (lihat decision-log).
 
 ## Checklist P2-001 — hasil eksekusi (2026-12-01)
 
@@ -141,4 +126,4 @@ r4 findings: 0 blocking/0 major/4 minor. N-19/N-20 dikoreksi; **N-21/N-22 ditutu
 
 ## Card Berikutnya
 
-1. **Owner visual sign-off** `wireframes.html` light+dark @1280×820 & 1100×700 → tulis entri FROZEN (D6 conditional, F-21 native evidence `[UI]`, R3-01 minor) → buka TASK-P2-005 `[UI]`.
+1. **TASK-P2-005 `[UI]` Explore** (post-FROZEN): app/SwiftUI target scaffolding + Explore slice (import flow, preview grid, profiling panel, export action), wiring ke engine. Rekomendasi sesi baru (mode UI).
