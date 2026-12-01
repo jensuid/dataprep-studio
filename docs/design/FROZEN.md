@@ -49,3 +49,34 @@ Koreksi atas re-freeze pertama yang klaimnya belum tuntas (gate round 2):
 ## Perubahan selanjutnya
 
 Kontrak visual terkunci. Perubahan apa pun pada token memerlukan review eksplisit owner + entri baru di file ini (tanggal + alasan).
+
+---
+
+## P2 Explore — Keputusan owner diratifikasi 2026-12-01 (FROZEN PENDING QA)
+
+Owner menyetujui rekomendasi Design Spike Explore (`docs/design/explore/`, commit `2ee7966`). Keputusan yang dikunci:
+
+| # | Keputusan |
+|---|---|
+| D1 | IA Explore: central preview + inspector Profile/Diagnostics (adaptasi §3.1 untuk P2) |
+| D2 | Arah **A — table-first, profile in inspector**, dengan sinkronisasi seleksi kolom→profile dan live sample di import sheet |
+| D3 | Import satu sheet + **live preview draft** (draft handle dipin selama sheet terbuka) |
+| D4 | Batas preview awal **5.000 baris**, selalu berlabel partial |
+| D5 | Draft handle diganti handle baru saat full load; draft dihapus setelah full sukses, dipertahankan bila full gagal |
+| D6 | Export: warning selalu; bila ada diagnostic `severity == .error` minta konfirmasi “Export anyway” (engine tidak memblokir) |
+| D7 | Source changed/missing: **Re-import saja**; relink tidak ditampilkan (belum ada kontrak) |
+| D8 | Tabel preview **tanpa zebra**; header `surface-muted`, pemisah `border`, hover/seleksi `accent-muted` |
+| D9 | Tombol destruktif: outline `error-text` + tint 12% + ikon (bukan filled red) |
+| D10 | Chip `sampled`: netral (`text-secondary`, ikon `~`), bukan warning |
+| D11 | Path/format string memakai `type/mono` 12 |
+| D12 | Bahasa UI: **Inggris** (istilah engine dipertahankan) |
+| Copy | Copy deck §4 disetujui seperti diusulkan |
+| Prioritas | P0/P1/P2 §5 disetujui; needs-contract §6 diterima non-blocking (N6 sudah selesai di REM-4) |
+| A11y | Rencana A1–A12 diterima; bukti implementasi wajib saat `[UI]` |
+
+**Status: keputusan terkunci, tetapi BELUM FROZEN penuh.** Checklist DoD FROZEN masih membuka:
+- review UX/visual oleh sesi/agent berbeda (C6) — belum dijalankan;
+- visual sign-off owner light+dark pada 1280×820 dan 1100×700 — belum dicatat eksplisit;
+- sign-off a11y (bukti implementasi) — dilakukan saat `[UI]`.
+
+Card `[UI]` TASK-P2-005 **tetap BLOCKED** sampai entri FROZEN final ditulis. Jangan menutup FROZEN hanya karena keputusan D1–D12 sudah disetujui.

@@ -7,7 +7,7 @@
 
 | Item | Nilai |
 |---|---|
-| Milestone aktif | **P2 — Data Engine & Explore (IN-PROGRESS)** — gate engine PASS-WITH-CAVEATS (`p2-engine-gate`) + REM-4 DONE; **design spike Explore REVIEWABLE (belum FROZEN)**; `[UI]` blocked sampai FROZEN. |
+| Milestone aktif | **P2 — Data Engine & Explore (IN-PROGRESS)** — gate engine PASS-WITH-CAVEATS (`p2-engine-gate`) + REM-4 DONE; **Explore decisions D1–D12 diratifikasi owner; FROZEN pending review C6 + visual sign-off**; `[UI]` blocked. |
 | Spek acuan | `DataPrep_Studio_Improved_Software_Specification_v2.md` + `docs/plan/01-implementation-plan.md` |
 | Phase 0 | SELESAI — Conditional Go; laporan `docs/phase-0/`; spike `spikes/` |
 | Protokol eksekusi | **NORMATIF** — `docs/EXECUTION_PROTOCOL.md` (diratifikasi owner) |
@@ -40,16 +40,16 @@
 
 ## Sedang di Tengah
 
-Tidak ada card IN-PROGRESS. REM-4 **DONE** (`6bbdc59`, 204/204) menutup caveat N-21/N-22. **P2-DESIGN REVIEWABLE** — 8 artefak di `docs/design/explore/`, menunggu keputusan owner D1–D12; `[UI]` tetap BLOCKED sampai FROZEN.
+Tidak ada card IN-PROGRESS. REM-4 **DONE** (`6bbdc59`, 204/204). **P2-DESIGN**: owner menyetujui D1–D12 (dicatat di `docs/design/FROZEN.md`), tetapi **FROZEN belum final** — review UX/visual independen (C6) + visual sign-off owner light+dark masih terbuka. `[UI]` tetap BLOCKED.
 
 ## Keputusan Tertunda (DEC-BRIEF)
 
-DEC-BRIEF-8..16 + lingkup REM-1/2/3/4 **diratifikasi owner** (lihat decision-log). Satu keputusan baru:
+DEC-BRIEF-8..17 **diratifikasi owner** (lihat decision-log). Satu langkah FROZEN yang belum terpenuhi (bukan keputusan desain, melainkan QA):
 
-**DEC-BRIEF-17: Review Design Spike Explore (D1–D12)**
-- Konteks: 8 artefak reviewable di `docs/design/explore/`; rekomendasi arah **A — table-first, profile in inspector**; keputusan terbuka: IA, arah, live sample, batas preview 5.000, lifecycle handle, warning export, relink, detail visual, bahasa UI.
-- Opsi: jawab `review-checklist.md` D1–D12; **FROZEN** hanya setelah keputusan dicatat di `docs/design/FROZEN.md`.
-- Acuan: `docs/design/README.md` (C1), Spek §3.1–§3.7/§4.
+**FROZEN-GATE-1: Review UX/visual Explore (C6) + sign-off owner**
+- Konteks: D1–D12, copy, prioritas, needs-contract sudah disetujui; `docs/design/explore/` masih berstatus reviewable.
+- Syarat: review UX/visual oleh sesi/agent berbeda + owner membuka `wireframes.html` pada 1280×820/1100×700 light+dark; temuan ditutup/dicatat.
+- Opsi: **A** jalankan reviewer desain independen sekarang lalu sign-off; **B** owner override C6 secara eksplisit dan FROZEN langsung (risiko dicatat); **C** tunda.
 - Status: **MENUNGGU OWNER**.
 
 ## Checklist P2-001 — hasil eksekusi (2026-12-01)
@@ -130,4 +130,4 @@ r4 findings: 0 blocking/0 major/4 minor. N-19/N-20 dikoreksi; **N-21/N-22 ditutu
 
 ## Card Berikutnya
 
-1. **Owner review Design Spike Explore** (`docs/design/explore/review-checklist.md`, D1–D12) → putuskan arah/IA → catat di `docs/design/FROZEN.md`; baru **TASK-P2-005 `[UI]` Explore** dibuka (REM-4 sudah selesai).
+1. **FROZEN-GATE-1 — review UX/visual Explore + sign-off owner** (C6). Setelah FROZEN final: **TASK-P2-005 `[UI]` Explore** (idealnya sesi baru, mode UI).

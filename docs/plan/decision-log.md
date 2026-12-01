@@ -34,3 +34,4 @@ Owner decisions recorded during sessions. Append-only.
 | 2026-12-01 | DEC-BRIEF-14 | Gate r3 N-12: **opsi A — perbaiki format desimal fixed-point (tanpa eksponen)**; lingkup REM-3 = N-12..N-18 | **RATIFIKASI owner** |
 | 2026-12-01 | DEC-BRIEF-15 | Gate r4 N-21/N-22: **opsi A — terima sebagai minor + TASK-P2-REM-4 wajib sebelum `[UI]` Explore** | **RATIFIKASI owner** |
 | 2026-12-01 | DEC-BRIEF-16 | Gate r4: **opsi A — ratifikasi gate P2 engine PASS-WITH-CAVEATS; gate Explore terpisah** | **RATIFIKASI owner** |
+| 2026-12-01 | DEC-BRIEF-17 | Design Spike Explore: owner setuju rekomendasi D1–D12 (arah A, 5.000 preview, live sample, re-import, no zebra, netral sampled, mono 12, UI Inggris) + copy/prioritas/needs-contract; FROZEN pending review C6 + visual sign-off | **RATIFIKASI owner (keputusan); FROZEN pending** |

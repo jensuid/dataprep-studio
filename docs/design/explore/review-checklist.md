@@ -1,7 +1,7 @@
 # Explore — Review Checklist (P2)
 
-> **Status: REVIEWABLE — belum FROZEN.** Checklist ini untuk owner. Menjawab checklist **tidak** otomatis
-> membuat artefak FROZEN; FROZEN hanya lewat review eksplisit + entri di `docs/design/FROZEN.md`.
+> **Status: D1–D12 DIRATIFIKASI OWNER (2026-12-01); FROZEN PENDING QA.** Keputusan tercatat di
+> `docs/design/FROZEN.md`; FROZEN final menunggu review UX/visual independen (C6) + visual sign-off owner.
 > Card `[UI]` TASK-P2-005 tetap **BLOCKED** sampai FROZEN (TASK-P2-REM-4 sudah selesai, `6bbdc59`).
 
 ---

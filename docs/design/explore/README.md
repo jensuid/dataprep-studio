@@ -1,6 +1,6 @@
 # Design Spike — Explore (P2)
 
-> **Card:** TASK-P2-DESIGN · **Status: REVIEWABLE — BELUM FROZEN.**
+> **Card:** TASK-P2-DESIGN · **Status: KEPUTUSAN OWNER DIRATIFIKASI (2026-12-01); FROZEN PENDING QA (C6 + visual sign-off).**
 > Artefak ini disiapkan untuk review owner. Tidak ada status FROZEN yang diklaim di sini;
 > FROZEN hanya lewat review eksplisit owner (`docs/design/FROZEN.md`).
 > **Basis kontrak:** engine P2 `p2-engine-gate` (verify 204/204, 2026-12-01; REM-4 `6bbdc59`) + Design Foundation FROZEN (`tokens.md`, `shell.html`).
