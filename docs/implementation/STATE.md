@@ -7,7 +7,7 @@
 
 | Item | Nilai |
 |---|---|
-| Milestone aktif | **P2 — Data Engine & Explore (IN-PROGRESS)** — P2-001..P2-004 DONE; remediasi r1-r3 selesai; **gate r4 PASS-WITH-CAVEATS — menunggu ratifikasi owner**; P2-DESIGN/UI TODO. |
+| Milestone aktif | **P2 — Data Engine & Explore (IN-PROGRESS)** — **gate P2 engine PASS-WITH-CAVEATS, diratifikasi owner 2026-12-01** (tag `p2-engine-gate`); P2-DESIGN/UI + REM-4 TODO. |
 | Spek acuan | `DataPrep_Studio_Improved_Software_Specification_v2.md` + `docs/plan/01-implementation-plan.md` |
 | Phase 0 | SELESAI — Conditional Go; laporan `docs/phase-0/`; spike `spikes/` |
 | Protokol eksekusi | **NORMATIF** — `docs/EXECUTION_PROTOCOL.md` (diratifikasi owner) |
@@ -35,6 +35,7 @@
 | TASK-P2-REM-1 | Remediasi gate r1: B-01 nama header unik tanpa trap; B-02 `ProfileStatistic` nilai + `ProfileLabel` basis (sampled min/max tidak pernah exact); B-03 cancellation `schemaOverride` tanpa force-unwrap; B-04 tombstone merekam drop/reorder/override + reload replay; M-01 failure count eksak; M-02 `PreviewCell` null/empty/invalid; M-03 quoted-literal + null/empty/token round-trip; M-04 decimal point + date formats; M-08 pin = kontrak in-use. Commit `4890a0f`; 11 test regresi, total **178/178** via `./scripts/verify.sh` (2026-12-01). |
 | TASK-P2-REM-2 | Remediasi gate r2: N-01/N-02 null-vs-empty export (token tervalidasi/efektif), N-03 decimal/thousands export, N-04 `schemaOverride` atomik saat cancellation, N-05 reload replay-safe untuk `.rejectOperation`, M-05/N-06 fingerprint source (reload menolak file berubah), N-07 quoted-literal diratifikasi + didokumentasikan, N-08 invalid display, N-09 schema order, N-10 import preview bound, N-11 assertion state. Commit `c096494`; 12 test (8 regresi perilaku + 3 kontrak/ratifikasi + 1 compile-red; N-15), total **190/190** via `./scripts/verify.sh` (2026-12-01). M-04 dilanjutkan dan ditutup di REM-3 (`67b7164`). |
 | TASK-P2-REM-3 | Remediasi gate r3: N-12 format desimal fixed-point (tanpa eksponen, kedua locale), N-13 error source hilang vs berubah, N-14 invalid-empty display `<invalid>`, N-17 validasi decimal≠thousands & separator≠delimiter, N-18 export mewarisi delimiter import; koreksi klaim N-15/N-16. Commit `67b7164`; 6 test (5 regresi perilaku + 1 compile-red, N-20), total **196/196** via `./scripts/verify.sh` (2026-12-01). |
+| TASK-P2-GATE (engine) | **PASS-WITH-CAVEATS** owner-ratified 2026-12-01 (DEC-BRIEF-16). r1 4 blocking → r2 7 major → r3 1 major → r4 0 blocking/0 major/4 minor. Remediasi `4890a0f`, `c096494`, `67b7164`; exit criteria engine terpenuhi; verify **196/196**; tag `p2-engine-gate`. Caveat N-21/N-22 → TASK-P2-REM-4 (prasyarat UI); P2-DESIGN/UI belum. |
 
 ## Sedang di Tengah
 
@@ -42,18 +43,7 @@ Tidak ada card IN-PROGRESS. **Gate r4 PASS-WITH-CAVEATS** (0 blocking/0 major/4 
 
 ## Keputusan Tertunda (DEC-BRIEF)
 
-DEC-BRIEF-8..14 + lingkup REM-1/2/3 **diratifikasi owner** (lihat decision-log). Dua keputusan gate r4 menunggu owner:
-
-**DEC-BRIEF-15: N-21/N-22 — cakupan parity export**
-- Konteks: export tidak mewarisi `encoding`/`quoteCharacter` dan menerima separator numerik newline/quote; config import non-default (isoLatin1, quote `'`) tidak round-trip.
-- Opsi: **A** terima sebagai minor + kerjakan REM-4 sebelum `[UI]` Explore (gate engine tetap PASS-WITH-CAVEATS); **B** promosikan N-22 menjadi major, kerjakan sekarang, gate ditutup setelah r5.
-- Acuan: §4.8/§4.2 settings reproducible.
-- Status: **MENUNGGU OWNER**.
-
-**DEC-BRIEF-16: Ratifikasi gate P2 (engine)**
-- Konteks: reviewer r4 merekomendasikan PASS-WITH-CAVEATS untuk scope engine; P2-DESIGN/UI belum.
-- Opsi: **A** ratifikasi gate engine PASS-WITH-CAVEATS + P2-Explore gate terpisah; **B** tahan gate sampai N-21/N-22 diperbaiki.
-- Status: **MENUNGGU OWNER**.
+Tidak ada. DEC-BRIEF-8..16 + lingkup REM-1/2/3 **diratifikasi owner 2026-12-01** dan dipindahkan ke `docs/plan/decision-log.md`.
 
 ## Checklist P2-001 — hasil eksekusi (2026-12-01)
 
@@ -94,7 +84,7 @@ DEC-BRIEF-8..14 + lingkup REM-1/2/3 **diratifikasi owner** (lihat decision-log).
 
 ## P2 Gate Readiness
 
-Status: **r4 PASS-WITH-CAVEATS — menunggu ratifikasi owner.** Laporan: `gate-report-round1.md`..`round4.md`; kode `67b7164`, verify **196/196**.
+Status: **PASS-WITH-CAVEATS — DIRATIFIKASI OWNER 2026-12-01 (engine scope, tag `p2-engine-gate`).** Laporan: `gate-report-round1.md`..`round4.md`; kode `67b7164`, verify **196/196**.
 
 | Exit criterion | Buki | Status |
 |---|---|---|
@@ -104,7 +94,7 @@ Status: **r4 PASS-WITH-CAVEATS — menunggu ratifikasi owner.** Laporan: `gate-r
 | Memory/handle + source safety | reload replay + fingerprint + replay-safe config | PASS |
 | Export parity | normal/eksponen/locale/delimiter/null/token | **PASS + caveat N-21/N-22** |
 
-r4 findings: 0 blocking/0 major/4 minor. N-19 (readiness basi) dan N-20 (narasi test) **sudah dikoreksi**; N-21 (separator numerik newline/quote) dan N-22 (encoding/quoteCharacter tidak diwarisi export) = pre-existing minor, kandidat REM-4 sebelum UI Explore. Gate scope = engine (DEC-BRIEF-11); P2-DESIGN/UI tetap TODO.
+r4 findings: 0 blocking/0 major/4 minor. N-19 (readiness basi) dan N-20 (narasi test) **sudah dikoreksi**; N-21 (separator numerik newline/quote) dan N-22 (encoding/quoteCharacter tidak diwarisi export) = pre-existing minor, ditutup di **TASK-P2-REM-4** (prasyarat `[UI]`). Gate scope = engine (DEC-BRIEF-11); P2-DESIGN/UI tetap TODO.
 
 ## Backlog
 
@@ -117,8 +107,8 @@ r4 findings: 0 blocking/0 major/4 minor. N-19 (readiness basi) dan N-20 (narasi 
 | P2-002 residual: preview query scaling | Filter/sort mengevaluasi indeks baris atas seluruh dataset per request (output bounded, sort O(n log n)); benchmark 1M row/UI latency → P6/phase berikutnya. |
 | P2-003 residual: eviction uses estimates | Budget memakai estimasi footprint, bukan RSS terukur; spec §5.6 melarang klaim ceiling tanpa benchmark. Validasi angka default 256 MB → P6. |
 | Gate r4 N-19 | Readiness basi N-13 sudah dikoreksi; batas fingerprint: touch-only ditolak, perubahan konten dengan size+mtime sama dapat lolos (size/mtime heuristic). |
-| Gate r4 N-21 | Export menerima separator numerik newline/quote → artefak tidak round-trip; kandidat REM-4 (validasi seperti import). |
-| Gate r4 N-22 | Export tidak mewarisi `encoding`/`quoteCharacter`; config isoLatin1/quote `'` tidak parity. Kandidat REM-4 sebelum UI Explore (menunggu keputusan owner). |
+| Gate r4 N-21 | **TASK-P2-REM-4** (prasyarat UI) — validasi separator numerik newline/quote seperti import. |
+| Gate r4 N-22 | **TASK-P2-REM-4** (prasyarat UI) — warisi `encoding`/`quoteCharacter` + test parity. |
 | Gate r3 N-13 | **FIXED `67b7164`** — `sourceMissingOnReload` dibedakan dari changed. |
 | Gate r3 N-12 | **FIXED `67b7164`** — ekspansi fixed-point + test parity dua locale. |
 | Gate r3 N-17/N-18 | **FIXED `67b7164`** — validasi separator + delimiter diwarisi. |
@@ -133,4 +123,4 @@ r4 findings: 0 blocking/0 major/4 minor. N-19 (readiness basi) dan N-20 (narasi 
 
 ## Card Berikutnya
 
-1. **Keputusan owner gate r4** (DEC-BRIEF-15/16): ratifikasi gate engine dan pilih N-21/N-22 (backlog REM-4 sebelum UI vs major sekarang). Setelah itu: **TASK-P2-DESIGN** (Design Spike Explore) atau REM-4 bila dipilih.
+1. **TASK-P2-DESIGN — Design Spike Explore** (D): problem frame, JTBD, IA, 3 directions, recommendation, token mapping, a11y, prototype hook points; artefak di `docs/design/explore/`; FROZEN sebelum `[UI]`. **TASK-P2-REM-4 (export encoding/quote parity) wajib selesai sebelum TASK-P2-005 `[UI]` Explore.**

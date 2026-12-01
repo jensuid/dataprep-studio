@@ -1,6 +1,6 @@
 # P2 Gate Readiness — Data Engine & Explore
 
-> **GATE ROUND 4 (2026-12-01): PASS-WITH-CAVEATS (0 blocking/0 major/4 minor)** — menunggu ratifikasi owner. Lihat `gate-report-round4.md`.
+> **GATE ROUND 4 (2026-12-01): PASS-WITH-CAVEATS (0 blocking/0 major/4 minor) — DIRATIFIKASI OWNER; tag `p2-engine-gate`.** Lihat `gate-report-round4.md`.
 > N-12..N-18 ditutup; N-21/N-22 (encoding/quote/separator parity) = caveat minor.
 > **POST-REVIEW (2026-12-01): gate round 1 FAILED.** Lihat `gate-report-round1.md`.
 > Klaim PASS untuk sampled-vs-exact dan memory/handle di dokumen ini terbukti overstated (B-02/B-04).

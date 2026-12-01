@@ -32,3 +32,5 @@ Owner decisions recorded during sessions. Append-only.
 | 2026-12-01 | DEC-BRIEF-13 | Gate r2 N-07: **opsi A — ratifikasi konvensi "quoted = literal" + dokumentasi kontrak import** | **RATIFIKASI owner** |
 | 2026-12-01 | P2-REM-2 | Lingkup: tutup N-01..N-05 + N-08..N-11 + M-05 fingerprint sebelum gate round 3 | **RATIFIKASI owner** |
 | 2026-12-01 | DEC-BRIEF-14 | Gate r3 N-12: **opsi A — perbaiki format desimal fixed-point (tanpa eksponen)**; lingkup REM-3 = N-12..N-18 | **RATIFIKASI owner** |
+| 2026-12-01 | DEC-BRIEF-15 | Gate r4 N-21/N-22: **opsi A — terima sebagai minor + TASK-P2-REM-4 wajib sebelum `[UI]` Explore** | **RATIFIKASI owner** |
+| 2026-12-01 | DEC-BRIEF-16 | Gate r4: **opsi A — ratifikasi gate P2 engine PASS-WITH-CAVEATS; gate Explore terpisah** | **RATIFIKASI owner** |
