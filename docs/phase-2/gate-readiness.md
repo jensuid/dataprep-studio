@@ -1,6 +1,9 @@
 # P2 Gate Readiness — Data Engine & Explore
 
-> **Status: READY FOR INDEPENDENT REVIEW — gate belum lulus.**
+> **POST-REVIEW (2026-12-01): gate round 1 FAILED.** Lihat `gate-report-round1.md`.
+> Klaim PASS untuk sampled-vs-exact dan memory/handle di dokumen ini terbukti overstated (B-02/B-04).
+>
+> **Status pra-review: READY FOR INDEPENDENT REVIEW.**
 > Dokumen ini disiapkan oleh sesi implementasi (P2-004) sebagai bahan review.
 > Sesuai `docs/EXECUTION_PROTOCOL.md` §7, gate P2 **wajib** direview di
 > sesi/agent berbeda; reviewer tidak mengubah kode, temuan masuk STATE.md.
