@@ -651,6 +651,9 @@ public actor DataEngine {
 
         let config = ds.sourceConfig ?? CSVImportConfig()
         var effectiveSettings = settings
+        if effectiveSettings.delimiter == nil {
+            effectiveSettings.delimiter = config.delimiter
+        }
         if effectiveSettings.dateFormats.isEmpty {
             effectiveSettings.dateFormats = config.dateFormats
             effectiveSettings.localeIdentifier = config.localeIdentifier
@@ -660,6 +663,23 @@ public actor DataEngine {
         }
         if effectiveSettings.thousandsSeparator == nil {
             effectiveSettings.thousandsSeparator = config.thousandsSeparator
+        }
+
+        let effectiveDelimiter = effectiveSettings.delimiter ?? ","
+        guard effectiveDelimiter.count == 1, let delimiterCharacter = effectiveDelimiter.first else {
+            throw EngineError.invalidOperation("Export delimiter must be exactly one character")
+        }
+        if let thousands = effectiveSettings.thousandsSeparator,
+           effectiveSettings.decimalSeparator == thousands {
+            throw EngineError.invalidOperation(
+                "Export decimalSeparator and thousandsSeparator must differ"
+            )
+        }
+        if effectiveSettings.decimalSeparator == delimiterCharacter
+            || effectiveSettings.thousandsSeparator == delimiterCharacter {
+            throw EngineError.invalidOperation(
+                "Export numeric separators must differ from the delimiter"
+            )
         }
 
         let missingTokens = config.missingValueTokens
@@ -749,6 +769,9 @@ public actor DataEngine {
             throw EngineError.datasetNotFound(handle.id)
         }
 
+        guard FileManager.default.fileExists(atPath: tombstone.sourceURL.path) else {
+            throw EngineError.sourceMissingOnReload(tombstone.sourceURL.path)
+        }
         guard let currentFingerprint = Self.sourceFingerprint(for: tombstone.sourceURL),
               currentFingerprint == tombstone.sourceFingerprint else {
             throw EngineError.sourceChangedOnReload(tombstone.sourceURL.path)
@@ -998,6 +1021,7 @@ public enum EngineError: Error, LocalizedError, Sendable {
     case exportDestinationExists(String)
     case exportWouldOverwriteSource(String)
     case sourceChangedOnReload(String)
+    case sourceMissingOnReload(String)
 
     public var errorDescription: String? {
         switch self {
@@ -1010,6 +1034,7 @@ public enum EngineError: Error, LocalizedError, Sendable {
         case .exportDestinationExists(let path): return "Export destination already exists: \(path)"
         case .exportWouldOverwriteSource(let path): return "Export would overwrite the original source file: \(path)"
         case .sourceChangedOnReload(let path): return "Source file changed since import; reload rejected: \(path)"
+        case .sourceMissingOnReload(let path): return "Source file is missing; reload rejected: \(path)"
         }
     }
 }

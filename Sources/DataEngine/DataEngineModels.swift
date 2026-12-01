@@ -367,7 +367,8 @@ public enum ExportOverwritePolicy: String, Codable, Sendable {
 
 /// Settings for CSV export.
 public struct CSVExportSettings: Equatable, Sendable {
-    public var delimiter: String
+    /// nil means inherit the dataset's recorded import delimiter (N-18).
+    public var delimiter: String?
     public var includeHeader: Bool
     public var encoding: String.Encoding
     /// Text written for null values (escaped like any other field).
@@ -383,7 +384,7 @@ public struct CSVExportSettings: Equatable, Sendable {
     public var thousandsSeparator: Character?
 
     public init(
-        delimiter: String = ",",
+        delimiter: String? = nil,
         includeHeader: Bool = true,
         encoding: String.Encoding = .utf8,
         nullRepresentation: String = "",
@@ -637,7 +638,7 @@ public enum PreviewCell: Hashable, Sendable {
         case .value(let text): return text
         case .emptyString: return ""
         case .null: return ""
-        case .invalid(let original): return original
+        case .invalid(let original): return original.isEmpty ? "<invalid>" : original
         }
     }
 

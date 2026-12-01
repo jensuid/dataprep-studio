@@ -222,7 +222,7 @@ final class P2Remediation2Tests: XCTestCase {
         XCTAssertEqual(result.report.conversions.first?.failed, 1)
         let page = try await engine.preview(handle: handle, offset: 0, limit: 10)
         XCTAssertEqual(page.cells[0][0], .invalid(original: ""))
-        XCTAssertEqual(page.cells[0][0].displayString, "")
+        XCTAssertEqual(page.cells[0][0].displayString, "<invalid>")
     }
 
     // MARK: - N-08: invalid display exposes original

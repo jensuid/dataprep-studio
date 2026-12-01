@@ -28,10 +28,11 @@ public struct CSVExport: Sendable {
         settings: CSVExportSettings,
         missingValueTokens: [String] = []
     ) throws {
-        guard settings.delimiter.count == 1, let delimiter = settings.delimiter.first else {
+        let delimiterText = settings.delimiter ?? ","
+        guard delimiterText.count == 1, let delimiter = delimiterText.first else {
             throw EngineError.invalidOperation("Export delimiter must be exactly one character")
         }
-        guard !settings.delimiter.contains(where: { $0.isNewline }) else {
+        guard !delimiterText.contains(where: { $0.isNewline }) else {
             throw EngineError.invalidOperation("Export delimiter cannot be a newline")
         }
         guard !settings.nullRepresentation.contains(delimiter),
@@ -172,11 +173,14 @@ public struct CSVExport: Sendable {
     }
 
     private func formatDecimal(_ value: Double, settings: CSVExportSettings) -> String {
-        let text = String(value)
         let decimalSeparator = settings.decimalSeparator ?? "."
-        guard text.contains("."), !text.lowercased().contains("e") else {
-            return text.replacingOccurrences(of: ".", with: String(decimalSeparator))
+        var text = String(value)
+        if text.lowercased().contains("e") {
+            text = expandExponent(text)
         }
+        // A `.decimal` column must round-trip as decimal: never write `8`.
+        if !text.contains(".") { text += ".0" }
+
         let parts = text.split(separator: ".", maxSplits: 1, omittingEmptySubsequences: false)
         var integerPart = String(parts[0])
         let fractionPart = parts.count > 1 ? String(parts[1]) : ""
@@ -185,6 +189,41 @@ public struct CSVExport: Sendable {
         }
         let separator = decimalSeparator == "." ? "." : String(decimalSeparator)
         return integerPart + separator + fractionPart
+    }
+
+    /// Expands Swift's scientific notation into fixed-point without losing the
+    /// shortest-round-trip digits (gate N-12): `1e-05` -> `0.00001`,
+    /// `1.5e+03` -> `1500`.
+    private func expandExponent(_ text: String) -> String {
+        let lower = text.lowercased()
+        guard let marker = lower.firstIndex(of: "e") else { return text }
+        let mantissa = String(text[..<marker])
+        let exponentText = String(text[lower.index(after: marker)...])
+        guard let exponent = Int(exponentText) else { return text }
+
+        var sign = ""
+        var body = mantissa
+        if body.hasPrefix("-") || body.hasPrefix("+") {
+            sign = body.first == "-" ? "-" : ""
+            body.removeFirst()
+        }
+        let parts = body.split(separator: ".", maxSplits: 1, omittingEmptySubsequences: false)
+        let integerDigits = String(parts[0])
+        let fractionDigits = parts.count > 1 ? String(parts[1]) : ""
+        let digits = integerDigits + fractionDigits
+        guard !digits.isEmpty else { return text }
+
+        let decimalPosition = integerDigits.count + exponent
+        let expanded: String
+        if decimalPosition <= 0 {
+            expanded = "0." + String(repeating: "0", count: -decimalPosition) + digits
+        } else if decimalPosition >= digits.count {
+            expanded = digits + String(repeating: "0", count: decimalPosition - digits.count)
+        } else {
+            let split = digits.index(digits.startIndex, offsetBy: decimalPosition)
+            expanded = String(digits[..<split]) + "." + String(digits[split...])
+        }
+        return sign + expanded
     }
 
     private func groupThousands(_ digits: String, separator: Character) -> String {
