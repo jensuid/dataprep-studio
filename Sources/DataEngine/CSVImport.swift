@@ -64,6 +64,7 @@ public struct ImportedDataset {
 /// One logical CSV record with enough provenance for diagnostics.
 private struct RawRecord {
     let fields: [String]
+    let quotedFields: [Bool]
     let startLine: Int
     let raw: String
     let unterminatedQuote: Bool
@@ -225,12 +226,16 @@ public struct CSVImport: Sendable {
 
             var row: [String?] = []
             row.reserveCapacity(columns.count)
-            for field in record.fields {
+            for (fieldIndex, field) in record.fields.enumerated() {
                 let trimmed = field.trimmingCharacters(in: .whitespaces)
+                let wasQuoted = fieldIndex < record.quotedFields.count
+                    ? record.quotedFields[fieldIndex]
+                    : false
                 if Self.isMissing(
                     trimmed,
                     tokens: config.missingValueTokens,
-                    emptyStringPolicy: config.emptyStringPolicy
+                    emptyStringPolicy: config.emptyStringPolicy,
+                    wasQuoted: wasQuoted
                 ) {
                     row.append(nil)
                 } else {
@@ -422,8 +427,13 @@ public struct CSVImport: Sendable {
     private static func isMissing(
         _ trimmed: String,
         tokens: [String],
-        emptyStringPolicy: EmptyStringPolicy
+        emptyStringPolicy: EmptyStringPolicy,
+        wasQuoted: Bool
     ) -> Bool {
+        // A quoted field is literal: `""` is an empty string and `"NA"` is the
+        // string NA, never null. This is what makes null/empty/token
+        // round-trips possible (gate M-03).
+        if wasQuoted { return false }
         if trimmed.isEmpty {
             return emptyStringPolicy == .missing
         }
@@ -443,13 +453,25 @@ public struct CSVImport: Sendable {
     // MARK: - Header names
 
     private static func columnNames(from fields: [String]) -> [String] {
-        var seen: [String: Int] = [:]
+        // Allocate against every name already produced: a literal header equal
+        // to a previously generated suffix (e.g. "a,a,a_2") must not collide,
+        // because TabularData traps on duplicate column names (gate B-01).
+        var used = Set<String>()
         return fields.enumerated().map { index, raw in
             let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
             let base = trimmed.isEmpty ? "column\(index + 1)" : trimmed
-            let count = (seen[base] ?? 0) + 1
-            seen[base] = count
-            return count == 1 ? base : "\(base)_\(count)"
+            guard used.contains(base) else {
+                used.insert(base)
+                return base
+            }
+            var suffix = 2
+            var candidate = "\(base)_\(suffix)"
+            while used.contains(candidate) {
+                suffix += 1
+                candidate = "\(base)_\(suffix)"
+            }
+            used.insert(candidate)
+            return candidate
         }
     }
 
@@ -467,7 +489,9 @@ public struct CSVImport: Sendable {
         let count = characters.count
         var records: [RawRecord] = []
         var fields: [String] = []
+        var quotedFields: [Bool] = []
         var field = ""
+        var fieldWasQuoted = false
         var inQuotes = false
         var line = 1
         var recordStartLine = 1
@@ -476,18 +500,22 @@ public struct CSVImport: Sendable {
 
         func endField() {
             fields.append(field)
+            quotedFields.append(fieldWasQuoted)
             field = ""
+            fieldWasQuoted = false
         }
 
         func endRecord(at end: Int, unterminated: Bool) {
             endField()
             records.append(RawRecord(
                 fields: fields,
+                quotedFields: quotedFields,
                 startLine: recordStartLine,
                 raw: String(characters[recordStartIndex..<end]),
                 unterminatedQuote: unterminated
             ))
             fields = []
+            quotedFields = []
             field = ""
         }
 
@@ -529,6 +557,7 @@ public struct CSVImport: Sendable {
             if character == quote {
                 if field.isEmpty {
                     inQuotes = true
+                    fieldWasQuoted = true
                     index += 1
                 } else {
                     field.append(character)

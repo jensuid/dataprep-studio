@@ -192,6 +192,7 @@ struct ColumnConverter {
                     appliedType: .string,
                     attempted: attempted,
                     succeeded: attempted,
+                    failureCount: 0,
                     failures: [],
                     policy: effectivePolicy
                 )
@@ -199,7 +200,9 @@ struct ColumnConverter {
         }
 
         var failures: [String] = []
+        var failureCount = 0
         func recordFailure(_ value: String) {
+            failureCount += 1
             if failures.count < 5 { failures.append(value) }
         }
 
@@ -213,6 +216,7 @@ struct ColumnConverter {
                     appliedType: .string,
                     attempted: attempted,
                     succeeded: attempted,
+                    failureCount: 0,
                     failures: [],
                     policy: effectivePolicy
                 )
@@ -242,6 +246,7 @@ struct ColumnConverter {
                 requestedType: .integer,
                 attempted: attempted,
                 succeeded: succeeded,
+                failureCount: failureCount,
                 failures: failures,
                 rawValues: rawValues,
                 policy: effectivePolicy
@@ -271,6 +276,7 @@ struct ColumnConverter {
                 requestedType: .decimal,
                 attempted: attempted,
                 succeeded: succeeded,
+                failureCount: failureCount,
                 failures: failures,
                 rawValues: rawValues,
                 policy: effectivePolicy
@@ -296,6 +302,7 @@ struct ColumnConverter {
                 requestedType: .boolean,
                 attempted: attempted,
                 succeeded: succeeded,
+                failureCount: failureCount,
                 failures: failures,
                 rawValues: rawValues,
                 policy: effectivePolicy
@@ -321,6 +328,7 @@ struct ColumnConverter {
                 requestedType: requestedType,
                 attempted: attempted,
                 succeeded: succeeded,
+                failureCount: failureCount,
                 failures: failures,
                 rawValues: rawValues,
                 policy: effectivePolicy
@@ -343,6 +351,7 @@ struct ColumnConverter {
         appliedType: ColumnType,
         attempted: Int,
         succeeded: Int,
+        failureCount: Int,
         failures: [String],
         policy: InvalidValuePolicy
     ) -> ColumnConversionReport {
@@ -352,7 +361,7 @@ struct ColumnConverter {
             appliedType: appliedType,
             attempted: attempted,
             succeeded: succeeded,
-            failed: failures.count,
+            failed: failureCount,
             failedExamples: failures,
             policy: policy
         )
@@ -365,11 +374,12 @@ struct ColumnConverter {
         requestedType: ColumnType,
         attempted: Int,
         succeeded: Int,
+        failureCount: Int,
         failures: [String],
         rawValues: [String?],
         policy: InvalidValuePolicy
     ) throws -> Outcome {
-        guard !failures.isEmpty else {
+        guard failureCount > 0 else {
             return Outcome(
                 values: values,
                 report: makeReport(
@@ -378,6 +388,7 @@ struct ColumnConverter {
                     appliedType: requestedType,
                     attempted: attempted,
                     succeeded: succeeded,
+                    failureCount: 0,
                     failures: [],
                     policy: policy
                 )
@@ -388,7 +399,7 @@ struct ColumnConverter {
         case .rejectOperation:
             throw ImportError.conversionRejected(
                 column: column,
-                failed: failures.count,
+                failed: failureCount,
                 examples: failures
             )
 
@@ -401,6 +412,7 @@ struct ColumnConverter {
                     appliedType: .string,
                     attempted: attempted,
                     succeeded: succeeded,
+                    failureCount: failureCount,
                     failures: failures,
                     policy: policy
                 )
@@ -415,6 +427,7 @@ struct ColumnConverter {
                     appliedType: requestedType,
                     attempted: attempted,
                     succeeded: succeeded,
+                    failureCount: failureCount,
                     failures: failures,
                     policy: policy
                 )

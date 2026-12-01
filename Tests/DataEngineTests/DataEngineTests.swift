@@ -212,8 +212,10 @@ final class DataEngineTests: XCTestCase {
         let profiles = try await engine.profile(handle: handle)
         let p = profiles.first(where: { $0.columnName == "v" })
         XCTAssertNotNil(p)
-        if case .exact(let min) = p?.min { XCTAssertEqual(min, 5) } else { XCTFail("expected exact min") }
-        if case .exact(let max) = p?.max { XCTAssertEqual(max, 30) } else { XCTFail("expected exact max") }
+        XCTAssertEqual(p?.min.intValue, 5)
+        XCTAssertEqual(p?.max.intValue, 30)
+        XCTAssertTrue(p?.min.isExact == true)
+        XCTAssertTrue(p?.max.isExact == true)
     }
 
     func testProfilingExactVsSampledLabel() async throws {

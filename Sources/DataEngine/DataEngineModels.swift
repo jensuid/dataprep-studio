@@ -369,19 +369,27 @@ public struct CSVExportSettings: Equatable, Sendable {
     /// Text written for null values (escaped like any other field).
     public var nullRepresentation: String
     public var overwritePolicy: ExportOverwritePolicy
+    /// Date formats used for date/datetime columns; empty means derive from
+    /// the dataset's recorded import formats, else ISO8601.
+    public var dateFormats: [String]
+    public var localeIdentifier: String?
 
     public init(
         delimiter: String = ",",
         includeHeader: Bool = true,
         encoding: String.Encoding = .utf8,
         nullRepresentation: String = "",
-        overwritePolicy: ExportOverwritePolicy = .failIfExists
+        overwritePolicy: ExportOverwritePolicy = .failIfExists,
+        dateFormats: [String] = [],
+        localeIdentifier: String? = nil
     ) {
         self.delimiter = delimiter
         self.includeHeader = includeHeader
         self.encoding = encoding
         self.nullRepresentation = nullRepresentation
         self.overwritePolicy = overwritePolicy
+        self.dateFormats = dateFormats
+        self.localeIdentifier = localeIdentifier
     }
 }
 
@@ -410,59 +418,87 @@ public struct ResultHandle: Sendable, Hashable, Codable {
     }
 }
 
-/// Labels whether a statistic was computed on the full dataset or a sample.
-/// Spec §4.3: "Labels statistics as exact vs sampled (visible in UI)."
-/// Integer, decimal and date values have distinct exact cases so min/max keep
-/// their real type instead of being truncated to Int.
-public enum ProfileStatistic: Sendable, Hashable {
+/// Typed payload for a min/max statistic.
+public enum ProfileValue: Hashable, Sendable {
+    case integer(Int)
+    case decimal(Double)
+    case date(Date)
+
+    public var intValue: Int? {
+        if case .integer(let value) = self { return value }
+        return nil
+    }
+
+    public var doubleValue: Double? {
+        if case .decimal(let value) = self { return value }
+        return nil
+    }
+
+    public var dateValue: Date? {
+        if case .date(let value) = self { return value }
+        return nil
+    }
+}
+
+/// A min/max statistic. The basis is part of the value: a statistic computed
+/// from a sample can never report `isExact == true` (spec §4.3, gate B-02).
+public enum ProfileStatistic: Hashable, Sendable {
+    case value(ProfileValue)
+    case sampledValue(ProfileValue, sample: Int, total: Int)
+    case notApplicable
+
+    public var isExact: Bool {
+        if case .value = self { return true }
+        return false
+    }
+
+    public var isSampled: Bool {
+        if case .sampledValue = self { return true }
+        return false
+    }
+
+    public var value: ProfileValue? {
+        switch self {
+        case .value(let value): return value
+        case .sampledValue(let value, _, _): return value
+        case .notApplicable: return nil
+        }
+    }
+
+    public var intValue: Int? { value?.intValue }
+    public var doubleValue: Double? { value?.doubleValue }
+    public var dateValue: Date? { value?.dateValue }
+}
+
+/// Basis label for all per-column statistics (row count, missing %, distinct,
+/// min/max). Kept separate from the statistic payload so a sampled value can
+/// never masquerade as exact (gate B-02).
+public enum ProfileLabel: Hashable, Sendable {
     case exact(Int)
-    case exactDouble(Double)
-    case exactDate(Date)
     case sampled(sample: Int, total: Int)
     case notApplicable
 
     public var isExact: Bool {
-        switch self {
-        case .exact, .exactDouble, .exactDate: return true
-        case .sampled, .notApplicable: return false
-        }
+        if case .exact = self { return true }
+        return false
     }
 
     public var isSampled: Bool {
         if case .sampled = self { return true }
         return false
     }
-
-    public var intValue: Int? {
-        if case .exact(let value) = self { return value }
-        return nil
-    }
-
-    public var doubleValue: Double? {
-        if case .exactDouble(let value) = self { return value }
-        return nil
-    }
-
-    public var dateValue: Date? {
-        if case .exactDate(let value) = self { return value }
-        return nil
-    }
 }
 
 /// Quick vs full profiling (spec §4.3).
 public enum ProfileMode: String, Codable, CaseIterable, Sendable {
-    /// Scan a deterministic sample when the row count exceeds the threshold.
     case quick
-    /// Scan every row; never label sampled.
     case full
 }
 
 /// Sampling policy for quick profiling. Recorded so a profile result can be
 /// reproduced and so caches are keyed by configuration.
 public struct ProfilingConfiguration: Codable, Equatable, Hashable, Sendable {
-    /// Row count above which quick profiling samples.
     public var quickRowThreshold: Int
-    /// Deterministic sample size used by quick profiling.
     public var quickSampleSize: Int
 
     public init(quickRowThreshold: Int = 100_000, quickSampleSize: Int = 10_000) {
@@ -551,7 +587,7 @@ public struct ColumnProfile: Sendable, Hashable {
     public let topDistribution: [String: Int]?
     public let min: ProfileStatistic
     public let max: ProfileStatistic
-    public let statLabel: ProfileStatistic
+    public let statLabel: ProfileLabel
 
     public init(
         columnName: String,
@@ -562,7 +598,7 @@ public struct ColumnProfile: Sendable, Hashable {
         topDistribution: [String: Int]?,
         min: ProfileStatistic,
         max: ProfileStatistic,
-        statLabel: ProfileStatistic
+        statLabel: ProfileLabel
     ) {
         self.columnName = columnName
         self.columnType = columnType
@@ -573,6 +609,29 @@ public struct ColumnProfile: Sendable, Hashable {
         self.min = min
         self.max = max
         self.statLabel = statLabel
+    }
+}
+
+/// One preview cell. Null, empty string and invalid values are distinct so
+/// the UI can render them differently (spec §3.5, gate M-02).
+public enum PreviewCell: Hashable, Sendable {
+    case value(String)
+    case emptyString
+    case null
+    case invalid(original: String)
+
+    public var displayString: String {
+        switch self {
+        case .value(let text): return text
+        case .emptyString: return ""
+        case .null: return ""
+        case .invalid: return "" // original is exposed separately for the inspector
+        }
+    }
+
+    public var invalidOriginal: String? {
+        if case .invalid(let original) = self { return original }
+        return nil
     }
 }
 
@@ -588,7 +647,13 @@ public struct PreviewPage: Sendable, Equatable {
     public let totalRows: Int
     public let columns: [String]
     public let rowIDs: [Int]
-    public let rows: [[String]]
+    /// Typed cell statuses (null / empty / invalid).
+    public let cells: [[PreviewCell]]
+
+    /// Display strings for compatibility; prefer `cells` in new UI code.
+    public var rows: [[String]] {
+        cells.map { row in row.map(\.displayString) }
+    }
 
     public init(
         offset: Int,
@@ -596,14 +661,14 @@ public struct PreviewPage: Sendable, Equatable {
         totalRows: Int,
         columns: [String],
         rowIDs: [Int],
-        rows: [[String]]
+        cells: [[PreviewCell]]
     ) {
         self.offset = offset
         self.limit = limit
         self.totalRows = totalRows
         self.columns = columns
         self.rowIDs = rowIDs
-        self.rows = rows
+        self.cells = cells
     }
 }
 

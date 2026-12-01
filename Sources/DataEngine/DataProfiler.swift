@@ -70,7 +70,7 @@ public struct DataProfiler: Sendable {
             isSampled: isSampled,
             configuration: configuration
         )
-        let statLabel: ProfileStatistic = isSampled
+        let statLabel: ProfileLabel = isSampled
             ? .sampled(sample: rowsScanned, total: rowCount)
             : .exact(rowCount)
 
@@ -100,6 +100,19 @@ public struct DataProfiler: Sendable {
         return (profiles, basis)
     }
 
+    /// Wraps a value with the statistic's basis so sampled min/max can never
+    /// be reported as exact (spec §4.3, gate B-02).
+    private func statistic(_ value: ProfileValue, label: ProfileLabel) -> ProfileStatistic {
+        switch label {
+        case .sampled(let sample, let total):
+            return .sampledValue(value, sample: sample, total: total)
+        case .exact:
+            return .value(value)
+        case .notApplicable:
+            return .notApplicable
+        }
+    }
+
     // MARK: - Per-column profiling
 
     private func profileColumn(
@@ -108,7 +121,7 @@ public struct DataProfiler: Sendable {
         columnType: ColumnType,
         rowCount: Int,
         sampleIndices: [Int]?,
-        statLabel: ProfileStatistic
+        statLabel: ProfileLabel
     ) -> ColumnProfile {
         let missingCount = countMissing(frame: frame, columnName: columnName, sampleIndices: sampleIndices)
         let effectiveTotal = sampleIndices?.count ?? rowCount
@@ -139,7 +152,7 @@ public struct DataProfiler: Sendable {
     private func profileNumeric(
         frame: DataFrame, columnName: String, columnType: ColumnType,
         sampleIndices: [Int]?,
-        statLabel: ProfileStatistic, missingCount: Int, missingPct: Double
+        statLabel: ProfileLabel, missingCount: Int, missingPct: Double
     ) -> ColumnProfile {
         if columnType == .integer {
             let stats = computeNumericStats(frame: frame, columnName: columnName, sampleIndices: sampleIndices, as: Int.self)
@@ -147,8 +160,8 @@ public struct DataProfiler: Sendable {
                 columnName: columnName, columnType: columnType,
                 missingCount: missingCount, missingPercent: missingPct,
                 distinctCount: stats.distinct, topDistribution: stats.distribution,
-                min: stats.min.map { .exact($0) } ?? .notApplicable,
-                max: stats.max.map { .exact($0) } ?? .notApplicable,
+                min: stats.min.map { statistic(.integer($0), label: statLabel) } ?? .notApplicable,
+                max: stats.max.map { statistic(.integer($0), label: statLabel) } ?? .notApplicable,
                 statLabel: statLabel
             )
         } else {
@@ -157,8 +170,8 @@ public struct DataProfiler: Sendable {
                 columnName: columnName, columnType: columnType,
                 missingCount: missingCount, missingPercent: missingPct,
                 distinctCount: stats.distinct, topDistribution: stats.distribution,
-                min: stats.min.map { .exactDouble($0) } ?? .notApplicable,
-                max: stats.max.map { .exactDouble($0) } ?? .notApplicable,
+                min: stats.min.map { statistic(.decimal($0), label: statLabel) } ?? .notApplicable,
+                max: stats.max.map { statistic(.decimal($0), label: statLabel) } ?? .notApplicable,
                 statLabel: statLabel
             )
         }
@@ -169,7 +182,7 @@ public struct DataProfiler: Sendable {
     private func profileString(
         frame: DataFrame, columnName: String,
         sampleIndices: [Int]?,
-        statLabel: ProfileStatistic, missingCount: Int, missingPct: Double
+        statLabel: ProfileLabel, missingCount: Int, missingPct: Double
     ) -> ColumnProfile {
         let (distinct, topDist) = computeStringStats(frame: frame, columnName: columnName, sampleIndices: sampleIndices)
         return ColumnProfile(
@@ -186,7 +199,7 @@ public struct DataProfiler: Sendable {
     private func profileBoolean(
         frame: DataFrame, columnName: String,
         sampleIndices: [Int]?,
-        statLabel: ProfileStatistic, missingCount: Int, missingPct: Double
+        statLabel: ProfileLabel, missingCount: Int, missingPct: Double
     ) -> ColumnProfile {
         let (distinct, distribution) = computeBooleanStats(frame: frame, columnName: columnName, sampleIndices: sampleIndices)
         return ColumnProfile(
@@ -203,15 +216,15 @@ public struct DataProfiler: Sendable {
     private func profileDate(
         frame: DataFrame, columnName: String, columnType: ColumnType,
         sampleIndices: [Int]?,
-        statLabel: ProfileStatistic, missingCount: Int, missingPct: Double
+        statLabel: ProfileLabel, missingCount: Int, missingPct: Double
     ) -> ColumnProfile {
         let (distinct, minDate, maxDate) = computeDateStats(frame: frame, columnName: columnName, sampleIndices: sampleIndices)
         return ColumnProfile(
             columnName: columnName, columnType: columnType,
             missingCount: missingCount, missingPercent: missingPct,
             distinctCount: distinct, topDistribution: nil,
-            min: minDate.map { .exactDate($0) } ?? .notApplicable,
-            max: maxDate.map { .exactDate($0) } ?? .notApplicable,
+            min: minDate.map { statistic(.date($0), label: statLabel) } ?? .notApplicable,
+            max: maxDate.map { statistic(.date($0), label: statLabel) } ?? .notApplicable,
             statLabel: statLabel
         )
     }

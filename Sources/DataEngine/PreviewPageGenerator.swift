@@ -41,18 +41,38 @@ public struct PreviewPageGenerator: Sendable {
         columns: [String],
         rowIndices: [Int]
     ) -> [[String]] {
+        renderCells(
+            frame: frame,
+            schema: schema,
+            columns: columns,
+            rowIndices: rowIndices,
+            sourceFrame: nil
+        ).map { row in row.map(\.displayString) }
+    }
+
+    /// Render cells with explicit null/empty/invalid statuses.
+    /// `sourceFrame` (when available) lets a typed-null whose original source
+    /// text exists be reported as `.invalid` instead of `.null`.
+    public func renderCells(
+        frame: DataFrame,
+        schema: [ColumnSpec],
+        columns: [String],
+        rowIndices: [Int],
+        sourceFrame: DataFrame?
+    ) -> [[PreviewCell]] {
         let schemaByName = Dictionary(schema.map { ($0.name, $0) }, uniquingKeysWith: { _, last in last })
-        var rows: [[String]] = []
+        var rows: [[PreviewCell]] = []
         rows.reserveCapacity(rowIndices.count)
         for rowIndex in rowIndices {
-            var row: [String] = []
+            var row: [PreviewCell] = []
             row.reserveCapacity(columns.count)
             for columnName in columns {
-                row.append(stringValue(
+                row.append(cellValue(
                     frame: frame,
                     columnName: columnName,
                     rowIndex: rowIndex,
-                    spec: schemaByName[columnName]
+                    spec: schemaByName[columnName],
+                    sourceFrame: sourceFrame
                 ))
             }
             rows.append(row)
@@ -62,39 +82,67 @@ public struct PreviewPageGenerator: Sendable {
 
     // MARK: - Value extraction
 
-    private func stringValue(
+    private func cellValue(
+        frame: DataFrame,
+        columnName: String,
+        rowIndex: Int,
+        spec: ColumnSpec?,
+        sourceFrame: DataFrame?
+    ) -> PreviewCell {
+        guard frame.containsColumn(columnName) else { return .null }
+        guard let value = rawValue(frame: frame, columnName: columnName, rowIndex: rowIndex, spec: spec) else {
+            if let sourceFrame, sourceFrame.containsColumn(columnName) {
+                let original = sourceFrame[columnName, String.self][rowIndex]
+                if let original { return .invalid(original: original) }
+            }
+            return .null
+        }
+
+        let text = displayString(value: value, spec: spec)
+        if spec?.type == .string, text.isEmpty {
+            return .emptyString
+        }
+        return .value(text)
+    }
+
+    private func rawValue(
         frame: DataFrame,
         columnName: String,
         rowIndex: Int,
         spec: ColumnSpec?
-    ) -> String {
-        guard frame.containsColumn(columnName) else { return "" }
-
-        let colType = spec?.type
-        switch colType {
+    ) -> Any? {
+        switch spec?.type {
         case .integer:
-            if let col = typedColumn(frame, columnName, Int.self),
-               let v = col[rowIndex] { return String(v) }
+            if let col = typedColumn(frame, columnName, Int.self) { return col[rowIndex] }
         case .decimal:
-            if let col = typedColumn(frame, columnName, Double.self),
-               let v = col[rowIndex] { return formatDouble(v) }
+            if let col = typedColumn(frame, columnName, Double.self) { return col[rowIndex] }
         case .boolean:
-            if let col = typedColumn(frame, columnName, Bool.self),
-               let v = col[rowIndex] { return v ? "true" : "false" }
+            if let col = typedColumn(frame, columnName, Bool.self) { return col[rowIndex] }
         case .date, .datetime:
-            if let col = typedColumn(frame, columnName, Date.self),
-               let v = col[rowIndex] { return ISO8601DateFormatter().string(from: v) }
+            if let col = typedColumn(frame, columnName, Date.self) { return col[rowIndex] }
         case .string, .none:
-            if let col = typedColumn(frame, columnName, String.self),
-               let v = col[rowIndex] { return v }
+            if let col = typedColumn(frame, columnName, String.self) { return col[rowIndex] }
         }
-
-        // Fallback: AnyColumn string representation
         let anyCol = frame[columnName]
-        return anyCol[rowIndex].map { String(describing: $0) } ?? ""
+        return anyCol[rowIndex]
     }
 
-    /// Safely access a typed column, returning nil if the column is missing or has wrong type.
+    private func displayString(value: Any, spec: ColumnSpec?) -> String {
+        switch spec?.type {
+        case .integer:
+            if let number = value as? Int { return String(number) }
+        case .decimal:
+            if let number = value as? Double { return formatDouble(number) }
+        case .boolean:
+            if let flag = value as? Bool { return flag ? "true" : "false" }
+        case .date, .datetime:
+            if let date = value as? Date { return ISO8601DateFormatter().string(from: date) }
+        case .string, .none:
+            if let text = value as? String { return text }
+        }
+        return String(describing: value)
+    }
+
     private func typedColumn<T>(_ frame: DataFrame, _ name: String, _ type: T.Type) -> Column<T>? {
         guard frame.containsColumn(name) else { return nil }
         let anyCol = frame[name]

@@ -28,6 +28,7 @@ public actor DataEngine {
         var status: NodeExecutionStatus
         var diagnostics: [RuntimeDiagnostic]
         var profileCache: [ProfileCacheKey: ProfileResult]
+        var transformOverrides: [String: ColumnTransform]
         var estimatedBytes: Int
         var lastAccessTick: Int
     }
@@ -44,6 +45,7 @@ public actor DataEngine {
         var sourceURL: URL
         var createdAt: Date
         var diagnostics: [RuntimeDiagnostic]
+        var transformOverrides: [String: ColumnTransform]
         var estimatedBytes: Int
     }
 
@@ -53,6 +55,13 @@ public actor DataEngine {
         let generation: Int
         let mode: ProfileMode
         let configuration: ProfilingConfiguration
+    }
+
+    /// Explicit override applied to an imported column, recorded so an evicted
+    /// dataset can be recomputed faithfully (gate B-04).
+    private struct ColumnTransform: Equatable {
+        let type: ColumnType
+        let policy: InvalidValuePolicy
     }
 
     private var datasets: [UUID: Dataset] = [:]
@@ -121,6 +130,7 @@ public actor DataEngine {
             status: diagnostics.isEmpty ? .succeeded : .succeededWithWarnings,
             diagnostics: diagnostics,
             profileCache: [profileKey: cachedProfile],
+            transformOverrides: [:],
             estimatedBytes: MemoryEstimator.estimateBytes(
                 frame: imported.frame,
                 sourceFrame: imported.sourceFrame
@@ -131,8 +141,12 @@ public actor DataEngine {
         evictIfNeeded(protecting: handle.id)
 
         let previewRowIDs = Array(0..<min(100, imported.frame.rows.count))
-        let previewRows = previewGenerator.render(
-            frame: imported.frame, schema: imported.schema, columns: columnOrder, rowIndices: previewRowIDs
+        let previewCells = previewGenerator.renderCells(
+            frame: imported.frame,
+            schema: imported.schema,
+            columns: columnOrder,
+            rowIndices: previewRowIDs,
+            sourceFrame: imported.sourceFrame
         )
 
         let result = ImportResult(
@@ -148,7 +162,7 @@ public actor DataEngine {
                 totalRows: imported.frame.rows.count,
                 columns: columnOrder,
                 rowIDs: previewRowIDs,
-                rows: previewRows
+                cells: previewCells
             )],
             generation: 0,
             settings: config,
@@ -218,6 +232,7 @@ public actor DataEngine {
             status: .succeeded,
             diagnostics: [],
             profileCache: [:],
+            transformOverrides: [:],
             estimatedBytes: MemoryEstimator.estimateBytes(frame: frame),
             lastAccessTick: accessTick
         )
@@ -398,18 +413,25 @@ public actor DataEngine {
         guard let ds = datasets[handle.id] else {
             throw unavailable(handle)
         }
+        // The dataset's recorded column order is the default projection;
+        // schema order may differ after an explicit preview/dataset reorder.
+        var effectiveQuery = query
+        if effectiveQuery.projection == nil {
+            effectiveQuery.projection = PreviewProjection(ds.columnOrder)
+        }
         let evaluator = PreviewQueryEvaluator(config: ds.sourceConfig ?? CSVImportConfig())
         let evaluated = try evaluator.evaluate(
             frame: ds.frame,
             schema: ds.schema,
-            query: query,
+            query: effectiveQuery,
             maxRows: maxPreviewRows
         )
-        let rows = previewGenerator.render(
+        let cells = previewGenerator.renderCells(
             frame: ds.frame,
             schema: ds.schema,
             columns: evaluated.columns,
-            rowIndices: evaluated.rowIndices
+            rowIndices: evaluated.rowIndices,
+            sourceFrame: ds.sourceFrame
         )
         return PreviewPage(
             offset: query.offset,
@@ -417,7 +439,7 @@ public actor DataEngine {
             totalRows: evaluated.totalRows,
             columns: evaluated.columns,
             rowIDs: evaluated.rowIndices,
-            rows: rows
+            cells: cells
         )
     }
 
@@ -468,7 +490,15 @@ public actor DataEngine {
                 failedExamples: [],
                 policy: policy
             )
-            let profile = profiler.profile(frame: ds.frame, schema: [ds.schema[colIndex]]).first!
+            let profiles = try profiler.profile(
+                frame: ds.frame,
+                schema: [ds.schema[colIndex]],
+                mode: .quick,
+                configuration: ProfilingConfiguration()
+            ).profiles
+            guard let profile = profiles.first else {
+                throw EngineError.invalidOperation("Profile unavailable for column '\(columnName)'")
+            }
             return (ds.schema, profile, report)
         }
 
@@ -486,6 +516,7 @@ public actor DataEngine {
         ds.schema[colIndex].type = outcome.report.appliedType
         ds.generation += 1
         ds.sourceConfig?.columnTypeOverrides[columnName] = newType
+        ds.transformOverrides[columnName] = ColumnTransform(type: newType, policy: policy)
         ds.profileCache.removeAll()
         if outcome.report.failed > 0 {
             ds.diagnostics.append(RuntimeDiagnostic(
@@ -499,7 +530,15 @@ public actor DataEngine {
         ds.estimatedBytes = MemoryEstimator.estimateBytes(frame: ds.frame, sourceFrame: ds.sourceFrame)
         datasets[handle.id] = ds
 
-        let profile = profiler.profile(frame: ds.frame, schema: [ds.schema[colIndex]]).first!
+        let profiles = try profiler.profile(
+            frame: ds.frame,
+            schema: [ds.schema[colIndex]],
+            mode: .quick,
+            configuration: ProfilingConfiguration()
+        ).profiles
+        guard let profile = profiles.first else {
+            throw EngineError.invalidOperation("Profile unavailable for column '\(columnName)'")
+        }
         return (ds.schema, profile, outcome.report)
     }
 
@@ -583,12 +622,20 @@ public actor DataEngine {
             throw EngineError.exportDestinationExists(url.path)
         }
 
+        var effectiveSettings = settings
+        if effectiveSettings.dateFormats.isEmpty, let config = ds.sourceConfig {
+            effectiveSettings.dateFormats = config.dateFormats
+            effectiveSettings.localeIdentifier = config.localeIdentifier
+        }
+        let missingTokens = ds.sourceConfig?.missingValueTokens
+            ?? CSVImportConfig().missingValueTokens
         try exporter.export(
             frame: ds.frame,
             schema: ds.schema,
             columnOrder: ds.columnOrder,
             to: url,
-            settings: settings
+            settings: effectiveSettings,
+            missingValueTokens: missingTokens
         )
 
         let attributes = try? fileManager.attributesOfItem(atPath: url.path)
@@ -603,7 +650,9 @@ public actor DataEngine {
 
     // MARK: - Lifecycle
 
-    /// Pin a resident result so automatic budget eviction never removes it.
+    /// Pin a resident result. This is the engine's "currently in use" contract
+    /// (spec §5.6, DEC-BRIEF-9): the UI must pin the active dataset for the
+    /// duration of use; automatic budget eviction never removes a pinned result.
     public func pin(handle: ResultHandle) throws {
         guard datasets[handle.id] != nil else {
             throw unavailable(handle)
@@ -647,9 +696,10 @@ public actor DataEngine {
         }
 
         let imported = try csvImport.importCSV(url: tombstone.sourceURL, config: tombstone.sourceConfig)
+        let restored = try applyTransforms(imported: imported, tombstone: tombstone)
         let quick = try profiler.profile(
-            frame: imported.frame,
-            schema: imported.schema,
+            frame: restored.frame,
+            schema: restored.schema,
             mode: .quick
         )
         accessTick += 1
@@ -659,10 +709,10 @@ public actor DataEngine {
             configuration: ProfilingConfiguration()
         )
         let dataset = Dataset(
-            frame: imported.frame,
-            sourceFrame: imported.sourceFrame,
-            schema: imported.schema,
-            columnOrder: imported.schema.map(\.name),
+            frame: restored.frame,
+            sourceFrame: restored.sourceFrame,
+            schema: restored.schema,
+            columnOrder: restored.columnOrder,
             generation: tombstone.generation,
             sourceConfig: tombstone.sourceConfig,
             sourceURL: tombstone.sourceURL,
@@ -675,9 +725,10 @@ public actor DataEngine {
                 generation: tombstone.generation,
                 fromCache: false
             )],
+            transformOverrides: tombstone.transformOverrides,
             estimatedBytes: MemoryEstimator.estimateBytes(
-                frame: imported.frame,
-                sourceFrame: imported.sourceFrame
+                frame: restored.frame,
+                sourceFrame: restored.sourceFrame
             ),
             lastAccessTick: accessTick
         )
@@ -773,10 +824,55 @@ public actor DataEngine {
             sourceURL: sourceURL,
             createdAt: dataset.createdAt,
             diagnostics: dataset.diagnostics,
+            transformOverrides: dataset.transformOverrides,
             estimatedBytes: dataset.estimatedBytes
         )
         datasets.removeValue(forKey: id)
         pinnedIDs.remove(id)
+    }
+
+    /// Rebuilds the post-transform dataset shape after a reload: explicit
+    /// overrides are replayed from preserved source values, then dropped
+    /// columns are removed and the recorded column order/schema is restored.
+    private func applyTransforms(
+        imported: ImportedDataset,
+        tombstone: EvictedDataset
+    ) throws -> (frame: DataFrame, sourceFrame: DataFrame, schema: [ColumnSpec], columnOrder: [String]) {
+        var frame = imported.frame
+        var sourceFrame = imported.sourceFrame
+        var schema = imported.schema
+        let converter = ColumnConverter(config: tombstone.sourceConfig)
+
+        for (column, transform) in tombstone.transformOverrides.sorted(by: { $0.key < $1.key }) {
+            guard sourceFrame.containsColumn(column) else { continue }
+            let rawValues = Self.stringValues(from: sourceFrame, column: column)
+            let outcome = try converter.convert(
+                rawValues,
+                to: transform.type,
+                column: column,
+                policy: transform.policy
+            )
+            frame.removeColumn(column)
+            Self.append(outcome.values, named: column, to: &frame)
+            if let index = schema.firstIndex(where: { $0.name == column }) {
+                schema[index].type = outcome.report.appliedType
+            }
+        }
+
+        let keptNames = Set(tombstone.schema.map(\.name))
+        for column in frame.columns.map(\.name) where !keptNames.contains(column) {
+            frame.removeColumn(column)
+            if sourceFrame.containsColumn(column) {
+                sourceFrame.removeColumn(column)
+            }
+        }
+
+        // Use the reviewed dataset's recorded schema/order, but keep only
+        // columns that still exist after the replay.
+        let surviving = Set(frame.columns.map(\.name))
+        let columnOrder = tombstone.columnOrder.filter { surviving.contains($0) }
+        let finalSchema = tombstone.schema.filter { surviving.contains($0.name) }
+        return (frame, sourceFrame, finalSchema, columnOrder)
     }
 
     private static func canonicalURL(_ url: URL) -> URL {

@@ -144,7 +144,7 @@ final class P2IntegrationTests: XCTestCase {
         XCTAssertEqual(sampled.basis.rowsScanned, 250)
         XCTAssertTrue(sampled.profiles.allSatisfy { $0.statLabel.isSampled })
         XCTAssertTrue(sampled.profiles.allSatisfy { !$0.statLabel.isExact })
-        XCTAssertEqual(sampled.profiles.first?.statLabel, ProfileStatistic.sampled(sample: 250, total: 10_000))
+        XCTAssertEqual(sampled.profiles.first?.statLabel, ProfileLabel.sampled(sample: 250, total: 10_000))
 
         let exact = try await engine.profileResult(
             handle: handle,

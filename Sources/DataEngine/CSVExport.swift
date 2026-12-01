@@ -1,6 +1,13 @@
 // DataPrep Studio — Data Engine (P2): CSV export.
 // Custom CSV writer for performance and control (AD-1: built-in TabularData
 // export is slow at scale). Writes atomically via temp-file + rename.
+//
+// Round-trip contract (gate M-03/M-04):
+// - null is written as an unquoted nullRepresentation token;
+// - empty strings and string values matching a null token are quoted so they
+//   re-import as literals;
+// - decimals keep a decimal point (`8.0`, never `8`);
+// - dates use the recorded import format when available, else ISO8601.
 
 import Foundation
 import TabularData
@@ -13,44 +20,74 @@ public struct CSVExport: Sendable {
     public init() {}
 
     /// Export a DataFrame to a CSV file.
-    /// - Parameters:
-    ///   - frame: The DataFrame to export.
-    ///   - schema: Column specs for type-aware formatting.
-    ///   - columnOrder: Column names in export order.
-    ///   - url: Destination file URL.
-    ///   - settings: CSV export settings.
     public func export(
         frame: DataFrame,
         schema: [ColumnSpec],
         columnOrder: [String],
         to url: URL,
-        settings: CSVExportSettings
+        settings: CSVExportSettings,
+        missingValueTokens: [String] = []
     ) throws {
         guard settings.delimiter.count == 1, let delimiter = settings.delimiter.first else {
             throw EngineError.invalidOperation("Export delimiter must be exactly one character")
         }
+        guard !settings.delimiter.contains(where: { $0.isNewline }) else {
+            throw EngineError.invalidOperation("Export delimiter cannot be a newline")
+        }
+        guard !settings.nullRepresentation.contains(delimiter),
+              !settings.nullRepresentation.contains("\""),
+              !settings.nullRepresentation.contains("\n"),
+              !settings.nullRepresentation.contains("\r") else {
+            throw EngineError.invalidOperation(
+                "nullRepresentation must be a single field that needs no quoting"
+            )
+        }
+
         let schemaByName = Dictionary(schema.map { ($0.name, $0) }, uniquingKeysWith: { _, last in last })
+        let locale = Locale(identifier: settings.localeIdentifier ?? "en_US_POSIX")
+        let dateFormatters = ColumnParsing.makeDateFormatters(
+            formats: settings.dateFormats,
+            locale: locale
+        )
 
         var output = ""
         output.reserveCapacity(frame.rows.count * columnOrder.count * 8)
 
-        // Header
         if settings.includeHeader {
-            let header = columnOrder.map { escapeCSVField($0, delimiter: delimiter) }.joined(separator: String(delimiter))
+            let header = columnOrder
+                .map { escapeCSVField($0, delimiter: delimiter, forceQuote: false) }
+                .joined(separator: String(delimiter))
             output += header
             output += "\n"
         }
 
-        // Rows
         let rowCount = frame.rows.count
         for rowIndex in 0..<rowCount {
             var fields: [String] = []
             fields.reserveCapacity(columnOrder.count)
-            for colName in columnOrder {
-                let spec = schemaByName[colName]
-                let value = stringValue(frame: frame, columnName: colName, rowIndex: rowIndex, spec: spec)
-                    ?? settings.nullRepresentation
-                fields.append(escapeCSVField(value, delimiter: delimiter))
+            for columnName in columnOrder {
+                let spec = schemaByName[columnName]
+                if let value = stringValue(
+                    frame: frame,
+                    columnName: columnName,
+                    rowIndex: rowIndex,
+                    spec: spec,
+                    dateFormatters: dateFormatters
+                ) {
+                    var forceQuote = false
+                    if spec?.type == .string {
+                        forceQuote = value.isEmpty || missingValueTokens.contains {
+                            !$0.isEmpty && value.caseInsensitiveCompare($0) == .orderedSame
+                        }
+                    }
+                    fields.append(escapeCSVField(value, delimiter: delimiter, forceQuote: forceQuote))
+                } else {
+                    fields.append(escapeCSVField(
+                        settings.nullRepresentation,
+                        delimiter: delimiter,
+                        forceQuote: false
+                    ))
+                }
             }
             output += fields.joined(separator: String(delimiter))
             output += "\n"
@@ -70,32 +107,53 @@ public struct CSVExport: Sendable {
 
     // MARK: - Value formatting
 
-    /// Returns nil for null values so the caller can apply nullRepresentation.
     private func stringValue(
         frame: DataFrame,
         columnName: String,
         rowIndex: Int,
-        spec: ColumnSpec?
+        spec: ColumnSpec?,
+        dateFormatters: [DateFormatter]
     ) -> String? {
         guard frame.containsColumn(columnName) else { return nil }
-        let colType = spec?.type
-        switch colType {
+        switch spec?.type {
         case .integer:
-            if let col = typedColumn(frame, columnName, Int.self), let v = col[rowIndex] { return String(v) }
+            if let col = typedColumn(frame, columnName, Int.self), let value = col[rowIndex] {
+                return String(value)
+            }
         case .decimal:
-            if let col = typedColumn(frame, columnName, Double.self), let v = col[rowIndex] { return formatDouble(v) }
+            if let col = typedColumn(frame, columnName, Double.self), let value = col[rowIndex] {
+                // Keep the decimal point so re-import stays `.decimal` (M-04).
+                return String(value)
+            }
         case .boolean:
-            if let col = typedColumn(frame, columnName, Bool.self), let v = col[rowIndex] { return v ? "true" : "false" }
+            if let col = typedColumn(frame, columnName, Bool.self), let value = col[rowIndex] {
+                return value ? "true" : "false"
+            }
         case .date, .datetime:
-            if let col = typedColumn(frame, columnName, Date.self), let v = col[rowIndex] {
-                return ISO8601DateFormatter().string(from: v)
+            if let col = typedColumn(frame, columnName, Date.self), let value = col[rowIndex] {
+                return formattedDate(value, type: spec!.type, formatters: dateFormatters)
             }
         case .string, .none:
-            if let col = typedColumn(frame, columnName, String.self), let v = col[rowIndex] { return v }
+            if let col = typedColumn(frame, columnName, String.self), let value = col[rowIndex] {
+                return value
+            }
         }
 
         let anyCol = frame[columnName]
         return anyCol[rowIndex].map { String(describing: $0) }
+    }
+
+    private func formattedDate(_ date: Date, type: ColumnType, formatters: [DateFormatter]) -> String {
+        let wantsTime = type == .datetime
+        if let formatter = formatters.first(where: { ColumnParsing.isDateTimeFormat($0.dateFormat) == wantsTime }) {
+            return formatter.string(from: date)
+        }
+        let iso = ISO8601DateFormatter()
+        iso.timeZone = TimeZone(secondsFromGMT: 0)
+        if !wantsTime {
+            iso.formatOptions = [.withFullDate]
+        }
+        return iso.string(from: date)
     }
 
     private func typedColumn<T>(_ frame: DataFrame, _ name: String, _ type: T.Type) -> Column<T>? {
@@ -105,15 +163,11 @@ public struct CSVExport: Sendable {
         return frame[name, T.self]
     }
 
-    private func formatDouble(_ v: Double) -> String {
-        if v.rounded() == v && abs(v) < 1e15 { return String(Int(v)) }
-        return String(v)
-    }
-
     // MARK: - CSV escaping
 
-    private func escapeCSVField(_ field: String, delimiter: Character) -> String {
-        let needsQuoting = field.contains(delimiter)
+    private func escapeCSVField(_ field: String, delimiter: Character, forceQuote: Bool) -> String {
+        let needsQuoting = forceQuote
+            || field.contains(delimiter)
             || field.contains("\"")
             || field.contains("\n")
             || field.contains("\r")
