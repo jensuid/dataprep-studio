@@ -142,11 +142,15 @@ final class DataEngineTests: XCTestCase {
         let engine = DataEngine()
         let (handle, _) = try await engine.importCSV(url: url, config: makeImportConfig())
 
-        let (schema, profile) = try await engine.schemaOverride(handle: handle, columnName: "value", newType: .integer)
+        let (schema, profile, conversion) = try await engine.schemaOverride(handle: handle, columnName: "value", newType: .integer)
         XCTAssertEqual(schema.first(where: { $0.name == "value" })?.type, .integer)
         XCTAssertEqual(profile.columnType, .integer)
-        // "notanumber" becomes nil -> missing
+        // "notanumber" becomes nil -> missing, but the failure is reported (not silent)
         XCTAssertEqual(profile.missingCount, 1)
+        XCTAssertEqual(conversion.failed, 1)
+        XCTAssertEqual(conversion.succeeded, 2)
+        XCTAssertEqual(conversion.failedExamples, ["notanumber"])
+        XCTAssertEqual(conversion.policy, .convertToNull)
     }
 
     func testSchemaOverrideNoOpSameType() async throws {
@@ -155,7 +159,7 @@ final class DataEngineTests: XCTestCase {
         let engine = DataEngine()
         let (handle, result) = try await engine.importCSV(url: url, config: makeImportConfig())
         let originalType = result.schema.first(where: { $0.name == "id" })?.type
-        let (schema, _) = try await engine.schemaOverride(handle: handle, columnName: "id", newType: originalType ?? .integer)
+        let (schema, _, _) = try await engine.schemaOverride(handle: handle, columnName: "id", newType: originalType ?? .integer)
         XCTAssertEqual(schema.first(where: { $0.name == "id" })?.type, originalType)
     }
 
@@ -191,7 +195,7 @@ final class DataEngineTests: XCTestCase {
         let csv = "id,name\n1,Alice\n2,\n3,Charlie\n4,\n5,Eve\n"
         let url = try writeTempCSV(csv)
         let engine = DataEngine()
-        let (handle, result) = try await engine.importCSV(url: url, config: makeImportConfig())
+        let (_, result) = try await engine.importCSV(url: url, config: makeImportConfig())
 
         let nameProfile = result.columnProfiles.first(where: { $0.columnName == "name" })
         XCTAssertNotNil(nameProfile)

@@ -4,25 +4,284 @@
 import Foundation
 import Domain
 
-/// Configuration for CSV/TSV import.
-public struct CSVImportConfig: Sendable {
+// MARK: - Import configuration
+
+/// Policy for an empty CSV field (distinct from an explicit null token).
+public enum EmptyStringPolicy: String, Codable, CaseIterable, Sendable {
+    /// An empty field is a missing/null value.
+    case missing
+    /// An empty field is an empty string value; only explicit null tokens are null.
+    case emptyString
+}
+
+/// Policy for data rows that do not match the header shape (spec §4.2).
+public enum MalformedRowPolicy: String, Codable, CaseIterable, Sendable {
+    /// Abort the import at the first malformed row.
+    case fail
+    /// Drop the row but count it and report an issue.
+    case skip
+    /// Drop the row, count it, and keep its raw text for inspection.
+    case quarantine
+}
+
+/// Complete, replayable CSV/TSV import configuration (spec §4.2).
+///
+/// Recorded with the dataset so reopening or refreshing is reproducible.
+/// `Codable` is implemented explicitly because `String.Encoding` and
+/// `Character` do not conform to `Codable`.
+public struct CSVImportConfig: Equatable, Sendable, Codable {
+    /// Single-character field separator (`,` for CSV, `\t` for TSV).
     public var delimiter: String
+    /// Whether the first record holds column names.
     public var hasHeader: Bool
+    /// Text encoding used to decode the file.
     public var encoding: String.Encoding
+    /// Character that starts/ends a quoted field.
+    public var quoteCharacter: Character
+    /// Character that escapes the next character inside a quoted field.
+    /// `nil` means RFC 4180 doubled quotes (`""`) are the only escape.
+    public var escapeCharacter: Character?
+    /// Decimal separator used when parsing numeric values.
+    public var decimalSeparator: Character
+    /// Thousands/grouping separator used when parsing numeric values.
+    public var thousandsSeparator: Character?
+    /// Ordered date formats tried during inference/conversion (POSIX syntax).
+    /// Empty means dates are not inferred (ambiguous formats are never guessed).
+    public var dateFormats: [String]
+    /// Locale identifier for date parsing; defaults to `en_US_POSIX`.
+    public var localeIdentifier: String?
+    /// Tokens (besides an empty field under `.missing`) that mean null.
     public var missingValueTokens: [String]
+    /// How empty fields are interpreted.
+    public var emptyStringPolicy: EmptyStringPolicy
+    /// What to do with malformed rows.
+    public var malformedRowPolicy: MalformedRowPolicy
+    /// What to do when an explicit type override cannot convert a value.
+    public var invalidValuePolicy: InvalidValuePolicy
+    /// Per-column explicit type choices; recorded so the import is replayable.
+    public var columnTypeOverrides: [String: ColumnType]
+    /// When non-nil, import only this many data rows (preview mode). The
+    /// report marks the result `isPartial` and counts omitted rows.
+    public var previewRowLimit: Int?
 
     public init(
         delimiter: String = ",",
         hasHeader: Bool = true,
         encoding: String.Encoding = .utf8,
-        missingValueTokens: [String] = ["", "NA", "N/A", "null", "NULL", "nil", "NaN"]
+        quoteCharacter: Character = "\"",
+        escapeCharacter: Character? = nil,
+        decimalSeparator: Character = ".",
+        thousandsSeparator: Character? = nil,
+        dateFormats: [String] = [],
+        localeIdentifier: String? = nil,
+        missingValueTokens: [String] = ["NA", "N/A", "null", "NULL", "nil", "NaN"],
+        emptyStringPolicy: EmptyStringPolicy = .missing,
+        malformedRowPolicy: MalformedRowPolicy = .fail,
+        invalidValuePolicy: InvalidValuePolicy = .convertToNull,
+        columnTypeOverrides: [String: ColumnType] = [:],
+        previewRowLimit: Int? = nil
     ) {
         self.delimiter = delimiter
         self.hasHeader = hasHeader
         self.encoding = encoding
+        self.quoteCharacter = quoteCharacter
+        self.escapeCharacter = escapeCharacter
+        self.decimalSeparator = decimalSeparator
+        self.thousandsSeparator = thousandsSeparator
+        self.dateFormats = dateFormats
+        self.localeIdentifier = localeIdentifier
         self.missingValueTokens = missingValueTokens
+        self.emptyStringPolicy = emptyStringPolicy
+        self.malformedRowPolicy = malformedRowPolicy
+        self.invalidValuePolicy = invalidValuePolicy
+        self.columnTypeOverrides = columnTypeOverrides
+        self.previewRowLimit = previewRowLimit
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case delimiter, hasHeader, encodingRawValue, quoteCharacter, escapeCharacter
+        case decimalSeparator, thousandsSeparator, dateFormats, localeIdentifier
+        case missingValueTokens, emptyStringPolicy, malformedRowPolicy
+        case invalidValuePolicy, columnTypeOverrides, previewRowLimit
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+
+        func singleCharacter(_ value: String, _ key: CodingKeys) throws -> Character {
+            guard value.count == 1, let character = value.first else {
+                throw DecodingError.dataCorruptedError(
+                    forKey: key,
+                    in: container,
+                    debugDescription: "Expected exactly one character"
+                )
+            }
+            return character
+        }
+
+        let quote = try container.decode(String.self, forKey: .quoteCharacter)
+        let escape = try container.decodeIfPresent(String.self, forKey: .escapeCharacter)
+        let decimal = try container.decode(String.self, forKey: .decimalSeparator)
+        let thousands = try container.decodeIfPresent(String.self, forKey: .thousandsSeparator)
+
+        self.init(
+            delimiter: try container.decode(String.self, forKey: .delimiter),
+            hasHeader: try container.decode(Bool.self, forKey: .hasHeader),
+            encoding: String.Encoding(rawValue: try container.decode(UInt.self, forKey: .encodingRawValue)),
+            quoteCharacter: try singleCharacter(quote, .quoteCharacter),
+            escapeCharacter: try escape.map { try singleCharacter($0, .escapeCharacter) },
+            decimalSeparator: try singleCharacter(decimal, .decimalSeparator),
+            thousandsSeparator: try thousands.map { try singleCharacter($0, .thousandsSeparator) },
+            dateFormats: try container.decode([String].self, forKey: .dateFormats),
+            localeIdentifier: try container.decodeIfPresent(String.self, forKey: .localeIdentifier),
+            missingValueTokens: try container.decode([String].self, forKey: .missingValueTokens),
+            emptyStringPolicy: try container.decode(EmptyStringPolicy.self, forKey: .emptyStringPolicy),
+            malformedRowPolicy: try container.decode(MalformedRowPolicy.self, forKey: .malformedRowPolicy),
+            invalidValuePolicy: try container.decode(InvalidValuePolicy.self, forKey: .invalidValuePolicy),
+            columnTypeOverrides: try container.decode([String: ColumnType].self, forKey: .columnTypeOverrides),
+            previewRowLimit: try container.decodeIfPresent(Int.self, forKey: .previewRowLimit)
+        )
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(delimiter, forKey: .delimiter)
+        try container.encode(hasHeader, forKey: .hasHeader)
+        try container.encode(encoding.rawValue, forKey: .encodingRawValue)
+        try container.encode(String(quoteCharacter), forKey: .quoteCharacter)
+        try container.encodeIfPresent(escapeCharacter.map { String($0) }, forKey: .escapeCharacter)
+        try container.encode(String(decimalSeparator), forKey: .decimalSeparator)
+        try container.encodeIfPresent(thousandsSeparator.map { String($0) }, forKey: .thousandsSeparator)
+        try container.encode(dateFormats, forKey: .dateFormats)
+        try container.encodeIfPresent(localeIdentifier, forKey: .localeIdentifier)
+        try container.encode(missingValueTokens, forKey: .missingValueTokens)
+        try container.encode(emptyStringPolicy, forKey: .emptyStringPolicy)
+        try container.encode(malformedRowPolicy, forKey: .malformedRowPolicy)
+        try container.encode(invalidValuePolicy, forKey: .invalidValuePolicy)
+        try container.encode(columnTypeOverrides, forKey: .columnTypeOverrides)
+        try container.encodeIfPresent(previewRowLimit, forKey: .previewRowLimit)
     }
 }
+
+// MARK: - Import report
+
+/// A single diagnostic produced while importing.
+public struct ImportIssue: Equatable, Codable, Sendable {
+    public enum Kind: String, Codable, Sendable {
+        case malformedRow
+        case unterminatedQuote
+        case emptyRow
+        case conversionFailed
+    }
+
+    /// Issue category.
+    public let kind: Kind
+    /// 1-based physical line in the source where the issue starts.
+    public let line: Int
+    /// Column name when the issue is column-scoped.
+    public let column: String?
+    /// Human-readable explanation.
+    public let message: String
+    /// Original record text, kept for quarantine/inspection when available.
+    public let rawLine: String?
+
+    public init(kind: Kind, line: Int, column: String? = nil, message: String, rawLine: String? = nil) {
+        self.kind = kind
+        self.line = line
+        self.column = column
+        self.message = message
+        self.rawLine = rawLine
+    }
+}
+
+/// Outcome of attempting to convert one column to an explicit type (§4.4).
+public struct ColumnConversionReport: Equatable, Codable, Sendable {
+    public let column: String
+    public let requestedType: ColumnType
+    public let appliedType: ColumnType
+    public let attempted: Int
+    public let succeeded: Int
+    public let failed: Int
+    public let failedExamples: [String]
+    public let policy: InvalidValuePolicy
+
+    public init(
+        column: String,
+        requestedType: ColumnType,
+        appliedType: ColumnType,
+        attempted: Int,
+        succeeded: Int,
+        failed: Int,
+        failedExamples: [String],
+        policy: InvalidValuePolicy
+    ) {
+        self.column = column
+        self.requestedType = requestedType
+        self.appliedType = appliedType
+        self.attempted = attempted
+        self.succeeded = succeeded
+        self.failed = failed
+        self.failedExamples = failedExamples
+        self.policy = policy
+    }
+
+    /// True when the requested conversion could not be applied and the
+    /// column kept its original string values (`keepOriginal` policy).
+    public var keptOriginalValues: Bool { requestedType != appliedType }
+}
+
+/// Bounded import report: counts plus diagnostics (spec §4.2).
+///
+/// Invariant: `rowsRead == rowsImported + rowsSkipped + rowsQuarantined + rowsOmitted`.
+public struct ImportReport: Equatable, Codable, Sendable {
+    /// Data rows scanned (header excluded), including skipped/quarantined.
+    public let rowsRead: Int
+    /// Rows materialized into the dataset.
+    public let rowsImported: Int
+    /// Rows dropped by the `skip` policy or blank-line handling.
+    public let rowsSkipped: Int
+    /// Rows dropped by the `quarantine` policy (raw text in `issues`).
+    public let rowsQuarantined: Int
+    /// Well-formed rows not materialized because `previewRowLimit` was hit.
+    public let rowsOmitted: Int
+    /// True when `previewRowLimit` truncated the dataset.
+    public let isPartial: Bool
+    /// Diagnostics; capped to keep the report bounded.
+    public let issues: [ImportIssue]
+    /// True when more issues were produced than were retained.
+    public let issuesTruncated: Bool
+    /// Explicit type-override attempts that had to report failures.
+    public let conversions: [ColumnConversionReport]
+
+    public init(
+        rowsRead: Int,
+        rowsImported: Int,
+        rowsSkipped: Int,
+        rowsQuarantined: Int,
+        rowsOmitted: Int,
+        isPartial: Bool,
+        issues: [ImportIssue],
+        issuesTruncated: Bool,
+        conversions: [ColumnConversionReport]
+    ) {
+        self.rowsRead = rowsRead
+        self.rowsImported = rowsImported
+        self.rowsSkipped = rowsSkipped
+        self.rowsQuarantined = rowsQuarantined
+        self.rowsOmitted = rowsOmitted
+        self.isPartial = isPartial
+        self.issues = issues
+        self.issuesTruncated = issuesTruncated
+        self.conversions = conversions
+    }
+
+    /// Sum of rows accounted for; equals `rowsRead` when the invariant holds.
+    public var rowsAccountedFor: Int {
+        rowsImported + rowsSkipped + rowsQuarantined + rowsOmitted
+    }
+}
+
+// MARK: - Export / handles / profiles
 
 /// Settings for CSV export.
 public struct CSVExportSettings: Sendable {
@@ -121,6 +380,10 @@ public struct ImportResult: Sendable {
     public let columnProfiles: [ColumnProfile]
     public let previewPages: [PreviewPage]
     public let generation: Int
+    /// Effective, replayable import settings (including applied overrides).
+    public let settings: CSVImportConfig
+    /// Counts and diagnostics for skipped/quarantined/malformed rows.
+    public let report: ImportReport
 
     public init(
         handle: ResultHandle,
@@ -129,7 +392,9 @@ public struct ImportResult: Sendable {
         schema: [ColumnSpec],
         columnProfiles: [ColumnProfile],
         previewPages: [PreviewPage],
-        generation: Int
+        generation: Int,
+        settings: CSVImportConfig,
+        report: ImportReport
     ) {
         self.handle = handle
         self.rowCount = rowCount
@@ -138,5 +403,7 @@ public struct ImportResult: Sendable {
         self.columnProfiles = columnProfiles
         self.previewPages = previewPages
         self.generation = generation
+        self.settings = settings
+        self.report = report
     }
 }
