@@ -1,7 +1,7 @@
 # P2 Gate Readiness — Data Engine & Explore
 
-> **GATE ROUND 3 (2026-12-01): FAIL → REMEDIATED `67b7164`; round 4 PENDING.** Lihat `gate-report-round3.md`.
-> N-12..N-18 ditutup; gate scope engine.
+> **GATE ROUND 4 (2026-12-01): PASS-WITH-CAVEATS (0 blocking/0 major/4 minor)** — menunggu ratifikasi owner. Lihat `gate-report-round4.md`.
+> N-12..N-18 ditutup; N-21/N-22 (encoding/quote/separator parity) = caveat minor.
 > **POST-REVIEW (2026-12-01): gate round 1 FAILED.** Lihat `gate-report-round1.md`.
 > Klaim PASS untuk sampled-vs-exact dan memory/handle di dokumen ini terbukti overstated (B-02/B-04).
 >
@@ -38,8 +38,8 @@
 2. **Belum ada benchmark 1M row / release build.** Waktu import 10k debug bervariasi ±5–10 dtk (termasuk profiling); budget memakai estimasi footprint, bukan RSS. §5.6 melarang klaim ceiling RAM tanpa bukti benchmark.
 3. **Preview query** memindai/menyortir indeks seluruh dataset per request (O(n log n)); output bounded, tetapi belum diukur untuk dataset sangat besar.
 4. **Settings belum dipersist ke `*.dataprep`.** `CSVImportConfig` belum disatukan dengan `Persistence.ImportConfiguration`; replay dari project file belum terbukti.
-5. **`reload` fingerprint** — sudah diimplementasikan (DEC-BRIEF-12); source berubah ditolak. Sisa: bedakan file hilang vs berubah (N-13).
-6. **Export formatting** — tanggal, decimal normal/eksponen, locale, delimiter lulus (N-12/N-17/N-18 fixed).
+5. **`reload` fingerprint** — N-13 fixed: file hilang (`sourceMissingOnReload`) vs berubah (`sourceChangedOnReload`). Batas heuristic size+mtime: touch-only ditolak, perubahan dengan size+mtime sama dapat lolos (backlog N-19).
+6. **Export formatting** — tanggal, decimal normal/eksponen, locale, delimiter lulus; caveat N-21/N-22 untuk separator newline dan encoding/quote non-default.
 7. **Default policy** (`memoryBudgetBytes` 256 MB, `maxPreviewRows` 500, quick threshold 100k/10k) adalah nilai kebijakan yang configurable, bukan angka Spek/terukur.
 8. **Belum ada UI/visual QA** untuk Explore; di luar cakupan P2-004.
 
