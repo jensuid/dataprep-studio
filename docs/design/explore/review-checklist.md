@@ -1,9 +1,8 @@
 # Explore — Review Checklist (P2)
 
-> **Status: REVISION 2 — r2 PASS-WITH-CAVEATS; D1–D12 decided; FROZEN pending sign-off.** Keputusan tercatat di
-> `docs/design/FROZEN.md`; FROZEN final menunggu review UX/visual independen (C6) + visual sign-off owner.
-> Card `[UI]` TASK-P2-005 tetap **BLOCKED** sampai FROZEN. TASK-P2-REM-4 sudah selesai (`6bbdc59`).
-> Respons r1: `design-review-round1-response.md`; sign-off visual masih pending.
+> **Status: FROZEN 2026-12-02** (owner visual sign-off). Keputusan D1–D12/copy/prioritas tercatat di
+> `docs/design/FROZEN.md`; r1 FAIL → revisi 1 → r2/r3 PASS-WITH-CAVEATS. Card `[UI]` TASK-P2-005 **dibuka**;
+> caveat D6 conditional, F-21 native evidence, R3-01 minor, dan a11y evidence tetap wajib di `[UI]`.
 
 ---
 

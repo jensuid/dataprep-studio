@@ -1,8 +1,8 @@
 # Design Spike — Explore (P2)
 
-> **Card:** TASK-P2-DESIGN · **Status: REVISION 2 — r2 PASS-WITH-CAVEATS; D1–D12 decided; FROZEN pending sign-off.**
-> Artefak ini disiapkan untuk review owner. Tidak ada status FROZEN yang diklaim di sini;
-> FROZEN hanya lewat review eksplisit owner (`docs/design/FROZEN.md`).
+> **Card:** TASK-P2-DESIGN · **Status: FROZEN 2026-12-02** (owner visual sign-off light+dark 1280×820 & 1100×700).
+> Riwayat: r1 FAIL → revisi 1 → r2/r3 PASS-WITH-CAVEATS. Caveat terkunci (D6 conditional, F-21 native
+> evidence `[UI]`, R3-01 minor, a11y evidence `[UI]`) tercatat di `docs/design/FROZEN.md`.
 > **Basis kontrak:** engine P2 `p2-engine-gate` (verify 204/204, 2026-12-01; REM-4 `6bbdc59`) + Design Foundation FROZEN (`tokens.md`, `shell.html`).
 
 ---
