@@ -13,7 +13,7 @@ public struct PreviewPageGenerator: Sendable {
 
     public init() {}
 
-    /// Generate a preview page for the given range.
+    /// Generate a preview page for a contiguous range.
     /// - Returns: Array of rows, each row is an array of string values in column order.
     public func generatePage(
         frame: DataFrame,
@@ -24,26 +24,39 @@ public struct PreviewPageGenerator: Sendable {
     ) -> [[String]] {
         let rowCount = frame.rows.count
         guard offset < rowCount else { return [] }
-
         let safeLimit = min(limit, rowCount - offset)
-        let range = offset..<(offset + safeLimit)
+        return render(
+            frame: frame,
+            schema: schema,
+            columns: columnOrder,
+            rowIndices: Array(offset..<(offset + safeLimit))
+        )
+    }
 
-        // Build a lookup from column name to its position in schema for type info
+    /// Render an explicit, already-ordered set of source row indices.
+    /// Used by the preview-query path (filter/sort/search applied beforehand).
+    public func render(
+        frame: DataFrame,
+        schema: [ColumnSpec],
+        columns: [String],
+        rowIndices: [Int]
+    ) -> [[String]] {
         let schemaByName = Dictionary(schema.map { ($0.name, $0) }, uniquingKeysWith: { _, last in last })
-
         var rows: [[String]] = []
-        rows.reserveCapacity(safeLimit)
-
-        for rowIndex in range {
+        rows.reserveCapacity(rowIndices.count)
+        for rowIndex in rowIndices {
             var row: [String] = []
-            row.reserveCapacity(columnOrder.count)
-            for colName in columnOrder {
-                let value = stringValue(frame: frame, columnName: colName, rowIndex: rowIndex, spec: schemaByName[colName])
-                row.append(value)
+            row.reserveCapacity(columns.count)
+            for columnName in columns {
+                row.append(stringValue(
+                    frame: frame,
+                    columnName: columnName,
+                    rowIndex: rowIndex,
+                    spec: schemaByName[columnName]
+                ))
             }
             rows.append(row)
         }
-
         return rows
     }
 

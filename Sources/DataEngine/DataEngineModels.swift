@@ -306,19 +306,132 @@ public struct ResultHandle: Sendable, Hashable, Codable {
 
 /// Labels whether a statistic was computed on the full dataset or a sample.
 /// Spec §4.3: "Labels statistics as exact vs sampled (visible in UI)."
+/// Integer, decimal and date values have distinct exact cases so min/max keep
+/// their real type instead of being truncated to Int.
 public enum ProfileStatistic: Sendable, Hashable {
     case exact(Int)
+    case exactDouble(Double)
+    case exactDate(Date)
     case sampled(sample: Int, total: Int)
     case notApplicable
 
     public var isExact: Bool {
-        if case .exact = self { return true }
-        return false
+        switch self {
+        case .exact, .exactDouble, .exactDate: return true
+        case .sampled, .notApplicable: return false
+        }
     }
 
     public var isSampled: Bool {
         if case .sampled = self { return true }
         return false
+    }
+
+    public var intValue: Int? {
+        if case .exact(let value) = self { return value }
+        return nil
+    }
+
+    public var doubleValue: Double? {
+        if case .exactDouble(let value) = self { return value }
+        return nil
+    }
+
+    public var dateValue: Date? {
+        if case .exactDate(let value) = self { return value }
+        return nil
+    }
+}
+
+/// Quick vs full profiling (spec §4.3).
+public enum ProfileMode: String, Codable, CaseIterable, Sendable {
+    /// Scan a deterministic sample when the row count exceeds the threshold.
+    case quick
+    /// Scan every row; never label sampled.
+    case full
+}
+
+/// Sampling policy for quick profiling. Recorded so a profile result can be
+/// reproduced and so caches are keyed by configuration.
+public struct ProfilingConfiguration: Codable, Equatable, Hashable, Sendable {
+    /// Row count above which quick profiling samples.
+    public var quickRowThreshold: Int
+    /// Deterministic sample size used by quick profiling.
+    public var quickSampleSize: Int
+
+    public init(quickRowThreshold: Int = 100_000, quickSampleSize: Int = 10_000) {
+        self.quickRowThreshold = max(0, quickRowThreshold)
+        self.quickSampleSize = max(1, quickSampleSize)
+    }
+}
+
+/// Explicit basis for a profile result: how many rows were scanned and why.
+public struct ProfileBasis: Codable, Equatable, Sendable {
+    public let mode: ProfileMode
+    public let rowsTotal: Int
+    public let rowsScanned: Int
+    public let isSampled: Bool
+    public let configuration: ProfilingConfiguration
+
+    public init(
+        mode: ProfileMode,
+        rowsTotal: Int,
+        rowsScanned: Int,
+        isSampled: Bool,
+        configuration: ProfilingConfiguration
+    ) {
+        self.mode = mode
+        self.rowsTotal = rowsTotal
+        self.rowsScanned = rowsScanned
+        self.isSampled = isSampled
+        self.configuration = configuration
+    }
+}
+
+/// Progress of a profiling run (per column).
+public struct ProfileProgress: Codable, Equatable, Sendable {
+    public let completedColumns: Int
+    public let totalColumns: Int
+    public let fraction: Double
+
+    public init(completedColumns: Int, totalColumns: Int, fraction: Double) {
+        self.completedColumns = completedColumns
+        self.totalColumns = totalColumns
+        self.fraction = fraction
+    }
+}
+
+/// Request for a profile run.
+public struct ProfileRequest: Codable, Equatable, Sendable {
+    public var mode: ProfileMode
+    public var configuration: ProfilingConfiguration
+
+    public init(
+        mode: ProfileMode = .quick,
+        configuration: ProfilingConfiguration = ProfilingConfiguration()
+    ) {
+        self.mode = mode
+        self.configuration = configuration
+    }
+}
+
+/// Result of a profile run, with basis and cache provenance.
+public struct ProfileResult: Equatable, Sendable {
+    public let profiles: [ColumnProfile]
+    public let basis: ProfileBasis
+    public let generation: Int
+    public let fromCache: Bool
+
+    public init(
+        profiles: [ColumnProfile],
+        basis: ProfileBasis,
+        generation: Int,
+        fromCache: Bool
+    ) {
+        self.profiles = profiles
+        self.basis = basis
+        self.generation = generation
+        self.fromCache = fromCache
     }
 }
 
@@ -358,15 +471,32 @@ public struct ColumnProfile: Sendable, Hashable {
 }
 
 /// A bounded page of preview rows for the Explore view.
-/// Rows are string-formatted for display; never full dataset.
-public struct PreviewPage: Sendable {
+///
+/// `rowIDs` are stable source row indices (spec §3.5: stable internal row
+/// identity for selection/lineage); `totalRows` is the count after
+/// filter/search, before pagination. Rows are string-formatted for display;
+/// the full dataset is never materialized as UI rows.
+public struct PreviewPage: Sendable, Equatable {
     public let offset: Int
     public let limit: Int
+    public let totalRows: Int
+    public let columns: [String]
+    public let rowIDs: [Int]
     public let rows: [[String]]
 
-    public init(offset: Int, limit: Int, rows: [[String]]) {
+    public init(
+        offset: Int,
+        limit: Int,
+        totalRows: Int,
+        columns: [String],
+        rowIDs: [Int],
+        rows: [[String]]
+    ) {
         self.offset = offset
         self.limit = limit
+        self.totalRows = totalRows
+        self.columns = columns
+        self.rowIDs = rowIDs
         self.rows = rows
     }
 }
@@ -378,6 +508,8 @@ public struct ImportResult: Sendable {
     public let columnCount: Int
     public let schema: [ColumnSpec]
     public let columnProfiles: [ColumnProfile]
+    /// Basis for the quick profile computed after load (spec §4.3).
+    public let profileBasis: ProfileBasis
     public let previewPages: [PreviewPage]
     public let generation: Int
     /// Effective, replayable import settings (including applied overrides).
@@ -391,6 +523,7 @@ public struct ImportResult: Sendable {
         columnCount: Int,
         schema: [ColumnSpec],
         columnProfiles: [ColumnProfile],
+        profileBasis: ProfileBasis,
         previewPages: [PreviewPage],
         generation: Int,
         settings: CSVImportConfig,
@@ -401,6 +534,7 @@ public struct ImportResult: Sendable {
         self.columnCount = columnCount
         self.schema = schema
         self.columnProfiles = columnProfiles
+        self.profileBasis = profileBasis
         self.previewPages = previewPages
         self.generation = generation
         self.settings = settings

@@ -26,6 +26,18 @@ public actor DataEngine {
         var columnOrder: [String]
         var generation: Int
         var sourceConfig: CSVImportConfig?
+        var createdAt: Date
+        var status: NodeExecutionStatus
+        var diagnostics: [RuntimeDiagnostic]
+        var profileCache: [ProfileCacheKey: ProfileResult]
+    }
+
+    /// Cache key for profile results (spec §4.3: cache by dataset version and
+    /// profile configuration).
+    private struct ProfileCacheKey: Hashable {
+        let generation: Int
+        let mode: ProfileMode
+        let configuration: ProfilingConfiguration
     }
 
     private var datasets: [UUID: Dataset] = [:]
@@ -38,9 +50,13 @@ public actor DataEngine {
     /// Maximum number of cached datasets.
     /// P2 baseline; P3 execution engine will add LRU/pressure-based eviction.
     private let maxCachedDatasets: Int
+    /// Upper bound for one preview page (spec §3.5: bounded rows). This is a
+    /// presentation bound, not a sampling threshold; callers may lower it.
+    private let maxPreviewRows: Int
 
-    public init(maxCachedDatasets: Int = 8) {
+    public init(maxCachedDatasets: Int = 8, maxPreviewRows: Int = 500) {
         self.maxCachedDatasets = max(1, maxCachedDatasets)
+        self.maxPreviewRows = max(1, maxPreviewRows)
     }
 
     // MARK: - Import
@@ -55,6 +71,25 @@ public actor DataEngine {
         let imported = try csvImport.importCSV(url: url, config: config)
         let columnOrder = imported.schema.map(\.name)
 
+        // Quick profile immediately after load (spec §4.3), cached by version.
+        let quick = try profiler.profile(
+            frame: imported.frame,
+            schema: imported.schema,
+            mode: .quick
+        )
+        let diagnostics = Self.runtimeDiagnostics(from: imported.report)
+        let profileKey = ProfileCacheKey(
+            generation: 0,
+            mode: .quick,
+            configuration: ProfilingConfiguration()
+        )
+        let cachedProfile = ProfileResult(
+            profiles: quick.profiles,
+            basis: quick.basis,
+            generation: 0,
+            fromCache: false
+        )
+
         let handle = ResultHandle()
         let dataset = Dataset(
             frame: imported.frame,
@@ -62,15 +97,19 @@ public actor DataEngine {
             schema: imported.schema,
             columnOrder: columnOrder,
             generation: 0,
-            sourceConfig: config
+            sourceConfig: config,
+            createdAt: Date(),
+            status: diagnostics.isEmpty ? .succeeded : .succeededWithWarnings,
+            diagnostics: diagnostics,
+            profileCache: [profileKey: cachedProfile]
         )
         datasets[handle.id] = dataset
         insertionOrder.append(handle.id)
         evictIfNeeded()
 
-        let profiles = profiler.profile(frame: imported.frame, schema: imported.schema)
-        let preview = previewGenerator.generatePage(
-            frame: imported.frame, schema: imported.schema, columnOrder: columnOrder, offset: 0, limit: 100
+        let previewRowIDs = Array(0..<min(100, imported.frame.rows.count))
+        let previewRows = previewGenerator.render(
+            frame: imported.frame, schema: imported.schema, columns: columnOrder, rowIndices: previewRowIDs
         )
 
         let result = ImportResult(
@@ -78,8 +117,16 @@ public actor DataEngine {
             rowCount: imported.frame.rows.count,
             columnCount: imported.frame.columns.count,
             schema: imported.schema,
-            columnProfiles: profiles,
-            previewPages: [PreviewPage(offset: 0, limit: 100, rows: preview)],
+            columnProfiles: quick.profiles,
+            profileBasis: quick.basis,
+            previewPages: [PreviewPage(
+                offset: 0,
+                limit: 100,
+                totalRows: imported.frame.rows.count,
+                columns: columnOrder,
+                rowIDs: previewRowIDs,
+                rows: previewRows
+            )],
             generation: 0,
             settings: config,
             report: imported.report
@@ -104,7 +151,11 @@ public actor DataEngine {
             schema: schema,
             columnOrder: order,
             generation: 0,
-            sourceConfig: nil
+            sourceConfig: nil,
+            createdAt: Date(),
+            status: .succeeded,
+            diagnostics: [],
+            profileCache: [:]
         )
         insertionOrder.append(handle.id)
         evictIfNeeded()
@@ -155,30 +206,128 @@ public actor DataEngine {
 
     // MARK: - Profile
 
-    /// Compute column profiles for a stored dataset.
+    /// Quick profiles for a stored dataset (convenience over `profileResult`).
     public func profile(handle: ResultHandle) throws -> [ColumnProfile] {
+        try profileResult(handle: handle).profiles
+    }
+
+    /// Compute (or return cached) profiles with an explicit quick/full mode.
+    ///
+    /// Results are cached by dataset generation + mode + configuration.
+    /// Cancellation is honoured between columns; progress is reported per column.
+    public func profileResult(
+        handle: ResultHandle,
+        request: ProfileRequest = ProfileRequest(),
+        progress: (@Sendable (ProfileProgress) -> Void)? = nil
+    ) throws -> ProfileResult {
+        guard var ds = datasets[handle.id] else {
+            throw EngineError.datasetNotFound(handle.id)
+        }
+        let key = ProfileCacheKey(
+            generation: ds.generation,
+            mode: request.mode,
+            configuration: request.configuration
+        )
+        if let cached = ds.profileCache[key] {
+            return ProfileResult(
+                profiles: cached.profiles,
+                basis: cached.basis,
+                generation: cached.generation,
+                fromCache: true
+            )
+        }
+
+        let output = try profiler.profile(
+            frame: ds.frame,
+            schema: ds.schema,
+            mode: request.mode,
+            configuration: request.configuration,
+            progress: progress
+        )
+        let result = ProfileResult(
+            profiles: output.profiles,
+            basis: output.basis,
+            generation: ds.generation,
+            fromCache: false
+        )
+        // Keep only entries for the current generation.
+        ds.profileCache = ds.profileCache.filter { $0.key.generation == ds.generation }
+        ds.profileCache[key] = result
+        datasets[handle.id] = ds
+        return result
+    }
+
+    /// UI-facing runtime snapshot (metadata only, never a DataFrame).
+    public func runtimeMetadata(for handle: ResultHandle) throws -> DatasetRuntimeMetadata {
         guard let ds = datasets[handle.id] else {
             throw EngineError.datasetNotFound(handle.id)
         }
-        return profiler.profile(frame: ds.frame, schema: ds.schema)
+        let currentModes = Set(
+            ds.profileCache.keys
+                .filter { $0.generation == ds.generation }
+                .map(\.mode)
+        ).sorted { $0.rawValue < $1.rawValue }
+        let cache = CacheMetadata(
+            cachedProfileModes: currentModes,
+            cachedProfileGeneration: currentModes.isEmpty ? nil : ds.generation,
+            cachedDatasetCount: datasets.count
+        )
+        return DatasetRuntimeMetadata(
+            handle: handle,
+            status: ds.status,
+            result: ResultMetadata(
+                rowCount: ds.frame.rows.count,
+                columnCount: ds.frame.columns.count,
+                generation: ds.generation,
+                createdAt: ds.createdAt
+            ),
+            diagnostics: ds.diagnostics,
+            cache: cache
+        )
     }
 
     // MARK: - Preview
 
-    /// Generate a preview page for a stored dataset.
+    /// Generate a plain preview page for a stored dataset.
     public func preview(
         handle: ResultHandle,
         offset: Int,
         limit: Int
     ) throws -> PreviewPage {
+        try preview(handle: handle, query: PreviewQuery(offset: offset, limit: limit))
+    }
+
+    /// Generate a bounded preview page with projection, filters, search and
+    /// preview-only sorting. Never mutates the stored frame or its row order
+    /// (spec §3.5). Order: filter → search → stable sort → offset/limit.
+    public func preview(
+        handle: ResultHandle,
+        query: PreviewQuery
+    ) throws -> PreviewPage {
         guard let ds = datasets[handle.id] else {
             throw EngineError.datasetNotFound(handle.id)
         }
-        let rows = previewGenerator.generatePage(
-            frame: ds.frame, schema: ds.schema, columnOrder: ds.columnOrder,
-            offset: offset, limit: limit
+        let evaluator = PreviewQueryEvaluator(config: ds.sourceConfig ?? CSVImportConfig())
+        let evaluated = try evaluator.evaluate(
+            frame: ds.frame,
+            schema: ds.schema,
+            query: query,
+            maxRows: maxPreviewRows
         )
-        return PreviewPage(offset: offset, limit: limit, rows: rows)
+        let rows = previewGenerator.render(
+            frame: ds.frame,
+            schema: ds.schema,
+            columns: evaluated.columns,
+            rowIndices: evaluated.rowIndices
+        )
+        return PreviewPage(
+            offset: query.offset,
+            limit: min(query.limit, maxPreviewRows),
+            totalRows: evaluated.totalRows,
+            columns: evaluated.columns,
+            rowIDs: evaluated.rowIndices,
+            rows: rows
+        )
     }
 
     // MARK: - Schema override
@@ -245,6 +394,16 @@ public actor DataEngine {
         ds.schema[colIndex].type = outcome.report.appliedType
         ds.generation += 1
         ds.sourceConfig?.columnTypeOverrides[columnName] = newType
+        ds.profileCache.removeAll()
+        if outcome.report.failed > 0 {
+            ds.diagnostics.append(RuntimeDiagnostic(
+                severity: .warning,
+                code: "type_conversion_failed",
+                message: "\(outcome.report.failed) value(s) failed conversion to \(newType.rawValue)",
+                column: columnName
+            ))
+        }
+        ds.status = ds.diagnostics.isEmpty ? .succeeded : .succeededWithWarnings
         datasets[handle.id] = ds
 
         let profile = profiler.profile(frame: ds.frame, schema: [ds.schema[colIndex]]).first!
@@ -275,6 +434,7 @@ public actor DataEngine {
         let name = ds.columnOrder.remove(at: from)
         ds.columnOrder.insert(name, at: to)
         ds.generation += 1
+        ds.profileCache.removeAll()
         datasets[handle.id] = ds
         return ds.columnOrder
     }
@@ -294,6 +454,7 @@ public actor DataEngine {
         ds.columnOrder.removeAll { $0 == columnName }
         ds.schema.removeAll { $0.name == columnName }
         ds.generation += 1
+        ds.profileCache.removeAll()
         datasets[handle.id] = ds
         return ds.schema
     }
@@ -335,6 +496,17 @@ public actor DataEngine {
     }
 
     // MARK: - Private helpers
+
+    private static func runtimeDiagnostics(from report: ImportReport) -> [RuntimeDiagnostic] {
+        report.issues.prefix(100).map { issue in
+            RuntimeDiagnostic(
+                severity: .warning,
+                code: issue.kind.rawValue,
+                message: issue.message,
+                column: issue.column
+            )
+        }
+    }
 
     private func evictIfNeeded() {
         while datasets.count > maxCachedDatasets {

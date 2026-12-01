@@ -1,56 +1,103 @@
 // DataPrep Studio — Data Engine (P2): column profiling.
 // Computes column-level statistics for the Explore view (spec §4.3).
-// Labels statistics as exact vs sampled per spec requirement.
+// Every statistic carries an explicit basis: exact full scan or a
+// deterministic quick-profile sample; samples are never labeled exact.
 
 import Foundation
 import TabularData
 import Domain
 
-/// Computes column profiles with exact/sampled labeling.
-/// For large datasets (>sampleThreshold rows), statistics are computed on a
-/// deterministic sample and labeled as "sampled".
+/// Computes column profiles under an explicit quick/full policy.
 public struct DataProfiler: Sendable {
 
-    /// Row count above which profiling uses a sample instead of full scan.
-    public let sampleThreshold: Int
-    /// Sample size when sampling is triggered.
-    public let sampleSize: Int
+    public init() {}
 
-    public init(sampleThreshold: Int = 100_000, sampleSize: Int = 10_000) {
-        self.sampleThreshold = sampleThreshold
-        self.sampleSize = sampleSize
-    }
-
-    /// Profile all columns in the frame.
-    /// - Returns: Column profiles in schema order, each labeled exact or sampled.
+    /// Backwards-compatible convenience: quick profile, no progress callback.
     public func profile(
         frame: DataFrame,
         schema: [ColumnSpec]
     ) -> [ColumnProfile] {
-        let rowCount = frame.rows.count
-        let isSampled = rowCount > sampleThreshold
-        let sampleIndices: [Int]? = isSampled ? deterministicSampleIndices(total: rowCount, sampleSize: sampleSize) : nil
+        let output = try? profile(
+            frame: frame,
+            schema: schema,
+            mode: .quick,
+            configuration: ProfilingConfiguration(),
+            progress: nil
+        )
+        return output?.profiles ?? []
+    }
 
+    /// Profile all columns and return the profiles plus their basis.
+    ///
+    /// - Quick mode samples deterministically when `rows > quickRowThreshold`;
+    ///   the sample size and threshold are part of the recorded basis.
+    /// - Full mode always scans every row, even for large datasets.
+    /// - Throws `CancellationError` when the surrounding task is cancelled.
+    public func profile(
+        frame: DataFrame,
+        schema: [ColumnSpec],
+        mode: ProfileMode,
+        configuration: ProfilingConfiguration = ProfilingConfiguration(),
+        progress: (@Sendable (ProfileProgress) -> Void)? = nil
+    ) throws -> (profiles: [ColumnProfile], basis: ProfileBasis) {
+        try Task.checkCancellation()
+
+        let rowCount = frame.rows.count
+        let sampledIndices: [Int]?
+        switch mode {
+        case .full:
+            sampledIndices = nil
+        case .quick:
+            // Sampling only matters when the configured sample is a strict
+            // subset; scanning every row must stay labeled exact.
+            if rowCount > configuration.quickRowThreshold,
+               configuration.quickSampleSize < rowCount {
+                sampledIndices = deterministicSampleIndices(
+                    total: rowCount,
+                    sampleSize: configuration.quickSampleSize
+                )
+            } else {
+                sampledIndices = nil
+            }
+        }
+
+        let rowsScanned = sampledIndices?.count ?? rowCount
+        let isSampled = sampledIndices != nil
+        let basis = ProfileBasis(
+            mode: mode,
+            rowsTotal: rowCount,
+            rowsScanned: rowsScanned,
+            isSampled: isSampled,
+            configuration: configuration
+        )
         let statLabel: ProfileStatistic = isSampled
-            ? .sampled(sample: sampleSize, total: rowCount)
+            ? .sampled(sample: rowsScanned, total: rowCount)
             : .exact(rowCount)
 
         var profiles: [ColumnProfile] = []
         profiles.reserveCapacity(schema.count)
 
-        for spec in schema {
-            let profile = profileColumn(
+        for (index, spec) in schema.enumerated() {
+            try Task.checkCancellation()
+            profiles.append(profileColumn(
                 frame: frame,
                 columnName: spec.name,
                 columnType: spec.type,
                 rowCount: rowCount,
-                sampleIndices: sampleIndices,
+                sampleIndices: sampledIndices,
                 statLabel: statLabel
-            )
-            profiles.append(profile)
+            ))
+            if let progress {
+                let completed = index + 1
+                progress(ProfileProgress(
+                    completedColumns: completed,
+                    totalColumns: schema.count,
+                    fraction: Double(completed) / Double(schema.count)
+                ))
+            }
         }
 
-        return profiles
+        return (profiles, basis)
     }
 
     // MARK: - Per-column profiling
@@ -63,26 +110,26 @@ public struct DataProfiler: Sendable {
         sampleIndices: [Int]?,
         statLabel: ProfileStatistic
     ) -> ColumnProfile {
-        let missingCount = countMissing(frame: frame, columnName: columnName, sampleIndices: sampleIndices, statLabel: statLabel)
+        let missingCount = countMissing(frame: frame, columnName: columnName, sampleIndices: sampleIndices)
         let effectiveTotal = sampleIndices?.count ?? rowCount
         let missingPct = effectiveTotal > 0 ? Double(missingCount) / Double(effectiveTotal) * 100.0 : 0.0
 
         switch columnType {
         case .integer, .decimal:
             return profileNumeric(frame: frame, columnName: columnName, columnType: columnType,
-                                  rowCount: rowCount, sampleIndices: sampleIndices,
+                                  sampleIndices: sampleIndices,
                                   statLabel: statLabel, missingCount: missingCount, missingPct: missingPct)
         case .string:
             return profileString(frame: frame, columnName: columnName,
-                                 rowCount: rowCount, sampleIndices: sampleIndices,
+                                 sampleIndices: sampleIndices,
                                  statLabel: statLabel, missingCount: missingCount, missingPct: missingPct)
         case .boolean:
             return profileBoolean(frame: frame, columnName: columnName,
-                                  rowCount: rowCount, sampleIndices: sampleIndices,
+                                  sampleIndices: sampleIndices,
                                   statLabel: statLabel, missingCount: missingCount, missingPct: missingPct)
         case .date, .datetime:
-            return profileDate(frame: frame, columnName: columnName,
-                               rowCount: rowCount, sampleIndices: sampleIndices,
+            return profileDate(frame: frame, columnName: columnName, columnType: columnType,
+                               sampleIndices: sampleIndices,
                                statLabel: statLabel, missingCount: missingCount, missingPct: missingPct)
         }
     }
@@ -91,7 +138,7 @@ public struct DataProfiler: Sendable {
 
     private func profileNumeric(
         frame: DataFrame, columnName: String, columnType: ColumnType,
-        rowCount: Int, sampleIndices: [Int]?,
+        sampleIndices: [Int]?,
         statLabel: ProfileStatistic, missingCount: Int, missingPct: Double
     ) -> ColumnProfile {
         if columnType == .integer {
@@ -110,8 +157,8 @@ public struct DataProfiler: Sendable {
                 columnName: columnName, columnType: columnType,
                 missingCount: missingCount, missingPercent: missingPct,
                 distinctCount: stats.distinct, topDistribution: stats.distribution,
-                min: stats.min.map { .exact(Int($0)) } ?? .notApplicable,
-                max: stats.max.map { .exact(Int($0)) } ?? .notApplicable,
+                min: stats.min.map { .exactDouble($0) } ?? .notApplicable,
+                max: stats.max.map { .exactDouble($0) } ?? .notApplicable,
                 statLabel: statLabel
             )
         }
@@ -121,7 +168,7 @@ public struct DataProfiler: Sendable {
 
     private func profileString(
         frame: DataFrame, columnName: String,
-        rowCount: Int, sampleIndices: [Int]?,
+        sampleIndices: [Int]?,
         statLabel: ProfileStatistic, missingCount: Int, missingPct: Double
     ) -> ColumnProfile {
         let (distinct, topDist) = computeStringStats(frame: frame, columnName: columnName, sampleIndices: sampleIndices)
@@ -138,7 +185,7 @@ public struct DataProfiler: Sendable {
 
     private func profileBoolean(
         frame: DataFrame, columnName: String,
-        rowCount: Int, sampleIndices: [Int]?,
+        sampleIndices: [Int]?,
         statLabel: ProfileStatistic, missingCount: Int, missingPct: Double
     ) -> ColumnProfile {
         let (distinct, distribution) = computeBooleanStats(frame: frame, columnName: columnName, sampleIndices: sampleIndices)
@@ -154,28 +201,17 @@ public struct DataProfiler: Sendable {
     // MARK: - Date profiling
 
     private func profileDate(
-        frame: DataFrame, columnName: String,
-        rowCount: Int, sampleIndices: [Int]?,
+        frame: DataFrame, columnName: String, columnType: ColumnType,
+        sampleIndices: [Int]?,
         statLabel: ProfileStatistic, missingCount: Int, missingPct: Double
     ) -> ColumnProfile {
         let (distinct, minDate, maxDate) = computeDateStats(frame: frame, columnName: columnName, sampleIndices: sampleIndices)
-        let minStat: ProfileStatistic
-        let maxStat: ProfileStatistic
-        if let d = minDate {
-            minStat = .exact(Int(d.timeIntervalSince1970))
-        } else {
-            minStat = .notApplicable
-        }
-        if let d = maxDate {
-            maxStat = .exact(Int(d.timeIntervalSince1970))
-        } else {
-            maxStat = .notApplicable
-        }
         return ColumnProfile(
-            columnName: columnName, columnType: .date,
+            columnName: columnName, columnType: columnType,
             missingCount: missingCount, missingPercent: missingPct,
             distinctCount: distinct, topDistribution: nil,
-            min: minStat, max: maxStat,
+            min: minDate.map { .exactDate($0) } ?? .notApplicable,
+            max: maxDate.map { .exactDate($0) } ?? .notApplicable,
             statLabel: statLabel
         )
     }
@@ -184,7 +220,7 @@ public struct DataProfiler: Sendable {
 
     private func countMissing(
         frame: DataFrame, columnName: String,
-        sampleIndices: [Int]?, statLabel: ProfileStatistic
+        sampleIndices: [Int]?
     ) -> Int {
         guard frame.containsColumn(columnName) else { return 0 }
         let anyCol = frame[columnName]
@@ -305,8 +341,9 @@ public struct DataProfiler: Sendable {
         return frame[name, T.self]
     }
 
-    /// Deterministic sample indices using a simple stride-based selection.
+    /// Deterministic stride-based sample indices (no randomness, no duplicates).
     private func deterministicSampleIndices(total: Int, sampleSize: Int) -> [Int] {
+        guard sampleSize > 0 else { return [] }
         guard sampleSize < total else { return Array(0..<total) }
         let step = Double(total) / Double(sampleSize)
         var indices: [Int] = []
