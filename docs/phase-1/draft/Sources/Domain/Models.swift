@@ -74,7 +74,7 @@ public enum FilterOperator: String, Codable, CaseIterable, Sendable {
 }
 
 public enum ColumnType: String, Codable, CaseIterable, Sendable {
-    case string, integer, decimal, boolean, date, datetime
+    case string, integer, double, boolean, date, datetime
 }
 
 public enum InvalidValuePolicy: String, Codable, CaseIterable, Sendable {

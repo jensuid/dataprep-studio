@@ -77,6 +77,21 @@ public enum ColumnType: String, Codable, CaseIterable, Sendable {
     case string, integer, decimal, boolean, date, datetime
 }
 
+/// Column specification in a dataset schema.
+public struct ColumnSpec: Hashable, Codable, Sendable {
+    public var name: String
+    public var type: ColumnType
+    public var originalName: String
+    public var nullable: Bool
+
+    public init(name: String, type: ColumnType, originalName: String? = nil, nullable: Bool = true) {
+        self.name = name
+        self.type = type
+        self.originalName = originalName ?? name
+        self.nullable = nullable
+    }
+}
+
 public enum InvalidValuePolicy: String, Codable, CaseIterable, Sendable {
     case keepOriginal
     case convertToNull
