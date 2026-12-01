@@ -7,7 +7,7 @@
 
 | Item | Nilai |
 |---|---|
-| Milestone aktif | **P2 — Data Engine & Explore (IN-PROGRESS)** — gate engine PASS-WITH-CAVEATS + REM-4 DONE; Explore D1–D12 ratified; **revisi 2 disubmit; r3 + sign-off owner pending**; `[UI]` blocked. |
+| Milestone aktif | **P2 — Data Engine & Explore (IN-PROGRESS)** — gate engine PASS-WITH-CAVEATS + REM-4 DONE; Explore D1–D12 ratified; **r3 PASS-WITH-CAVEATS; menunggu owner visual sign-off + entri FROZEN**; `[UI]` blocked. |
 | Spek acuan | `DataPrep_Studio_Improved_Software_Specification_v2.md` + `docs/plan/01-implementation-plan.md` |
 | Phase 0 | SELESAI — Conditional Go; laporan `docs/phase-0/`; spike `spikes/` |
 | Protokol eksekusi | **NORMATIF** — `docs/EXECUTION_PROTOCOL.md` (diratifikasi owner) |
@@ -40,7 +40,7 @@
 
 ## Sedang di Tengah
 
-Tidak ada card IN-PROGRESS. REM-4 **DONE** (`6bbdc59`, 204/204). **P2-DESIGN revisi 2 disubmit** — F-08/F-14/fake progress/F-21 contract/F-09 note diperbaiki (`design-review-round2-response.md`); **r3 + sign-off owner pending**; FROZEN + `[UI]` tetap BLOCKED.
+Tidak ada card IN-PROGRESS. REM-4 **DONE** (`6bbdc59`, 204/204). **P2-DESIGN r3 PASS-WITH-CAVEATS** — F-08/F-14/fake progress fixed; F-21 kontrak selesai (bukti native `[UI]`), F-09 conditional, R3-01 minor. **Menunggu owner visual sign-off + entri FROZEN**; `[UI]` tetap BLOCKED.
 
 ## Keputusan Tertunda (DEC-BRIEF)
 
@@ -60,7 +60,7 @@ DEC-BRIEF-8..17 **diratifikasi owner** (lihat decision-log). Pekerjaan FROZEN ya
 - Konteks: review r1 `FAIL` — 6 blocking (F-01..F-06): angka `rowsRead`/partial, statistik sampled mustahil, empty string di kolom decimal, “raise budget” fiktif, diagnostic fiktif, state 0-row; plus 11 major (filter/sort demo, ukuran sheet, copy, a11y).
 - Syarat: desainer merevisi artefak; reviewer yang sama melakukan r2; owner visual sign-off 1280×820/1100×700 light+dark; entri FROZEN final.
 - Opsi: **A** revisi + r2 (jalur normal, direkomendasikan); **B** owner override C6 dan FROZEN dengan caveat (risiko dicatat); **C** tunda.
-- Status: **REVISI 2 SUBMITTED — r3 + sign-off owner pending**.
+- Status: **r3 PASS-WITH-CAVEATS — menunggu owner visual sign-off + entri FROZEN**.
 
 ## Checklist P2-001 — hasil eksekusi (2026-12-01)
 
@@ -123,6 +123,7 @@ r4 findings: 0 blocking/0 major/4 minor. N-19/N-20 dikoreksi; **N-21/N-22 ditutu
 | P2-001 residual: large-file/perf | Import fixture 10k×10 (`small.csv`) ±5–10 dtk di debug build sesi ini (termasuk profiling); belum release/1M-row benchmark → P6/phase berikutnya. |
 | P2-002 residual: preview query scaling | Filter/sort mengevaluasi indeks baris atas seluruh dataset per request (output bounded, sort O(n log n)); benchmark 1M row/UI latency → P6/phase berikutnya. |
 | P2-003 residual: eviction uses estimates | Budget memakai estimasi footprint, bukan RSS terukur; spec §5.6 melarang klaim ceiling tanpa benchmark. Validasi angka default 256 MB → P6. |
+| Design R3-01 (minor) | `aria-current` masih dipakai pada kolom profile terpilih; kontrak bilang hanya source aktif. Perbaiki markup/kontrak saat `[UI]` atau revisi berikutnya. |
 | Gate r4 N-19 | Readiness basi N-13 sudah dikoreksi; batas fingerprint: touch-only ditolak, perubahan konten dengan size+mtime sama dapat lolos (size/mtime heuristic). |
 | Gate r4 N-21 | **FIXED `6bbdc59`** — validator separator newline/delimiter/quote. |
 | Gate r4 N-22 | **FIXED `6bbdc59`** — encoding/quoteCharacter diwarisi + test parity. |
@@ -140,4 +141,4 @@ r4 findings: 0 blocking/0 major/4 minor. N-19/N-20 dikoreksi; **N-21/N-22 ditutu
 
 ## Card Berikutnya
 
-1. **Verifikasi r3** revisi 2 (F-08/F-14/progress/F-21/F-09) → **owner visual sign-off 1280×820 + 1100×700** → FROZEN. `[UI]` tetap BLOCKED.
+1. **Owner visual sign-off** `wireframes.html` light+dark @1280×820 & 1100×700 → tulis entri FROZEN (D6 conditional, F-21 native evidence `[UI]`, R3-01 minor) → buka TASK-P2-005 `[UI]`.
