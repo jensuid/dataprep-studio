@@ -7,7 +7,7 @@
 
 | Item | Nilai |
 |---|---|
-| Milestone aktif | **P2 — Data Engine & Explore (IN-PROGRESS)** — **gate P2 engine PASS-WITH-CAVEATS, diratifikasi owner 2026-12-01** (tag `p2-engine-gate`); P2-DESIGN/UI + REM-4 TODO. |
+| Milestone aktif | **P2 — Data Engine & Explore (IN-PROGRESS)** — gate engine PASS-WITH-CAVEATS (`p2-engine-gate`) + REM-4 DONE; **design spike Explore REVIEWABLE (belum FROZEN)**; `[UI]` blocked sampai FROZEN. |
 | Spek acuan | `DataPrep_Studio_Improved_Software_Specification_v2.md` + `docs/plan/01-implementation-plan.md` |
 | Phase 0 | SELESAI — Conditional Go; laporan `docs/phase-0/`; spike `spikes/` |
 | Protokol eksekusi | **NORMATIF** — `docs/EXECUTION_PROTOCOL.md` (diratifikasi owner) |
@@ -36,14 +36,21 @@
 | TASK-P2-REM-2 | Remediasi gate r2: N-01/N-02 null-vs-empty export (token tervalidasi/efektif), N-03 decimal/thousands export, N-04 `schemaOverride` atomik saat cancellation, N-05 reload replay-safe untuk `.rejectOperation`, M-05/N-06 fingerprint source (reload menolak file berubah), N-07 quoted-literal diratifikasi + didokumentasikan, N-08 invalid display, N-09 schema order, N-10 import preview bound, N-11 assertion state. Commit `c096494`; 12 test (8 regresi perilaku + 3 kontrak/ratifikasi + 1 compile-red; N-15), total **190/190** via `./scripts/verify.sh` (2026-12-01). M-04 dilanjutkan dan ditutup di REM-3 (`67b7164`). |
 | TASK-P2-REM-3 | Remediasi gate r3: N-12 format desimal fixed-point (tanpa eksponen, kedua locale), N-13 error source hilang vs berubah, N-14 invalid-empty display `<invalid>`, N-17 validasi decimal≠thousands & separator≠delimiter, N-18 export mewarisi delimiter import; koreksi klaim N-15/N-16. Commit `67b7164`; 6 test (5 regresi perilaku + 1 compile-red, N-20), total **196/196** via `./scripts/verify.sh` (2026-12-01). |
 | TASK-P2-GATE (engine) | **PASS-WITH-CAVEATS** owner-ratified 2026-12-01 (DEC-BRIEF-16). r1 4 blocking → r2 7 major → r3 1 major → r4 0 blocking/0 major/4 minor. Remediasi `4890a0f`, `c096494`, `67b7164`; exit criteria engine terpenuhi; verify **196/196**; tag `p2-engine-gate`. Caveat N-21/N-22 → TASK-P2-REM-4 (prasyarat UI); P2-DESIGN/UI belum. |
+| TASK-P2-REM-4 | Export parity N-21/N-22: `encoding`/`quoteCharacter` opsional mewarisi config, quote efektif untuk quoting/doubling, validasi separator newline/delimiter/quote + encoding lossless; 8 test parity; commit `6bbdc59`; verify **204/204** (2026-12-01). Prasyarat `[UI]` terpenuhi. |
 
 ## Sedang di Tengah
 
-Tidak ada card IN-PROGRESS. **Gate r4 PASS-WITH-CAVEATS** (0 blocking/0 major/4 minor; `docs/phase-2/gate-report-round4.md`), verify 196/196. Menunggu ratifikasi owner + keputusan N-21/N-22; P2-DESIGN/UI tetap TODO.
+Tidak ada card IN-PROGRESS. REM-4 **DONE** (`6bbdc59`, 204/204) menutup caveat N-21/N-22. **P2-DESIGN REVIEWABLE** — 8 artefak di `docs/design/explore/`, menunggu keputusan owner D1–D12; `[UI]` tetap BLOCKED sampai FROZEN.
 
 ## Keputusan Tertunda (DEC-BRIEF)
 
-Tidak ada. DEC-BRIEF-8..16 + lingkup REM-1/2/3 **diratifikasi owner 2026-12-01** dan dipindahkan ke `docs/plan/decision-log.md`.
+DEC-BRIEF-8..16 + lingkup REM-1/2/3/4 **diratifikasi owner** (lihat decision-log). Satu keputusan baru:
+
+**DEC-BRIEF-17: Review Design Spike Explore (D1–D12)**
+- Konteks: 8 artefak reviewable di `docs/design/explore/`; rekomendasi arah **A — table-first, profile in inspector**; keputusan terbuka: IA, arah, live sample, batas preview 5.000, lifecycle handle, warning export, relink, detail visual, bahasa UI.
+- Opsi: jawab `review-checklist.md` D1–D12; **FROZEN** hanya setelah keputusan dicatat di `docs/design/FROZEN.md`.
+- Acuan: `docs/design/README.md` (C1), Spek §3.1–§3.7/§4.
+- Status: **MENUNGGU OWNER**.
 
 ## Checklist P2-001 — hasil eksekusi (2026-12-01)
 
@@ -92,9 +99,9 @@ Status: **PASS-WITH-CAVEATS — DIRATIFIKASI OWNER 2026-12-01 (engine scope, tag
 | Main-thread responsiveness | ticker guard import/full profile/export | PASS |
 | Sampled vs exact labeling | `sampledValue` + regresi | PASS |
 | Memory/handle + source safety | reload replay + fingerprint + replay-safe config | PASS |
-| Export parity | normal/eksponen/locale/delimiter/null/token | **PASS + caveat N-21/N-22** |
+| Export parity | normal/eksponen/locale/delimiter/null/token + encoding/quote (REM-4) | **PASS** |
 
-r4 findings: 0 blocking/0 major/4 minor. N-19 (readiness basi) dan N-20 (narasi test) **sudah dikoreksi**; N-21 (separator numerik newline/quote) dan N-22 (encoding/quoteCharacter tidak diwarisi export) = pre-existing minor, ditutup di **TASK-P2-REM-4** (prasyarat `[UI]`). Gate scope = engine (DEC-BRIEF-11); P2-DESIGN/UI tetap TODO.
+r4 findings: 0 blocking/0 major/4 minor. N-19/N-20 dikoreksi; **N-21/N-22 ditutup di REM-4 `6bbdc59`** (encoding/quoteCharacter diwarisi, separator divalidasi; 204/204). Gate scope = engine; P2-DESIGN reviewable, UI belum.
 
 ## Backlog
 
@@ -107,8 +114,8 @@ r4 findings: 0 blocking/0 major/4 minor. N-19 (readiness basi) dan N-20 (narasi 
 | P2-002 residual: preview query scaling | Filter/sort mengevaluasi indeks baris atas seluruh dataset per request (output bounded, sort O(n log n)); benchmark 1M row/UI latency → P6/phase berikutnya. |
 | P2-003 residual: eviction uses estimates | Budget memakai estimasi footprint, bukan RSS terukur; spec §5.6 melarang klaim ceiling tanpa benchmark. Validasi angka default 256 MB → P6. |
 | Gate r4 N-19 | Readiness basi N-13 sudah dikoreksi; batas fingerprint: touch-only ditolak, perubahan konten dengan size+mtime sama dapat lolos (size/mtime heuristic). |
-| Gate r4 N-21 | **TASK-P2-REM-4** (prasyarat UI) — validasi separator numerik newline/quote seperti import. |
-| Gate r4 N-22 | **TASK-P2-REM-4** (prasyarat UI) — warisi `encoding`/`quoteCharacter` + test parity. |
+| Gate r4 N-21 | **FIXED `6bbdc59`** — validator separator newline/delimiter/quote. |
+| Gate r4 N-22 | **FIXED `6bbdc59`** — encoding/quoteCharacter diwarisi + test parity. |
 | Gate r3 N-13 | **FIXED `67b7164`** — `sourceMissingOnReload` dibedakan dari changed. |
 | Gate r3 N-12 | **FIXED `67b7164`** — ekspansi fixed-point + test parity dua locale. |
 | Gate r3 N-17/N-18 | **FIXED `67b7164`** — validasi separator + delimiter diwarisi. |
@@ -123,4 +130,4 @@ r4 findings: 0 blocking/0 major/4 minor. N-19 (readiness basi) dan N-20 (narasi 
 
 ## Card Berikutnya
 
-1. **TASK-P2-DESIGN — Design Spike Explore** (D): problem frame, JTBD, IA, 3 directions, recommendation, token mapping, a11y, prototype hook points; artefak di `docs/design/explore/`; FROZEN sebelum `[UI]`. **TASK-P2-REM-4 (export encoding/quote parity) wajib selesai sebelum TASK-P2-005 `[UI]` Explore.**
+1. **Owner review Design Spike Explore** (`docs/design/explore/review-checklist.md`, D1–D12) → putuskan arah/IA → catat di `docs/design/FROZEN.md`; baru **TASK-P2-005 `[UI]` Explore** dibuka (REM-4 sudah selesai).
