@@ -163,6 +163,74 @@ public struct CSVImportConfig: Equatable, Sendable, Codable {
     }
 }
 
+/// Runtime memory-policy snapshot. `budgetBytes == 0` means unlimited.
+public struct MemoryStatus: Equatable, Sendable {
+    public let budgetBytes: Int
+    public let residentBytes: Int
+    public let residentDatasetCount: Int
+    public let evictedDatasetCount: Int
+    public let pinnedDatasetCount: Int
+    public let isOverBudget: Bool
+
+    public init(
+        budgetBytes: Int,
+        residentBytes: Int,
+        residentDatasetCount: Int,
+        evictedDatasetCount: Int,
+        pinnedDatasetCount: Int,
+        isOverBudget: Bool
+    ) {
+        self.budgetBytes = budgetBytes
+        self.residentBytes = residentBytes
+        self.residentDatasetCount = residentDatasetCount
+        self.evictedDatasetCount = evictedDatasetCount
+        self.pinnedDatasetCount = pinnedDatasetCount
+        self.isOverBudget = isOverBudget
+    }
+}
+
+/// Advisory recommendation from the pre-import memory check.
+public enum ImportPreflightRecommendation: String, Codable, Sendable {
+    case proceed
+    case previewFirst
+}
+
+/// Advisory preflight computed before a full-file load (spec §4.2).
+/// This is an estimate, not a RAM guarantee.
+public struct ImportPreflight: Equatable, Sendable {
+    public let fileSizeBytes: Int
+    public let estimatedRows: Int
+    public let estimatedColumnCount: Int
+    public let estimatedResidentBytes: Int
+    public let budgetBytes: Int
+    public let currentResidentBytes: Int
+    public let fitsBudget: Bool
+    public let recommendation: ImportPreflightRecommendation
+    public let note: String
+
+    public init(
+        fileSizeBytes: Int,
+        estimatedRows: Int,
+        estimatedColumnCount: Int,
+        estimatedResidentBytes: Int,
+        budgetBytes: Int,
+        currentResidentBytes: Int,
+        fitsBudget: Bool,
+        recommendation: ImportPreflightRecommendation,
+        note: String
+    ) {
+        self.fileSizeBytes = fileSizeBytes
+        self.estimatedRows = estimatedRows
+        self.estimatedColumnCount = estimatedColumnCount
+        self.estimatedResidentBytes = estimatedResidentBytes
+        self.budgetBytes = budgetBytes
+        self.currentResidentBytes = currentResidentBytes
+        self.fitsBudget = fitsBudget
+        self.recommendation = recommendation
+        self.note = note
+    }
+}
+
 // MARK: - Import report
 
 /// A single diagnostic produced while importing.
@@ -283,14 +351,52 @@ public struct ImportReport: Equatable, Codable, Sendable {
 
 // MARK: - Export / handles / profiles
 
+/// What may happen when an export destination already exists (spec §4.8:
+/// overwriting requires explicit confirmation; the engine's default is safe).
+public enum ExportOverwritePolicy: String, Codable, Sendable {
+    /// Refuse to touch an existing file.
+    case failIfExists
+    /// Overwrite an existing destination after explicit caller confirmation.
+    /// Never applies to the dataset's original source file.
+    case overwrite
+}
+
 /// Settings for CSV export.
-public struct CSVExportSettings: Sendable {
+public struct CSVExportSettings: Equatable, Sendable {
     public var delimiter: String
     public var includeHeader: Bool
+    public var encoding: String.Encoding
+    /// Text written for null values (escaped like any other field).
+    public var nullRepresentation: String
+    public var overwritePolicy: ExportOverwritePolicy
 
-    public init(delimiter: String = ",", includeHeader: Bool = true) {
+    public init(
+        delimiter: String = ",",
+        includeHeader: Bool = true,
+        encoding: String.Encoding = .utf8,
+        nullRepresentation: String = "",
+        overwritePolicy: ExportOverwritePolicy = .failIfExists
+    ) {
         self.delimiter = delimiter
         self.includeHeader = includeHeader
+        self.encoding = encoding
+        self.nullRepresentation = nullRepresentation
+        self.overwritePolicy = overwritePolicy
+    }
+}
+
+/// Metadata of a written export artifact.
+public struct ExportArtifact: Equatable, Sendable {
+    public let destination: String
+    public let rowCount: Int
+    public let columnCount: Int
+    public let byteCount: Int
+
+    public init(destination: String, rowCount: Int, columnCount: Int, byteCount: Int) {
+        self.destination = destination
+        self.rowCount = rowCount
+        self.columnCount = columnCount
+        self.byteCount = byteCount
     }
 }
 

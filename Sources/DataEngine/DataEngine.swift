@@ -9,16 +9,13 @@ import Domain
 /// Actor-isolated engine that owns DataFrame instances behind result handles.
 /// All access goes through async methods; no @Published DataFrames.
 ///
-/// P2 scope: import, schema/override, profiling, preview, export.
-/// P3 adds: operation application, materialization, cache eviction by memory pressure.
+/// P2 scope: import, schema/override, profiling, preview, export, handle
+/// lifecycle + budget-based memory policy.
 public actor DataEngine {
 
     // MARK: - Storage
 
-    /// Stored dataset: typed frame + untouched source values + metadata.
-    /// `sourceFrame` preserves original field text so explicit type overrides
-    /// always convert from source values, never from an earlier conversion
-    /// (spec §4.2: preserve original source values until explicit conversion).
+    /// Resident dataset: typed frame + untouched source values + metadata.
     private struct Dataset {
         var frame: DataFrame
         var sourceFrame: DataFrame?
@@ -26,10 +23,28 @@ public actor DataEngine {
         var columnOrder: [String]
         var generation: Int
         var sourceConfig: CSVImportConfig?
+        var sourceURL: URL?
         var createdAt: Date
         var status: NodeExecutionStatus
         var diagnostics: [RuntimeDiagnostic]
         var profileCache: [ProfileCacheKey: ProfileResult]
+        var estimatedBytes: Int
+        var lastAccessTick: Int
+    }
+
+    /// Metadata retained after eviction so the result can be recomputed from
+    /// its source file + import configuration (spec §5.6).
+    private struct EvictedDataset {
+        var schema: [ColumnSpec]
+        var columnOrder: [String]
+        var rowCount: Int
+        var columnCount: Int
+        var generation: Int
+        var sourceConfig: CSVImportConfig
+        var sourceURL: URL
+        var createdAt: Date
+        var diagnostics: [RuntimeDiagnostic]
+        var estimatedBytes: Int
     }
 
     /// Cache key for profile results (spec §4.3: cache by dataset version and
@@ -41,28 +56,30 @@ public actor DataEngine {
     }
 
     private var datasets: [UUID: Dataset] = [:]
-    private var insertionOrder: [UUID] = []
+    private var evictedDatasets: [UUID: EvictedDataset] = [:]
+    private var pinnedIDs: Set<UUID> = []
+    private var accessTick = 0
+
     private let csvImport = CSVImport()
     private let profiler = DataProfiler()
     private let previewGenerator = PreviewPageGenerator()
     private let exporter = CSVExport()
 
-    /// Maximum number of cached datasets.
-    /// P2 baseline; P3 execution engine will add LRU/pressure-based eviction.
-    private let maxCachedDatasets: Int
-    /// Upper bound for one preview page (spec §3.5: bounded rows). This is a
-    /// presentation bound, not a sampling threshold; callers may lower it.
+    /// Policy budget, not a measured RAM ceiling (spec §5.6). `0` disables
+    /// automatic budget eviction. Callers/UI may configure it explicitly.
+    private let memoryBudgetBytes: Int
+    /// Upper bound for one preview page (spec §3.5: bounded rows).
     private let maxPreviewRows: Int
 
-    public init(maxCachedDatasets: Int = 8, maxPreviewRows: Int = 500) {
-        self.maxCachedDatasets = max(1, maxCachedDatasets)
+    public init(memoryBudgetBytes: Int = 256 * 1024 * 1024, maxPreviewRows: Int = 500) {
+        self.memoryBudgetBytes = max(0, memoryBudgetBytes)
         self.maxPreviewRows = max(1, maxPreviewRows)
     }
 
     // MARK: - Import
 
     /// Import a CSV/TSV file and store it as a result handle.
-    /// Returns schema, profiles, preview, the bounded import report, and the
+    /// Returns schema, quick profiles, preview, bounded import report, and the
     /// effective replayable settings (spec §4.2).
     public func importCSV(
         url: URL,
@@ -90,6 +107,7 @@ public actor DataEngine {
             fromCache: false
         )
 
+        accessTick += 1
         let handle = ResultHandle()
         let dataset = Dataset(
             frame: imported.frame,
@@ -98,14 +116,19 @@ public actor DataEngine {
             columnOrder: columnOrder,
             generation: 0,
             sourceConfig: config,
+            sourceURL: url,
             createdAt: Date(),
             status: diagnostics.isEmpty ? .succeeded : .succeededWithWarnings,
             diagnostics: diagnostics,
-            profileCache: [profileKey: cachedProfile]
+            profileCache: [profileKey: cachedProfile],
+            estimatedBytes: MemoryEstimator.estimateBytes(
+                frame: imported.frame,
+                sourceFrame: imported.sourceFrame
+            ),
+            lastAccessTick: accessTick
         )
         datasets[handle.id] = dataset
-        insertionOrder.append(handle.id)
-        evictIfNeeded()
+        evictIfNeeded(protecting: handle.id)
 
         let previewRowIDs = Array(0..<min(100, imported.frame.rows.count))
         let previewRows = previewGenerator.render(
@@ -135,14 +158,52 @@ public actor DataEngine {
         return (handle, result)
     }
 
+    /// Advisory memory preflight for a would-be full import (spec §4.2).
+    /// The engine does not block the import on this signal; callers decide
+    /// whether to preview first or load fully.
+    public func preflightImport(url: URL, config: CSVImportConfig) throws -> ImportPreflight {
+        let sniff = try csvImport.sniff(url: url, config: config)
+        let records = max(1, sniff.sampleRecordCount)
+        let averageRowBytes = max(1, sniff.sampleBytes / records)
+        let estimatedRows = max(1, sniff.fileSizeBytes / averageRowBytes)
+        let estimatedColumnCount = max(1, sniff.columnCount)
+        // Typed values ~16 bytes/value plus the preserved source text (~file size).
+        let estimatedResidentBytes = estimatedRows * estimatedColumnCount * 16 + sniff.fileSizeBytes
+        let current = residentBytes()
+        let fits = memoryBudgetBytes == 0 || current + estimatedResidentBytes <= memoryBudgetBytes
+
+        let note: String
+        if fits {
+            note = "Estimated \(estimatedResidentBytes) bytes (file \(sniff.fileSizeBytes) bytes) fits the configured budget."
+        } else {
+            note = "Estimated \(estimatedResidentBytes) bytes exceeds the remaining budget "
+                + "(\(max(0, memoryBudgetBytes - current)) bytes). Import a bounded preview or "
+                + "raise the memory budget before loading the full file."
+        }
+
+        return ImportPreflight(
+            fileSizeBytes: sniff.fileSizeBytes,
+            estimatedRows: estimatedRows,
+            estimatedColumnCount: estimatedColumnCount,
+            estimatedResidentBytes: estimatedResidentBytes,
+            budgetBytes: memoryBudgetBytes,
+            currentResidentBytes: current,
+            fitsBudget: fits,
+            recommendation: fits ? .proceed : .previewFirst,
+            note: note
+        )
+    }
+
     // MARK: - Store (for P3 pipeline output)
 
     /// Store an already-loaded DataFrame and return a handle.
+    /// Pipeline datasets have no source file, so they are never auto-evicted.
     public func storeDataset(
         frame: DataFrame,
         schema: [ColumnSpec],
         columnOrder: [String]? = nil
     ) -> ResultHandle {
+        accessTick += 1
         let handle = ResultHandle()
         let order = columnOrder ?? schema.map(\.name)
         datasets[handle.id] = Dataset(
@@ -152,13 +213,15 @@ public actor DataEngine {
             columnOrder: order,
             generation: 0,
             sourceConfig: nil,
+            sourceURL: nil,
             createdAt: Date(),
             status: .succeeded,
             diagnostics: [],
-            profileCache: [:]
+            profileCache: [:],
+            estimatedBytes: MemoryEstimator.estimateBytes(frame: frame),
+            lastAccessTick: accessTick
         )
-        insertionOrder.append(handle.id)
-        evictIfNeeded()
+        evictIfNeeded(protecting: handle.id)
         return handle
     }
 
@@ -166,42 +229,39 @@ public actor DataEngine {
 
     /// Get the DataFrame for a handle. Internal use by execution engine (P3).
     public func dataset(handle: ResultHandle) throws -> (frame: DataFrame, schema: [ColumnSpec], columnOrder: [String], generation: Int) {
+        bumpAccess(handle)
         guard let ds = datasets[handle.id] else {
-            throw EngineError.datasetNotFound(handle.id)
+            throw unavailable(handle)
         }
         return (ds.frame, ds.schema, ds.columnOrder, ds.generation)
     }
 
-    /// Get schema for a handle.
+    /// Schema is metadata and stays available after eviction.
     public func schema(for handle: ResultHandle) throws -> [ColumnSpec] {
-        guard let ds = datasets[handle.id] else {
-            throw EngineError.datasetNotFound(handle.id)
-        }
-        return ds.schema
+        if let ds = datasets[handle.id] { return ds.schema }
+        if let evicted = evictedDatasets[handle.id] { return evicted.schema }
+        throw unavailable(handle)
     }
 
-    /// Get column order for a handle.
+    /// Column order is metadata and stays available after eviction.
     public func columnOrder(for handle: ResultHandle) throws -> [String] {
-        guard let ds = datasets[handle.id] else {
-            throw EngineError.datasetNotFound(handle.id)
-        }
-        return ds.columnOrder
+        if let ds = datasets[handle.id] { return ds.columnOrder }
+        if let evicted = evictedDatasets[handle.id] { return evicted.columnOrder }
+        throw unavailable(handle)
     }
 
-    /// Get row count for a handle.
+    /// Row count is metadata and stays available after eviction.
     public func rowCount(for handle: ResultHandle) throws -> Int {
-        guard let ds = datasets[handle.id] else {
-            throw EngineError.datasetNotFound(handle.id)
-        }
-        return ds.frame.rows.count
+        if let ds = datasets[handle.id] { return ds.frame.rows.count }
+        if let evicted = evictedDatasets[handle.id] { return evicted.rowCount }
+        throw unavailable(handle)
     }
 
-    /// Get column count for a handle.
+    /// Column count is metadata and stays available after eviction.
     public func columnCount(for handle: ResultHandle) throws -> Int {
-        guard let ds = datasets[handle.id] else {
-            throw EngineError.datasetNotFound(handle.id)
-        }
-        return ds.frame.columns.count
+        if let ds = datasets[handle.id] { return ds.frame.columns.count }
+        if let evicted = evictedDatasets[handle.id] { return evicted.columnCount }
+        throw unavailable(handle)
     }
 
     // MARK: - Profile
@@ -220,8 +280,9 @@ public actor DataEngine {
         request: ProfileRequest = ProfileRequest(),
         progress: (@Sendable (ProfileProgress) -> Void)? = nil
     ) throws -> ProfileResult {
+        bumpAccess(handle)
         guard var ds = datasets[handle.id] else {
-            throw EngineError.datasetNotFound(handle.id)
+            throw unavailable(handle)
         }
         let key = ProfileCacheKey(
             generation: ds.generation,
@@ -258,32 +319,61 @@ public actor DataEngine {
     }
 
     /// UI-facing runtime snapshot (metadata only, never a DataFrame).
+    /// Works for resident and evicted handles.
     public func runtimeMetadata(for handle: ResultHandle) throws -> DatasetRuntimeMetadata {
-        guard let ds = datasets[handle.id] else {
-            throw EngineError.datasetNotFound(handle.id)
+        if let ds = datasets[handle.id] {
+            let currentModes = Set(
+                ds.profileCache.keys
+                    .filter { $0.generation == ds.generation }
+                    .map(\.mode)
+            ).sorted { $0.rawValue < $1.rawValue }
+            let cache = CacheMetadata(
+                cachedProfileModes: currentModes,
+                cachedProfileGeneration: currentModes.isEmpty ? nil : ds.generation,
+                cachedDatasetCount: datasets.count
+            )
+            return DatasetRuntimeMetadata(
+                handle: handle,
+                status: ds.status,
+                result: ResultMetadata(
+                    rowCount: ds.frame.rows.count,
+                    columnCount: ds.frame.columns.count,
+                    generation: ds.generation,
+                    createdAt: ds.createdAt
+                ),
+                diagnostics: ds.diagnostics,
+                cache: cache,
+                isResident: true,
+                isPinned: pinnedIDs.contains(handle.id),
+                estimatedFootprintBytes: ds.estimatedBytes,
+                sourceDisplayName: ds.sourceURL?.lastPathComponent
+            )
         }
-        let currentModes = Set(
-            ds.profileCache.keys
-                .filter { $0.generation == ds.generation }
-                .map(\.mode)
-        ).sorted { $0.rawValue < $1.rawValue }
-        let cache = CacheMetadata(
-            cachedProfileModes: currentModes,
-            cachedProfileGeneration: currentModes.isEmpty ? nil : ds.generation,
-            cachedDatasetCount: datasets.count
-        )
-        return DatasetRuntimeMetadata(
-            handle: handle,
-            status: ds.status,
-            result: ResultMetadata(
-                rowCount: ds.frame.rows.count,
-                columnCount: ds.frame.columns.count,
-                generation: ds.generation,
-                createdAt: ds.createdAt
-            ),
-            diagnostics: ds.diagnostics,
-            cache: cache
-        )
+
+        if let evicted = evictedDatasets[handle.id] {
+            return DatasetRuntimeMetadata(
+                handle: handle,
+                status: .stale,
+                result: ResultMetadata(
+                    rowCount: evicted.rowCount,
+                    columnCount: evicted.columnCount,
+                    generation: evicted.generation,
+                    createdAt: evicted.createdAt
+                ),
+                diagnostics: evicted.diagnostics,
+                cache: CacheMetadata(
+                    cachedProfileModes: [],
+                    cachedProfileGeneration: nil,
+                    cachedDatasetCount: datasets.count
+                ),
+                isResident: false,
+                isPinned: false,
+                estimatedFootprintBytes: evicted.estimatedBytes,
+                sourceDisplayName: evicted.sourceURL.lastPathComponent
+            )
+        }
+
+        throw EngineError.datasetNotFound(handle.id)
     }
 
     // MARK: - Preview
@@ -304,8 +394,9 @@ public actor DataEngine {
         handle: ResultHandle,
         query: PreviewQuery
     ) throws -> PreviewPage {
+        bumpAccess(handle)
         guard let ds = datasets[handle.id] else {
-            throw EngineError.datasetNotFound(handle.id)
+            throw unavailable(handle)
         }
         let evaluator = PreviewQueryEvaluator(config: ds.sourceConfig ?? CSVImportConfig())
         let evaluated = try evaluator.evaluate(
@@ -344,8 +435,9 @@ public actor DataEngine {
         newType: ColumnType,
         policy: InvalidValuePolicy = .convertToNull
     ) throws -> (schema: [ColumnSpec], profile: ColumnProfile, conversion: ColumnConversionReport) {
+        bumpAccess(handle)
         guard var ds = datasets[handle.id] else {
-            throw EngineError.datasetNotFound(handle.id)
+            throw unavailable(handle)
         }
         guard let colIndex = ds.schema.firstIndex(where: { $0.name == columnName }) else {
             throw EngineError.columnNotFound(columnName)
@@ -404,6 +496,7 @@ public actor DataEngine {
             ))
         }
         ds.status = ds.diagnostics.isEmpty ? .succeeded : .succeededWithWarnings
+        ds.estimatedBytes = MemoryEstimator.estimateBytes(frame: ds.frame, sourceFrame: ds.sourceFrame)
         datasets[handle.id] = ds
 
         let profile = profiler.profile(frame: ds.frame, schema: [ds.schema[colIndex]]).first!
@@ -411,22 +504,23 @@ public actor DataEngine {
     }
 
     /// Effective import settings recorded for a handle (replayable).
+    /// Available for evicted handles because settings are metadata.
     public func importConfig(for handle: ResultHandle) throws -> CSVImportConfig {
-        guard let ds = datasets[handle.id] else {
-            throw EngineError.datasetNotFound(handle.id)
-        }
-        guard let config = ds.sourceConfig else {
+        if let ds = datasets[handle.id], let config = ds.sourceConfig { return config }
+        if let evicted = evictedDatasets[handle.id] { return evicted.sourceConfig }
+        if datasets[handle.id] != nil {
             throw EngineError.invalidOperation("Dataset was not created by a file import")
         }
-        return config
+        throw unavailable(handle)
     }
 
     // MARK: - Column reorder / drop
 
     /// Reorder columns in the stored dataset.
     public func reorderColumns(handle: ResultHandle, from: Int, to: Int) throws -> [String] {
+        bumpAccess(handle)
         guard var ds = datasets[handle.id] else {
-            throw EngineError.datasetNotFound(handle.id)
+            throw unavailable(handle)
         }
         guard from >= 0, from < ds.columnOrder.count, to >= 0, to < ds.columnOrder.count else {
             throw EngineError.invalidOperation("Column index out of range")
@@ -441,8 +535,9 @@ public actor DataEngine {
 
     /// Drops a column from both the typed frame and the preserved source frame.
     public func dropColumn(handle: ResultHandle, columnName: String) throws -> [ColumnSpec] {
+        bumpAccess(handle)
         guard var ds = datasets[handle.id] else {
-            throw EngineError.datasetNotFound(handle.id)
+            throw unavailable(handle)
         }
         guard ds.columnOrder.contains(columnName) else {
             throw EngineError.columnNotFound(columnName)
@@ -455,21 +550,39 @@ public actor DataEngine {
         ds.schema.removeAll { $0.name == columnName }
         ds.generation += 1
         ds.profileCache.removeAll()
+        ds.estimatedBytes = MemoryEstimator.estimateBytes(frame: ds.frame, sourceFrame: ds.sourceFrame)
         datasets[handle.id] = ds
         return ds.schema
     }
 
     // MARK: - Export
 
-    /// Export a stored dataset to CSV.
+    /// Export a stored dataset to a NEW CSV artifact.
+    ///
+    /// - Refuses to write over the dataset's original source file, ever.
+    /// - Refuses to overwrite an existing destination unless the settings
+    ///   explicitly use `.overwrite` (spec §4.8 confirmation contract).
+    @discardableResult
     public func exportCSV(
         handle: ResultHandle,
         to url: URL,
         settings: CSVExportSettings
-    ) throws {
+    ) throws -> ExportArtifact {
+        bumpAccess(handle)
         guard let ds = datasets[handle.id] else {
-            throw EngineError.datasetNotFound(handle.id)
+            throw unavailable(handle)
         }
+
+        let destination = Self.canonicalURL(url)
+        if let source = ds.sourceURL, Self.canonicalURL(source) == destination {
+            throw EngineError.exportWouldOverwriteSource(url.path)
+        }
+
+        let fileManager = FileManager.default
+        if fileManager.fileExists(atPath: url.path), settings.overwritePolicy == .failIfExists {
+            throw EngineError.exportDestinationExists(url.path)
+        }
+
         try exporter.export(
             frame: ds.frame,
             schema: ds.schema,
@@ -477,20 +590,127 @@ public actor DataEngine {
             to: url,
             settings: settings
         )
+
+        let attributes = try? fileManager.attributesOfItem(atPath: url.path)
+        let byteCount = (attributes?[.size] as? NSNumber)?.intValue ?? 0
+        return ExportArtifact(
+            destination: url.path,
+            rowCount: ds.frame.rows.count,
+            columnCount: ds.columnOrder.count,
+            byteCount: byteCount
+        )
     }
 
     // MARK: - Lifecycle
 
-    /// Remove a dataset from the engine cache.
-    public func removeDataset(handle: ResultHandle) {
-        datasets.removeValue(forKey: handle.id)
-        insertionOrder.removeAll { $0 == handle.id }
+    /// Pin a resident result so automatic budget eviction never removes it.
+    public func pin(handle: ResultHandle) throws {
+        guard datasets[handle.id] != nil else {
+            throw unavailable(handle)
+        }
+        pinnedIDs.insert(handle.id)
     }
 
-    /// Number of datasets currently cached.
+    /// Release a pin. Safe to call for any handle. Re-applies the memory
+    /// budget immediately, since the released dataset may now be evictable.
+    public func unpin(handle: ResultHandle) {
+        pinnedIDs.remove(handle.id)
+        evictIfNeeded(protecting: nil)
+    }
+
+    /// Explicitly evict a resident dataset to its metadata tombstone.
+    /// Pinned results and datasets without a source file cannot be evicted.
+    public func evict(handle: ResultHandle) throws {
+        guard let ds = datasets[handle.id] else {
+            if evictedDatasets[handle.id] != nil { return }
+            throw EngineError.datasetNotFound(handle.id)
+        }
+        guard !pinnedIDs.contains(handle.id) else {
+            throw EngineError.datasetPinned(handle.id)
+        }
+        guard ds.sourceURL != nil, ds.sourceConfig != nil else {
+            throw EngineError.datasetNotRecomputable(handle.id)
+        }
+        evictToTombstone(id: handle.id, dataset: ds)
+    }
+
+    /// Recompute an evicted result from its source file + recorded settings,
+    /// or return metadata when the handle is already resident.
+    @discardableResult
+    public func reload(handle: ResultHandle) async throws -> DatasetRuntimeMetadata {
+        if datasets[handle.id] != nil {
+            bumpAccess(handle)
+            return try runtimeMetadata(for: handle)
+        }
+        guard let tombstone = evictedDatasets[handle.id] else {
+            throw EngineError.datasetNotFound(handle.id)
+        }
+
+        let imported = try csvImport.importCSV(url: tombstone.sourceURL, config: tombstone.sourceConfig)
+        let quick = try profiler.profile(
+            frame: imported.frame,
+            schema: imported.schema,
+            mode: .quick
+        )
+        accessTick += 1
+        let profileKey = ProfileCacheKey(
+            generation: tombstone.generation,
+            mode: .quick,
+            configuration: ProfilingConfiguration()
+        )
+        let dataset = Dataset(
+            frame: imported.frame,
+            sourceFrame: imported.sourceFrame,
+            schema: imported.schema,
+            columnOrder: imported.schema.map(\.name),
+            generation: tombstone.generation,
+            sourceConfig: tombstone.sourceConfig,
+            sourceURL: tombstone.sourceURL,
+            createdAt: tombstone.createdAt,
+            status: tombstone.diagnostics.isEmpty ? .succeeded : .succeededWithWarnings,
+            diagnostics: tombstone.diagnostics,
+            profileCache: [profileKey: ProfileResult(
+                profiles: quick.profiles,
+                basis: quick.basis,
+                generation: tombstone.generation,
+                fromCache: false
+            )],
+            estimatedBytes: MemoryEstimator.estimateBytes(
+                frame: imported.frame,
+                sourceFrame: imported.sourceFrame
+            ),
+            lastAccessTick: accessTick
+        )
+        datasets[handle.id] = dataset
+        evictedDatasets.removeValue(forKey: handle.id)
+        evictIfNeeded(protecting: handle.id)
+        return try runtimeMetadata(for: handle)
+    }
+
+    /// Memory-policy snapshot: budget, residents, evictions and pin pressure.
+    public func memoryStatus() -> MemoryStatus {
+        let resident = residentBytes()
+        return MemoryStatus(
+            budgetBytes: memoryBudgetBytes,
+            residentBytes: resident,
+            residentDatasetCount: datasets.count,
+            evictedDatasetCount: evictedDatasets.count,
+            pinnedDatasetCount: pinnedIDs.filter { datasets[$0] != nil }.count,
+            isOverBudget: memoryBudgetBytes > 0 && resident > memoryBudgetBytes
+        )
+    }
+
+    /// Remove a dataset (resident or evicted) and its metadata.
+    public func removeDataset(handle: ResultHandle) {
+        datasets.removeValue(forKey: handle.id)
+        evictedDatasets.removeValue(forKey: handle.id)
+        pinnedIDs.remove(handle.id)
+    }
+
+    /// Number of resident datasets.
     public var handleCount: Int { datasets.count }
 
-    /// All cached handles (for diagnostics).
+    /// All resident handles (for diagnostics).
     public func allDatasetIDs() -> [UUID] {
         Array(datasets.keys)
     }
@@ -508,15 +728,59 @@ public actor DataEngine {
         }
     }
 
-    private func evictIfNeeded() {
-        while datasets.count > maxCachedDatasets {
-            // Simple FIFO eviction: remove the oldest (first inserted) entry.
-            // P3 will replace with LRU/memory-pressure policy.
-            if let firstID = insertionOrder.first, let _ = datasets[firstID] {
-                datasets.removeValue(forKey: firstID)
-                insertionOrder.removeFirst()
-            }
+    private func unavailable(_ handle: ResultHandle) -> EngineError {
+        evictedDatasets[handle.id] != nil
+            ? EngineError.datasetEvicted(handle.id)
+            : EngineError.datasetNotFound(handle.id)
+    }
+
+    private func bumpAccess(_ handle: ResultHandle) {
+        accessTick += 1
+        datasets[handle.id]?.lastAccessTick = accessTick
+    }
+
+    private func residentBytes() -> Int {
+        datasets.values.reduce(0) { $0 + $1.estimatedBytes }
+    }
+
+    /// Budget + LRU eviction. Pinned, in-use and non-recomputable datasets are
+    /// never eviction candidates; the dataset just created is protected.
+    private func evictIfNeeded(protecting protected: UUID?) {
+        guard memoryBudgetBytes > 0 else { return }
+        while residentBytes() > memoryBudgetBytes {
+            let candidates = datasets
+                .filter { id, dataset in
+                    id != protected
+                        && !pinnedIDs.contains(id)
+                        && dataset.sourceURL != nil
+                        && dataset.sourceConfig != nil
+                }
+                .sorted { $0.value.lastAccessTick < $1.value.lastAccessTick }
+            guard let victim = candidates.first else { break }
+            evictToTombstone(id: victim.key, dataset: victim.value)
         }
+    }
+
+    private func evictToTombstone(id: UUID, dataset: Dataset) {
+        guard let sourceURL = dataset.sourceURL, let config = dataset.sourceConfig else { return }
+        evictedDatasets[id] = EvictedDataset(
+            schema: dataset.schema,
+            columnOrder: dataset.columnOrder,
+            rowCount: dataset.frame.rows.count,
+            columnCount: dataset.frame.columns.count,
+            generation: dataset.generation,
+            sourceConfig: config,
+            sourceURL: sourceURL,
+            createdAt: dataset.createdAt,
+            diagnostics: dataset.diagnostics,
+            estimatedBytes: dataset.estimatedBytes
+        )
+        datasets.removeValue(forKey: id)
+        pinnedIDs.remove(id)
+    }
+
+    private static func canonicalURL(_ url: URL) -> URL {
+        url.standardizedFileURL.resolvingSymlinksInPath()
     }
 
     /// Reads a column as text; used only when a dataset has no preserved
@@ -554,12 +818,22 @@ public enum EngineError: Error, LocalizedError, Sendable {
     case datasetNotFound(UUID)
     case columnNotFound(String)
     case invalidOperation(String)
+    case datasetEvicted(UUID)
+    case datasetPinned(UUID)
+    case datasetNotRecomputable(UUID)
+    case exportDestinationExists(String)
+    case exportWouldOverwriteSource(String)
 
     public var errorDescription: String? {
         switch self {
         case .datasetNotFound(let id): return "Dataset not found: \(id)"
         case .columnNotFound(let name): return "Column not found: \(name)"
         case .invalidOperation(let msg): return "Invalid operation: \(msg)"
+        case .datasetEvicted(let id): return "Dataset is evicted (metadata only): \(id). Reload it before use."
+        case .datasetPinned(let id): return "Dataset is pinned and cannot be evicted: \(id)"
+        case .datasetNotRecomputable(let id): return "Dataset has no source file and cannot be recomputed: \(id)"
+        case .exportDestinationExists(let path): return "Export destination already exists: \(path)"
+        case .exportWouldOverwriteSource(let path): return "Export would overwrite the original source file: \(path)"
         }
     }
 }

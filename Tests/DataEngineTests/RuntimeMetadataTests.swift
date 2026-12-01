@@ -39,6 +39,10 @@ final class RuntimeMetadataTests: XCTestCase {
         XCTAssertEqual(metadata.cache.cachedProfileModes, [.quick])
         XCTAssertEqual(metadata.cache.cachedProfileGeneration, 0)
         XCTAssertEqual(metadata.cache.cachedDatasetCount, 1)
+        XCTAssertTrue(metadata.isResident)
+        XCTAssertFalse(metadata.isPinned)
+        XCTAssertGreaterThan(metadata.estimatedFootprintBytes, 0)
+        XCTAssertEqual(metadata.sourceDisplayName, "meta.csv")
     }
 
     func testImportWithSkippedRowsReportsWarningMetadata() async throws {
@@ -89,7 +93,13 @@ final class RuntimeMetadataTests: XCTestCase {
 
         // Structural audit: the snapshot exposes exactly metadata fields.
         let labels = Mirror(reflecting: metadata).children.compactMap(\.label)
-        XCTAssertEqual(labels, ["handle", "status", "result", "diagnostics", "cache"])
+        XCTAssertEqual(
+            labels,
+            [
+                "handle", "status", "result", "diagnostics", "cache",
+                "isResident", "isPinned", "estimatedFootprintBytes", "sourceDisplayName",
+            ]
+        )
 
         // Recursive audit: no value in the metadata graph is a DataFrame.
         assertNoDataFrame(metadata)

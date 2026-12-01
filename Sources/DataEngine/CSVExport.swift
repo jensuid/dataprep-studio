@@ -26,7 +26,9 @@ public struct CSVExport: Sendable {
         to url: URL,
         settings: CSVExportSettings
     ) throws {
-        let delimiter = Character(settings.delimiter)
+        guard settings.delimiter.count == 1, let delimiter = settings.delimiter.first else {
+            throw EngineError.invalidOperation("Export delimiter must be exactly one character")
+        }
         let schemaByName = Dictionary(schema.map { ($0.name, $0) }, uniquingKeysWith: { _, last in last })
 
         var output = ""
@@ -47,6 +49,7 @@ public struct CSVExport: Sendable {
             for colName in columnOrder {
                 let spec = schemaByName[colName]
                 let value = stringValue(frame: frame, columnName: colName, rowIndex: rowIndex, spec: spec)
+                    ?? settings.nullRepresentation
                 fields.append(escapeCSVField(value, delimiter: delimiter))
             }
             output += fields.joined(separator: String(delimiter))
@@ -56,7 +59,7 @@ public struct CSVExport: Sendable {
         // Atomic write: temp file + rename
         let tempURL = url.deletingLastPathComponent()
             .appendingPathComponent(".\(url.lastPathComponent).tmp-\(UUID().uuidString)")
-        try output.write(to: tempURL, atomically: false, encoding: .utf8)
+        try output.write(to: tempURL, atomically: false, encoding: settings.encoding)
         let fm = FileManager.default
         if fm.fileExists(atPath: url.path) {
             _ = try fm.replaceItemAt(url, withItemAt: tempURL)
@@ -67,13 +70,14 @@ public struct CSVExport: Sendable {
 
     // MARK: - Value formatting
 
+    /// Returns nil for null values so the caller can apply nullRepresentation.
     private func stringValue(
         frame: DataFrame,
         columnName: String,
         rowIndex: Int,
         spec: ColumnSpec?
-    ) -> String {
-        guard frame.containsColumn(columnName) else { return "" }
+    ) -> String? {
+        guard frame.containsColumn(columnName) else { return nil }
         let colType = spec?.type
         switch colType {
         case .integer:
@@ -91,7 +95,7 @@ public struct CSVExport: Sendable {
         }
 
         let anyCol = frame[columnName]
-        return anyCol[rowIndex].map { String(describing: $0) } ?? ""
+        return anyCol[rowIndex].map { String(describing: $0) }
     }
 
     private func typedColumn<T>(_ frame: DataFrame, _ name: String, _ type: T.Type) -> Column<T>? {

@@ -320,24 +320,39 @@ final class DataEngineTests: XCTestCase {
         }
     }
 
-    func testEvictionPolicy() async throws {
-        let engine = DataEngine(maxCachedDatasets: 2)
+    func testBudgetEvictionPolicy() async throws {
+        // Tiny policy budget: every resident dataset exceeds it, so a second
+        // import evicts the first (budget + LRU, not a fixed dataset count).
+        let engine = DataEngine(memoryBudgetBytes: 1)
         let csv = "a\n1\n"
         let u1 = try writeTempCSV(csv, name: "1.csv")
         let u2 = try writeTempCSV(csv, name: "2.csv")
         let u3 = try writeTempCSV(csv, name: "3.csv")
+
         let (h1, _) = try await engine.importCSV(url: u1, config: makeImportConfig())
         let (h2, _) = try await engine.importCSV(url: u2, config: makeImportConfig())
         let (h3, _) = try await engine.importCSV(url: u3, config: makeImportConfig())
-        // h1 should have been evicted (FIFO)
+
+        // Metadata survives eviction; data access does not.
+        let meta1 = try await engine.runtimeMetadata(for: h1)
+        XCTAssertFalse(meta1.isResident)
+        XCTAssertEqual(meta1.status, .stale)
+        let evictedRowCount = try await engine.rowCount(for: h1)
+        XCTAssertEqual(evictedRowCount, 1)
         do {
-            _ = try await engine.rowCount(for: h1)
+            _ = try await engine.preview(handle: h1, offset: 0, limit: 10)
             XCTFail("h1 should be evicted")
-        } catch { }
-        let rc_h2 = try await engine.rowCount(for: h2)
-        XCTAssertEqual(rc_h2, 1)
-        let rc_h3 = try await engine.rowCount(for: h3)
-        XCTAssertEqual(rc_h3, 1)
+        } catch let error as EngineError {
+            guard case .datasetEvicted = error else { return XCTFail("Unexpected: \(error)") }
+        }
+
+        let meta3 = try await engine.runtimeMetadata(for: h3)
+        XCTAssertTrue(meta3.isResident)
+        let status = await engine.memoryStatus()
+        XCTAssertEqual(status.evictedDatasetCount, 2)
+        XCTAssertEqual(status.residentDatasetCount, 1)
+        XCTAssertTrue(status.isOverBudget)
+        _ = h2
     }
 
     func testSchemaAndColumnOrderAccessors() async throws {

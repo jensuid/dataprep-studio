@@ -69,18 +69,33 @@ public struct DatasetRuntimeMetadata: Equatable, Sendable {
     public let result: ResultMetadata
     public let diagnostics: [RuntimeDiagnostic]
     public let cache: CacheMetadata
+    /// False after the resident frame was evicted; metadata stays available.
+    public let isResident: Bool
+    public let isPinned: Bool
+    /// Estimated resident footprint (typed frame + preserved source frame).
+    public let estimatedFootprintBytes: Int
+    /// Display-only source name; nil for pipeline-created datasets.
+    public let sourceDisplayName: String?
 
     public init(
         handle: ResultHandle,
         status: NodeExecutionStatus,
         result: ResultMetadata,
         diagnostics: [RuntimeDiagnostic],
-        cache: CacheMetadata
+        cache: CacheMetadata,
+        isResident: Bool,
+        isPinned: Bool,
+        estimatedFootprintBytes: Int,
+        sourceDisplayName: String?
     ) {
         self.handle = handle
         self.status = status
         self.result = result
         self.diagnostics = diagnostics
         self.cache = cache
+        self.isResident = isResident
+        self.isPinned = isPinned
+        self.estimatedFootprintBytes = estimatedFootprintBytes
+        self.sourceDisplayName = sourceDisplayName
     }
 }

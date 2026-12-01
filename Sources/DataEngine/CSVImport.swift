@@ -44,6 +44,14 @@ public enum ImportError: Error, LocalizedError, Equatable {
     }
 }
 
+/// Cheap preflight sniff: file size plus a bounded sample estimate.
+public struct ImportSniff: Sendable {
+    public let fileSizeBytes: Int
+    public let columnCount: Int
+    public let sampleBytes: Int
+    public let sampleRecordCount: Int
+}
+
 /// Result of parsing + type inference. `sourceFrame` holds the original field
 /// text (untrimmed, non-missing) so explicit overrides stay reproducible.
 public struct ImportedDataset {
@@ -313,6 +321,56 @@ public struct CSVImport: Sendable {
             sourceFrame: sourceFrame,
             schema: schema,
             report: report
+        )
+    }
+
+    /// Read a bounded prefix to estimate rows/columns before a full load.
+    /// The sample is advisory (a record may be cut at the boundary).
+    public func sniff(url: URL, config: CSVImportConfig) throws -> ImportSniff {
+        let delimiter = try Self.validate(config)
+
+        guard FileManager.default.fileExists(atPath: url.path) else {
+            throw ImportError.fileNotFound(url.path)
+        }
+        guard FileManager.default.isReadableFile(atPath: url.path) else {
+            throw ImportError.fileNotReadable(url.path)
+        }
+
+        let attributes = try FileManager.default.attributesOfItem(atPath: url.path)
+        let fileSize = (attributes[.size] as? NSNumber)?.intValue ?? 0
+        guard fileSize > 0 else { throw ImportError.emptyFile }
+
+        let handle = try FileHandle(forReadingFrom: url)
+        defer { try? handle.close() }
+        var data = try handle.read(upToCount: 128 * 1024) ?? Data()
+
+        var decoded = String(data: data, encoding: config.encoding)
+        var trimmed = 0
+        while decoded == nil, trimmed < 4, !data.isEmpty {
+            data.removeLast()
+            trimmed += 1
+            decoded = String(data: data, encoding: config.encoding)
+        }
+        guard let sample = decoded else {
+            throw ImportError.unsupportedEncoding(config.encoding)
+        }
+
+        let normalized = sample
+            .replacingOccurrences(of: "\r\n", with: "\n")
+            .replacingOccurrences(of: "\r", with: "\n")
+        let records = Self.tokenize(
+            normalized,
+            delimiter: delimiter,
+            quote: config.quoteCharacter,
+            escape: config.escapeCharacter
+        )
+        guard let first = records.first else { throw ImportError.emptyFile }
+
+        return ImportSniff(
+            fileSizeBytes: fileSize,
+            columnCount: max(1, first.fields.count),
+            sampleBytes: data.count,
+            sampleRecordCount: max(1, records.count)
         )
     }
 
