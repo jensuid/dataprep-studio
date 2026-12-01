@@ -7,7 +7,7 @@
 
 | Item | Nilai |
 |---|---|
-| Milestone aktif | **P2 — Data Engine & Explore (IN-PROGRESS)** — P2-001..P2-004 DONE; gate r1/r2/r3 FAIL → remediasi `4890a0f`+`c096494`; **N-12 (export desimal eksponen) menunggu keputusan owner**; gate round 4 pending. |
+| Milestone aktif | **P2 — Data Engine & Explore (IN-PROGRESS)** — P2-001..P2-004 DONE; gate r1/r2/r3 FAIL → remediasi `4890a0f`+`c096494`+`67b7164`; **gate round 4 menunggu sesi independen**. |
 | Spek acuan | `DataPrep_Studio_Improved_Software_Specification_v2.md` + `docs/plan/01-implementation-plan.md` |
 | Phase 0 | SELESAI — Conditional Go; laporan `docs/phase-0/`; spike `spikes/` |
 | Protokol eksekusi | **NORMATIF** — `docs/EXECUTION_PROTOCOL.md` (diratifikasi owner) |
@@ -33,21 +33,16 @@
 | TASK-P2-003 | Result handles + memory budget + export (§5.3/§5.4/§5.6/§4.8): metadata tombstone setelah eviction (schema/order/row count/import config/runtime snapshot), pin/unpin + evict eksplisit, reload dari source+config; estimasi footprint (typed + source frame) + budget LRU (bukan count FIFO), tidak pernah evict pinned/non-recomputable, `MemoryStatus` over-budget; preflight 128 KB sniff (estimasi rows/columns/bytes + rekomendasi); export encoding/null/overwrite eksplisit, menolak path source, artifact metadata, parity round-trip. Commit `41fcc6c`; 14 test baru, total **163/163** via `./scripts/verify.sh` (2026-12-01). |
 | TASK-P2-004 | P2 integration suite + gate prep: end-to-end import→quick/full profile→preview query→export→re-import parity (source bytes unchanged); sampled-vs-exact pada `spikes/fixtures/small.csv` 10k (250 sampled vs 10k exact); memory/handle contract; MainActor ticker guard untuk import/full profile/export. Commit `bb32045`; **167/167** via `./scripts/verify.sh` (2026-12-01). Gate readiness: `docs/phase-2/gate-readiness.md` (gate belum direview). |
 | TASK-P2-REM-1 | Remediasi gate r1: B-01 nama header unik tanpa trap; B-02 `ProfileStatistic` nilai + `ProfileLabel` basis (sampled min/max tidak pernah exact); B-03 cancellation `schemaOverride` tanpa force-unwrap; B-04 tombstone merekam drop/reorder/override + reload replay; M-01 failure count eksak; M-02 `PreviewCell` null/empty/invalid; M-03 quoted-literal + null/empty/token round-trip; M-04 decimal point + date formats; M-08 pin = kontrak in-use. Commit `4890a0f`; 11 test regresi, total **178/178** via `./scripts/verify.sh` (2026-12-01). |
-| TASK-P2-REM-2 | Remediasi gate r2: N-01/N-02 null-vs-empty export (token tervalidasi/efektif), N-03 decimal/thousands export, N-04 `schemaOverride` atomik saat cancellation, N-05 reload replay-safe untuk `.rejectOperation`, M-05/N-06 fingerprint source (reload menolak file berubah), N-07 quoted-literal diratifikasi + didokumentasikan, N-08 invalid display, N-09 schema order, N-10 import preview bound, N-11 assertion state. Commit `c096494`; 12 test (8 regresi perilaku + 3 kontrak/ratifikasi + 1 compile-red; N-15), total **190/190** via `./scripts/verify.sh` (2026-12-01). **M-04 partial (N-12):** desimal eksponen belum round-trip. |
+| TASK-P2-REM-2 | Remediasi gate r2: N-01/N-02 null-vs-empty export (token tervalidasi/efektif), N-03 decimal/thousands export, N-04 `schemaOverride` atomik saat cancellation, N-05 reload replay-safe untuk `.rejectOperation`, M-05/N-06 fingerprint source (reload menolak file berubah), N-07 quoted-literal diratifikasi + didokumentasikan, N-08 invalid display, N-09 schema order, N-10 import preview bound, N-11 assertion state. Commit `c096494`; 12 test (8 regresi perilaku + 3 kontrak/ratifikasi + 1 compile-red; N-15), total **190/190** via `./scripts/verify.sh` (2026-12-01). M-04 dilanjutkan dan ditutup di REM-3 (`67b7164`). |
+| TASK-P2-REM-3 | Remediasi gate r3: N-12 format desimal fixed-point (tanpa eksponen, kedua locale), N-13 error source hilang vs berubah, N-14 invalid-empty display `<invalid>`, N-17 validasi decimal≠thousands & separator≠delimiter, N-18 export mewarisi delimiter import; koreksi klaim N-15/N-16. Commit `67b7164`; 6 test regresi, total **196/196** via `./scripts/verify.sh` (2026-12-01). |
 
 ## Sedang di Tengah
 
-Tidak ada card IN-PROGRESS. Gate r3 **FAIL** (2026-12-01): 0 blocking/1 major (N-12)/6 minor (`docs/phase-2/gate-report-round3.md`). M-04 masih PARTIAL; sisanya FIXED/ratified. TASK-P2-REM-3 belum dimulai; menunggu DEC-BRIEF-14 (fix N-12 vs ratifikasi deferral).
+Tidak ada card IN-PROGRESS. Gate r3 FAIL → **TASK-P2-REM-3 DONE** (commit `67b7164`, 196/196): N-12..N-18 ditutup. **Gate round 4 belum dijalankan** dan wajib sesi/agent independen.
 
 ## Keputusan Tertunda (DEC-BRIEF)
 
-DEC-BRIEF-8..13 + lingkup REM-1/REM-2 **diratifikasi owner 2026-12-01** (lihat decision-log). Satu keputusan baru:
-
-**DEC-BRIEF-14: N-12 export desimal eksponen**
-- Konteks: gate r3 N-12 — nilai desimal <1e-4 atau ≥1e16 diekspor sebagai `1e-05`/`1e+16` tanpa titik desimal; re-import `.decimal→.string` tanpa warning.
-- Opsi: **A** perbaiki `formatDecimal` (fixed-point/Decimal) + test parity; **B** ratifikasi deferral eksplisit (gate bisa PASS-WITH-CAVEATS dengan caveat ini); **C** dukung eksponen di parser import.
-- Acuan: §4.8, §4.2 settings reproducible.
-- Status: **MENUNGGU OWNER**.
+Tidak ada. DEC-BRIEF-8..14 + lingkup REM-1/2/3 **diratifikasi owner 2026-12-01** dan dipindahkan ke `docs/plan/decision-log.md`.
 
 ## Checklist P2-001 — hasil eksekusi (2026-12-01)
 
@@ -61,9 +56,9 @@ DEC-BRIEF-8..13 + lingkup REM-1/REM-2 **diratifikasi owner 2026-12-01** (lihat d
 | 2 | Malformed rows & parser robustness | **FIXED (B-01)** | Tokenizer quote/escape/multiline/BOM/CRLF; policy fail/skip/quarantine; report invariant; header collision kini unik tanpa trap (regresi test). |
 | 3 | Schema/type inference + override | **FIXED (B-03/M-01)** | Inference semua baris, source preservation; cancellation atomic (N-04); failure count eksak (M-01). |
 | 4 | Profiling exact vs sampled | **FIXED (B-02)** | Quick/full, basis, sampling, cache, progress/cancel; sampled min/max `.sampledValue`, tidak pernah exact. |
-| 5 | Preview pagination + filter/sort/search | **FIXED (M-02) — N-14 minor** | Projection/filter/search/stable sort/`rowIDs`; `cells` membedakan null/empty/invalid; invalid-empty display masih `""` (N-14). |
+| 5 | Preview pagination + filter/sort/search | **FIXED (M-02/N-14)** | Projection/filter/search/stable sort/`rowIDs`; `cells` membedakan null/empty/invalid; invalid-empty menampilkan `<invalid>`. |
 | 6 | Layer boundary & runtime separation | **CLOSED (engine) by P2-002** | DataFrame hanya di dalam actor; `DatasetRuntimeMetadata` (status/result/diagnostics/cache/progress type) metadata-only, non-Codable, diaudit via Mirror. Wiring UI menunggu card `[UI]` Explore. |
-| 7 | Export parity & source safety | **PARTIAL (M-04/N-12)** | Source safety PASS; null/empty/token, date, decimal normal, locale separators lulus. **Gap:** desimal eksponen (`1e-05`, `1e+16`) → `.decimal→.string` (N-12). |
+| 7 | Export parity & source safety | **FIXED (M-03/M-04/N-01..N-03)** | Source safety PASS; null/empty/token, date, normal+eksponen desimal, locale separators, delimiter warisan lulus. |
 | 8 | Main-thread responsiveness | **PASS (P2-004)** | Ticker `@MainActor` bertick selama import/full profile/export; guard kualitas assertion dicatat reviewer. |
 | 9 | Large-file measured behavior | **DEFERRED (M-06, DEC-BRIEF-11 → P3/P6)** | Preflight estimasi + rekomendasi ada; benchmark 1M/release belum, didefer resmi. |
 
@@ -88,17 +83,17 @@ DEC-BRIEF-8..13 + lingkup REM-1/REM-2 **diratifikasi owner 2026-12-01** (lihat d
 
 ## P2 Gate Readiness
 
-Status: **r1/r2/r3 FAIL — remediasi `4890a0f` + `c096494`; round 4 pending.** Laporan: `gate-report-round1.md`, `round2.md`, `round3.md`.
+Status: **r1/r2/r3 FAIL — remediasi `4890a0f`+`c096494`+`67b7164`; round 4 pending.** Laporan: `gate-report-round1.md`, `round2.md`, `round3.md`.
 
 | Exit criterion | Buki | Status |
 |---|---|---|
-| Import/profile/export integration | `P2IntegrationTests`, total 190/190 | PASS |
+| Import/profile/export integration | `P2IntegrationTests`, total 196/196 | PASS |
 | Main-thread responsiveness | ticker guard import/full profile/export | PASS |
 | Sampled vs exact labeling | `sampledValue` + regresi test | PASS (B-02) |
 | Memory/handle + source safety | reload replay + fingerprint + replay-safe config | PASS (B-04/N-05/M-05) |
-| Export parity | date/normal decimal/locale lulus | **PARTIAL (N-12: eksponen)** |
+| Export parity | normal/eksponen desimal, locale, delimiter | PASS (M-03/M-04) |
 
-Gate r3: 0 blocking/1 major/6 minor. N-12 (export desimal eksponen) menunggu keputusan owner; N-13..N-18 minor. Gate round 4 wajib sesi/agent independen.
+Gate r3: 0 blocking/1 major/6 minor; N-12..N-18 ditutup di `67b7164`. Gate round 4 wajib sesi/agent independen.
 
 ## Backlog
 
@@ -110,9 +105,9 @@ Gate r3: 0 blocking/1 major/6 minor. N-12 (export desimal eksponen) menunggu kep
 | P2-001 residual: large-file/perf | Import fixture 10k×10 (`small.csv`) ±5–10 dtk di debug build sesi ini (termasuk profiling); belum release/1M-row benchmark → P6/phase berikutnya. |
 | P2-002 residual: preview query scaling | Filter/sort mengevaluasi indeks baris atas seluruh dataset per request (output bounded, sort O(n log n)); benchmark 1M row/UI latency → P6/phase berikutnya. |
 | P2-003 residual: eviction uses estimates | Budget memakai estimasi footprint, bukan RSS terukur; spec §5.6 melarang klaim ceiling tanpa benchmark. Validasi angka default 256 MB → P6. |
-| Gate r3 N-13 | Source hilang saat reload dilaporkan sebagai `sourceChangedOnReload`; bedakan missing vs changed (minor, REM-3). |
-| Gate r3 N-12 | Export desimal eksponen (`1e-05`/`1e+16`) tidak dapat diparse balik → `.decimal→.string`; target REM-3 atau ratifikasi deferral. |
-| Gate r3 N-17/N-18 | Validasi decimal≠thousands dan warisan delimiter export; target REM-3. |
+| Gate r3 N-13 | **FIXED `67b7164`** — `sourceMissingOnReload` dibedakan dari changed. |
+| Gate r3 N-12 | **FIXED `67b7164`** — ekspansi fixed-point + test parity dua locale. |
+| Gate r3 N-17/N-18 | **FIXED `67b7164`** — validasi separator + delimiter diwarisi. |
 | P2-003 residual: 1M-row benchmark | Preflight memakai heuristik 16 byte/value + ukuran file; belum ada benchmark release/1M row untuk memvalidasi estimasi dan waktu import. → P6. |
 | Gate r2 N-01/N-02 | **FIXED `c096494`** — token null efektif/validasi + quote literal. |
 | Gate r2 N-03 | **FIXED `c096494`** — decimal/thousands export + warisan config. |
@@ -124,4 +119,4 @@ Gate r3: 0 blocking/1 major/6 minor. N-12 (export desimal eksponen) menunggu kep
 
 ## Card Berikutnya
 
-1. **TASK-P2-REM-3 — remediasi gate r3** (setelah keputusan DEC-BRIEF-14): tutup N-12..N-18 + koreksi klaim N-15/N-16, lalu gate round 4 independen.
+1. **TASK-P2-GATE round 4** (sesi/agent independen, §7): review `docs/phase-2/gate-report-round3.md` + commit `67b7164`, rerun probe N-12..N-18 dan B-01..B-04, verifikasi test regresi, lalu verdict. Gate scope = engine (DEC-BRIEF-11); P2-DESIGN/UI tetap TODO.

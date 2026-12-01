@@ -31,3 +31,4 @@ Owner decisions recorded during sessions. Append-only.
 | 2026-12-01 | DEC-BRIEF-12 | Gate r2 N-06/M-05: **opsi B — implementasi fingerprint source (size+mtime); reload menolak file yang berubah** | **RATIFIKASI owner** |
 | 2026-12-01 | DEC-BRIEF-13 | Gate r2 N-07: **opsi A — ratifikasi konvensi "quoted = literal" + dokumentasi kontrak import** | **RATIFIKASI owner** |
 | 2026-12-01 | P2-REM-2 | Lingkup: tutup N-01..N-05 + N-08..N-11 + M-05 fingerprint sebelum gate round 3 | **RATIFIKASI owner** |
+| 2026-12-01 | DEC-BRIEF-14 | Gate r3 N-12: **opsi A — perbaiki format desimal fixed-point (tanpa eksponen)**; lingkup REM-3 = N-12..N-18 | **RATIFIKASI owner** |

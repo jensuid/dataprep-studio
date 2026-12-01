@@ -1,7 +1,7 @@
 # P2 Gate Readiness — Data Engine & Explore
 
-> **GATE ROUND 3 (2026-12-01): FAIL — 0 blocking/1 major (N-12)/6 minor.** Lihat `gate-report-round3.md`.
-> Blocking & major r1/r2 ditutup; N-12 (desimal eksponen) menunggu keputusan owner.
+> **GATE ROUND 3 (2026-12-01): FAIL → REMEDIATED `67b7164`; round 4 PENDING.** Lihat `gate-report-round3.md`.
+> N-12..N-18 ditutup; gate scope engine.
 > **POST-REVIEW (2026-12-01): gate round 1 FAILED.** Lihat `gate-report-round1.md`.
 > Klaim PASS untuk sampled-vs-exact dan memory/handle di dokumen ini terbukti overstated (B-02/B-04).
 >
@@ -10,13 +10,13 @@
 > Sesuai `docs/EXECUTION_PROTOCOL.md` §7, gate P2 **wajib** direview di
 > sesi/agent berbeda; reviewer tidak mengubah kode, temuan masuk STATE.md.
 > Tanggal: 2026-12-01. Bukti kode: commit `bb32045` (P2-004) dan commit
-> P2-001..P2-003 sebelumnya. Verifikasi terkini: `./scripts/verify.sh` → **190/190** (snapshot awal 167/167).
+> P2-001..P2-003 sebelumnya. Verifikasi terkini: `./scripts/verify.sh` → **196/196** (snapshot awal 167/167).
 
 ## 1. Exit criteria (TASKS.md, P2)
 
 | Kriteria | Buki | Status |
 |---|---|---|
-| Import/profile/export integration tests hijau | `P2IntegrationTests` (4 test) + suite kontrak P2; `./scripts/verify.sh` 190/190 | **PASS** |
+| Import/profile/export integration tests hijau | `P2IntegrationTests` (4 test) + suite kontrak P2; `./scripts/verify.sh` 196/196 | **PASS** |
 | Main-thread responsiveness guard | `testImportProfileExportDoNotBlockMainActor` — ticker `@MainActor` tetap berjalan selama import, full profiling, dan export fixture 10k baris | **PASS** |
 | Sampled-vs-exact labeling benar | `ProfilingContractTests` + `testSampledVersusExactLabelingOnRepresentativeFixture`: sample 250/10.000 berlabel `.sampled`, full 10.000 berlabel `.exact` | **PASS** |
 | Memory/handle contract terbukti | `LifecycleMemoryExportTests` + `testMemoryHandleContractIntegration`: eviction budget, pin, tombstone, `datasetEvicted`, reload, over-budget | **PASS** |
@@ -39,7 +39,7 @@
 3. **Preview query** memindai/menyortir indeks seluruh dataset per request (O(n log n)); output bounded, tetapi belum diukur untuk dataset sangat besar.
 4. **Settings belum dipersist ke `*.dataprep`.** `CSVImportConfig` belum disatukan dengan `Persistence.ImportConfiguration`; replay dari project file belum terbukti.
 5. **`reload` fingerprint** — sudah diimplementasikan (DEC-BRIEF-12); source berubah ditolak. Sisa: bedakan file hilang vs berubah (N-13).
-6. **Export formatting** — tanggal/decimal normal dan locale lulus; **N-12** desimal eksponen masih gagal round-trip.
+6. **Export formatting** — tanggal, decimal normal/eksponen, locale, delimiter lulus (N-12/N-17/N-18 fixed).
 7. **Default policy** (`memoryBudgetBytes` 256 MB, `maxPreviewRows` 500, quick threshold 100k/10k) adalah nilai kebijakan yang configurable, bukan angka Spek/terukur.
 8. **Belum ada UI/visual QA** untuk Explore; di luar cakupan P2-004.
 
