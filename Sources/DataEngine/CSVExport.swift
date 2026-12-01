@@ -2,12 +2,17 @@
 // Custom CSV writer for performance and control (AD-1: built-in TabularData
 // export is slow at scale). Writes atomically via temp-file + rename.
 //
-// Round-trip contract (gate M-03/M-04):
+// Round-trip contract (gate M-03/M-04/N-21/N-22):
 // - null is written as an unquoted nullRepresentation token;
 // - empty strings and string values matching a null token are quoted so they
 //   re-import as literals;
 // - decimals keep a decimal point (`8.0`, never `8`);
-// - dates use the recorded import format when available, else ISO8601.
+// - dates use the recorded import format when available, else ISO8601;
+// - a default export inherits the recorded import delimiter, encoding and quote
+//   character; the effective quote is used for quoting and doubled-quote
+//   escaping (never a hardcoded `"`);
+// - numeric separators that cannot round-trip (newline/delimiter/quote) are
+//   rejected before any output or temp file is created.
 
 import Foundation
 import TabularData
@@ -28,21 +33,13 @@ public struct CSVExport: Sendable {
         settings: CSVExportSettings,
         missingValueTokens: [String] = []
     ) throws {
+        try Self.validate(settings)
         let delimiterText = settings.delimiter ?? ","
-        guard delimiterText.count == 1, let delimiter = delimiterText.first else {
+        guard let delimiter = delimiterText.first else {
             throw EngineError.invalidOperation("Export delimiter must be exactly one character")
         }
-        guard !delimiterText.contains(where: { $0.isNewline }) else {
-            throw EngineError.invalidOperation("Export delimiter cannot be a newline")
-        }
-        guard !settings.nullRepresentation.contains(delimiter),
-              !settings.nullRepresentation.contains("\""),
-              !settings.nullRepresentation.contains("\n"),
-              !settings.nullRepresentation.contains("\r") else {
-            throw EngineError.invalidOperation(
-                "nullRepresentation must be a single field that needs no quoting"
-            )
-        }
+        let quote = settings.quoteCharacter ?? "\""
+        let encoding = settings.encoding ?? .utf8
 
         let schemaByName = Dictionary(schema.map { ($0.name, $0) }, uniquingKeysWith: { _, last in last })
         let locale = Locale(identifier: settings.localeIdentifier ?? "en_US_POSIX")
@@ -57,7 +54,7 @@ public struct CSVExport: Sendable {
 
         if settings.includeHeader {
             let header = columnOrder
-                .map { escapeCSVField($0, delimiter: delimiter, forceQuote: false) }
+                .map { escapeCSVField($0, delimiter: delimiter, quote: quote, forceQuote: false) }
                 .joined(separator: String(delimiter))
             output += header
             output += "\n"
@@ -83,11 +80,17 @@ public struct CSVExport: Sendable {
                             !$0.isEmpty && value.caseInsensitiveCompare($0) == .orderedSame
                         }
                     }
-                    fields.append(escapeCSVField(value, delimiter: delimiter, forceQuote: forceQuote))
+                    fields.append(escapeCSVField(
+                        value,
+                        delimiter: delimiter,
+                        quote: quote,
+                        forceQuote: forceQuote
+                    ))
                 } else {
                     fields.append(escapeCSVField(
                         settings.nullRepresentation,
                         delimiter: delimiter,
+                        quote: quote,
                         forceQuote: false
                     ))
                 }
@@ -96,15 +99,85 @@ public struct CSVExport: Sendable {
             output += "\n"
         }
 
+        guard let data = output.data(using: encoding, allowLossyConversion: false) else {
+            throw EngineError.invalidOperation(
+                "Export content is not representable in encoding \(encoding.rawValue)"
+            )
+        }
+
         // Atomic write: temp file + rename
         let tempURL = url.deletingLastPathComponent()
             .appendingPathComponent(".\(url.lastPathComponent).tmp-\(UUID().uuidString)")
-        try output.write(to: tempURL, atomically: false, encoding: settings.encoding)
+        try data.write(to: tempURL)
         let fm = FileManager.default
         if fm.fileExists(atPath: url.path) {
             _ = try fm.replaceItemAt(url, withItemAt: tempURL)
         } else {
             try fm.moveItem(at: tempURL, to: url)
+        }
+    }
+
+    /// Validates resolved export settings before any bytes are written.
+    ///
+    /// Shared with `DataEngine.exportCSV` (which resolves inheritance first) so
+    /// the actor and the direct writer enforce one contract. Numeric separators
+    /// that cannot be re-imported with a valid config are rejected here (gate
+    /// N-21): a newline, the delimiter, or the quote character would either
+    /// break field framing or force quoting into a numeric value.
+    static func validate(_ settings: CSVExportSettings) throws {
+        let delimiterText = settings.delimiter ?? ","
+        guard delimiterText.count == 1, let delimiter = delimiterText.first else {
+            throw EngineError.invalidOperation("Export delimiter must be exactly one character")
+        }
+        guard !delimiter.isNewline else {
+            throw EngineError.invalidOperation("Export delimiter cannot be a newline")
+        }
+        let quote = settings.quoteCharacter ?? "\""
+        guard !quote.isNewline else {
+            throw EngineError.invalidOperation("Export quote character cannot be a newline")
+        }
+        guard quote != delimiter else {
+            throw EngineError.invalidOperation(
+                "Export quote character must differ from the delimiter"
+            )
+        }
+
+        let decimal = settings.decimalSeparator ?? "."
+        if let thousands = settings.thousandsSeparator, thousands == decimal {
+            throw EngineError.invalidOperation(
+                "Export decimalSeparator and thousandsSeparator must differ"
+            )
+        }
+        for (name, separator) in [
+            ("decimalSeparator", Optional(decimal)),
+            ("thousandsSeparator", settings.thousandsSeparator)
+        ] {
+            guard let separator else { continue }
+            guard !separator.isNewline else {
+                throw EngineError.invalidOperation(
+                    "Export \(name) cannot be a newline"
+                )
+            }
+            guard separator != delimiter else {
+                throw EngineError.invalidOperation(
+                    "Export \(name) must differ from the delimiter"
+                )
+            }
+            guard separator != quote else {
+                throw EngineError.invalidOperation(
+                    "Export \(name) must differ from the quote character"
+                )
+            }
+        }
+
+        // The null token is written unquoted, so it must stay a single field
+        // that needs no quoting under the effective quote character (N-01/N-02).
+        guard !settings.nullRepresentation.contains(delimiter),
+              !settings.nullRepresentation.contains(quote),
+              !settings.nullRepresentation.contains(where: { $0.isNewline }) else {
+            throw EngineError.invalidOperation(
+                "nullRepresentation must be a single field that needs no quoting"
+            )
         }
     }
 
@@ -246,15 +319,23 @@ public struct CSVExport: Sendable {
 
     // MARK: - CSV escaping
 
-    private func escapeCSVField(_ field: String, delimiter: Character, forceQuote: Bool) -> String {
+    private func escapeCSVField(
+        _ field: String,
+        delimiter: Character,
+        quote: Character,
+        forceQuote: Bool
+    ) -> String {
         let needsQuoting = forceQuote
             || field.contains(delimiter)
-            || field.contains("\"")
-            || field.contains("\n")
-            || field.contains("\r")
+            || field.contains(quote)
+            || field.contains(where: { $0.isNewline })
         if needsQuoting {
-            let escaped = field.replacingOccurrences(of: "\"", with: "\"\"")
-            return "\"\(escaped)\""
+            let quoteText = String(quote)
+            let escaped = field.replacingOccurrences(
+                of: quoteText,
+                with: quoteText + quoteText
+            )
+            return quoteText + escaped + quoteText
         }
         return field
     }

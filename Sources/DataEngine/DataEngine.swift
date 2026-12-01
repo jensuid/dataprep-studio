@@ -654,6 +654,12 @@ public actor DataEngine {
         if effectiveSettings.delimiter == nil {
             effectiveSettings.delimiter = config.delimiter
         }
+        if effectiveSettings.encoding == nil {
+            effectiveSettings.encoding = config.encoding
+        }
+        if effectiveSettings.quoteCharacter == nil {
+            effectiveSettings.quoteCharacter = config.quoteCharacter
+        }
         if effectiveSettings.dateFormats.isEmpty {
             effectiveSettings.dateFormats = config.dateFormats
             effectiveSettings.localeIdentifier = config.localeIdentifier
@@ -663,23 +669,6 @@ public actor DataEngine {
         }
         if effectiveSettings.thousandsSeparator == nil {
             effectiveSettings.thousandsSeparator = config.thousandsSeparator
-        }
-
-        let effectiveDelimiter = effectiveSettings.delimiter ?? ","
-        guard effectiveDelimiter.count == 1, let delimiterCharacter = effectiveDelimiter.first else {
-            throw EngineError.invalidOperation("Export delimiter must be exactly one character")
-        }
-        if let thousands = effectiveSettings.thousandsSeparator,
-           effectiveSettings.decimalSeparator == thousands {
-            throw EngineError.invalidOperation(
-                "Export decimalSeparator and thousandsSeparator must differ"
-            )
-        }
-        if effectiveSettings.decimalSeparator == delimiterCharacter
-            || effectiveSettings.thousandsSeparator == delimiterCharacter {
-            throw EngineError.invalidOperation(
-                "Export numeric separators must differ from the delimiter"
-            )
         }
 
         let missingTokens = config.missingValueTokens
@@ -703,6 +692,12 @@ public actor DataEngine {
             }
             effectiveSettings.nullRepresentation = token
         }
+
+        // Reject settings that cannot round-trip with a valid import config
+        // (delimiter/quote/newline collisions, gate N-21/N-22) before the
+        // exporter creates a temp file.
+        try CSVExport.validate(effectiveSettings)
+
         try exporter.export(
             frame: ds.frame,
             schema: ds.schema,

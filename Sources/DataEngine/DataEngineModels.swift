@@ -370,7 +370,14 @@ public struct CSVExportSettings: Equatable, Sendable {
     /// nil means inherit the dataset's recorded import delimiter (N-18).
     public var delimiter: String?
     public var includeHeader: Bool
-    public var encoding: String.Encoding
+    /// nil means inherit the dataset's recorded import encoding (N-22), so a
+    /// non-UTF-8 import (e.g. isoLatin1) can be re-imported with its own
+    /// recorded settings without mojibake. An explicit encoding always wins.
+    public var encoding: String.Encoding?
+    /// nil means inherit the dataset's recorded import quote character (N-22).
+    /// The effective character is used both to quote fields and to double an
+    /// embedded quote (RFC 4180 style) instead of a hardcoded `"`.
+    public var quoteCharacter: Character?
     /// Text written for null values (escaped like any other field).
     public var nullRepresentation: String
     public var overwritePolicy: ExportOverwritePolicy
@@ -386,7 +393,8 @@ public struct CSVExportSettings: Equatable, Sendable {
     public init(
         delimiter: String? = nil,
         includeHeader: Bool = true,
-        encoding: String.Encoding = .utf8,
+        encoding: String.Encoding? = nil,
+        quoteCharacter: Character? = nil,
         nullRepresentation: String = "",
         overwritePolicy: ExportOverwritePolicy = .failIfExists,
         dateFormats: [String] = [],
@@ -397,6 +405,7 @@ public struct CSVExportSettings: Equatable, Sendable {
         self.delimiter = delimiter
         self.includeHeader = includeHeader
         self.encoding = encoding
+        self.quoteCharacter = quoteCharacter
         self.nullRepresentation = nullRepresentation
         self.overwritePolicy = overwritePolicy
         self.dateFormats = dateFormats
