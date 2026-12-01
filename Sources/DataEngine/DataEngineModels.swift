@@ -8,9 +8,12 @@ import Domain
 
 /// Policy for an empty CSV field (distinct from an explicit null token).
 public enum EmptyStringPolicy: String, Codable, CaseIterable, Sendable {
-    /// An empty field is a missing/null value.
+    /// An empty **unquoted** field is a missing/null value.
     case missing
-    /// An empty field is an empty string value; only explicit null tokens are null.
+    /// An empty **unquoted** field is an empty string value.
+    ///
+    /// Quoted fields are always literal (owner DEC-BRIEF-13): `""` is an empty
+    /// string and `"NA"` is the literal text NA, regardless of this policy.
     case emptyString
 }
 
@@ -50,7 +53,8 @@ public struct CSVImportConfig: Equatable, Sendable, Codable {
     public var dateFormats: [String]
     /// Locale identifier for date parsing; defaults to `en_US_POSIX`.
     public var localeIdentifier: String?
-    /// Tokens (besides an empty field under `.missing`) that mean null.
+    /// Tokens that mean null for **unquoted** fields. Quoted fields are literal
+    /// (owner DEC-BRIEF-13), so `"NA"` imports as the string NA, not null.
     public var missingValueTokens: [String]
     /// How empty fields are interpreted.
     public var emptyStringPolicy: EmptyStringPolicy
@@ -373,6 +377,10 @@ public struct CSVExportSettings: Equatable, Sendable {
     /// the dataset's recorded import formats, else ISO8601.
     public var dateFormats: [String]
     public var localeIdentifier: String?
+    /// Decimal separator for numeric output; nil inherits the import config.
+    public var decimalSeparator: Character?
+    /// Thousands separator for numeric output; nil inherits the import config.
+    public var thousandsSeparator: Character?
 
     public init(
         delimiter: String = ",",
@@ -381,7 +389,9 @@ public struct CSVExportSettings: Equatable, Sendable {
         nullRepresentation: String = "",
         overwritePolicy: ExportOverwritePolicy = .failIfExists,
         dateFormats: [String] = [],
-        localeIdentifier: String? = nil
+        localeIdentifier: String? = nil,
+        decimalSeparator: Character? = nil,
+        thousandsSeparator: Character? = nil
     ) {
         self.delimiter = delimiter
         self.includeHeader = includeHeader
@@ -390,6 +400,8 @@ public struct CSVExportSettings: Equatable, Sendable {
         self.overwritePolicy = overwritePolicy
         self.dateFormats = dateFormats
         self.localeIdentifier = localeIdentifier
+        self.decimalSeparator = decimalSeparator
+        self.thousandsSeparator = thousandsSeparator
     }
 }
 
@@ -625,7 +637,7 @@ public enum PreviewCell: Hashable, Sendable {
         case .value(let text): return text
         case .emptyString: return ""
         case .null: return ""
-        case .invalid: return "" // original is exposed separately for the inspector
+        case .invalid(let original): return original
         }
     }
 

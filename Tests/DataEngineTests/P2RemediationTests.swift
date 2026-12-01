@@ -134,7 +134,8 @@ final class P2RemediationTests: XCTestCase {
         XCTAssertEqual(after.rows, before.rows)
 
         let schema = try await engine.schema(for: handle)
-        XCTAssertEqual(schema.map(\.name), ["a", "c"])
+        // N-09: schema order now follows the explicit column order too.
+        XCTAssertEqual(schema.map(\.name), ["c", "a"])
     }
 
     func testReloadPreservesKeepOriginalOverride() async throws {

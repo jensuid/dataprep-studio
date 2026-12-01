@@ -297,7 +297,12 @@ final class LifecycleMemoryExportTests: XCTestCase {
     func testExportEncodingAndNullRepresentation() async throws {
         let source = try writeTempFile("id,name\n1,café\n2,\n")
         let engine = DataEngine()
-        let (handle, _) = try await engine.importCSV(url: source, config: CSVImportConfig())
+        var tokens = CSVImportConfig().missingValueTokens
+        tokens.append("NULL")
+        let (handle, _) = try await engine.importCSV(
+            url: source,
+            config: CSVImportConfig(missingValueTokens: tokens)
+        )
 
         let outDir = try makeTempDir()
         let destination = outDir.appendingPathComponent("latin1.csv")

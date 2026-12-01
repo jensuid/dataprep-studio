@@ -49,6 +49,7 @@ public struct CSVExport: Sendable {
             formats: settings.dateFormats,
             locale: locale
         )
+        let effectiveSettings = settings
 
         var output = ""
         output.reserveCapacity(frame.rows.count * columnOrder.count * 8)
@@ -72,7 +73,8 @@ public struct CSVExport: Sendable {
                     columnName: columnName,
                     rowIndex: rowIndex,
                     spec: spec,
-                    dateFormatters: dateFormatters
+                    dateFormatters: dateFormatters,
+                    settings: effectiveSettings
                 ) {
                     var forceQuote = false
                     if spec?.type == .string {
@@ -112,18 +114,18 @@ public struct CSVExport: Sendable {
         columnName: String,
         rowIndex: Int,
         spec: ColumnSpec?,
-        dateFormatters: [DateFormatter]
+        dateFormatters: [DateFormatter],
+        settings: CSVExportSettings
     ) -> String? {
         guard frame.containsColumn(columnName) else { return nil }
         switch spec?.type {
         case .integer:
             if let col = typedColumn(frame, columnName, Int.self), let value = col[rowIndex] {
-                return String(value)
+                return formatInteger(value, settings: settings)
             }
         case .decimal:
             if let col = typedColumn(frame, columnName, Double.self), let value = col[rowIndex] {
-                // Keep the decimal point so re-import stays `.decimal` (M-04).
-                return String(value)
+                return formatDecimal(value, settings: settings)
             }
         case .boolean:
             if let col = typedColumn(frame, columnName, Bool.self), let value = col[rowIndex] {
@@ -161,6 +163,46 @@ public struct CSVExport: Sendable {
         let anyCol = frame[name]
         guard anyCol.wrappedElementType == T.self else { return nil }
         return frame[name, T.self]
+    }
+
+    private func formatInteger(_ value: Int, settings: CSVExportSettings) -> String {
+        let text = String(value)
+        guard let separator = settings.thousandsSeparator, text.count > 3 else { return text }
+        return groupThousands(text, separator: separator)
+    }
+
+    private func formatDecimal(_ value: Double, settings: CSVExportSettings) -> String {
+        let text = String(value)
+        let decimalSeparator = settings.decimalSeparator ?? "."
+        guard text.contains("."), !text.lowercased().contains("e") else {
+            return text.replacingOccurrences(of: ".", with: String(decimalSeparator))
+        }
+        let parts = text.split(separator: ".", maxSplits: 1, omittingEmptySubsequences: false)
+        var integerPart = String(parts[0])
+        let fractionPart = parts.count > 1 ? String(parts[1]) : ""
+        if let separator = settings.thousandsSeparator, integerPart.count > 3 {
+            integerPart = groupThousands(integerPart, separator: separator)
+        }
+        let separator = decimalSeparator == "." ? "." : String(decimalSeparator)
+        return integerPart + separator + fractionPart
+    }
+
+    private func groupThousands(_ digits: String, separator: Character) -> String {
+        var sign = ""
+        var body = digits
+        if body.hasPrefix("-") || body.hasPrefix("+") {
+            sign = String(body.first!)
+            body.removeFirst()
+        }
+        guard body.allSatisfy({ $0.isNumber }) else { return digits }
+        var grouped = ""
+        var count = 0
+        for character in body.reversed() {
+            if count > 0, count % 3 == 0 { grouped.append(separator) }
+            grouped.append(character)
+            count += 1
+        }
+        return sign + String(grouped.reversed())
     }
 
     // MARK: - CSV escaping

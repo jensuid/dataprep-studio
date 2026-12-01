@@ -24,6 +24,7 @@ public actor DataEngine {
         var generation: Int
         var sourceConfig: CSVImportConfig?
         var sourceURL: URL?
+        var sourceFingerprint: SourceFingerprint?
         var createdAt: Date
         var status: NodeExecutionStatus
         var diagnostics: [RuntimeDiagnostic]
@@ -43,6 +44,7 @@ public actor DataEngine {
         var generation: Int
         var sourceConfig: CSVImportConfig
         var sourceURL: URL
+        var sourceFingerprint: SourceFingerprint?
         var createdAt: Date
         var diagnostics: [RuntimeDiagnostic]
         var transformOverrides: [String: ColumnTransform]
@@ -62,6 +64,13 @@ public actor DataEngine {
     private struct ColumnTransform: Equatable {
         let type: ColumnType
         let policy: InvalidValuePolicy
+    }
+
+    /// Cheap source fingerprint used to reject a reload after the file changed
+    /// (gate N-06/M-05).
+    private struct SourceFingerprint: Equatable {
+        let sizeBytes: Int
+        let modifiedAt: Date?
     }
 
     private var datasets: [UUID: Dataset] = [:]
@@ -118,6 +127,10 @@ public actor DataEngine {
 
         accessTick += 1
         let handle = ResultHandle()
+        var initialTransforms: [String: ColumnTransform] = [:]
+        for (column, type) in config.columnTypeOverrides {
+            initialTransforms[column] = ColumnTransform(type: type, policy: config.invalidValuePolicy)
+        }
         let dataset = Dataset(
             frame: imported.frame,
             sourceFrame: imported.sourceFrame,
@@ -126,11 +139,12 @@ public actor DataEngine {
             generation: 0,
             sourceConfig: config,
             sourceURL: url,
+            sourceFingerprint: Self.sourceFingerprint(for: url),
             createdAt: Date(),
             status: diagnostics.isEmpty ? .succeeded : .succeededWithWarnings,
             diagnostics: diagnostics,
             profileCache: [profileKey: cachedProfile],
-            transformOverrides: [:],
+            transformOverrides: initialTransforms,
             estimatedBytes: MemoryEstimator.estimateBytes(
                 frame: imported.frame,
                 sourceFrame: imported.sourceFrame
@@ -140,7 +154,8 @@ public actor DataEngine {
         datasets[handle.id] = dataset
         evictIfNeeded(protecting: handle.id)
 
-        let previewRowIDs = Array(0..<min(100, imported.frame.rows.count))
+        let previewLimit = min(100, maxPreviewRows, imported.frame.rows.count)
+        let previewRowIDs = Array(0..<previewLimit)
         let previewCells = previewGenerator.renderCells(
             frame: imported.frame,
             schema: imported.schema,
@@ -158,7 +173,7 @@ public actor DataEngine {
             profileBasis: quick.basis,
             previewPages: [PreviewPage(
                 offset: 0,
-                limit: 100,
+                limit: previewLimit,
                 totalRows: imported.frame.rows.count,
                 columns: columnOrder,
                 rowIDs: previewRowIDs,
@@ -228,6 +243,7 @@ public actor DataEngine {
             generation: 0,
             sourceConfig: nil,
             sourceURL: nil,
+            sourceFingerprint: nil,
             createdAt: Date(),
             status: .succeeded,
             diagnostics: [],
@@ -509,11 +525,28 @@ public actor DataEngine {
             policy: policy
         )
 
+        // Build the candidate frame/profile first; commit only if profiling
+        // succeeds. A cancellation therefore leaves the dataset untouched
+        // (gate N-04: no partial mutation before CancellationError).
         var frame = ds.frame
         frame.removeColumn(columnName)
         Self.append(outcome.values, named: columnName, to: &frame)
+
+        var schema = ds.schema
+        schema[colIndex].type = outcome.report.appliedType
+
+        let profiles = try profiler.profile(
+            frame: frame,
+            schema: [schema[colIndex]],
+            mode: .quick,
+            configuration: ProfilingConfiguration()
+        ).profiles
+        guard let profile = profiles.first else {
+            throw EngineError.invalidOperation("Profile unavailable for column '\(columnName)'")
+        }
+
         ds.frame = frame
-        ds.schema[colIndex].type = outcome.report.appliedType
+        ds.schema = schema
         ds.generation += 1
         ds.sourceConfig?.columnTypeOverrides[columnName] = newType
         ds.transformOverrides[columnName] = ColumnTransform(type: newType, policy: policy)
@@ -529,16 +562,6 @@ public actor DataEngine {
         ds.status = ds.diagnostics.isEmpty ? .succeeded : .succeededWithWarnings
         ds.estimatedBytes = MemoryEstimator.estimateBytes(frame: ds.frame, sourceFrame: ds.sourceFrame)
         datasets[handle.id] = ds
-
-        let profiles = try profiler.profile(
-            frame: ds.frame,
-            schema: [ds.schema[colIndex]],
-            mode: .quick,
-            configuration: ProfilingConfiguration()
-        ).profiles
-        guard let profile = profiles.first else {
-            throw EngineError.invalidOperation("Profile unavailable for column '\(columnName)'")
-        }
         return (ds.schema, profile, outcome.report)
     }
 
@@ -566,6 +589,10 @@ public actor DataEngine {
         }
         let name = ds.columnOrder.remove(at: from)
         ds.columnOrder.insert(name, at: to)
+        if let schemaIndex = ds.schema.firstIndex(where: { $0.name == name }) {
+            let spec = ds.schema.remove(at: schemaIndex)
+            ds.schema.insert(spec, at: min(to, ds.schema.count))
+        }
         ds.generation += 1
         ds.profileCache.removeAll()
         datasets[handle.id] = ds
@@ -622,13 +649,40 @@ public actor DataEngine {
             throw EngineError.exportDestinationExists(url.path)
         }
 
+        let config = ds.sourceConfig ?? CSVImportConfig()
         var effectiveSettings = settings
-        if effectiveSettings.dateFormats.isEmpty, let config = ds.sourceConfig {
+        if effectiveSettings.dateFormats.isEmpty {
             effectiveSettings.dateFormats = config.dateFormats
             effectiveSettings.localeIdentifier = config.localeIdentifier
         }
-        let missingTokens = ds.sourceConfig?.missingValueTokens
-            ?? CSVImportConfig().missingValueTokens
+        if effectiveSettings.decimalSeparator == nil {
+            effectiveSettings.decimalSeparator = config.decimalSeparator
+        }
+        if effectiveSettings.thousandsSeparator == nil {
+            effectiveSettings.thousandsSeparator = config.thousandsSeparator
+        }
+
+        let missingTokens = config.missingValueTokens
+        let requestedNull = settings.nullRepresentation
+        if !requestedNull.isEmpty {
+            guard missingTokens.contains(where: {
+                !$0.isEmpty && $0.caseInsensitiveCompare(requestedNull) == .orderedSame
+            }) else {
+                throw EngineError.invalidOperation(
+                    "nullRepresentation must match one of the recorded missingValueTokens"
+                )
+            }
+            effectiveSettings.nullRepresentation = requestedNull
+        } else if config.emptyStringPolicy == .missing {
+            effectiveSettings.nullRepresentation = ""
+        } else {
+            guard let token = missingTokens.first(where: { !$0.isEmpty }) else {
+                throw EngineError.invalidOperation(
+                    "emptyStringPolicy .emptyString requires a non-empty missing token for export nulls"
+                )
+            }
+            effectiveSettings.nullRepresentation = token
+        }
         try exporter.export(
             frame: ds.frame,
             schema: ds.schema,
@@ -695,7 +749,18 @@ public actor DataEngine {
             throw EngineError.datasetNotFound(handle.id)
         }
 
-        let imported = try csvImport.importCSV(url: tombstone.sourceURL, config: tombstone.sourceConfig)
+        guard let currentFingerprint = Self.sourceFingerprint(for: tombstone.sourceURL),
+              currentFingerprint == tombstone.sourceFingerprint else {
+            throw EngineError.sourceChangedOnReload(tombstone.sourceURL.path)
+        }
+
+        // Replay-safe import config: import-time overrides are replayed as
+        // recorded transforms, so the importer must not reject them again
+        // (gate N-05).
+        var replayConfig = tombstone.sourceConfig
+        replayConfig.columnTypeOverrides = [:]
+        replayConfig.invalidValuePolicy = .convertToNull
+        let imported = try csvImport.importCSV(url: tombstone.sourceURL, config: replayConfig)
         let restored = try applyTransforms(imported: imported, tombstone: tombstone)
         let quick = try profiler.profile(
             frame: restored.frame,
@@ -716,6 +781,7 @@ public actor DataEngine {
             generation: tombstone.generation,
             sourceConfig: tombstone.sourceConfig,
             sourceURL: tombstone.sourceURL,
+            sourceFingerprint: tombstone.sourceFingerprint,
             createdAt: tombstone.createdAt,
             status: tombstone.diagnostics.isEmpty ? .succeeded : .succeededWithWarnings,
             diagnostics: tombstone.diagnostics,
@@ -822,6 +888,7 @@ public actor DataEngine {
             generation: dataset.generation,
             sourceConfig: config,
             sourceURL: sourceURL,
+            sourceFingerprint: dataset.sourceFingerprint,
             createdAt: dataset.createdAt,
             diagnostics: dataset.diagnostics,
             transformOverrides: dataset.transformOverrides,
@@ -875,6 +942,17 @@ public actor DataEngine {
         return (frame, sourceFrame, finalSchema, columnOrder)
     }
 
+    private static func sourceFingerprint(for url: URL) -> SourceFingerprint? {
+        guard let attributes = try? FileManager.default.attributesOfItem(atPath: url.path) else {
+            return nil
+        }
+        let size = (attributes[.size] as? NSNumber)?.intValue ?? 0
+        return SourceFingerprint(
+            sizeBytes: size,
+            modifiedAt: attributes[.modificationDate] as? Date
+        )
+    }
+
     private static func canonicalURL(_ url: URL) -> URL {
         url.standardizedFileURL.resolvingSymlinksInPath()
     }
@@ -919,6 +997,7 @@ public enum EngineError: Error, LocalizedError, Sendable {
     case datasetNotRecomputable(UUID)
     case exportDestinationExists(String)
     case exportWouldOverwriteSource(String)
+    case sourceChangedOnReload(String)
 
     public var errorDescription: String? {
         switch self {
@@ -930,6 +1009,7 @@ public enum EngineError: Error, LocalizedError, Sendable {
         case .datasetNotRecomputable(let id): return "Dataset has no source file and cannot be recomputed: \(id)"
         case .exportDestinationExists(let path): return "Export destination already exists: \(path)"
         case .exportWouldOverwriteSource(let path): return "Export would overwrite the original source file: \(path)"
+        case .sourceChangedOnReload(let path): return "Source file changed since import; reload rejected: \(path)"
         }
     }
 }
