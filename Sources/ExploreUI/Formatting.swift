@@ -42,16 +42,18 @@ public enum Formatters {
 
     /// File size with one decimal (`41.2 MB`). Human-readable, not an estimate.
     public static func bytes(_ value: Int) -> String {
+        if value <= 0 { return "0 bytes" }
+        if value < 1_000 { return "\(value) bytes" }
         let formatter = ByteCountFormatter()
         formatter.countStyle = .file
-        formatter.allowedUnits = [.useKB, .useMB, .useGB]
+        formatter.allowedUnits = [.useBytes, .useKB, .useMB, .useGB]
         formatter.includesUnit = true
         formatter.isAdaptive = false
         return formatter.string(fromByteCount: Int64(max(0, value)))
     }
 
-    /// Memory estimate (`89.0 MB`).
-    public static func memory(_ value: Int) -> String { bytes(value) }
+    /// Memory estimate (`89.0 MB`); zero renders as `0 MB`, never "Zero KB".
+    public static func memory(_ value: Int) -> String { value <= 0 ? "0 MB" : bytes(value) }
 
     public static func decimalNumber(_ value: Double) -> String {
         let formatter = NumberFormatter()

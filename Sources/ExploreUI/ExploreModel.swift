@@ -229,7 +229,7 @@ public final class ExploreModel: ObservableObject {
                 }
                 return "\(filter.column) \(symbol)"
             }
-            parts.append("Filtered to \(filterText.joined(separator: " and "))")
+            parts.append(filterText.joined(separator: " and "))
         }
         if !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             parts.append("search “\(searchText)”")
@@ -322,6 +322,7 @@ public final class ExploreModel: ObservableObject {
         profileMode = .quick
         profileNotice = nil
         profileProgress = nil
+        isProfileRunning = false
         selectedColumn = result.schema.first?.name
         focusedCell = nil
         selectedRowIDs = []
@@ -333,6 +334,7 @@ public final class ExploreModel: ObservableObject {
         page = nil
         previewToken += 1
 
+        await refreshAllSources()
         refreshMemory()
         loadPreview()
     }
@@ -341,6 +343,11 @@ public final class ExploreModel: ObservableObject {
 
     public func select(handle: ResultHandle) async {
         guard handle != activeHandle else { return }
+        guard sources.contains(where: { $0.handle == handle }) else { return }
+
+        // Read fresh metadata first: automatic budget eviction may have changed
+        // this dataset since the sidebar row was last refreshed (M-03).
+        await refreshSource(handle: handle)
         guard let source = sources.first(where: { $0.handle == handle }) else { return }
 
         if activeHandle != nil { closeExportContext() }
@@ -361,15 +368,27 @@ public final class ExploreModel: ObservableObject {
                 diagnostics = metadata.diagnostics
                 activeConfig = try? await engine.importConfig(for: handle)
                 hiddenColumns = Self.defaultHiddenColumns(for: source.schema)
+                // A new dataset always starts from a clean view (filters/sort
+                // from the previous schema would throw columnNotFound — M-02).
+                searchTask?.cancel()
+                searchText = ""
+                filters = []
+                sort = nil
                 offset = 0
                 selectedRowIDs = []
                 focusedCell = nil
                 selectedColumn = source.schema.first?.name
                 previewError = nil
                 page = nil
+                profileResult = nil
+                profileMode = .quick
+                profileNotice = nil
+                profileProgress = nil
+                isProfileRunning = false
                 previewToken += 1
                 await loadQuickProfile(for: handle, schema: source.schema)
                 loadPreview()
+                await refreshAllSources()
                 refreshMemory()
             } catch {
                 let presentation = ErrorCopy.engineError(error as? EngineError ?? .datasetNotFound(handle.id))
@@ -393,9 +412,19 @@ public final class ExploreModel: ObservableObject {
         page = nil
         previewError = nil
         profileResult = nil
+        profileMode = .quick
+        profileNotice = nil
+        profileProgress = nil
+        isProfileRunning = false
+        searchTask?.cancel()
+        searchText = ""
+        filters = []
+        sort = nil
+        hiddenColumns = Self.defaultHiddenColumns(for: source.schema)
         offset = 0
         selectedRowIDs = []
         focusedCell = nil
+        await refreshAllSources()
         refreshMemory()
     }
 
@@ -412,7 +441,7 @@ public final class ExploreModel: ObservableObject {
         }
         do {
             try await engine.evict(handle: handle)
-            await refreshSource(handle: handle)
+            await refreshAllSources()
             refreshMemory()
             if activeHandle == handle { phase = .evicted }
         } catch {
@@ -438,7 +467,7 @@ public final class ExploreModel: ObservableObject {
             } else {
                 try await engine.pin(handle: handle)
             }
-            await refreshSource(handle: handle)
+            await refreshAllSources()
             refreshMemory()
         } catch {
             let presentation = ErrorCopy.engineError(error as? EngineError ?? .datasetEvicted(handle.id))
@@ -463,61 +492,77 @@ public final class ExploreModel: ObservableObject {
     }
 
     /// Reload an evicted dataset from its source + recorded config.
+    ///
+    /// Reloading a **non-active** dataset must never disturb the active view:
+    /// it refreshes that row's metadata (and may fail with source changed /
+    /// missing) without switching datasets or discarding the active page (M-01).
     public func reload(handle: ResultHandle) async {
         guard !isReloading else { return }
+        let isActive = (handle == activeHandle)
         isReloading = true
-        if handle == activeHandle { phase = .reloading }
+        if isActive { phase = .reloading }
         defer { isReloading = false }
 
         do {
             _ = try await engine.reload(handle: handle)
             guard !Task.isCancelled else {
                 isReloading = false
-                if phase == .reloading { phase = .evicted }
+                await refreshAllSources()
+                if isActive { phase = .evicted }
                 return
             }
-            try await engine.pin(handle: handle)
-            if let old = activeHandle, old != handle {
-                await engine.unpin(handle: old)
-                await refreshSource(handle: old)
+            if isActive {
+                try await engine.pin(handle: handle)
+                await refreshSource(handle: handle)
+                phase = .resident
+                if let source = sources.first(where: { $0.handle == handle }) {
+                    schema = source.schema
+                    report = source.report
+                    diagnostics = source.metadata.diagnostics
+                    selectedColumn = source.schema.first?.name
+                    await loadQuickProfile(for: handle, schema: source.schema)
+                }
+                offset = 0
+                loadPreview()
             }
-            activeHandle = handle
-            await refreshSource(handle: handle)
-            phase = .resident
-            if let source = sources.first(where: { $0.handle == handle }) {
-                schema = source.schema
-                report = source.report
-                diagnostics = source.metadata.diagnostics
-                selectedColumn = source.schema.first?.name
-                await loadQuickProfile(for: handle, schema: source.schema)
-            }
-            offset = 0
-            loadPreview()
+            await refreshAllSources()
             refreshMemory()
             announce("\(displayName(for: handle)) reloaded from source.")
         } catch let error as EngineError {
-            switch error {
-            case .sourceChangedOnReload(let path):
-                phase = .sourceChanged(path)
-            case .sourceMissingOnReload(let path):
-                phase = .sourceMissing(path)
-            default:
-                phase = .evicted
+            if isActive {
+                switch error {
+                case .sourceChangedOnReload(let path):
+                    phase = .sourceChanged(path)
+                case .sourceMissingOnReload(let path):
+                    phase = .sourceMissing(path)
+                default:
+                    phase = .evicted
+                    let presentation = ErrorCopy.engineError(error)
+                    statusMessage = StatusMessage(kind: .error, title: presentation.title, detail: presentation.detail)
+                }
+                if let source = sources.first(where: { $0.handle == handle }) {
+                    schema = source.schema
+                    report = source.report
+                }
+                page = nil
+                profileResult = nil
+            } else {
                 let presentation = ErrorCopy.engineError(error)
-                statusMessage = StatusMessage(kind: .error, title: presentation.title, detail: presentation.detail)
+                statusMessage = StatusMessage(kind: .warning, title: "\(displayName(for: handle)): \(presentation.title)", detail: presentation.detail)
             }
-            if let source = sources.first(where: { $0.handle == handle }) {
-                schema = source.schema
-                report = source.report
-            }
-            page = nil
-            profileResult = nil
+            await refreshAllSources()
             refreshMemory()
         } catch is CancellationError {
-            phase = .evicted
+            if isActive { phase = .evicted }
+            await refreshAllSources()
         } catch {
-            phase = .evicted
-            statusMessage = StatusMessage(kind: .error, title: "Reload failed", detail: error.localizedDescription)
+            if isActive {
+                phase = .evicted
+                statusMessage = StatusMessage(kind: .error, title: "Reload failed", detail: error.localizedDescription)
+            } else {
+                statusMessage = StatusMessage(kind: .warning, title: "Reload failed", detail: "\(displayName(for: handle)): \(error.localizedDescription)")
+            }
+            await refreshAllSources()
         }
     }
 
@@ -564,6 +609,26 @@ public final class ExploreModel: ObservableObject {
         await engine.removeDataset(handle: handle)
         sources.removeAll { $0.handle == handle }
         refreshMemory()
+    }
+
+    /// Refresh every dataset's metadata. Automatic budget eviction can happen
+    /// during import/unpin without the UI initiating it, so the sidebar must
+    /// re-read all handles (contract gate M-03).
+    private func refreshAllSources() async {
+        if let activeHandle, let metadata = try? await engine.runtimeMetadata(for: activeHandle) {
+            activeMetadata = metadata
+            diagnostics = metadata.diagnostics
+            if let index = sources.firstIndex(where: { $0.handle == activeHandle }) {
+                sources[index].metadata = metadata
+            }
+        }
+        let handles = sources.map(\.handle)
+        for handle in handles where handle != activeHandle {
+            guard let index = sources.firstIndex(where: { $0.handle == handle }) else { continue }
+            if let metadata = try? await engine.runtimeMetadata(for: handle) {
+                sources[index].metadata = metadata
+            }
+        }
     }
 
     private func refreshSource(handle: ResultHandle) async {
@@ -692,7 +757,7 @@ public final class ExploreModel: ObservableObject {
         filters = []
         sort = nil
         offset = 0
-        hiddenColumns = []
+        // Column visibility is not part of the filter/sort view; keep it.
         loadPreview()
     }
 
@@ -732,6 +797,8 @@ public final class ExploreModel: ObservableObject {
         previewTask?.cancel()
         previewToken += 1
         isPreviewLoading = false
+        // Do not leave the pager on a page that was never rendered.
+        if let page { offset = page.offset }
     }
 
     public func toggleSelectAllOnPage() {
@@ -867,7 +934,7 @@ public final class ExploreModel: ObservableObject {
                     self.isProfileRunning = false
                     self.profileProgress = nil
                     self.profileNotice = .cancelled
-                    self.profileMode = .quick
+                    self.profileMode = previous?.basis.mode == .full ? .full : .quick
                     self.profileResult = previous
                     self.announce("Full profile cancelled. No partial result was saved.")
                 }
@@ -911,6 +978,7 @@ public final class ExploreModel: ObservableObject {
             await engine.unpin(handle: oldHandle)
             await engine.removeDataset(handle: oldHandle)
             sources.removeAll { $0.handle == oldHandle }
+            await refreshAllSources()
             refreshMemory()
             announce("Full file loaded. \(Formatters.count(result.report.rowsImported)) rows imported.")
         } catch {
@@ -937,7 +1005,9 @@ public final class ExploreModel: ObservableObject {
             diagnostics: diagnostics,
             report: report,
             selectedProfile: selectedProfile,
-            profileBasis: profileResult?.basis
+            profileBasis: profileResult?.basis,
+            isPartial: report?.isPartial ?? false,
+            rowsRead: report?.rowsRead ?? metadata.result.rowCount
         )
     }
 
@@ -1089,6 +1159,9 @@ public struct ExportContext {
     public let report: ImportReport?
     public let selectedProfile: ColumnProfile?
     public let profileBasis: ProfileBasis?
+    /// True when the dataset itself is a partial preview import (P2 honesty).
+    public let isPartial: Bool
+    public let rowsRead: Int
 
     public init(
         handle: ResultHandle,
@@ -1100,7 +1173,9 @@ public struct ExportContext {
         diagnostics: [RuntimeDiagnostic],
         report: ImportReport?,
         selectedProfile: ColumnProfile?,
-        profileBasis: ProfileBasis?
+        profileBasis: ProfileBasis?,
+        isPartial: Bool = false,
+        rowsRead: Int = 0
     ) {
         self.handle = handle
         self.name = name
@@ -1112,6 +1187,8 @@ public struct ExportContext {
         self.report = report
         self.selectedProfile = selectedProfile
         self.profileBasis = profileBasis
+        self.isPartial = isPartial
+        self.rowsRead = rowsRead
     }
 }
 

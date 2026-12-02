@@ -396,3 +396,257 @@ final class ExploreModelTests: XCTestCase {
         try handle.write(contentsOf: Data(text.utf8))
     }
 }
+
+// MARK: - Gate round 1 remediation regressions (contract reviewer M-01..M-05)
+
+@MainActor
+final class GateRemediationTests: XCTestCase {
+
+    private func makeDir() throws -> URL {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("GateRemediation-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        addTeardownBlock { try? FileManager.default.removeItem(at: dir) }
+        return dir
+    }
+
+    private func write(_ text: String, _ name: String, in dir: URL) throws -> URL {
+        let url = dir.appendingPathComponent(name)
+        try text.write(to: url, atomically: true, encoding: .utf8)
+        return url
+    }
+
+    private let csv = "order_id,status,total\n1,paid,10.5\n2,refunded,3.0\n3,paid,7.5\n"
+
+    /// M-01: reloading a non-active dataset must not switch datasets or wipe the
+    /// active preview when the source is missing/changed.
+    func testReloadNonActiveDatasetDoesNotDisturbActiveView() async throws {
+        let dir = try makeDir()
+        let a = try write(csv, "a.csv", in: dir)
+        let b = try write(csv, "b.csv", in: dir)
+        let model = ExploreModel(engine: DataEngine(memoryBudgetBytes: 64 * 1024 * 1024))
+        try await model.importFull(url: a, config: CSVImportConfig(), name: "a.csv")
+        let aHandle = try XCTUnwrap(model.activeHandle)
+        try await model.importFull(url: b, config: CSVImportConfig(), name: "b.csv")
+        let bHandle = try XCTUnwrap(model.activeHandle)
+        await model.capturePreviewNow()
+        let activePageRows = model.page?.totalRows
+        XCTAssertEqual(model.phase, .resident)
+
+        await model.evict(handle: aHandle)
+        try FileManager.default.removeItem(at: a)
+        await model.reload(handle: aHandle)
+
+        XCTAssertEqual(model.activeHandle, bHandle)
+        XCTAssertEqual(model.phase, .resident)
+        XCTAssertEqual(model.page?.totalRows, activePageRows)
+        XCTAssertEqual(model.statusMessage?.kind, .warning)
+        XCTAssertFalse(model.sources.first { $0.handle == aHandle }?.isResident ?? true)
+    }
+
+    /// M-02: switching datasets resets filters/sort; a filter from the previous
+    /// schema must not poison the new preview.
+    func testSelectResetsFilterFromPreviousSchema() async throws {
+        let dir = try makeDir()
+        let orders = try write(csv, "orders.csv", in: dir)
+        let other = try write("a,b\n1,2\n", "other.csv", in: dir)
+        let model = ExploreModel(engine: DataEngine(memoryBudgetBytes: 64 * 1024 * 1024))
+        try await model.importFull(url: orders, config: CSVImportConfig(), name: "orders.csv")
+        let ordersHandle = try XCTUnwrap(model.activeHandle)
+        model.setFiltersSortForSnapshot(
+            filters: [PreviewFilter(column: "status", op: .equals, value: "paid")],
+            sort: PreviewSort(column: "total")
+        )
+        _ = try await model.importFull(url: other, config: CSVImportConfig(), name: "other.csv")
+        let otherHandle = try XCTUnwrap(model.activeHandle)
+        await model.select(handle: ordersHandle)
+        XCTAssertEqual(model.activeHandle, ordersHandle)
+        await model.capturePreviewNow()
+        XCTAssertEqual(model.page?.totalRows, 3)
+        model.setFiltersSortForSnapshot(
+            filters: [PreviewFilter(column: "status", op: .equals, value: "paid")],
+            sort: nil
+        )
+        await model.select(handle: otherHandle)
+        XCTAssertEqual(model.activeHandle, otherHandle)
+        XCTAssertTrue(model.filters.isEmpty)
+        XCTAssertNil(model.sort)
+        XCTAssertNil(model.previewError)
+    }
+
+    /// M-03: automatic budget eviction must be visible to the sidebar, not just
+    /// in the engine.
+    func testAutomaticBudgetEvictionRefreshesSidebarMetadata() async throws {
+        let dir = try makeDir()
+        var big = "id,name,note\n"
+        for i in 1...200 { big += "\(i),name_\(i),note \(i) lorem ipsum dolor sit amet\n" }
+        let a = try write(big, "a.csv", in: dir)
+        let b = try write(big, "b.csv", in: dir)
+        let model = ExploreModel(engine: DataEngine(memoryBudgetBytes: 4 * 1024))
+        try await model.importFull(url: a, config: CSVImportConfig(), name: "a.csv")
+        let aHandle = try XCTUnwrap(model.activeHandle)
+        try await model.importFull(url: b, config: CSVImportConfig(), name: "b.csv")
+
+        let aSource = try XCTUnwrap(model.sources.first { $0.handle == aHandle })
+        XCTAssertFalse(aSource.isResident, "auto-evicted dataset must not claim to be resident")
+        let engineMetadata = try await model.engine.runtimeMetadata(for: aHandle)
+        XCTAssertFalse(engineMetadata.isResident)
+
+        await model.select(handle: aHandle)
+        XCTAssertEqual(model.phase, .evicted)
+        XCTAssertNil(model.page)
+    }
+
+    /// M-05: exporting a partial dataset must carry the partial warning.
+    func testPartialDatasetExportIsLabelled() async throws {
+        let dir = try makeDir()
+        var rows = "order_id,status,total\n"
+        for i in 1...10 { rows += "\(i),paid,\(i).0\n" }
+        let url = try write(rows, "partial.csv", in: dir)
+        let model = ExploreModel(engine: DataEngine(memoryBudgetBytes: 64 * 1024 * 1024))
+        var config = CSVImportConfig()
+        config.previewRowLimit = 4
+        try await model.importFull(url: url, config: config, name: "partial.csv")
+        XCTAssertTrue(model.activeSource?.isPartial == true)
+
+        let maybeContext = await model.exportContext()
+        let context = try XCTUnwrap(maybeContext)
+        XCTAssertTrue(context.isPartial)
+        XCTAssertEqual(context.rowsRead, 10)
+        let draft = ExportDraft(context: context, engine: model.engine)
+        XCTAssertTrue(draft.isPartial)
+        XCTAssertEqual(draft.partialWarning?.contains("Partial dataset"), true)
+        XCTAssertEqual(draft.artifact == nil, true)
+        draft.setDestination(dir.appendingPathComponent("partial_clean.csv"))
+        await draft.export()
+        XCTAssertEqual(draft.artifact?.rowCount, 4)
+    }
+
+    /// Custom delimiter must actually be selectable from the "Other" option.
+    func testCustomDelimiterSelection() {
+        let draft = ImportDraft(engine: DataEngine(), initialConfig: CSVImportConfig())
+        XCTAssertFalse(draft.usesCustomDelimiter)
+        draft.setDelimiterChoice(.other)
+        XCTAssertTrue(draft.usesCustomDelimiter)
+        draft.setCustomDelimiter("^")
+        XCTAssertEqual(draft.config.delimiter, "^")
+        draft.setDelimiterChoice(.semicolon)
+        XCTAssertFalse(draft.usesCustomDelimiter)
+        XCTAssertEqual(draft.config.delimiter, ";")
+    }
+}
+
+// MARK: - Gate round 2 remediation (REM-6)
+
+@MainActor
+final class GateRound2RemediationTests: XCTestCase {
+    private func makeDir() throws -> URL {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("GateR2-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        addTeardownBlock { try? FileManager.default.removeItem(at: dir) }
+        return dir
+    }
+
+    private func write(_ text: String, _ name: String, in dir: URL) throws -> URL {
+        let url = dir.appendingPathComponent(name)
+        try text.write(to: url, atomically: true, encoding: .utf8)
+        return url
+    }
+
+    private let csv = "order_id,status,total\n1,paid,10.5\n2,refunded,3.0\n3,paid,7.5\n"
+
+    /// M-02R: switching to an evicted tombstone (and then reloading it) must
+    /// reset view state from the previous schema.
+    func testEvictedSwitchAndReloadResetFilters() async throws {
+        let dir = try makeDir()
+        let a = try write(csv, "a.csv", in: dir)
+        let b = try write("x,y\n1,2\n", "b.csv", in: dir)
+        let model = ExploreModel(engine: DataEngine(memoryBudgetBytes: 64 * 1024 * 1024))
+        try await model.importFull(url: a, config: CSVImportConfig(), name: "a.csv")
+        let aHandle = try XCTUnwrap(model.activeHandle)
+        try await model.importFull(url: b, config: CSVImportConfig(), name: "b.csv")
+        model.setFiltersSortForSnapshot(
+            filters: [PreviewFilter(column: "status", op: .equals, value: "paid")],
+            sort: PreviewSort(column: "total")
+        )
+        await model.evict(handle: aHandle)
+        await model.select(handle: aHandle)
+        XCTAssertEqual(model.phase, .evicted)
+        XCTAssertTrue(model.filters.isEmpty, "evicted switch must clear the previous schema's filters")
+        XCTAssertNil(model.sort)
+        XCTAssertNil(model.profileResult)
+        XCTAssertFalse(model.isProfileRunning)
+
+        await model.reload(handle: aHandle)
+        await model.capturePreviewNow()
+        XCTAssertEqual(model.phase, .resident)
+        XCTAssertTrue(model.filters.isEmpty)
+        XCTAssertNil(model.previewError)
+        XCTAssertEqual(model.page?.totalRows, 3)
+    }
+
+    /// B-01 (round 2): a folder destination is rejected and can never reach the
+    /// overwrite step.
+    func testFolderDestinationIsRejected() async throws {
+        let dir = try makeDir()
+        let source = try write(csv, "a.csv", in: dir)
+        let model = ExploreModel(engine: DataEngine())
+        try await model.importFull(url: source, config: CSVImportConfig(), name: "a.csv")
+        let maybeContext = await model.exportContext()
+        let context = try XCTUnwrap(maybeContext)
+        let folder = dir.appendingPathComponent("folder", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+
+        let draft = ExportDraft(context: context, engine: model.engine)
+        draft.setDestination(folder)
+        XCTAssertTrue(draft.destinationIsDirectory)
+        XCTAssertFalse(draft.canExport)
+        XCTAssertNotNil(draft.validationMessage)
+        XCTAssertNil(draft.existingFileInfo, "a folder must not look like an existing file")
+        await draft.export()
+        XCTAssertNil(draft.artifact)
+        XCTAssertFalse(draft.awaitingOverwrite)
+
+        // Engine-level guard as well (defense in depth).
+        do {
+            _ = try await model.engine.exportCSV(handle: context.handle, to: folder, settings: CSVExportSettings())
+            XCTFail("engine must reject a directory destination")
+        } catch let error as EngineError {
+            guard case .invalidOperation = error else { return XCTFail("unexpected engine error \(error)") }
+        }
+        XCTAssertTrue(FileManager.default.fileExists(atPath: folder.path))
+    }
+
+    /// B-02 (round 1) regression: a preview of a file smaller than the limit is
+    /// labelled `preview`, never `partial`.
+    func testSmallFilePreviewIsNotLabelledPartial() async throws {
+        let dir = try makeDir()
+        let url = try write(csv, "small.csv", in: dir)
+        let draft = ImportDraft(engine: DataEngine(), initialURL: url, initialConfig: CSVImportConfig())
+        draft.prepareIfNeeded()
+        await draft.capturePreviewForSnapshot()
+        let result = try XCTUnwrap(draft.previewResult)
+        XCTAssertFalse(result.report.isPartial)
+        XCTAssertEqual(draft.previewCountsLine, "preview · 3 loaded / 3 read")
+        XCTAssertEqual(draft.previewIsPartial, false)
+    }
+
+    /// Profile running state must not survive a dataset switch.
+    func testProfileRunningStateResetsOnSwitch() async throws {
+        let dir = try makeDir()
+        let a = try write(csv, "a.csv", in: dir)
+        let b = try write("x,y\n1,2\n", "b.csv", in: dir)
+        let model = ExploreModel(engine: DataEngine())
+        try await model.importFull(url: a, config: CSVImportConfig(), name: "a.csv")
+        let aHandle = try XCTUnwrap(model.activeHandle)
+        try await model.importFull(url: b, config: CSVImportConfig(), name: "b.csv")
+        model.setProfileRunningForSnapshot(
+            progress: ProfileProgress(completedColumns: 2, totalColumns: 10, fraction: 0.2),
+            running: true
+        )
+        await model.select(handle: aHandle)
+        XCTAssertFalse(model.isProfileRunning)
+        XCTAssertNil(model.profileProgress)
+    }
+}

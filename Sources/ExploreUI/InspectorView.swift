@@ -184,7 +184,7 @@ public struct ProfilePanelView: View {
                 .font(DesignTokens.font(.caption))
                 .foregroundColor(active ? palette.textPrimary : palette.textSecondary)
                 .padding(.horizontal, 8)
-                .frame(height: 18)
+                .frame(height: DesignTokens.Control.minHitTarget)
                 .background(
                     RoundedRectangle(cornerRadius: 3)
                         .fill(active ? palette.surface : Color.clear)
@@ -239,7 +239,7 @@ public struct ProfilePanelView: View {
                 InlineBanner(
                     kind: .info,
                     title: "Full profile cancelled",
-                    detail: "No partial result was saved; you are still seeing the quick profile. Running again starts from row 0."
+                    detail: "No partial result was saved; the previous profile is unchanged. Running again starts from row 0."
                 ) {
                     Button("Run full profile again") { model.runFullProfile() }
                         .buttonStyle(DSButtonStyle(kind: .secondary))
@@ -290,7 +290,7 @@ public struct ProfilePanelView: View {
             HStack(alignment: .top, spacing: DesignTokens.Space.s2) {
                 Image(systemName: isSelected ? "largecircle.fill.circle" : "circle")
                     .font(.system(size: 10))
-                    .foregroundColor(isSelected ? palette.accent : palette.textTertiary)
+                    .foregroundColor(isSelected ? palette.accent : palette.textSecondary)
                     .frame(width: 12, height: 16)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 1) {

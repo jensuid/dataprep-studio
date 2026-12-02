@@ -111,7 +111,8 @@ private final class SnapshotJob {
         model.setSelectionForSnapshot(rowIDs: [], focused: nil, column: "status")
         await capture(ExploreRootView(model: model), size: designSize, scheme: .light, name: "07-workspace-exact-profile-light.png")
 
-        // Full profile — running + cancelled (uses the real progress contract).
+        // Full profile — running + cancelled on top of the quick sampled profile.
+        await model.captureQuickProfileNow(configuration: SnapshotFixture.sampledProfiling)
         model.setProfileRunningForSnapshot(
             progress: ProfileProgress(completedColumns: 4, totalColumns: 12, fraction: 4.0 / 12.0),
             running: true
@@ -248,6 +249,120 @@ private final class SnapshotJob {
             name: "24-export-success-light.png"
         )
 
+        // 25 — quarantine policy > 0 (P0).
+        var quarantineConfig = SnapshotFixture.ordersConfig
+        quarantineConfig.malformedRowPolicy = .quarantine
+        let quarantineDraft = ImportDraft(engine: sheetEngine, initialURL: fixtures.orders, initialConfig: quarantineConfig)
+        quarantineDraft.prepareIfNeeded()
+        await quarantineDraft.capturePreviewForSnapshot()
+        await capture(
+            ImportSheetView(draft: quarantineDraft, onFinished: { _, _, _ in }, onClose: {}),
+            size: DesignTokens.Sheet.importSize,
+            scheme: .light,
+            name: "25-import-quarantine-light.png"
+        )
+
+        // 26 — empty-string cell visible (note column) and null in the same view.
+        await model.select(handle: orders.handle)
+        model.setFiltersSortForSnapshot(
+            filters: [],
+            sort: nil,
+            hidden: ["customer_id", "total", "discount", "items", "order_date", "city", "channel", "priority", "updated_at"]
+        )
+        await model.capturePreviewNow()
+        if let page = model.page,
+           let noteIndex = page.columns.firstIndex(of: "note"),
+           let rowIndex = page.cells.firstIndex(where: { $0[safe: noteIndex] == .emptyString }) {
+            let rowID = page.rowIDs[rowIndex]
+            model.setSelectionForSnapshot(
+                rowIDs: [rowID],
+                focused: CellFocus(rowID: rowID, column: "note"),
+                column: "note"
+            )
+        }
+        await capture(ExploreRootView(model: model), size: designSize, scheme: .light, name: "26-preview-empty-string-light.png")
+
+        // 27 — diagnostics empty (clean import). Recreate the fixtures first:
+        // the lifecycle snapshots above deliberately mutated/deleted customers
+        // and returns to reach the real source-changed/missing states.
+        _ = try SnapshotFixture.writeAll(to: workingDirectory)
+
+        let cleanEngine = DataEngine(memoryBudgetBytes: 64 * 1024 * 1024)
+        let cleanModel = ExploreModel(engine: cleanEngine)
+        _ = try await cleanModel.importFull(url: fixtures.customers, config: SnapshotFixture.customersConfig, name: "customers.csv")
+        await cleanModel.capturePreviewNow()
+        cleanModel.inspectorTab = .diagnostics
+        await capture(ExploreRootView(model: cleanModel), size: designSize, scheme: .light, name: "27-diagnostics-empty-light.png")
+
+        // 28 — real over-budget banner (engine budget 1 KB, dataset exceeds it).
+        let overEngine = DataEngine(memoryBudgetBytes: 1_024)
+        let overModel = ExploreModel(engine: overEngine)
+        _ = try await overModel.importFull(url: fixtures.customers, config: SnapshotFixture.customersConfig, name: "customers.csv")
+        await overModel.capturePreviewNow()
+        await overModel.refreshMemoryNow()
+        await capture(ExploreRootView(model: overModel), size: designSize, scheme: .light, name: "28-over-budget-light.png")
+
+        // 29 — reload in flight (state set from the production view contract).
+        model.setPhaseForSnapshot(.reloading)
+        await capture(ExploreRootView(model: model), size: designSize, scheme: .light, name: "29-reload-running-light.png")
+        model.setPhaseForSnapshot(.resident)
+
+        // 30 — real export write failure: read-only parent directory.
+        await model.captureQuickProfileNow(configuration: SnapshotFixture.sampledProfiling)
+        if let context = await model.exportContext() {
+            let readOnlyDir = URL(fileURLWithPath: "/tmp/dataprep-ui-readonly", isDirectory: true)
+            try? FileManager.default.removeItem(at: readOnlyDir)
+            try FileManager.default.createDirectory(at: readOnlyDir, withIntermediateDirectories: true)
+            try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: readOnlyDir.path)
+            defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: readOnlyDir.path) }
+            let failing = ExportDraft(context: context, engine: engine)
+            failing.setDestination(readOnlyDir.appendingPathComponent("orders_clean.csv"))
+            await failing.export()
+            await capture(
+                ExportSheetView(draft: failing, onClose: {}),
+                size: DesignTokens.Sheet.exportSize,
+                scheme: .light,
+                name: "30-export-write-failure-light.png"
+            )
+        }
+
+        // 31 — policies: null tokens, empty-string, malformed, invalid-value.
+        previewDraft.dismissBanner()
+        await capture(
+            ImportSheetView(
+                draft: previewDraft,
+                demoScrollAnchor: "form-malformed",
+                onFinished: { _, _, _ in },
+                onClose: {}
+            ),
+            size: DesignTokens.Sheet.importSize,
+            scheme: .light,
+            name: "31-import-sheet-policies-light.png",
+            settleMilliseconds: 600
+        )
+
+        // 33 — column types + conversion warnings.
+        await capture(
+            ImportSheetView(
+                draft: previewDraft,
+                demoScrollAnchor: "form-types",
+                onFinished: { _, _, _ in },
+                onClose: {}
+            ),
+            size: DesignTokens.Sheet.importSize,
+            scheme: .light,
+            name: "33-import-sheet-types-light.png",
+            settleMilliseconds: 600
+        )
+
+        // 32 — focus ring, dark (A2 light+dark).
+        await capture(
+            ImportSheetView(draft: emptyDraft, demoFocusRingEnabled: true, onFinished: { _, _, _ in }, onClose: {}),
+            size: DesignTokens.Sheet.importSize,
+            scheme: .dark,
+            name: "32-import-sheet-focus-dark.png"
+        )
+
         print("snapshot: wrote \(written.count) images to \(outputDirectory.path)")
         for name in written { print("  • \(name)") }
     }
@@ -261,7 +376,8 @@ private final class SnapshotJob {
         _ content: V,
         size: CGSize,
         scheme: ColorScheme,
-        name: String
+        name: String,
+        settleMilliseconds: UInt64 = 120
     ) async {
         let contentRect = NSRect(origin: .zero, size: size)
         let window = NSWindow(
@@ -286,7 +402,7 @@ private final class SnapshotJob {
         host.layoutSubtreeIfNeeded()
 
         // Let SwiftUI lay out and draw once before caching the display.
-        try? await Task.sleep(nanoseconds: 120_000_000)
+        try? await Task.sleep(nanoseconds: settleMilliseconds * 1_000_000)
         host.layoutSubtreeIfNeeded()
         host.displayIfNeeded()
 

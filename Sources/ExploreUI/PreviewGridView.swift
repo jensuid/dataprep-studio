@@ -148,7 +148,7 @@ public struct PreviewGridView: View {
                             ? "quick profile · ~ sampled"
                             : "profile · ✓ exact",
                         kind: basis.isSampled ? .neutral : .success,
-                        icon: basis.isSampled ? "~" : "checkmark"
+                        icon: basis.isSampled ? nil : "checkmark"
                     )
                 }
                 Spacer(minLength: DesignTokens.Space.s2)
@@ -158,7 +158,7 @@ public struct PreviewGridView: View {
                         model.selectProfileColumn(column)
                     }
                 } label: {
-                    Text(model.focusedCell == nil ? "Profile first column" : "Profile this column")
+                    Text("Profile this column")
                 }
                 .buttonStyle(DSButtonStyle(kind: .secondary))
                 .help("Show this column in the Profile inspector")
@@ -218,7 +218,7 @@ public struct PreviewGridView: View {
             HStack(spacing: 3) {
                 Image(systemName: "magnifyingglass")
                     .font(.system(size: 10))
-                    .foregroundColor(palette.textTertiary)
+                    .foregroundColor(palette.textSecondary)
                 TextField("Search all columns", text: Binding(
                     get: { model.searchText },
                     set: { model.updateSearch($0) }
@@ -228,7 +228,9 @@ public struct PreviewGridView: View {
                 .accessibilityIdentifier(EX.search)
                 if !model.searchText.isEmpty {
                     Button { model.clearSearch() } label: {
-                        Image(systemName: "xmark.circle.fill").font(.system(size: 10))
+                        Image(systemName: "xmark.circle.fill")
+                            .font(.system(size: 10))
+                            .frame(width: DesignTokens.Control.minHitTarget, height: DesignTokens.Control.minHitTarget)
                     }
                     .buttonStyle(.plain)
                     .foregroundColor(palette.textSecondary)
@@ -264,7 +266,9 @@ public struct PreviewGridView: View {
                         .font(DesignTokens.font(.caption))
                         .monospacedDigit()
                     Button { model.removeFilter(filter) } label: {
-                        Image(systemName: "xmark").font(.system(size: 8, weight: .bold))
+                        Image(systemName: "xmark")
+                            .font(.system(size: 8, weight: .bold))
+                            .frame(width: DesignTokens.Control.minHitTarget, height: DesignTokens.Control.minHitTarget)
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Remove filter \(filterLabel(filter))")
@@ -280,7 +284,7 @@ public struct PreviewGridView: View {
                 if filterColumn.isEmpty { filterColumn = visibleNames.first ?? "" }
                 showFilter.toggle()
             } label: {
-                Text("＋ Filter")
+                Text("+ Filter")
             }
             .buttonStyle(DSButtonStyle(kind: .secondary))
             .popover(isPresented: $showFilter, arrowEdge: .bottom) {
@@ -293,7 +297,9 @@ public struct PreviewGridView: View {
                 HStack(spacing: 4) {
                     Text("Sort: \(sortDescription)")
                     Button { model.setSort(nil) } label: {
-                        Image(systemName: "xmark").font(.system(size: 8, weight: .bold))
+                        Image(systemName: "xmark")
+                            .font(.system(size: 8, weight: .bold))
+                            .frame(width: DesignTokens.Control.minHitTarget, height: DesignTokens.Control.minHitTarget)
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Clear sort")
@@ -350,7 +356,7 @@ public struct PreviewGridView: View {
             Text(model.viewStripText ?? "")
                 .font(DesignTokens.font(.caption))
                 .foregroundColor(palette.textPrimary)
-                .lineLimit(1)
+                .lineLimit(2)
             Spacer(minLength: DesignTokens.Space.s2)
             Text("\(fittedColumns)/\(visibleNames.count) fit · scroll for the rest")
                 .font(DesignTokens.font(.caption))
@@ -376,7 +382,7 @@ public struct PreviewGridView: View {
         }
         .padding(.horizontal, DesignTokens.Space.s3)
         .padding(.vertical, 4)
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .contain)
         .accessibilityLabel("Loading preview")
     }
 
@@ -384,7 +390,9 @@ public struct PreviewGridView: View {
 
     @ViewBuilder
     private var content: some View {
-        if let page, !page.columns.isEmpty, page.cells.isEmpty {
+        if model.isPreviewLoading, model.page == nil {
+            loadingState
+        } else if let page, !page.columns.isEmpty, page.cells.isEmpty {
             noMatchState
         } else if let page, !page.columns.isEmpty {
             table(page)
@@ -393,11 +401,23 @@ public struct PreviewGridView: View {
         }
     }
 
+    private var loadingState: some View {
+        VStack(spacing: DesignTokens.Space.s2) {
+            ProgressView().controlSize(.small)
+            Text("Loading preview…")
+                .font(DesignTokens.font(.section))
+                .foregroundColor(palette.textSecondary)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Loading preview")
+    }
+
     private var emptyState: some View {
         VStack(spacing: DesignTokens.Space.s2) {
             Image(systemName: "tablecells")
                 .font(.system(size: 20))
-                .foregroundColor(palette.textTertiary)
+                .foregroundColor(palette.textSecondary)
             Text("No rows to preview")
                 .font(DesignTokens.font(.section))
                 .foregroundColor(palette.textSecondary)
@@ -426,7 +446,7 @@ public struct PreviewGridView: View {
         .padding(DesignTokens.Space.s4)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
         .accessibilityIdentifier(EX.empty)
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .contain)
     }
 
     private func table(_ page: PreviewPage) -> some View {
@@ -481,7 +501,7 @@ public struct PreviewGridView: View {
             } label: {
                 Image(systemName: allOnPageSelected(page) ? "checkmark.square.fill" : "square")
                     .font(.system(size: 11))
-                    .foregroundColor(allOnPageSelected(page) ? palette.accent : palette.textTertiary)
+                    .foregroundColor(allOnPageSelected(page) ? palette.accent : palette.textSecondary)
                     .frame(width: GridMetrics.selectionWidth, height: DesignTokens.Control.tableHeaderHeight)
             }
             .buttonStyle(.plain)
@@ -544,7 +564,7 @@ public struct PreviewGridView: View {
             } label: {
                 Image(systemName: selected ? "checkmark.square.fill" : "square")
                     .font(.system(size: 11))
-                    .foregroundColor(selected ? palette.accent : palette.textTertiary)
+                    .foregroundColor(selected ? palette.accent : palette.textSecondary)
                     .frame(width: GridMetrics.selectionWidth, height: DesignTokens.Control.tableRowHeight)
             }
             .buttonStyle(.plain)
@@ -610,7 +630,9 @@ public struct PreviewGridView: View {
 
     private var pager: some View {
         HStack(spacing: DesignTokens.Space.s2) {
-            Text(Formatters.rowRange(offset: model.offset, shown: page?.cells.count ?? 0, total: page?.totalRows ?? 0))
+            Text(model.isPreviewLoading && page == nil
+                 ? "Loading rows…"
+                 : Formatters.rowRange(offset: model.offset, shown: page?.cells.count ?? 0, total: page?.totalRows ?? 0))
                 .font(DesignTokens.font(.caption))
                 .monospacedDigit()
                 .foregroundColor(palette.textSecondary)
@@ -619,7 +641,7 @@ public struct PreviewGridView: View {
                 Button { model.previousPage() } label: {
                     Image(systemName: "chevron.left").font(.system(size: 9, weight: .semibold))
                 }
-                .buttonStyle(DSButtonStyle(kind: .secondary, height: 20))
+                .buttonStyle(DSButtonStyle(kind: .secondary, height: DesignTokens.Control.minHitTarget))
                 .disabled(!model.canGoPrevious)
                 .accessibilityLabel("Previous page")
 
@@ -639,7 +661,7 @@ public struct PreviewGridView: View {
                 Button { model.nextPage() } label: {
                     Image(systemName: "chevron.right").font(.system(size: 9, weight: .semibold))
                 }
-                .buttonStyle(DSButtonStyle(kind: .secondary, height: 20))
+                .buttonStyle(DSButtonStyle(kind: .secondary, height: DesignTokens.Control.minHitTarget))
                 .disabled(!model.canGoNext)
                 .accessibilityLabel("Next page")
             }

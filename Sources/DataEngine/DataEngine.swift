@@ -645,6 +645,11 @@ public actor DataEngine {
         }
 
         let fileManager = FileManager.default
+        var destinationIsDirectory: ObjCBool = false
+        if fileManager.fileExists(atPath: url.path, isDirectory: &destinationIsDirectory),
+           destinationIsDirectory.boolValue {
+            throw EngineError.invalidOperation("Export destination is a directory: \(url.path)")
+        }
         if fileManager.fileExists(atPath: url.path), settings.overwritePolicy == .failIfExists {
             throw EngineError.exportDestinationExists(url.path)
         }

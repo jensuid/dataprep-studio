@@ -103,7 +103,17 @@ public final class ExportDraft: ObservableObject, Identifiable {
         return canonical(source) == canonical(destinationURL)
     }
 
+    /// A folder is not a file: treating it as an "existing file" would lead to
+    /// `replaceItemAt` deleting the folder (gate round 2 B-01). Never export to
+    /// a directory.
+    public var destinationIsDirectory: Bool {
+        var isDirectory: ObjCBool = false
+        let exists = FileManager.default.fileExists(atPath: destinationPath, isDirectory: &isDirectory)
+        return exists && isDirectory.boolValue
+    }
+
     public var existingFileInfo: (size: Int, modified: Date?)? {
+        guard !destinationIsDirectory else { return nil }
         let manager = FileManager.default
         guard manager.fileExists(atPath: destinationPath) else { return nil }
         guard let attributes = try? manager.attributesOfItem(atPath: destinationPath) else { return nil }
@@ -142,8 +152,18 @@ public final class ExportDraft: ObservableObject, Identifiable {
 
     public var destinationFileName: String { Formatters.fileName(destinationPath) }
 
+    /// The dataset itself is a partial preview import: exporting is allowed but
+    /// must never look like a complete dataset (contract gate M-05 / flow.md).
+    public var isPartial: Bool { context.isPartial }
+
+    public var partialWarning: String? {
+        guard isPartial else { return nil }
+        return "Partial dataset: \(Formatters.count(context.rowCount)) loaded / \(Formatters.count(context.rowsRead)) read. Only imported rows are exported."
+    }
+
     public var canExport: Bool {
-        !isExporting && !destinationMatchesSource && validationMessage == nil && !destinationPath.isEmpty
+        !isExporting && !destinationMatchesSource && !destinationIsDirectory
+            && validationMessage == nil && !destinationPath.isEmpty
     }
 
     // MARK: - Validation
@@ -157,6 +177,10 @@ public final class ExportDraft: ObservableObject, Identifiable {
         sourceBlocked = false
         if destinationPath.isEmpty {
             validationMessage = "Choose a destination file."
+            return
+        }
+        if destinationIsDirectory {
+            validationMessage = "Destination is a folder — choose a file name, not a folder."
             return
         }
         validationMessage = ConfigValidation.validateExport(
@@ -181,6 +205,7 @@ public final class ExportDraft: ObservableObject, Identifiable {
         validate()
         guard validationMessage == nil else { return }
         if destinationMatchesSource { sourceBlocked = true; return }
+        guard !destinationIsDirectory else { return }
         isExporting = true
         errorMessage = nil
         defer { isExporting = false }

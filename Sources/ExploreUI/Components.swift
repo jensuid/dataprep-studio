@@ -96,6 +96,7 @@ public enum ButtonKind {
 
 public struct DSButtonStyle: ButtonStyle {
     @Environment(\.palette) private var palette
+    @Environment(\.isEnabled) private var isEnabled
 
     public let kind: ButtonKind
     public let height: CGFloat
@@ -112,18 +113,19 @@ public struct DSButtonStyle: ButtonStyle {
             .lineLimit(1)
             .padding(.horizontal, kind == .icon ? 0 : DesignTokens.Space.s2)
             .frame(minWidth: kind == .icon ? DesignTokens.Control.minHitTarget : nil)
-            .frame(height: max(height, kind == .icon ? DesignTokens.Control.minHitTarget : 0))
-            .foregroundColor(foreground)
+            // A9: interactive target is never smaller than 24×24.
+            .frame(height: max(height, DesignTokens.Control.minHitTarget))
+            .foregroundColor(isEnabled ? foreground : palette.textTertiary)
             .background(
                 RoundedRectangle(cornerRadius: DesignTokens.Radius.control, style: .continuous)
-                    .fill(background(pressed: pressed))
+                    .fill(isEnabled ? background(pressed: pressed) : palette.surfaceMuted)
             )
             .overlay(
                 RoundedRectangle(cornerRadius: DesignTokens.Radius.control, style: .continuous)
-                    .strokeBorder(borderColor, lineWidth: 1)
+                    .strokeBorder(isEnabled ? borderColor : palette.border, lineWidth: 1)
             )
             .contentShape(RoundedRectangle(cornerRadius: DesignTokens.Radius.control, style: .continuous))
-            .opacity(pressed ? 0.82 : 1)
+            .opacity(isEnabled ? (pressed ? 0.82 : 1) : 1)
 
         return label
     }
@@ -279,8 +281,7 @@ public struct InlineBanner<Actions: View>: View {
             RoundedRectangle(cornerRadius: DesignTokens.Radius.card, style: .continuous)
                 .strokeBorder(palette.tintBorder(tintToken), lineWidth: 1)
         )
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isStaticText)
+        .accessibilityElement(children: .contain)
     }
 }
 
@@ -315,7 +316,7 @@ public struct FieldLabel: View {
             if required {
                 Text("required")
                     .font(DesignTokens.font(.caption))
-                    .foregroundColor(palette.textTertiary)
+                    .foregroundColor(palette.textSecondary)
             }
             if let badge {
                 StatusChip(badge, kind: badgeKind)
@@ -413,7 +414,7 @@ public struct RadioRow: View {
             HStack(alignment: .top, spacing: DesignTokens.Space.s2) {
                 Image(systemName: selected ? "largecircle.fill.circle" : "circle")
                     .font(.system(size: 12))
-                    .foregroundColor(selected ? palette.accent : palette.textTertiary)
+                    .foregroundColor(selected ? palette.accent : palette.textSecondary)
                     .frame(width: 14, height: 16)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 1) {

@@ -18,25 +18,31 @@ public struct ImportSheetView: View {
     public let onFinished: (ResultHandle, ImportResult, URL) async throws -> Void
     public let onClose: () -> Void
     /// Evidence-only: draw the focus-ring contract on the initial focus target
-    /// (offscreen snapshots cannot use the window's real key focus).
+    /// (offscreen snapshots cannot use the window's real key focus). In the app
+    /// the same ring is driven by the real `@FocusState`.
     public let demoFocusRingEnabled: Bool
+    /// Evidence-only: scroll the form to a named section for snapshots.
+    public let demoScrollAnchor: String?
 
     @State private var showDiscardConfirm = false
     @State private var columnTypeEdits: [String: ColumnType] = [:]
     @FocusState private var focus: ImportFocusField?
 
     private enum ImportFocusField: Hashable {
-        case chooseFile, delimiter, header, encoding, quote, escape, decimal, thousands, date, locale, nullTokens, emptyPolicy, malformed, preview, loadFull, cancel
+        case chooseFile, delimiter, header, encoding, quote, escape, decimal, thousands, date, locale
+        case nullTokens, emptyPolicy, malformed, preview, loadFull, cancel, error
     }
 
     public init(
         draft: ImportDraft,
         demoFocusRingEnabled: Bool = false,
+        demoScrollAnchor: String? = nil,
         onFinished: @escaping (ResultHandle, ImportResult, URL) async throws -> Void,
         onClose: @escaping () -> Void
     ) {
         self.draft = draft
         self.demoFocusRingEnabled = demoFocusRingEnabled
+        self.demoScrollAnchor = demoScrollAnchor
         self.onFinished = onFinished
         self.onClose = onClose
     }
@@ -58,10 +64,13 @@ public struct ImportSheetView: View {
                         Image(systemName: "xmark").font(.system(size: 9, weight: .bold))
                     }
                     .buttonStyle(.plain)
+                    .frame(width: DesignTokens.Control.minHitTarget, height: DesignTokens.Control.minHitTarget)
                     .accessibilityLabel("Dismiss import error")
                 }
                 .padding(.horizontal, DesignTokens.Space.s4)
                 .padding(.top, DesignTokens.Space.s2)
+                .focusable()
+                .focused($focus, equals: .error)
                 .accessibilityIdentifier(EX.importError)
             }
             HStack(spacing: 0) {
@@ -84,6 +93,10 @@ public struct ImportSheetView: View {
         .onChange(of: draft.previewResult?.handle) { _ in
             // Focus returns to the sheet's primary action once a sample exists.
             focus = draft.previewResult == nil ? .chooseFile : .loadFull
+        }
+        .onChange(of: draft.banner?.title) { _ in
+            // A3: blocking import errors move focus to the error summary.
+            if draft.banner != nil { focus = .error }
         }
         .alert("Discard preview?", isPresented: $showDiscardConfirm) {
             Button("Discard", role: .destructive) {
@@ -112,10 +125,17 @@ public struct ImportSheetView: View {
             }
             Spacer(minLength: DesignTokens.Space.s2)
             if let counts = draft.previewCountsLine {
-                StatusChip(counts, kind: .warning, icon: "exclamationmark.triangle")
+                StatusChip(
+                    counts,
+                    kind: draft.previewIsPartial ? .warning : .neutral,
+                    icon: draft.previewIsPartial ? "exclamationmark.triangle" : "checkmark"
+                )
             }
             if draft.previewIsStale {
                 StatusChip("settings changed", kind: .warning, icon: "arrow.clockwise")
+            }
+            if draft.banner != nil, draft.previewResult != nil {
+                StatusChip("previous preview", kind: .muted)
             }
         }
         .padding(.horizontal, DesignTokens.Space.s4)
@@ -138,17 +158,28 @@ public struct ImportSheetView: View {
     // MARK: - Form (left)
 
     private var form: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: DesignTokens.Space.s3) {
-                fileSection
-                preflightSection
-                parsingSection
-                numbersSection
-                missingSection
-                malformedSection
-                typeSection
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: DesignTokens.Space.s3) {
+                    fileSection.id("form-top")
+                    preflightSection
+                    parsingSection
+                    numbersSection
+                    missingSection.id("form-missing")
+                    malformedSection.id("form-malformed")
+                    VStack(alignment: .leading, spacing: DesignTokens.Space.s2) {
+                        typeSection
+                    }
+                    .id("form-types")
+                }
+                .padding(DesignTokens.Space.s3)
             }
-            .padding(DesignTokens.Space.s3)
+            .onAppear {
+                guard let anchor = demoScrollAnchor else { return }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
+                    proxy.scrollTo(anchor, anchor: .bottom)
+                }
+            }
         }
         .background(palette.surface)
         .accessibilityIdentifier(EX.importSheet + "-FORM")
@@ -167,7 +198,7 @@ public struct ImportSheetView: View {
             }
             .buttonStyle(DSButtonStyle(kind: .secondary))
             .focused($focus, equals: .chooseFile)
-            .focusRing(palette, isActive: demoFocusRingEnabled)
+            .focusRing(palette, isActive: demoFocusRingEnabled || focus == .chooseFile)
             .accessibilityIdentifier(EX.importChoose)
 
             if let info = draft.fileInfo {
@@ -240,7 +271,7 @@ public struct ImportSheetView: View {
                         .font(DesignTokens.font(.mono))
                         .foregroundColor(palette.textSecondary)
                 }
-                Text("\(preflight.note) Estimate, not a guarantee. Preview first is the safe default.")
+                Text("Estimate, not a guarantee. Preview first is the safe default.")
                     .font(DesignTokens.font(.caption))
                     .foregroundColor(palette.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -254,7 +285,7 @@ public struct ImportSheetView: View {
             DividerLine()
             HStack(spacing: DesignTokens.Space.s1) {
                 SectionHeading("Parsing")
-                Text("required").font(DesignTokens.font(.caption)).foregroundColor(palette.textTertiary)
+                Text("required").font(DesignTokens.font(.caption)).foregroundColor(palette.textSecondary)
             }
             FormRow(
                 label: "Delimiter",
@@ -268,15 +299,11 @@ public struct ImportSheetView: View {
                             delimiterButton(choice)
                         }
                     }
-                    if draft.delimiterChoice == .other {
+                    if draft.usesCustomDelimiter {
                         FieldSurface {
                             TextField("Other delimiter", text: Binding(
                                 get: { draft.config.delimiter },
-                                set: { newValue in
-                                    guard newValue != draft.config.delimiter else { return }
-                                    draft.config.delimiter = newValue
-                                    draft.configChanged()
-                                }
+                                set: { draft.setCustomDelimiter($0) }
                             ))
                             .textFieldStyle(.plain)
                             .font(DesignTokens.font(.mono))
@@ -359,7 +386,7 @@ public struct ImportSheetView: View {
     }
 
     private func delimiterButton(_ choice: DelimiterChoice) -> some View {
-        let active = draft.delimiterChoice == choice || (choice == .other && draft.delimiterChoice == .other)
+        let active = choice == .other ? draft.usesCustomDelimiter : (draft.delimiterChoice == choice && !draft.usesCustomDelimiter)
         return Button {
             draft.setDelimiterChoice(choice)
         } label: {
@@ -367,7 +394,7 @@ public struct ImportSheetView: View {
                 .font(choice == .tab ? DesignTokens.font(.caption) : DesignTokens.font(.mono))
                 .foregroundColor(active ? palette.textPrimary : palette.textSecondary)
                 .padding(.horizontal, 7)
-                .frame(height: 22)
+                .frame(height: DesignTokens.Control.minHitTarget)
                 .background(RoundedRectangle(cornerRadius: 3).fill(active ? palette.surface : palette.surfaceMuted))
                 .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(active ? palette.accent : palette.border))
         }
@@ -460,7 +487,7 @@ public struct ImportSheetView: View {
             DividerLine()
             HStack(spacing: DesignTokens.Space.s1) {
                 SectionHeading("Missing values")
-                Text("affects null").font(DesignTokens.font(.caption)).foregroundColor(palette.textTertiary)
+                Text("affects null").font(DesignTokens.font(.caption)).foregroundColor(palette.textSecondary)
             }
             FormRow(
                 label: "Null tokens",
@@ -501,7 +528,7 @@ public struct ImportSheetView: View {
             DividerLine()
             HStack(spacing: DesignTokens.Space.s1) {
                 SectionHeading("Malformed rows")
-                Text("never silent").font(DesignTokens.font(.caption)).foregroundColor(palette.textTertiary)
+                Text("never silent").font(DesignTokens.font(.caption)).foregroundColor(palette.textSecondary)
             }
             ForEach(MalformedRowPolicy.allCases, id: \.rawValue) { policy in
                 RadioRow(
@@ -514,6 +541,28 @@ public struct ImportSheetView: View {
                 }
             }
             .accessibilityIdentifier(EX.importMalformed)
+
+            FormRow(
+                label: "Invalid values",
+                hint: "Only used when an explicit type override cannot convert a value."
+            ) {
+                Picker("", selection: Binding(
+                    get: { draft.config.invalidValuePolicy },
+                    set: { policy in
+                        guard policy != draft.config.invalidValuePolicy else { return }
+                        draft.config.invalidValuePolicy = policy
+                        draft.configChanged()
+                    }
+                )) {
+                    ForEach(InvalidValuePolicy.allCases, id: \.self) { policy in
+                        Text(policy.displayName).tag(policy)
+                    }
+                }
+                .labelsHidden()
+                .pickerStyle(.menu)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityIdentifier(EX.importInvalidPolicy)
+            }
         }
     }
 
@@ -539,7 +588,7 @@ public struct ImportSheetView: View {
         HStack(spacing: DesignTokens.Space.s1) {
             SectionHeading("Column types")
             if draft.previewResult == nil {
-                Text("appears after preview").font(DesignTokens.font(.caption)).foregroundColor(palette.textTertiary)
+                Text("appears after preview").font(DesignTokens.font(.caption)).foregroundColor(palette.textSecondary)
             }
         }
         .accessibilityIdentifier(EX.importTypes)
@@ -588,7 +637,7 @@ public struct ImportSheetView: View {
         } else {
             Text("Waiting for preview…")
                 .font(DesignTokens.font(.caption))
-                .foregroundColor(palette.textTertiary)
+                .foregroundColor(palette.textSecondary)
         }
     }
 
@@ -616,7 +665,11 @@ public struct ImportSheetView: View {
                 } else if let result = draft.previewResult {
                     reportCard(result.report)
                     if let page = draft.previewRows, !page.columns.isEmpty {
-                        sampleTable(page)
+                        let types = Dictionary(
+                            draft.previewResult?.schema.map { ($0.name, $0.type) } ?? [],
+                            uniquingKeysWith: { first, _ in first }
+                        )
+                        sampleTable(page, types: types)
                     }
                     if draft.previewIsStale {
                         InlineBanner(
@@ -638,8 +691,8 @@ public struct ImportSheetView: View {
     private var sampleHeader: some View {
         HStack(spacing: DesignTokens.Space.s2) {
             SectionHeading("Sample")
-            if draft.previewResult != nil {
-                Text("5,000 loaded · generation 0")
+            if let result = draft.previewResult {
+                Text("\(Formatters.count(result.report.rowsImported)) loaded · generation \(result.generation)")
                     .font(DesignTokens.font(.mono))
                     .foregroundColor(palette.textSecondary)
             }
@@ -669,7 +722,7 @@ public struct ImportSheetView: View {
         .padding(DesignTokens.Space.s3)
         .background(RoundedRectangle(cornerRadius: DesignTokens.Radius.card).fill(palette.surface))
         .overlay(RoundedRectangle(cornerRadius: DesignTokens.Radius.card).strokeBorder(palette.border))
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .contain)
         .accessibilityLabel("Reading file, indeterminate")
     }
 
@@ -682,7 +735,7 @@ public struct ImportSheetView: View {
                 VStack(spacing: DesignTokens.Space.s1) {
                     Image(systemName: "tablecells")
                         .font(.system(size: 18))
-                        .foregroundColor(palette.textTertiary)
+                        .foregroundColor(palette.textSecondary)
                     Text("No sample parsed yet")
                         .font(DesignTokens.font(.section))
                         .foregroundColor(palette.textSecondary)
@@ -759,7 +812,7 @@ public struct ImportSheetView: View {
         .overlay(RoundedRectangle(cornerRadius: DesignTokens.Radius.card).strokeBorder(palette.border))
     }
 
-    private func sampleTable(_ page: PreviewPage) -> some View {
+    private func sampleTable(_ page: PreviewPage, types: [String: ColumnType]) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             // Header and body share one horizontal scroll so the fixed column
             // widths never impose a minimum width on the sheet (otherwise the
@@ -790,7 +843,7 @@ public struct ImportSheetView: View {
                                 .frame(width: 34, alignment: .leading)
                             ForEach(Array(page.columns.enumerated()), id: \.element) { columnIndex, column in
                                 let cell = page.cells[safe: index]?[safe: columnIndex] ?? .null
-                                CellStatusView(cell: cell, type: .string)
+                                CellStatusView(cell: cell, type: types[column] ?? .string)
                                     .frame(width: 88, alignment: .leading)
                             }
                         }
@@ -822,6 +875,7 @@ public struct ImportSheetView: View {
             }
             .buttonStyle(DSButtonStyle(kind: .secondary, height: DesignTokens.Control.sheetActionHeight))
             .keyboardShortcut(.cancelAction)
+            .disabled(draft.isFullRunning)
             .focused($focus, equals: .cancel)
             .accessibilityIdentifier(EX.importSheet + "-CANCEL")
 
@@ -856,6 +910,9 @@ public struct ImportSheetView: View {
     // MARK: - Actions
 
     private func requestClose() {
+        // Full import has no cancellation contract; do not promise a discard
+        // while the engine is already writing/adopting the dataset (M-04).
+        guard !draft.isFullRunning else { return }
         if draft.previewResult != nil || draft.isPreviewRunning {
             showDiscardConfirm = true
         } else {

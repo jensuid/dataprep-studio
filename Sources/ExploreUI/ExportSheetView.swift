@@ -64,7 +64,11 @@ public struct ExportSheetView: View {
                     .foregroundColor(palette.textSecondary)
             }
             Spacer(minLength: DesignTokens.Space.s2)
-            StatusChip("counts exact", kind: .success, icon: "checkmark")
+            if draft.isPartial {
+                StatusChip("partial dataset", kind: .warning, icon: "exclamationmark.triangle")
+            } else {
+                StatusChip("counts exact", kind: .success, icon: "checkmark")
+            }
             if draft.isExporting {
                 HStack(spacing: 4) {
                     ProgressView().controlSize(.mini)
@@ -84,13 +88,6 @@ public struct ExportSheetView: View {
     private var form: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: DesignTokens.Space.s2) {
-                destinationSection
-                DividerLine()
-                formatSection
-                DividerLine()
-                valuesSection
-                DividerLine()
-                estimateSection
                 if let message = draft.errorMessage {
                     InlineBanner(kind: .error, title: message.title, detail: message.detail) {
                         Button {
@@ -99,9 +96,17 @@ public struct ExportSheetView: View {
                             Image(systemName: "xmark").font(.system(size: 9, weight: .bold))
                         }
                         .buttonStyle(.plain)
+                        .frame(width: DesignTokens.Control.minHitTarget, height: DesignTokens.Control.minHitTarget)
                         .accessibilityLabel("Dismiss export error")
                     }
                 }
+                destinationSection
+                DividerLine()
+                formatSection
+                DividerLine()
+                valuesSection
+                DividerLine()
+                estimateSection
             }
             .padding(DesignTokens.Space.s3)
         }
@@ -135,10 +140,20 @@ public struct ExportSheetView: View {
                     .focused($focus, equals: .choose)
             }
 
-            Text("Source: \(draft.sourcePathDisplay) — it will never be modified or overwritten.")
-                .font(DesignTokens.font(.caption))
-                .foregroundColor(palette.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                Text("Source:")
+                    .font(DesignTokens.font(.caption))
+                    .foregroundColor(palette.textSecondary)
+                Text(draft.sourcePathDisplay)
+                    .font(DesignTokens.font(.mono))
+                    .foregroundColor(palette.textSecondary)
+                    .lineLimit(2)
+                    .truncationMode(.middle)
+                Text("— it will never be modified or overwritten.")
+                    .font(DesignTokens.font(.caption))
+                    .foregroundColor(palette.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
 
             if draft.destinationMatchesSource {
                 InlineBanner(
@@ -338,6 +353,13 @@ public struct ExportSheetView: View {
                 }
                 Spacer(minLength: 0)
             }
+            if let partial = draft.partialWarning {
+                InlineBanner(
+                    kind: .warning,
+                    title: partial,
+                    detail: "The loaded rows are exported; the omitted rows are not in this dataset."
+                )
+            }
             if let warning = draft.warningLine {
                 InlineBanner(
                     kind: .warning,
@@ -435,7 +457,7 @@ public struct ExportSheetView: View {
                 .buttonStyle(DSButtonStyle(kind: .secondary, height: DesignTokens.Control.sheetActionHeight))
                 .focused($focus, equals: .cancel)
                 .keyboardShortcut(.cancelAction)
-                .focusRing(palette, isActive: demoFocusRingEnabled)
+                .focusRing(palette, isActive: demoFocusRingEnabled || focus == .cancel)
                 .accessibilityIdentifier(EX.exportOverwriteConfirm + "-CANCEL")
 
                 Button("Choose another name…") {
@@ -506,6 +528,9 @@ public struct ExportSheetView: View {
             .background(RoundedRectangle(cornerRadius: DesignTokens.Radius.card).fill(palette.surface))
             .overlay(RoundedRectangle(cornerRadius: DesignTokens.Radius.card).strokeBorder(palette.border))
 
+            if let partial = draft.partialWarning {
+                InlineBanner(kind: .warning, title: "Exported from a partial dataset", detail: partial)
+            }
             if let warning = draft.warningLine {
                 InlineBanner(
                     kind: .warning,

@@ -1,59 +1,74 @@
 # Explore — accessibility evidence (A1–A12)
 
-> **Card:** TASK-P2-005 `[UI]` · **Design contract:** `review-checklist.md` §7, `FROZEN.md` (F-21, R3-01)
-> **Method:** implementation review + native offscreen render (`docs/phase-2/ui-evidence/*.png`) +
-> `Tests/ExploreUITests/` (32 tests). This session is headless: VoiceOver speech output and
-> real key-window focus cannot be captured here. F-21 explicitly allows the live VoiceOver
-> spot-check to land in P4; everything verifiable natively/structurally is recorded below.
+> **Card:** TASK-P2-005 · **Contract:** `review-checklist.md` §7, `FROZEN.md` (F-21, R3-01).
+> **Method:** implementation review + native offscreen render (`docs/phase-2/ui-evidence/`) +
+> `Tests/ExploreUITests` (41 tests). Gate round 1 and 2 findings were remediated in
+> TASK-P2-REM-5 / REM-6.
+> Live VoiceOver speech cannot be recorded in this headless session; F-21 allows that
+> specific native spot-check in P4. Everything structural is verifiable below.
 
 ## 1. Status
 
 | # | Item | Status | Evidence |
 |---|---|---|---|
-| A1 | Golden path keyboard-only: Add Data → import → preview → profile → export | **PASS** (implementation) | `⌘O` on Add Data (`ExploreRootView`), sheet initial focus (`.focused(.chooseFile)`), `Esc` (`.keyboardShortcut(.cancelAction)`), `⌘↩` (`.defaultAction`), grid arrows (`onMoveCommand`), Space/Home/End (`KeyMonitor`), export `⌘↩`. Focus restore to grid via `requestGridFocus()` after a successful load. Snapshot 17/23 show the focus ring. |
-| A2 | Focus ring 2 px accent, offset 1 px, light+dark | **PASS** | `focusRing` modifier in `DesignTokens.swift`; applied to grid cells and sheets. Snapshot 03 (grid cell), 17 (import), 23 (overwrite Cancel). |
-| A3 | Import focus order, `Esc`/`⌘↩`, error focus | **PASS** (implementation) | Section order in `ImportSheetView` (file → parsing → numbers/dates → missing → malformed → types → footer). Error banner has `EX-IMP-ERROR` and is announced (`ImportDraft.present`). `Esc`/`⌘↩` wired on the footer. |
-| A4 | Grid arrow keys, Space select, Home/End; VoiceOver row/column/value | **PASS (contract) / live VO → P4** | `onMoveCommand` + `KeyMonitor` (keyCode 49/115/119); selection keyed by `rowIDs`; per-cell `accessibilityLabel` (`A11y.cellLabel`) unit-tested for value/null/empty/invalid; row `.isSelected`; grid label “Preview grid … rows x to y of N”. |
-| A5 | Full-profile progress `accessibilityValue` “4 of 12” | **PASS (contract) / live VO → P4** | `EX-PRF-PROGRESS` with `.accessibilityValue(A11y.progressLabel)`; tested (`FormattingTests`). Snapshot 08. |
-| A6 | Status never colour-only | **PASS** | Every chip/cell pairs tint with icon **and** text: `NULL`, `""`, `⚠ <invalid>`, `~ sampled`, `✓ exact`, `pinned`, `partial`, `evicted`, `PREVIEW-ONLY`. Snapshots 03/07/08/09/12/13. |
-| A7 | AA contrast for pairs actually used | **PASS** | `DesignTokenTests.testContrastPairsMeetAA` measures WCAG ratios from the token table (light/dark) and fails below 4.5. Measured: text-secondary/surface 6.35–6.39; text-secondary on selection 5.44/4.89; accent-text on muted 5.32/5.48; white/accent-control 5.59/5.13; success/warning/error text on 12 % tint 5.11–7.67. |
-| A8 | N-15 residual not used in Explore | **PASS** | Explore never renders `NodeExecutionStatus.idle`; dataset states are `pinned`/`partial`/`evicted`/`sampled` (snapshots). The N-15 combination is absent by design (`state-inventory.md` §1). |
-| A9 | Pointer targets ≥ 24×24 | **PASS** | `IconButton` 24×24 (`DesignTokens.Control.minHitTarget`); row checkbox cell 26×28; toolbar buttons ≥ 22×24; chip height 18 is non-interactive. |
-| A10 | Overwrite confirmation initial focus Cancel | **PASS** | `ExportSheetView.overwritePanel.onAppear { focus = .cancel }` + `announce`; Cancel has `.cancelAction`; snapshot 23 renders the ring on Cancel. |
-| A11 | No time-limited hints; report can be reopened | **PASS** | No timers/toasts; banners persist until dismissed; diagnostics/profile panels stay open; import report data retained on `SourceItem`. |
-| A12 | Reduce Motion: no decorative animation | **PASS** | No `withAnimation`/`.animation` anywhere in `Sources/ExploreUI` (grep); state changes are immediate. |
+| A1 | Golden path keyboard-only | **PASS (implementation; live walkthrough P4)** | `⌘O`, `Esc`, `⌘↩`, Tab order; sheet initial focus; error focus to banner (`ImportSheetView.onChange(banner)`), focus returns to grid on sheet `onDismiss` (`requestGridFocus`); grid arrows (`onMoveCommand`) + Space/Home/End (`KeyMonitor`). Snapshots 17/23/32. |
+| A2 | Focus ring 2 px accent offset 1, light+dark | **PASS** | `focusRing` modifier; sheets use `demoFocusRingEnabled || focus == .chooseFile/.cancel` (real focus in-app). Grid cell ring in 03; import ring 17/32; Cancel ring 23. |
+| A3 | Import focus order, Esc/⌘↩, error focus | **PASS** | Section order; `Esc`/`⌘↩`; blocking errors move focus to `EX-IMP-ERROR` and announce. |
+| A4 | Grid arrow/Space/Home/End; VO row/column/value | **PASS (contract) / live VO → P4** | Keys implemented; cell labels from `A11y.cellLabel` unit-tested for value/null/empty/invalid; row `.isSelected`; grid label. |
+| A5 | Progress `accessibilityValue` “4 of 12” | **PASS (contract) / live VO → P4** | `EX-PRF-PROGRESS` + `A11y.progressLabel`; snapshot 08. |
+| A6 | Status never colour-only | **PASS** | NULL, `""`, `⚠ invalid`, `~ sampled`, `✓ exact`, `pinned`, `partial`, `evicted`, `PREVIEW-ONLY` all carry text + icon. |
+| A7 | AA contrast for pairs actually used | **PASS** | `text-tertiary` is now only disabled text and decorative separators; meaningful labels/glyphs use `text-secondary`. `DesignTokenTests` measures the documented pairs (light/dark) — no measured pair fails; tertiary remains documented out of AA for placeholder/disabled. |
+| A8 | N-15 residual not used | **PASS** | No `idle` state in Explore; dataset chips are pinned/partial/evicted/sampled. |
+| A9 | Pointer target ≥ 24×24 | **PASS** | `DSButtonStyle` clamps height to 24; icon buttons 24; pager/dismiss/search-clear/filter-sort remove 24; checkboxes 26×28; delimiter/segment 24; over-budget menu min height 24. |
+| A10 | Overwrite initial focus Cancel | **PASS** | `onAppear { focus = .cancel }` + cancelAction; ring 23. |
+| A11 | No time-limited hints | **PASS** | No timers/toasts; banners and reports persist. |
+| A12 | Reduce Motion | **PASS** | No `withAnimation`/`.animation`/`.transition` in `Sources/ExploreUI`. |
 
-## 2. R3-01 (minor) — closed
+## 2. R3-01 closure
 
-- The **only** "current" item is the active data source: `SourceSidebarView` applies
-  `.accessibilityAddTraits(.isSelected)` to the active row and no `aria-current`/current trait to
-  profile columns.
-- Profile column rows use `.isSelected` (multi-select style) in `ProfilePanelView.columnRow`; the
-  grid header uses accent text + background, not a "current" trait.
+Only the active data source is exposed as selected/current
+(`SourceSidebarView`). Profile column rows use `.isSelected` only
+(`ProfilePanelView.columnRow`); no `aria-current`/current trait is used on the
+profile column. Fixed in TASK-P2-005 and retained after remediation.
 
-## 3. F-21 contract mapping (native identifiers/roles)
+## 3. Native identifier contract (F-21)
 
 | Element | Identifier | Role/behaviour |
 |---|---|---|
-| Root | `EX-ROOT` | contain + label “Explore, orders.csv, 7,992 rows, 12 columns” |
-| Data sources | `EX-SRC-LIST` / `EX-SRC-ROW-<uuid>` | list + button rows, active = selected |
-| Preview grid | `EX-PRV-GRID` | contain, label “Preview grid, rows 1 to 100 of 4,795” |
-| Row / cell | `EX-PRV-ROW-<rowID>` / `EX-PRV-CELL-<rowID>-<col>` | row `.isSelected`; cell label carries column, value and status |
-| Sort | `EX-PRV-SORT` / header buttons | “Sort by total, descending, preview only” |
-| Page | `EX-PRV-PAGE` | label “Page 1 of 48” + adjustable action |
-| Profile basis | `EX-PRF-BASIS` | “Quick profile, sampled, 2,000 of 7,992 rows” |
-| Progress / cancel | `EX-PRF-PROGRESS` / `EX-PRF-CANCEL` | value “4 of 12 columns, 33 percent” |
-| Diagnostics | `EX-DIA-ITEM-<n>` | “Warning, malformedRow, 8, …” list items (not fake buttons) |
-| Export | `EX-EXP-PRIMARY` / `EX-EXP-REPLACE` | “Export CSV, 7,992 rows, 12 columns”; “Replace file, destructive” |
-| Lifecycle | `EX-DS-BANNER` / `EX-DS-RELOAD` / `EX-DS-REIMPORT` | status banner + explicit recovery actions |
+| Root | `EX-ROOT` | contain, label with dataset/rows/columns |
+| Sources | `EX-SRC-LIST` / `EX-SRC-ROW-<uuid>` | list + button rows, active selected |
+| Grid | `EX-PRV-GRID` | contain, label “rows 1 to 100 of N” |
+| Row / cell | `EX-PRV-ROW-<id>` / `EX-PRV-CELL-<id>-<col>` | row selected trait; cell label carries type + null/empty/invalid |
+| Sort / page | `EX-PRV-SORT` / `EX-PRV-PAGE` | “preview only”; adjustable page value |
+| Profile | `EX-PRF-BASIS` / `EX-PRF-PROGRESS` / `EX-PRF-CANCEL` | sampled/exact label; progress value; cancel |
+| Diagnostics | `EX-DIA-ITEM-<n>` | list items, not fake buttons |
+| Export | `EX-EXP-PRIMARY` / `EX-EXP-REPLACE` | “Export CSV, N rows, C columns”; destructive Replace |
+| Lifecycle | `EX-DS-BANNER` / `EX-DS-RELOAD` / `EX-DS-REIMPORT` | status + recovery actions |
 
-Identifiers are defined once in `Accessibility.swift`; the strings used in labels are produced by
-`A11y` and covered by tests (`FormattingTests.testAccessibilityLabelsCarryNamesAndStates`).
+Banner/no-match/empty-workspace containers use `.accessibilityElement(children:
+.contain)` so action buttons remain reachable (gate round 1 M-02 fix).
 
-## 4. Residual (not a blocker for this card)
+## 4. Gate round 1 → remediation mapping (TASK-P2-REM-5)
 
-| Item | Why | Where |
+| Finding | Status | Fix |
 |---|---|---|
-| Live VoiceOver utterance/spot-check on 3 cells (A4) and progress (A5) | Headless session cannot run/record VoiceOver speech (`FROZEN.md` F-21 allows native VoiceOver evidence in P4) | P4 accessibility pass |
-| Native key-window focus screenshots | Offscreen windows have no key window; sheets use the same `focusRing` modifier with `demoFocusRingEnabled` | Regenerate on a desktop session with `scripts/ui-snapshots.sh` (or capture live app) |
-| Reduce Motion runtime toggle | Code has no animation to disable; verify visually on a desktop | P4 |
+| B-01 disabled buttons looked enabled | FIXED | `DSButtonStyle` reads `isEnabled` (tertiary text, muted surface, border); snapshot 22 |
+| B-02 fabricated import numbers | FIXED | chip/sample header derive from `ImportReport` (`partial` only when `isPartial`); snapshot 16/18 |
+| M-01 cancel copy said “quick” with exact panel | FIXED | copy says “previous profile is unchanged”; cancel keeps previous mode; 09 |
+| M-02 banner actions unreachable | FIXED | `.contain` for banners/no-match/empty/reading card |
+| M-03 focus ring demo-only | FIXED | sheets drive the ring from real `@FocusState`; dark snapshot 32 |
+| M-04 missing P0/P1 evidence | FIXED | snapshots 25–31 (quarantine, `""`, diagnostics empty, over budget, reload running, write failure, lower form) |
+| M-05 targets < 24×24 | FIXED | min hit target 24 across icon/text controls |
+| M-06 meaningful `text-tertiary` | FIXED | meaningful labels/glyphs → `text-secondary`; tertiary only disabled/decorative separators |
+| R2 B-01 folder destination data loss | FIXED (REM-6) | `validate`/`canExport`/engine reject `isDirectory`; snapshot 30 uses a real read-only parent |
+| R2 M-01 write-failure evidence | FIXED (REM-6) | snapshot 30 is a real Cocoa write error, no artifact |
+| R2 M-02 policy evidence | FIXED (REM-6) | snapshot 31 (policies) + 33 (types) |
+| R2 loading-strip actions | FIXED (REM-6) | loading strip uses `.contain`; loading placeholder replaces empty state |
+
+## 5. Residual (P4, per FROZEN F-21)
+
+1. Live VoiceOver utterances on three cells (null/empty/invalid), progress, and
+   banner actions — structural labels/values exist, speech not recordable here.
+2. Native key-window focus screenshot (offscreen windows have no key window);
+   the app uses the same focus-driven modifier.
+3. Reduce Motion runtime toggle (no animation exists to disable).

@@ -25,6 +25,7 @@ public final class ImportDraft: ObservableObject, Identifiable {
 
     // Edited settings (source of truth while the sheet is open).
     @Published public var config: CSVImportConfig
+    @Published public var usesCustomDelimiter = false
     @Published public private(set) var fileURL: URL?
     @Published public private(set) var fileInfo: FileInfo?
     @Published public private(set) var preflight: ImportPreflight?
@@ -55,6 +56,7 @@ public final class ImportDraft: ObservableObject, Identifiable {
         self.engine = engine
         self.previewRowLimit = defaultPreviewLimit
         self.config = initialConfig ?? CSVImportConfig()
+        self.usesCustomDelimiter = DelimiterChoice.matching(self.config.delimiter) == .other
         self.fileURL = initialURL
         if initialURL != nil {
             self.config.previewRowLimit = nil
@@ -69,9 +71,20 @@ public final class ImportDraft: ObservableObject, Identifiable {
     }
 
     public func setDelimiterChoice(_ choice: DelimiterChoice) {
-        guard choice != .other else { return }
+        if choice == .other {
+            usesCustomDelimiter = true
+            return
+        }
+        usesCustomDelimiter = false
         guard config.delimiter != choice.character else { return }
         config.delimiter = choice.character
+        configChanged()
+    }
+
+    public func setCustomDelimiter(_ value: String) {
+        usesCustomDelimiter = true
+        guard value != config.delimiter else { return }
+        config.delimiter = value
         configChanged()
     }
 
@@ -125,9 +138,16 @@ public final class ImportDraft: ObservableObject, Identifiable {
         fileURL != nil && issues.isEmpty && !isPreviewRunning && !isFullRunning
     }
 
+    /// Header chip: the word "partial" is only used when the engine report says
+    /// the preview was actually truncated (D4; never invent numbers/copy).
     public var previewCountsLine: String? {
         guard let report = previewResult?.report else { return nil }
-        return "partial · \(Formatters.count(report.rowsImported)) loaded / \(Formatters.count(report.rowsRead)) read"
+        let counts = "\(Formatters.count(report.rowsImported)) loaded / \(Formatters.count(report.rowsRead)) read"
+        return report.isPartial ? "partial · \(counts)" : "preview · \(counts)"
+    }
+
+    public var previewIsPartial: Bool {
+        previewResult?.report.isPartial ?? false
     }
 
     public var scopeTitle: String {

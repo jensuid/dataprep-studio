@@ -33,7 +33,7 @@ public struct ExploreRootView: View {
                     VerticalDivider()
                 }
                 center
-                if !model.inspectorCollapsed {
+                if model.hasData && !model.inspectorCollapsed {
                     VerticalDivider()
                     InspectorView(model: model, tab: $model.inspectorTab)
                 }
@@ -46,13 +46,12 @@ public struct ExploreRootView: View {
         .background(palette.background)
         .environment(\.palette, palette)
         .preferredColorScheme(model.appearanceOverride)
-        .sheet(item: $importDraft) { draft in
+        .sheet(item: $importDraft, onDismiss: { model.requestGridFocus() }) { draft in
             ImportSheetView(
                 draft: draft,
                 onFinished: { handle, result, url in
                     try await model.adopt(handle: handle, result: result, url: url, name: draft.fileURL?.lastPathComponent)
                     draft.finishAndCleanup()
-                    model.requestGridFocus()
                 },
                 onClose: {
                     draft.cancelAndCleanup()
@@ -83,7 +82,7 @@ public struct ExploreRootView: View {
     private var toolbar: some View {
         HStack(spacing: DesignTokens.Space.s2) {
             HStack(spacing: DesignTokens.Space.s2) {
-                Text("Q1 Orders — Explore")
+                Text("Explore")
                     .font(DesignTokens.font(.title))
                     .foregroundColor(palette.textPrimary)
                     .lineLimit(1)
@@ -107,11 +106,13 @@ public struct ExploreRootView: View {
             .help("Import a CSV or TSV file (⌘O)")
             .keyboardShortcut("o", modifiers: .command)
 
-            Button("Export") { openExport() }
-                .buttonStyle(DSButtonStyle(kind: .secondary))
-                .disabled(!(model.phase == .resident && model.activeMetadata != nil))
-                .accessibilityIdentifier(EX.toolbarExport)
-                .help(model.phase == .resident ? "Export this dataset to a new CSV file" : "Load a resident dataset before exporting")
+            if model.hasData {
+                Button("Export") { openExport() }
+                    .buttonStyle(DSButtonStyle(kind: .secondary))
+                    .disabled(!(model.phase == .resident && model.activeMetadata != nil))
+                    .accessibilityIdentifier(EX.toolbarExport)
+                    .help(model.phase == .resident ? "Export this dataset to a new CSV file" : "Load a resident dataset before exporting")
+            }
 
             Rectangle().fill(palette.border).frame(width: 1, height: 22)
 
@@ -190,7 +191,7 @@ public struct ExploreRootView: View {
             } label: {
                 Image(systemName: "xmark")
                     .font(.system(size: 9, weight: .bold))
-                    .frame(width: 20, height: 20)
+                    .frame(width: DesignTokens.Control.minHitTarget, height: DesignTokens.Control.minHitTarget)
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Dismiss message")
@@ -259,6 +260,7 @@ public struct ExploreRootView: View {
             }
             .menuStyle(.borderlessButton)
             .frame(width: 120)
+            .frame(minHeight: DesignTokens.Control.minHitTarget)
             .accessibilityIdentifier(EX.sourceEvict)
         }
         .padding(DesignTokens.Space.s3)
@@ -274,6 +276,7 @@ public struct ExploreRootView: View {
             initialConfig: prefill?.config,
             defaultPreviewLimit: model.previewRowLimit
         )
+        draft.onPreviewAnnounce = { [weak model] text in model?.announce(text) }
         importDraft = draft
     }
 
@@ -309,6 +312,7 @@ public struct EmptyWorkspaceView: View {
             Text("No data sources yet")
                 .font(DesignTokens.font(.title))
                 .foregroundColor(palette.textPrimary)
+                .accessibilityAddTraits(.isHeader)
             Text("Import a CSV or TSV file to explore its schema, preview rows, and profile columns.")
                 .font(DesignTokens.font(.body))
                 .foregroundColor(palette.textSecondary)
@@ -333,9 +337,7 @@ public struct EmptyWorkspaceView: View {
         }
         .padding(DesignTokens.Space.s6)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("No data sources yet. Import a CSV or TSV file to explore its schema, preview rows, and profile columns.")
-        .accessibilityAddTraits(.isHeader)
+        .accessibilityElement(children: .contain)
     }
 }
 
@@ -372,7 +374,7 @@ public struct SourceSidebarView: View {
                         .foregroundColor(palette.textSecondary)
                     Text("Import a CSV or TSV file to begin.")
                         .font(DesignTokens.font(.caption))
-                        .foregroundColor(palette.textTertiary)
+                        .foregroundColor(palette.textSecondary)
                 }
                 .padding(DesignTokens.Space.s3)
                 .frame(maxWidth: .infinity, alignment: .leading)

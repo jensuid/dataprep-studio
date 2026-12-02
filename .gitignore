@@ -19,3 +19,6 @@ xcuserdata/
 *.swp
 .idea/
 .vscode/
+
+# Local build scratch (never commit)
+/.build*/
