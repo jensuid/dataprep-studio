@@ -1,24 +1,43 @@
-// DataPrep Studio — app entry point (TASK-P2-005).
+// DataPrep Studio — app entry point (TASK-P3-002).
 //
-// `swift run DataPrepApp` opens the Explore workspace. `--snapshots` runs the
-// offscreen UI-evidence capture and exits (see SnapshotRunner).
+// Default: Workspace (flow canvas). `--explore` opens the P2 Explore screen.
+// `--snapshots` / `--workspace-snapshots` run the offscreen UI-evidence capture.
 
 import SwiftUI
 import AppKit
 import ExploreUI
+import WorkspaceUI
 
 @main
 enum DataPrepAppMain {
     static func main() {
         if CommandLine.arguments.contains("--snapshots") {
             SnapshotRunner.run()
+        } else if CommandLine.arguments.contains("--workspace-snapshots") {
+            WorkspaceSnapshotRunner.run()
+        } else if CommandLine.arguments.contains("--explore") {
+            ExploreApp.main()
         } else {
-            DataPrepStudioApp.main()
+            WorkspaceApp.main()
         }
     }
 }
 
-struct DataPrepStudioApp: App {
+struct WorkspaceApp: App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+    @StateObject private var model = WorkspaceModel()
+
+    var body: some Scene {
+        WindowGroup("DataPrep Studio — Workspace") {
+            WorkspaceRootView(model: model)
+                .preferredColorScheme(model.appearanceOverride)
+        }
+        .defaultSize(width: DesignTokens.Control.designWindow.width, height: DesignTokens.Control.designWindow.height)
+        .windowResizability(.contentMinSize)
+    }
+}
+
+struct ExploreApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @StateObject private var model = ExploreModel()
 

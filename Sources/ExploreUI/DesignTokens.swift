@@ -201,6 +201,10 @@ public enum DesignTokens {
 public struct Palette {
     public let scheme: ColorScheme
 
+    public init(scheme: ColorScheme) {
+        self.scheme = scheme
+    }
+
     public func color(_ token: ColorToken) -> Color { token.color(for: scheme) }
     public func rgb(_ token: ColorToken) -> RGB { token.rgb(for: scheme) }
 

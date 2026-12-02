@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DataPrep Studio — Workspace Prototype (P3 golden path)</title>
+<style>
+/* Token — exact values from docs/design/tokens.md (FROZEN). No new colours. */
+:root{
+  --ds-background:#ECECEC; --ds-surface:#FFFFFF; --ds-surface-elevated:#FFFFFF;
+  --ds-surface-muted:#F5F5F5; --ds-border:#D9D9D9;
+  --ds-text-primary:#1D1D1F; --ds-text-secondary:#5F5F64; --ds-text-tertiary:#98989D;
+  --ds-accent:#007AFF; --ds-accent-text:#0062CC; --ds-accent-control:#0064D2; --ds-accent-contrast:#FFFFFF;
+  --ds-success:#34C759; --ds-warning:#FF9500; --ds-error:#FF3B30;
+  --ds-success-text:#1A6B2B; --ds-warning-text:#8F5200; --ds-error-text:#C21F14;
+  --ds-accent-muted:rgba(0,122,255,.12);
+  --node-input:#30B0C7; --node-filter:#FF9500; --node-select:#AF52DE; --node-string:#00C7BE;
+  --node-null:#FFCC00; --node-dedupe:#5E5CE6; --node-type:#FF2D55; --node-split:#A2845E;
+  --node-join:#32ADE6; --node-union:#41B7E8; --node-output:#34C759;
+  --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; --space-5:24px; --space-6:32px;
+  --r-control:4px; --r-card:6px; --r-panel:10px; --r-pill:999px;
+  --shadow:0 1px 3px rgba(0,0,0,.10);
+  --control-h:22px; --toolbar-h:52px; --sidebar-w:240px; --inspector-w:320px;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,monospace;
+}
+html[data-theme="dark"]{
+  --ds-background:#1E1E1E; --ds-surface:#262626; --ds-surface-elevated:#2C2C2C;
+  --ds-surface-muted:#333333; --ds-border:#3A3A3A;
+  --ds-text-primary:#F2F2F2; --ds-text-secondary:#A8A8AD; --ds-text-tertiary:#7C7C81;
+  --ds-accent:#0A84FF; --ds-accent-text:#5CB0FF; --ds-accent-control:#0069E0; --ds-accent-contrast:#FFFFFF;
+  --ds-success:#30D158; --ds-warning:#FF9F0A; --ds-error:#FF453A;
+  --ds-success-text:#7BE39A; --ds-warning-text:#FFC46E; --ds-error-text:#FF8F88;
+  --ds-accent-muted:rgba(10,132,255,.22);
+  --node-input:#6AC4DC; --node-filter:#FF9F0A; --node-select:#BF5AF2; --node-string:#66E0DA;
+  --node-null:#FFD60A; --node-dedupe:#7D7AFF; --node-type:#FF375F; --node-split:#AC8E68;
+  --node-join:#64D2FF; --node-union:#70D7FF; --node-output:#30D158;
+  --shadow:0 1px 3px rgba(0,0,0,.40);
+  --ds-accent-muted:rgba(10,132,255,.22);
+}
+*{box-sizing:border-box}
+body{margin:0;padding:24px 24px 56px;background:var(--ds-background);color:var(--ds-text-primary);
+  font-family:var(--font);font-size:13px;line-height:1.35;-webkit-font-smoothing:antialiased}
+.mono{font-family:var(--mono);font-size:12px}
+.wrap{max-width:1360px;margin:0 auto}
+.doc-head{display:flex;gap:16px;align-items:flex-start;border-bottom:1px solid var(--ds-border);padding-bottom:16px;margin-bottom:16px}
+.doc-head h1{font-size:20px;margin:0 0 4px;letter-spacing:-.01em}
+.doc-head p{margin:0;color:var(--ds-text-secondary);max-width:820px}
+.meta{margin-top:6px;font-size:11px;color:var(--ds-text-secondary)}
+.spacer{flex:1}
+.pill{display:inline-flex;align-items:center;gap:6px;border:1px dashed var(--ds-warning-text);
+  color:var(--ds-warning-text);background:color-mix(in srgb,var(--ds-warning) 12%,transparent);
+  padding:5px 9px;border-radius:var(--r-pill);font-size:11px;font-weight:600;white-space:nowrap}
+.btn{font:inherit;font-size:12px;height:28px;padding:0 10px;border-radius:var(--r-control);
+  border:1px solid var(--ds-border);background:var(--ds-surface);color:var(--ds-text-primary);cursor:pointer}
+.btn.primary{background:var(--ds-accent-control);border-color:var(--ds-accent-control);color:var(--ds-accent-contrast);font-weight:600}
+.btn.small{height:22px;font-size:11px;padding:0 8px}
+.btn[disabled]{opacity:.55;cursor:not-allowed}
+.btn:focus-visible,.tab:focus-visible,.node:focus-visible,.outline-row:focus-visible{outline:2px solid var(--ds-accent);outline-offset:1px}
+.screenbar{display:flex;align-items:center;gap:8px;margin:0 0 12px}
+.screenbar .label{font-size:11px;color:var(--ds-text-secondary);margin-right:4px}
+.screenbar button[aria-pressed="true"]{background:var(--ds-accent-muted);border-color:var(--ds-accent);color:var(--ds-accent-text);font-weight:600}
+h2.caption{font-size:12px;font-weight:600;letter-spacing:.02em;text-transform:uppercase;color:var(--ds-text-secondary);margin:28px 0 8px}
+.frame-wrap{overflow:auto;border:1px solid var(--ds-border);border-radius:var(--r-panel);background:var(--ds-surface);box-shadow:var(--shadow)}
+/* ---------- app frame ---------- */
+.app{width:1280px;height:820px;display:flex;flex-direction:column;background:var(--ds-background);position:relative}
+.toolbar{height:var(--toolbar-h);flex:none;display:flex;align-items:center;gap:8px;padding:0 12px;
+  background:var(--ds-surface);border-bottom:1px solid var(--ds-border)}
+.title-block{display:flex;align-items:baseline;gap:8px;min-width:0}
+.title-block .t{font-size:16px;font-weight:600;white-space:nowrap}
+.title-block .save{font-size:11px;color:var(--ds-text-secondary);white-space:nowrap}
+.toolbar .grow{flex:1}
+.tool-group{display:flex;align-items:center;gap:6px}
+.divider{width:1px;height:22px;background:var(--ds-border)}
+.icon-btn{width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;
+  border:0;background:transparent;border-radius:var(--r-control);color:var(--ds-text-secondary);cursor:pointer}
+.icon-btn:hover{background:var(--ds-surface-muted);color:var(--ds-text-primary)}
+.icon-btn[disabled]{opacity:.4;cursor:not-allowed}
+.main{flex:1;min-height:0;display:flex}
+.sidebar{width:var(--sidebar-w);flex:none;background:var(--ds-surface);border-right:1px solid var(--ds-border);
+  display:flex;flex-direction:column;overflow:hidden}
+.center{flex:1;min-width:0;position:relative;background:var(--ds-surface-muted);overflow:hidden}
+.inspector{width:var(--inspector-w);flex:none;background:var(--ds-surface);border-left:1px solid var(--ds-border);
+  display:flex;flex-direction:column;overflow:hidden}
+/* ---------- sidebar ---------- */
+.panel-head{display:flex;align-items:center;gap:6px;padding:12px 12px 6px;font-size:13px;font-weight:600}
+.panel-head .count{font-family:var(--mono);font-size:11px;color:var(--ds-text-secondary);font-weight:400}
+.side-section{padding:0 8px 8px}
+.src{display:flex;flex-direction:column;gap:2px;padding:6px 8px;border-radius:var(--r-control);cursor:pointer}
+.src:hover{background:var(--ds-surface-muted)}
+.src.selected{background:var(--ds-accent-muted)}
+.src .line1{display:flex;align-items:center;gap:6px;font-size:12px}
+.src .name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.src .line2{display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:11px;color:var(--ds-text-secondary)}
+.dot{width:8px;height:8px;border-radius:50%;flex:none;background:var(--ds-text-tertiary)}
+.dot.ok{background:var(--ds-success)} .dot.warn{background:var(--ds-warning)} .dot.err{background:var(--ds-error)}
+.outline{padding:0 8px 16px;overflow:auto}
+.outline-row{display:flex;align-items:center;gap:6px;padding:5px 8px;border-radius:var(--r-control);
+  font-size:12px;cursor:pointer;border:0;background:transparent;width:100%;text-align:left;color:var(--ds-text-primary)}
+.outline-row:hover{background:var(--ds-surface-muted)}
+.outline-row.selected{background:var(--ds-accent-muted)}
+.outline-row .kind{width:14px;height:14px;flex:none;display:inline-flex}
+.outline-row .txt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.outline-row .st{font-size:11px;color:var(--ds-text-secondary);white-space:nowrap}
+.outline-row .st.ok{color:var(--ds-success-text)} .outline-row .st.warn{color:var(--ds-warning-text)} .outline-row .st.err{color:var(--ds-error-text)}
+.icon-btn:focus-visible,.src:focus-visible,.input:focus-visible,.check:focus-visible,.outline-row:focus-visible{outline:2px solid var(--ds-accent);outline-offset:1px}
+.outline-row.disabled{opacity:.55}
+.outline-row .level{width:8px;flex:none}
+/* ---------- canvas ---------- */
+.grid{position:absolute;inset:0;background-image:radial-gradient(var(--ds-border) 1px,transparent 1px);background-size:16px 16px;opacity:.4}
+.canvas-top{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;gap:8px;padding:8px 12px;z-index:4}
+.running-strip{display:none;align-items:center;gap:8px;background:var(--ds-surface);border:1px solid var(--ds-border);
+  border-radius:var(--r-control);padding:4px 8px;box-shadow:var(--shadow);font-size:11px}
+.running-strip.show{display:flex}
+.spinner{width:10px;height:10px;border-radius:50%;border:1.5px solid var(--ds-accent);border-right-color:transparent;display:inline-block}
+.node{position:absolute;width:168px;height:72px;overflow:hidden;background:var(--ds-surface);border:1px solid var(--ds-border);
+  border-radius:var(--r-card);box-shadow:var(--shadow);padding:8px 8px 6px 12px;cursor:default}
+.node::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;border-radius:var(--r-card) 0 0 var(--r-card);background:var(--node-filter)}
+.node.selected{border:2px solid var(--ds-accent);background:var(--ds-accent-muted);box-shadow:none}
+.node.dim{opacity:.55}
+.node .nhead{display:flex;align-items:center;gap:8px;padding-right:76px}
+.node .nicon{width:22px;height:22px;flex:none;display:inline-flex;align-items:center;justify-content:center;color:var(--node-filter)}
+.node .ntitle{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.node .nsum{font-size:11px;color:var(--ds-text-secondary);margin:2px 0 0 28px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.node .nfoot{display:flex;align-items:center;gap:8px;margin:4px 0 0 28px;font-family:var(--mono);font-size:12px;color:var(--ds-text-secondary)}
+.node .badge{position:absolute;right:7px;top:7px;display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--ds-text-secondary);max-width:72px;white-space:nowrap;background:var(--ds-surface);padding:1px 3px;border-radius:var(--r-control)}
+.node .badge .dot{width:8px;height:8px}
+.node .badge.ok{color:var(--ds-success-text)} .node .badge.warn{color:var(--ds-warning-text)}
+.node .badge.err{color:var(--ds-error-text)}
+.node .warn-ico{position:absolute;right:8px;bottom:7px;font-size:11px;color:var(--ds-warning)}
+.port{position:absolute;width:24px;height:24px;top:50%;margin-top:-12px;display:flex;align-items:center;justify-content:center;cursor:crosshair}
+.port.in{left:-13px} .port.out{right:-13px}
+.port .hole{width:8px;height:8px;border-radius:50%;background:var(--ds-surface);border:1.5px solid var(--ds-text-secondary)}
+.node.selected .port .hole{border-color:var(--ds-accent)}
+.node.join .port.in.second{top:calc(50% + 14px)}
+.node.join .port.in.first{top:calc(50% - 14px)}
+.edge{position:absolute;inset:0;pointer-events:none;z-index:0}
+.edge path{fill:none;stroke:var(--ds-text-secondary);stroke-width:1.5;opacity:.7}
+.edge path.active{stroke:var(--ds-accent);stroke-width:2;opacity:1}
+.edge path.pending{stroke:var(--ds-error);stroke-dasharray:4 3;opacity:.9}
+.canvas-zoom{position:absolute;right:12px;bottom:12px;display:flex;align-items:center;gap:2px;background:var(--ds-surface);
+  border:1px solid var(--ds-border);border-radius:var(--r-control);box-shadow:var(--shadow);padding:2px}
+.canvas-zoom .val{font-family:var(--mono);font-size:11px;padding:0 6px;color:var(--ds-text-secondary)}
+.canvas-hint{position:absolute;left:12px;bottom:12px;font-size:11px;color:var(--ds-text-secondary)}
+.plane{position:absolute;inset:0;transform:scale(.9);transform-origin:0 0}
+/* ---------- inspector ---------- */
+.insp-head{padding:12px 12px 8px;border-bottom:1px solid var(--ds-border)}
+.insp-head .row{display:flex;align-items:center;gap:6px}
+.insp-head h3{font-size:16px;font-weight:600;margin:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.insp-head .kind{font-size:11px;color:var(--ds-text-secondary);margin-top:2px}
+.tabs{display:flex;gap:2px;padding:0 8px;border-bottom:1px solid var(--ds-border)}
+.tab{font:inherit;font-size:12px;padding:7px 8px 6px;border:0;background:transparent;color:var(--ds-text-secondary);cursor:pointer;border-bottom:2px solid transparent}
+.tab[aria-selected="true"]{color:var(--ds-accent-text);border-bottom-color:var(--ds-accent);font-weight:600}
+.tab .n{font-family:var(--mono);font-size:11px;color:var(--ds-text-secondary);margin-left:4px}
+.insp-body{flex:1;overflow:auto;padding:10px 12px}
+.banner{display:flex;gap:8px;padding:7px 8px;border-radius:var(--r-card);border:1px solid transparent;font-size:11px;margin-bottom:10px}
+.banner.warn{background:color-mix(in srgb,var(--ds-warning) 12%,transparent);border-color:color-mix(in srgb,var(--ds-warning) 35%,transparent);color:var(--ds-warning-text)}
+.banner.info{background:var(--ds-accent-muted);border-color:color-mix(in srgb,var(--ds-accent) 30%,transparent);color:var(--ds-accent-text)}
+.banner.err{background:color-mix(in srgb,var(--ds-error) 12%,transparent);border-color:color-mix(in srgb,var(--ds-error) 35%,transparent);color:var(--ds-error-text)}
+.banner b{display:block;font-weight:600}
+.sec{font-size:13px;font-weight:600;margin:12px 0 6px}
+.sec:first-child{margin-top:0}
+.field{margin-bottom:8px}
+.label{font-size:11px;color:var(--ds-text-secondary);margin-bottom:3px}
+.input{height:22px;border:1px solid var(--ds-border);border-radius:var(--r-control);background:var(--ds-surface);
+  display:flex;align-items:center;padding:0 7px;font-size:12px;color:var(--ds-text-primary)}
+.input.focus{outline:2px solid var(--ds-accent);outline-offset:1px}
+.input .chev{margin-left:auto;color:var(--ds-text-secondary);font-size:9px}
+.row2{display:flex;gap:6px}
+.row2>.field{flex:1}
+.checks{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12px}
+.check{display:flex;align-items:center;gap:5px}
+.box{width:13px;height:13px;border:1px solid var(--ds-text-secondary);border-radius:4px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;color:var(--ds-accent-contrast)}
+.box.on{background:var(--ds-accent-control);border-color:var(--ds-accent-control)}
+.note{font-size:11px;color:var(--ds-text-secondary);margin-top:4px}
+.insp-foot{flex:none;border-top:1px solid var(--ds-border);padding:8px 12px;display:flex;align-items:center;gap:6px;background:var(--ds-surface)}
+.insp-foot .grow{flex:1}
+.summary{display:flex;align-items:center;gap:8px;padding:8px;background:var(--ds-surface-muted);border:1px solid var(--ds-border);border-radius:var(--r-card);margin-bottom:10px}
+.kpi{display:flex;flex-direction:column;gap:1px}
+.kpi .v{font-family:var(--mono);font-size:12px}
+.kpi .l{font-size:11px;color:var(--ds-text-secondary)}
+.arrow{color:var(--ds-text-secondary)}
+table.preview{width:100%;border-collapse:collapse;font-size:11px}
+table.preview th{background:var(--ds-surface-muted);color:var(--ds-text-secondary);font-weight:600;text-align:left;
+  height:30px;padding:0 5px;border-bottom:1px solid var(--ds-border);white-space:nowrap;position:sticky;top:0}
+table.preview td{height:28px;padding:0 5px;border-bottom:1px solid var(--ds-border);white-space:nowrap;font-family:var(--mono);font-size:11px}
+table.preview td.null{color:var(--ds-text-secondary);font-family:var(--font)}
+table.preview td.empty{color:var(--ds-text-secondary)}
+table.preview td.invalid{color:var(--ds-warning-text)}
+table.preview td.txt{font-family:var(--font);font-size:11px}
+table.preview tr.sel td{background:var(--ds-accent-muted)}
+.legendline{display:flex;gap:10px;flex-wrap:wrap;font-size:10px;color:var(--ds-text-secondary);margin:6px 0 8px}
+.joincards{display:flex;gap:6px;margin-bottom:8px}
+.joincard{flex:1;border:1px solid var(--ds-border);border-radius:var(--r-card);padding:6px;font-size:11px;background:var(--ds-surface)}
+.joincard .h{display:flex;align-items:center;gap:4px;font-weight:600}
+.joincard .m{font-family:var(--mono);font-size:11px;color:var(--ds-text-secondary);margin-top:2px}
+.keypair{display:flex;align-items:center;gap:4px;margin-bottom:4px}
+.keypair .input{flex:1;min-width:0}
+.diag{display:grid;grid-template-columns:1fr auto;gap:3px 8px;font-size:11px;padding:8px;border:1px solid var(--ds-border);border-radius:var(--r-card);background:var(--ds-surface)}
+.diag .k{color:var(--ds-text-secondary)}
+.diag .v{font-family:var(--mono);text-align:right}
+.diag .v.bad{color:var(--ds-warning-text);font-weight:600}
+.issue{display:flex;gap:6px;padding:7px 0;border-bottom:1px solid var(--ds-border);font-size:11px}
+.issue .code{font-family:var(--mono);font-size:11px;color:var(--ds-text-secondary)}
+.issue .msg{margin-top:1px}
+.sev{width:7px;height:7px;border-radius:50%;margin-top:4px;flex:none;background:var(--ds-warning)}
+.sev-txt{font-size:11px;font-weight:600;margin-right:4px}
+.sev.err{background:var(--ds-error)} .sev.ok{background:var(--ds-success)} .sev.info{background:var(--ds-accent)}
+.empty-state{padding:18px 10px;text-align:center;color:var(--ds-text-secondary);font-size:12px}
+.empty-state b{display:block;color:var(--ds-text-primary);font-size:13px;margin-bottom:3px}
+.hidden{display:none!important}
+.note-outside{font-size:11px;color:var(--ds-text-secondary);margin:6px 0 0}
+@media (max-width:1360px){.wrap{max-width:none}}
+
+/* Supporting states (clean config, union, outline menu) */
+.support-grid{display:flex;gap:16px;flex-wrap:wrap;margin:16px 0 8px}
+.support-card{width:360px;border:1px solid var(--ds-border);border-radius:var(--r-panel);background:var(--ds-surface);overflow:hidden;box-shadow:var(--shadow)}
+.support-card .cap{padding:8px 12px;border-bottom:1px solid var(--ds-border);font-size:12px;color:var(--ds-text-secondary);background:var(--ds-surface-muted)}
+.support-card .body{padding:10px 12px}
+.menu-mock{width:220px;border:1px solid var(--ds-border);border-radius:var(--r-card);background:var(--ds-surface-elevated);box-shadow:var(--shadow);padding:4px;font-size:12px}
+.menu-mock .item{display:flex;align-items:center;justify-content:space-between;padding:5px 8px;border-radius:var(--r-control)}
+.menu-mock .item:hover{background:var(--ds-accent-muted)}
+.menu-mock .item .k{font-family:var(--mono);font-size:11px;color:var(--ds-text-secondary)}
+.keymap{font-size:12px;line-height:1.6}
+.keymap kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--ds-border);border-bottom-width:2px;border-radius:4px;padding:1px 4px;background:var(--ds-surface)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="doc-head">
+    <div>
+      <h1>DataPrep Studio — Workspace Prototype <span style="font-weight:400;color:var(--ds-text-secondary)">(P3 golden path)</span></h1>
+      <p>Hi-fi golden path only: <b>Add Data → Filter Rows → Select columns → Join → Output</b>. Data is the real
+      <span class="mono">orders.csv</span> / <span class="mono">customers.csv</span> shape used by the snapshots.
+      Tokens are exactly <span class="mono">docs/design/tokens.md</span> (FROZEN); no new colours.</p>
+      <div class="meta">TASK-P3-DESIGN · 1280×820 · light + dark · reviewable prototype, not production code</div>
+    </div>
+    <div class="spacer"></div>
+    <span class="pill">REVIEW</span>
+    <button class="btn" id="theme" type="button">Dark mode</button>
+  </header>
+
+  <div class="screenbar" role="group" aria-label="Prototype states">
+    <span class="label">Golden path screens:</span>
+    <button class="btn small" data-screen="configure" aria-pressed="true">1 · Configure</button>
+    <button class="btn small" data-screen="preview" aria-pressed="false">2 · Before / after</button>
+    <button class="btn small" data-screen="join" aria-pressed="false">3 · Join diagnostics</button>
+    <span class="spacer"></span>
+    <span class="note" style="margin:0">Tab through the frame: focus rings are visible on buttons, fields, rows and nodes. The Flow Outline (left) is the keyboard-complete alternative; the key map is below.</span>
+  </div>
+
+  <div class="frame-wrap">
+  <div class="app" role="group" aria-label="Workspace prototype, 1280 by 820: toolbar, data sources and flow outline sidebar, canvas with five nodes, inspector for the selected Filter Rows step.">
+    <!-- toolbar -->
+    <div class="toolbar">
+      <div class="title-block">
+        <span class="t">Flow — Untitled</span>
+        <span class="save">Session only · not saved</span>
+      </div>
+      <div class="grow"></div>
+      <div class="tool-group">
+        <button class="btn" type="button">Add Data</button>
+        <button class="btn primary" type="button">Add Step</button>
+        <button class="btn" type="button">Run</button>
+        <button class="btn" type="button" disabled title="Undo arrives in P4">Undo</button>
+        <button class="btn" type="button" disabled title="Redo arrives in P4">Redo</button>
+        <button class="btn" type="button">Export</button>
+        <span class="divider"></span>
+        <button class="icon-btn" type="button" aria-label="Collapse sidebar" title="Collapse sidebar">◧</button>
+        <button class="icon-btn" type="button" aria-label="Appearance" title="Appearance">◐</button>
+        <button class="icon-btn" type="button" aria-label="Collapse inspector" title="Collapse inspector">◨</button>
+      </div>
+    </div>
+
+    <div class="main">
+      <!-- sidebar -->
+      <aside class="sidebar">
+        <div class="panel-head">Data Sources <span class="count">3</span></div>
+        <div class="side-section">
+          <div class="src selected" tabindex="0">
+            <div class="line1"><span class="dot ok"></span><span class="name">orders.csv</span></div>
+            <div class="line2">7,992 × 12 · succeeded · pinned</div>
+          </div>
+          <div class="src" tabindex="0">
+            <div class="line1"><span class="dot ok"></span><span class="name">customers.csv</span></div>
+            <div class="line2">180 × 8 · succeeded</div>
+          </div>
+          <div class="src" tabindex="0">
+            <div class="line1"><span class="dot warn"></span><span class="name">returns_2025.csv</span></div>
+            <div class="line2">5,000 × 11 · partial preview</div>
+          </div>
+        </div>
+        <div class="panel-head" style="padding-top:10px">Flow Outline <span class="count">6</span></div>
+        <div class="outline">
+          <button class="outline-row" type="button"><span class="level"></span><span class="kind" style="color:var(--node-input)">▣</span><span class="txt">orders.csv</span><span class="st ok">✓ succeeded</span></button>
+          <button class="outline-row selected" type="button" aria-current="true"><span class="level" style="width:16px"></span><span class="kind" style="color:var(--node-filter)">▤</span><span class="txt">Filter Rows</span><span class="st warn">↻ stale</span></button>
+          <button class="outline-row" type="button"><span class="level" style="width:24px"></span><span class="kind" style="color:var(--node-select)">▦</span><span class="txt">Select columns</span><span class="st warn">↻ stale</span></button>
+          <button class="outline-row" type="button" style="padding-left:32px"><span class="kind" style="color:var(--node-input)">▣</span><span class="txt">customers.csv</span><span class="st ok">✓ succeeded</span></button>
+          <button class="outline-row" type="button" style="padding-left:24px"><span class="kind" style="color:var(--node-join)">⧉</span><span class="txt">Join customers</span><span class="st ok">✓ succeeded</span></button>
+          <button class="outline-row" type="button" style="padding-left:32px"><span class="kind" style="color:var(--node-output)">▣</span><span class="txt">Output</span><span class="st">idle</span></button>
+          <div class="note" style="padding:8px 8px 0">Every canvas action also exists here: rename, duplicate, disable, delete, run from here, connect to…</div>
+        </div>
+      </aside>
+
+      <!-- canvas -->
+      <section class="center" aria-label="Flow canvas">
+        <div class="grid"></div>
+        <div class="canvas-top">
+          <div class="running-strip" id="running"><span class="spinner"></span><span>Running <b>2 of 4</b> · Filter Rows</span><button class="btn small" type="button">Cancel</button></div>
+        </div>
+        <div class="plane">
+        <svg class="edge" width="720" height="768" viewBox="0 0 720 768" aria-hidden="true">
+          <path d="M184 106 C 192 106, 192 82, 200 82" />
+          <path d="M368 82 L 384 82" />
+          <path class="active" d="M552 82 C 596 82, 552 262, 568 262" />
+          <path d="M184 336 C 360 336, 420 274, 568 274" />
+          <path d="M736 286 C 800 286, 800 392, 568 392" />
+        </svg>
+
+        <!-- nodes -->
+        <div class="node" style="left:16px;top:70px" tabindex="0" aria-label="orders.csv, input, succeeded, 7,992 rows, 12 columns">
+          <span style="position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--node-input);border-radius:6px 0 0 6px"></span>
+          <div class="nhead"><span class="nicon" style="color:var(--node-input)">▣</span><span class="ntitle">orders.csv</span></div>
+          <div class="nsum">CSV · comma · header</div>
+          <div class="nfoot">7,992 × 12</div>
+          <span class="badge ok"><span class="dot ok"></span>succeeded</span>
+          <span class="port out" title="Drag to connect"><span class="hole"></span></span>
+        </div>
+
+        <div class="node selected" style="left:200px;top:46px;border-color:var(--ds-accent)" tabindex="0" aria-label="Filter Rows, filter, stale, 4,795 rows, 12 columns">
+          <span style="position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--node-filter);border-radius:6px 0 0 6px"></span>
+          <div class="nhead"><span class="nicon" style="color:var(--node-filter)">▤</span><span class="ntitle">Filter Rows</span></div>
+          <div class="nsum">status equals paid</div>
+          <div class="nfoot">4,795 × 12</div>
+          <span class="badge warn"><span class="dot warn"></span>stale</span>
+          <span class="port in"><span class="hole"></span></span>
+          <span class="port out"><span class="hole"></span></span>
+        </div>
+
+        <div class="node" style="left:384px;top:46px" tabindex="0" aria-label="Select columns, select columns, stale">
+          <span style="position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--node-select);border-radius:6px 0 0 6px"></span>
+          <div class="nhead"><span class="nicon" style="color:var(--node-select)">▦</span><span class="ntitle">Select columns</span></div>
+          <div class="nsum">Keep 7 of 12</div>
+          <div class="nfoot">— × 7</div>
+          <span class="badge warn"><span class="dot warn"></span>stale</span>
+          <span class="port in"><span class="hole"></span></span>
+          <span class="port out"><span class="hole"></span></span>
+        </div>
+
+        <div class="node" style="left:16px;top:300px" tabindex="0" aria-label="customers.csv, input, succeeded, 180 rows, 8 columns">
+          <span style="position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--node-input);border-radius:6px 0 0 6px"></span>
+          <div class="nhead"><span class="nicon" style="color:var(--node-input)">▣</span><span class="ntitle">customers.csv</span></div>
+          <div class="nsum">CSV · comma · header</div>
+          <div class="nfoot">180 × 8</div>
+          <span class="badge ok"><span class="dot ok"></span>succeeded</span>
+          <span class="port out"><span class="hole"></span></span>
+        </div>
+
+        <div class="node join" style="left:568px;top:214px" tabindex="0" aria-label="Join customers, join, succeeded, 4,795 rows, 14 columns">
+          <span style="position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--node-join);border-radius:6px 0 0 6px"></span>
+          <div class="nhead"><span class="nicon" style="color:var(--node-join)">⧉</span><span class="ntitle">Join customers</span></div>
+          <div class="nsum">Inner · customer_id</div>
+          <div class="nfoot">4,795 × 14</div>
+          <span class="badge ok"><span class="dot ok"></span>succeeded</span>
+          <span class="port in first" title="Left input"><span class="hole"></span></span>
+          <span class="port in second" title="Right input"><span class="hole"></span></span>
+          <span class="port out"><span class="hole"></span></span>
+        </div>
+
+        <div class="node" style="left:568px;top:344px" tabindex="0" aria-label="Output, output, idle">
+          <span style="position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--node-output);border-radius:6px 0 0 6px"></span>
+          <div class="nhead"><span class="nicon" style="color:var(--node-output)">▣</span><span class="ntitle">Output</span></div>
+          <div class="nsum">Final result</div>
+          <div class="nfoot">— × —</div>
+          <span class="badge"><span class="dot"></span>idle</span>
+          <span class="port in"><span class="hole"></span></span>
+        </div>
+
+        </div>
+        <div class="canvas-zoom"><button class="icon-btn" type="button" aria-label="Zoom out">−</button><span class="val">90%</span><button class="icon-btn" type="button" aria-label="Zoom in">+</button><span class="divider" style="height:14px"></span><button class="btn small" type="button">Fit</button></div>
+        <div class="canvas-hint">Drag background to pan · ⌘-scroll to zoom · arrow keys move selection</div>
+      </section>
+
+      <!-- inspector -->
+      <aside class="inspector" aria-label="Inspector">
+        <div class="insp-head">
+          <div class="row"><h3 id="insp-title">Filter Rows</h3><button class="icon-btn" type="button" aria-label="Collapse inspector">×</button></div>
+          <div class="kind" id="insp-kind">Clean · filter · selected step</div>
+        </div>
+        <div class="tabs" role="tablist">
+          <button class="tab" role="tab" aria-selected="true" id="tab-config" data-tab="config">Config</button>
+          <button class="tab" role="tab" aria-selected="false" id="tab-preview" data-tab="preview">Preview</button>
+          <button class="tab" role="tab" aria-selected="false" id="tab-diag" data-tab="diag">Diagnostics <span class="n">2</span></button>
+        </div>
+
+        <!-- CONFIG (filter) -->
+        <div class="insp-body" id="pane-config">
+          <div class="banner warn"><span>▲</span><div><b>Unapplied changes</b>Preview them on the input, or Apply to update the flow. Nothing has run.</div></div>
+          <div class="sec">Required</div>
+          <div class="field"><div class="label">Column</div><div class="input focus" tabindex="0">status <span class="chev">▾</span></div></div>
+          <div class="row2">
+            <div class="field"><div class="label">Operator</div><div class="input" tabindex="0">equals <span class="chev">▾</span></div></div>
+            <div class="field"><div class="label">Value</div><div class="input" tabindex="0">paid</div></div>
+          </div>
+          <div class="note">NULL is never equal to NULL. Empty string <span class="mono">""</span> is not NULL.</div>
+          <div class="sec">Validation</div>
+          <div class="banner info" style="margin-bottom:0"><span>✓</span><div><b>Ready</b>Column <span class="mono">status</span> exists (string).</div></div>
+          <div class="sec" style="margin-top:12px">Last run</div>
+          <div class="summary">
+            <div class="kpi"><span class="v">7,992</span><span class="l">input rows</span></div><span class="arrow">→</span>
+            <div class="kpi"><span class="v">4,795</span><span class="l">output rows</span></div><span class="arrow">·</span>
+            <div class="kpi"><span class="v">12 → 12</span><span class="l">columns</span></div>
+          </div>
+          <div class="note">Last run used the applied configuration (status = paid). The draft above (refunded) has <b>not</b> been previewed; press Preview changes to compute its summary.</div>
+          <details style="margin-top:10px"><summary style="font-size:12px;color:var(--ds-text-secondary);cursor:pointer">Advanced settings</summary><div class="note" style="margin-top:6px">String comparisons are case-sensitive in this build. Date values accept ISO 8601 or <span class="mono">yyyy-MM-dd</span>.</div></details>
+        </div>
+
+        <!-- PREVIEW (before/after) -->
+        <div class="insp-body hidden" id="pane-preview">
+          <div class="summary">
+            <div class="kpi"><span class="v">7,992</span><span class="l">input rows</span></div><span class="arrow">→</span>
+            <div class="kpi"><span class="v">4,795</span><span class="l">output rows</span></div><span class="arrow">·</span>
+            <div class="kpi"><span class="v">12 → 12</span><span class="l">columns</span></div>
+          </div>
+          <div class="banner info"><span>i</span><div><b>Aggregate summary</b>Cell-level diff needs stable row lineage (not in this build). Showing the first rows of the output.</div></div>
+          <div class="legendline"><span><span class="mono">NULL</span> = missing</span><span><span class="mono">""</span> = empty string</span><span style="color:var(--ds-warning-text)">▲ invalid = kept original</span></div>
+          <table class="preview" aria-label="Preview of the filtered result, first rows">
+            <thead><tr><th>order_id</th><th>status</th><th>total</th><th>note</th></tr></thead>
+            <tbody>
+              <tr class="sel"><td>100001</td><td class="txt">paid</td><td>17.20</td><td class="txt">gift wrap</td></tr>
+              <tr><td>100002</td><td class="txt">paid</td><td>34.40</td><td class="null">NULL</td></tr>
+              <tr><td>100003</td><td class="txt">paid</td><td>51.60</td><td class="empty">""</td></tr>
+              <tr><td>100005</td><td class="txt">paid</td><td>86.00</td><td class="invalid">▲ n/a</td></tr>
+              <tr><td>100006</td><td class="txt">paid</td><td>103.20</td><td class="txt">call before</td></tr>
+            </tbody>
+          </table>
+          <div class="note" style="margin-top:6px">Preview only · source file unchanged. Showing 5 of 4,795 rows; bounded preview is 100.</div>
+          <div class="sec" style="margin-top:12px">Warnings</div>
+          <div class="note">None for this step.</div>
+        </div>
+
+        <!-- DIAGNOSTICS -->
+        <div class="insp-body hidden" id="pane-diag">
+          <div class="issue"><span class="sev"></span><div><div class="code"><span class="sev-txt">Warning</span>filter.nullComparison</div><div class="msg">3,197 rows were removed because <span class="mono">status</span> did not equal <span class="mono">paid</span>. NULL keys never compare equal.</div></div></div>
+          <div class="issue"><span class="sev info"></span><div><div class="code"><span class="sev-txt">Info</span>preview.bounded</div><div class="msg">Preview is limited to 100 rows. Run to materialise the full result.</div></div></div>
+          <div class="empty-state" style="margin-top:16px"><b>No errors for this node.</b>Warnings are listed above in execution order.</div>
+        </div>
+
+        <!-- JOIN config (screen 3) -->
+        <div class="insp-body hidden" id="pane-join">
+          <div class="banner info"><span>✓</span><div><b>Ready</b>Both inputs are connected and the applied configuration is valid.</div></div>
+          <div class="sec">Inputs</div>
+          <div class="joincards">
+            <div class="joincard"><div class="h"><span class="dot ok"></span>Select columns</div><div class="m">4,795 × 7 · left</div></div>
+            <div class="joincard"><div class="h"><span class="dot ok"></span>customers.csv</div><div class="m">180 × 8 · right</div></div>
+          </div>
+          <div class="field"><div class="label">Right input</div><div class="input" tabindex="0">customers.csv <span class="chev">▾</span></div></div>
+          <div class="sec">Keys</div>
+          <div class="keypair"><div class="input" tabindex="0">customer_id</div><span class="arrow">=</span><div class="input" tabindex="0">customer_id</div><button class="icon-btn" type="button" aria-label="Remove key pair">−</button></div>
+          <button class="btn small" type="button">+ Add key pair</button>
+          <div class="field" style="margin-top:8px"><div class="label">Join type</div><div class="input" tabindex="0">Inner <span class="chev">▾</span></div></div>
+          <div class="note">NULL keys never match. Rows with a NULL key count as unmatched on both sides. Right key columns are omitted when the left has the same name; other collisions get <span class="mono">_right</span>.</div>
+          <div class="sec">Join diagnostics</div>
+          <div class="diag">
+            <div class="k">Left rows</div><div class="v">4,795</div>
+            <div class="k">Right rows</div><div class="v">180</div>
+            <div class="k">Matched left rows</div><div class="v">4,795</div>
+            <div class="k">Unmatched left</div><div class="v">0</div>
+            <div class="k">Unmatched right</div><div class="v">0</div>
+            <div class="k">Duplicate key groups (L / R)</div><div class="v">180 / 0</div>
+            <div class="k">Output rows</div><div class="v">4,795</div>
+          </div>
+          <div class="banner info" style="margin-top:8px"><span>i</span><div><b>No many-to-many expansion</b>The right keys are unique, so duplicate left keys do not multiply rows. A warning appears only when both sides contain duplicate key groups.</div></div>
+        </div>
+
+        <div class="insp-foot">
+          <button class="btn" type="button" id="foot-revert">Revert</button>
+          <span class="grow"></span>
+          <button class="btn" type="button" id="foot-preview">Preview changes</button>
+          <button class="btn primary" type="button" id="foot-apply">Apply</button>
+        </div>
+      </aside>
+    </div>
+  </div>
+  </div>
+  <p class="note-outside">Screen 1: staged filter config (dirty). Screen 2: before/after after Preview changes. Screen 3: Join step with a second input, exact diagnostics and the many-to-many warning. Theme toggle is in the top-right.</p>
+
+  <h2 class="caption">Supporting states (inspector crops, not full frames)</h2>
+  <div class="support-grid">
+    <div class="support-card" aria-label="Clean configuration state: Apply disabled, Revert disabled, Preview enabled">
+      <div class="cap">S-1 · Clean configuration (ST-23, P0)</div>
+      <div class="body">
+        <div class="banner info" style="margin-bottom:8px"><span>✓</span><div><b>Ready</b>Configuration matches the applied step. Nothing to apply.</div></div>
+        <div class="field"><div class="label">Column</div><div class="input">status <span class="chev">▾</span></div></div>
+        <div class="row2"><div class="field"><div class="label">Operator</div><div class="input">equals <span class="chev">▾</span></div></div>
+        <div class="field"><div class="label">Value</div><div class="input">paid</div></div></div>
+        <div class="note">Apply is disabled because the draft equals the saved operation. Revert is disabled too; Preview changes stays available.</div>
+        <div style="display:flex;gap:6px;margin-top:10px"><button class="btn" type="button" disabled>Revert</button><span class="spacer" style="flex:1"></span><button class="btn" type="button">Preview changes</button><button class="btn primary" type="button" disabled>Apply</button></div>
+      </div>
+    </div>
+
+    <div class="support-card" aria-label="Union inspector with a type conflict and source provenance column">
+      <div class="cap">S-2 · Union inspector (ST-35, §4.6)</div>
+      <div class="body">
+        <div class="banner err" style="margin-bottom:8px"><span>×</span><div><b>Type conflict</b>Column <span class="mono">region</span> is <span class="mono">string</span> in orders.csv but <span class="mono">integer</span> in returns_2025.csv. Union cannot continue.</div></div>
+        <div class="joincards">
+          <div class="joincard"><div class="h"><span class="dot ok"></span>orders.csv</div><div class="m">7,992 × 12</div></div>
+          <div class="joincard"><div class="h"><span class="dot ok"></span>returns_2025.csv</div><div class="m">5,500 × 11</div></div>
+        </div>
+        <div class="check" style="margin:6px 0"><span class="box on">✓</span> Match columns by exact name</div>
+        <div class="note">Missing columns are filled with NULL. A provenance column <span class="mono">_source</span> is added with values <span class="mono">input_1</span>, <span class="mono">input_2</span> … (suffix if the name already exists). Names never collide silently.</div>
+        <div style="display:flex;gap:6px;margin-top:10px"><button class="btn" type="button" disabled>Revert</button><span class="spacer" style="flex:1"></span><button class="btn" type="button" disabled>Preview changes</button><button class="btn primary" type="button" disabled>Apply</button></div>
+      </div>
+    </div>
+
+    <div class="support-card" aria-label="Flow Outline row context menu and keyboard map">
+      <div class="cap">S-3 · Flow Outline actions + keyboard parity (D21/A1/A9)</div>
+      <div class="body" style="display:flex;gap:12px;align-items:flex-start">
+        <div class="menu-mock" role="menu" aria-label="Flow outline row actions">
+          <div class="item" role="menuitem">Configure <span class="k">↵</span></div>
+          <div class="item" role="menuitem">Run from here <span class="k">⌘R</span></div>
+          <div class="item" role="menuitem">Rename… <span class="k">F2</span></div>
+          <div class="item" role="menuitem">Duplicate <span class="k">⌘D</span></div>
+          <div class="item" role="menuitem">Disable (bypass) <span class="k">⌘⇧D</span></div>
+          <div class="item" role="menuitem">Connect to… <span class="k">⌘K</span></div>
+          <div class="item" role="menuitem">Delete <span class="k">⌫</span></div>
+        </div>
+        <div class="keymap">
+          <div><kbd>Tab</kbd> toolbar → outline → canvas → inspector</div>
+          <div><kbd>↑</kbd><kbd>↓</kbd> move outline/canvas selection</div>
+          <div><kbd>↵</kbd> configure selected step</div>
+          <div><kbd>Shift</kbd>+<kbd>F10</kbd> open row menu</div>
+          <div><kbd>Esc</kbd> cancel connect / clear selection</div>
+          <div><kbd>⌘⇧A</kbd> Add Step · <kbd>⌘R</kbd> Run</div>
+          <div class="note">Every canvas action has a row-menu equivalent; nodes and rows expose title, kind, status and counts as text.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <h2 class="caption">What this prototype deliberately does not show</h2>
+  <p class="note-outside">
+    Undo/redo and project save/open (P4) are disabled, not faked. Explore↔Prepare is one shell in P4; this slice runs
+    Workspace by default and Explore via <span class="mono">--explore</span>. No cell-level diff (needs row lineage).
+    Node disabled = bypass and union adds a <span class="mono">_source</span> provenance column — both need one-line
+    owner ratification with FROZEN (review-checklist D10/D13).
+  </p>
+</div>
+
+<script>
+(function(){
+  var themeBtn=document.getElementById('theme');
+  themeBtn.addEventListener('click',function(){
+    var dark=document.documentElement.getAttribute('data-theme')==='dark';
+    document.documentElement.setAttribute('data-theme',dark?'light':'dark');
+    themeBtn.textContent=dark?'Dark mode':'Light mode';
+  });
+  var tabs=[].slice.call(document.querySelectorAll('.tab'));
+  var panes={config:document.getElementById('pane-config'),preview:document.getElementById('pane-preview'),diag:document.getElementById('pane-diag')};
+  var joinPane=document.getElementById('pane-join');
+  function selectTab(name){
+    tabs.forEach(function(t){t.setAttribute('aria-selected',t.dataset.tab===name?'true':'false');});
+    Object.keys(panes).forEach(function(k){panes[k].classList.toggle('hidden',k!==name);});
+    joinPane.classList.add('hidden');
+  }
+  tabs.forEach(function(t){t.addEventListener('click',function(){selectTab(t.dataset.tab);});});
+  var screens=[].slice.call(document.querySelectorAll('[data-screen]'));
+  screens.forEach(function(btn){
+    btn.addEventListener('click',function(){
+      screens.forEach(function(b){b.setAttribute('aria-pressed',b===btn?'true':'false');});
+      var s=btn.dataset.screen;
+      document.getElementById('insp-title').textContent=s==='join'?'Join customers':'Filter Rows';
+      document.getElementById('insp-kind').textContent=s==='join'?'Combine · join · selected step':'Clean · filter · selected step';
+      document.getElementById('pane-join').classList.toggle('hidden',s!=='join');
+      if(s==='join'){Object.keys(panes).forEach(function(k){panes[k].classList.add('hidden');});
+        tabs.forEach(function(t){t.setAttribute('aria-selected',t.dataset.tab==='config'?'true':'false');});}
+      else if(s==='preview'){selectTab('preview');}
+      else {selectTab('config');}
+      document.getElementById('foot-revert').style.visibility=s==='preview'?'hidden':'visible';
+      document.getElementById('foot-apply').textContent=s==='join'?'Apply & Run':'Apply';
+    });
+  });
+})();
+</script>
+</body>
+</html>

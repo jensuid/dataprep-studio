@@ -7,7 +7,7 @@
 
 | Item | Nilai |
 |---|---|
-| Milestone aktif | **P2 — Data Engine & Explore (gate UI CLOSED)** — engine PASS-WITH-CAVEATS; gate UI **PASS-WITH-CAVEATS, DIRATIFIKASI owner 2026-12-02 (DEC-BRIEF-18)**, tag `p2-ui-gate`; verify **245/245**. **P3 boleh dimulai.** |
+| Milestone aktif | **P3 — Workspace / visual canvas** — Design Spike **FROZEN 2026-12-02** (owner + D10/D13, DEC-BRIEF-19); execution engine + UI slice **DONE**; gate P3 belum dijalankan. Verify **322/322** (P2 245 + Execution 59 + Workspace 18). |
 | Spek acuan | `DataPrep_Studio_Improved_Software_Specification_v2.md` + `docs/plan/01-implementation-plan.md` |
 | Phase 0 | SELESAI — Conditional Go; laporan `docs/phase-0/`; spike `spikes/` |
 | Protokol eksekusi | **NORMATIF** — `docs/EXECUTION_PROTOCOL.md` (diratifikasi owner) |
@@ -45,16 +45,17 @@
 | TASK-P2-GATE-UI (round 3) | **PASS-WITH-CAVEATS** (2026-12-02) — dua reviewer independen §7: visual/UX/a11y dan contract/security, **0 blocking/0 major**; 245/245; 33 PNG. Konfirmasi: folder destination ditolak UI+engine (folder utuh), write-failure 30 nyata, policies 31/33, `""` 26 terseleksi, loading state benar, evicted/reload reset, build tree 0 file/history bersih. Laporan: `ui-gate-report-round3.md` (konsolidasi), `-round3-visual.md`, `-round3-contract.md`. **Menunggu ratifikasi owner C-01..C-04.** |
 | TASK-P2-REM-6 | Remediasi gate UI r2: tolak destination folder/direktori di `validate()`, `canExport`, dan `DataEngine.exportCSV` (invalidOperation, test UI+engine); snapshot 30 memakai parent read-only nyata (write error terlihat, banner di atas form); reset filter/sort/search/profil di cabang **evicted** dan saat reload + regression test; reset `isProfileRunning`/progress di adopt/select; loading grid tidak lagi menampilkan empty/"Rows 0 of 0"; loading strip `.contain`; menu over-budget 24; snapshot 31 policies + 33 types (anchor + settle), 26 memilih sel `""`; **purge `.build-dsh2` dari index/commit**, `.gitignore /.build*/`. Total **41 test UI / 245/245**, evidence **33 PNG**. | commit `ffd7339`; round-3 review pending (P3 blocked) |
 
+| TASK-P3-DESIGN | Design Spike Workspace **FROZEN 2026-12-02** (owner sign-off; DEC-BRIEF-19): 12 wireframe frame + prototype golden path + S-1 clean config/S-2 union/S-3 outline key map; arah A (canvas-first + outline aksesibel); D1–D25; dua review independen PASS-WITH-CAVEATS dan semua R1/RV major ditutup (`design-review-round1-response.md`). D10 disabled=bypass + D13 union `_source=input_1..n` diratifikasi owner. |
+| TASK-P3-001 | **Execution engine** (`Sources/Execution/`): 9 operasi MVP deterministik (filter semua operator/null semantics, select/remove, cleanup, null, dedupe first/last, type conversion 3 policy, split, join inner/left termasuk duplicate/null key/collision, union exact-name + `_source`), output/disabled bypass, cache signature (posisi/title tidak invalidasi), invalidasi node+downstream, cancel antar-node, statuses/diagnostics, before/after summary + join diagnostics. **59 test** `ExecutionTests`; verify hijau (P3-001). |
+| TASK-P3-002 | **[UI] Workspace slice** (`Sources/WorkspaceUI/` + app default Workspace; `--explore` preserved): 4-region shell, canvas node cards/edges/pan/zoom/fit/drag/click-connect, Flow Outline aksesibel (row Buttons + context menu), inspector Config/Preview/Diagnostics staged (Preview changes / Apply / Apply&Run / Revert), before/after aggregate + sample, join diagnostics (duplicate key groups/many-to-many), run/cancel/stale/disabled/missing-input/connect-invalid/empty states, import/export reuse P2. **18 test** UI; **16 PNG** `docs/phase-3/ui-evidence/` + `a11y-checklist.md`; `scripts/workspace-snapshots.sh`. |
+
 ## Sedang di Tengah
 
-Tidak ada card IN-PROGRESS. **Gate UI P2 ditutup PASS-WITH-CAVEATS (owner-ratified DEC-BRIEF-18, tag `p2-ui-gate`)**: 0 blocking/0 major, verify 245/245, 33 screenshot. **P3 boleh dimulai.** Residual C-02/C-03 di backlog, C-04 → P4.
+Tidak ada card IN-PROGRESS. **P3 design FROZEN; execution engine + UI slice selesai & terverifikasi (322/322).** Gate P3 (review independen visual/UX/a11y + contract/correctness) belum dijalankan. Residual P3 (native VoiceOver/key-window, undo/save/unified shell, large-graph perf) tercatat di backlog.
 
 ## Keputusan Tertunda (DEC-BRIEF)
 
-Tidak ada. **DEC-BRIEF-18 DIRATIFIKASI owner 2026-12-02 (opsi A)**: gate UI r3 PASS-WITH-CAVEATS
-diterima; C-01 engine directory guard (+5 baris pasca-engine-gate) diratifikasi, C-02/C-03 masuk
-backlog, C-04 (live VoiceOver/key-window focus) → P4. Tag `p2-ui-gate`. DEC-BRIEF-8..17 + FROZEN
-Explore juga sudah diratifikasi (lihat `docs/plan/decision-log.md`).
+Tidak ada. **DEC-BRIEF-19 DIRATIFIKASI owner 2026-12-02**: Design Spike Workspace FROZEN (12 frame + prototype + S-1/S-2/S-3); **D10 node disabled = bypass**, **D13 union `_source` = `input_1..n`** (suffix `_source_2` bila tabrakan); N4–N8 → P4/future. DEC-BRIEF-8..18 + FROZEN P1/Explore juga sudah diratifikasi (lihat `docs/plan/decision-log.md`).
 
 ## Checklist P2-001 — hasil eksekusi (2026-12-01)
 
@@ -133,6 +134,10 @@ r4 findings: 0 blocking/0 major/4 minor. N-19/N-20 dikoreksi; **N-21/N-22 ditutu
 | P2-002 residual: default profiling thresholds | Default 100k/10k diwarisi scaffold; belum divalidasi benchmark. Configurable, tetapi angka final menunggu pengukuran P6. |
 | P2-002 residual: UI wiring | Preview/profiling/metadata contract belum dikonsumsi UI; menunggu Design Spike Explore FROZEN + card `[UI]`. |
 
+| P3 residual: native VoiceOver/key-window focus | A1/A2/A10 diimplementasi + label diuji; sesi headless tidak dapat merekam ucapan VoiceOver atau window key. Bukti native → P4 (preseden F-21). |
+| P3 residual: undo/redo + save/open + unified shell | Tombol Undo/Redo disabled (P4); Workspace session-only; Explore via `--explore`; panel sizes belum dipersist. |
+| P3 residual: large-graph perf | Canvas fit/pan dan join/union dieksekusi di fixture kecil; belum ada benchmark graph besar/1M row. → P6. |
+| P3 residual: export context for pipeline nodes | `ExportContext` pipeline memakai config nil/selectedProfile nil; export sheet tetap aman (source protection P2), metadata pipeline lengkap → P4. |
 | UI residual: live VoiceOver + native key-window focus | A4/A5 telah diimplementasi + label diuji, tetapi sesi headless tidak dapat merekam ucapan VoiceOver atau window key. F-21 mengizinkan bukti native itu di P4; lihat `a11y-checklist.md` §4. |
 | Gate UI r3 C-02: `CSVExport` direct + TOCTOU | `DataEngine.exportCSV` sudah menolak direktori, tetapi pemakai `CSVExport` level rendah tidak; check→`replaceItemAt` masih dapat digantikan file/folder yang muncul di antaranya (pre-existing). Engine backlog P4/P6. |
 | Gate UI r3 C-03: minor UI/polish | Invalid cell menampilkan original (bukan `⚠ n/a`), `page.limit` tidak dipakai, late import-preview guard, sidebar Reload tombstone, announcement evict/import, cancel focus, reload `isActive` race, test M-04/error-focus. Backlog P4. |
@@ -140,5 +145,5 @@ r4 findings: 0 blocking/0 major/4 minor. N-19/N-20 dikoreksi; **N-21/N-22 ditutu
 
 ## Card Berikutnya
 
-1. **P3 — Workspace / visual canvas** — design spike Workspace (D) lalu slice `[UI]`; tidak ada blocker P2.
-2. Backlog P4 (a11y native, minor UI) dan engine (CSVExport/TOCTOU) mengikuti `ui-gate-report-round3.md` §3.
+1. **TASK-P3-GATE** — review independen (§7) visual/UX/a11y + contract/correctness untuk slice P3; verifikasi klaim card; temuan masuk STATE; verdict PASS/FAIL.
+2. Backlog P4 (a11y native, minor UI, undo/save/unified shell) dan engine (CSVExport/TOCTOU) mengikuti `ui-gate-report-round3.md` §3.

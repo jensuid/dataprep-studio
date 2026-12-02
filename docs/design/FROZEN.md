@@ -83,3 +83,33 @@ Owner menyetujui rekomendasi Design Spike Explore (`docs/design/explore/`, commi
 - **A11y A1–A12:** rencana disetujui; bukti implementasi (keyboard, VoiceOver, target 24×24, Reduce Motion) wajib saat `[UI]`.
 
 **Artefak terkunci:** `docs/design/explore/` (revisi 2, commit `b398cbc`) + review r1–r3. **Card `[UI]` TASK-P2-005 dibuka** setelah entri ini; perubahan visual setelah FROZEN memerlukan review owner eksplisit (C5).
+
+---
+
+## P3 Workspace — FROZEN 2026-12-02 (owner visual sign-off + D10/D13 ratification)
+
+Owner menyetujui Design Spike Workspace (`docs/design/workspace/`) setelah dua review independen
+(UX + visual/token) PASS-WITH-CAVEATS dan respons revisi `design-review-round1-response.md`.
+**Caveat yang dikunci saat FROZEN:**
+
+| # | Keputusan |
+|---|---|
+| W1 | IA Workspace: canvas tengah; Data Sources + Flow Outline kiri; inspector Config/Preview/Diagnostics kanan (Arah A). |
+| W2 | Staged config: Preview changes (tidak commit) / Apply (commit → stale) / Revert; tidak run per keystroke; Run hanya stale + downstream. |
+| W3 | Node card 168×72: surface + 3px type bar + ikon + label; status badge sudut kanan-atas + ikon peringatan; counts mono 12. |
+| W4 | Flow Outline = alternatif aksesibel penuh (keyboard/menu baris; focus order + key map S-3). |
+| W5 | Before/after = ringkasan agregat + sample + label lineage; tidak ada klaim cell diff. |
+| W6 | Join: null key tidak match; duplicate key **groups** per sisi; warning many-to-many hanya bila group >1 di kedua sisi; `_right` collision; diagnostik exact. |
+| W7 | Cancel kooperatif antar-node: node in-flight selesai, tanpa partial result; hasil selesai dipertahankan. |
+| W8 | **D10 (ratifikasi owner): node disabled = bypass** — output = input pertama, status `disabled`, diagnostic `disabled.bypass`. |
+| W9 | **D13 (ratifikasi owner): union menambah `_source` = `input_1..n`** sesuai urutan input, suffix `_source_2` bila nama sudah ada; tipe bentrok = error. |
+| W10 | Session-only; Undo/Redo disabled (P4); save/open, unified Explore shell, row lineage → P4/future. |
+
+**Artefak terkunci:** `docs/design/workspace/` (README, flow, directions, wireframes 12 frame,
+prototype + S-1/S-2/S-3, state-inventory, token-mapping, prototype-hooks, review-checklist,
+design-review-round1*.md, response). Perubahan visual setelah FROZEN memerlukan review owner eksplisit
+(C5). Simbol SF `union` yang terverifikasi adalah `arrow.triangle.branch` (A1; nama di tokens.md tidak
+ada di macOS 13).
+
+**Card `[UI]` TASK-P3-002 dibuka** setelah entri ini; bukti implementasi wajib (screenshot, keyboard,
+kontras, test).
