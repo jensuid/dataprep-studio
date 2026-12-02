@@ -7,7 +7,7 @@
 
 | Item | Nilai |
 |---|---|
-| Milestone aktif | **P2 — Data Engine & Explore** — engine PASS-WITH-CAVEATS; **Gate UI round 3 PASS-WITH-CAVEATS (0 blocking/0 major)**; verify **245/245**; **P3 boleh dimulai setelah ratifikasi owner C-01..C-04** (lihat `ui-gate-report-round3.md`). |
+| Milestone aktif | **P2 — Data Engine & Explore (gate UI CLOSED)** — engine PASS-WITH-CAVEATS; gate UI **PASS-WITH-CAVEATS, DIRATIFIKASI owner 2026-12-02 (DEC-BRIEF-18)**, tag `p2-ui-gate`; verify **245/245**. **P3 boleh dimulai.** |
 | Spek acuan | `DataPrep_Studio_Improved_Software_Specification_v2.md` + `docs/plan/01-implementation-plan.md` |
 | Phase 0 | SELESAI — Conditional Go; laporan `docs/phase-0/`; spike `spikes/` |
 | Protokol eksekusi | **NORMATIF** — `docs/EXECUTION_PROTOCOL.md` (diratifikasi owner) |
@@ -47,20 +47,14 @@
 
 ## Sedang di Tengah
 
-**Gate UI round 3 PASS-WITH-CAVEATS** — kedua reviewer independen menyetujui penutupan dengan caveat; verify 245/245, 33 screenshot, build tree bersih. **Menunggu ratifikasi owner (DEC-BRIEF-18)**; setelah itu tag `p2-ui-gate` dan P3 boleh dimulai. Residual P4: live VoiceOver/key-window focus. **Engine delta C-01 wajib dicatat.**
+Tidak ada card IN-PROGRESS. **Gate UI P2 ditutup PASS-WITH-CAVEATS (owner-ratified DEC-BRIEF-18, tag `p2-ui-gate`)**: 0 blocking/0 major, verify 245/245, 33 screenshot. **P3 boleh dimulai.** Residual C-02/C-03 di backlog, C-04 → P4.
 
 ## Keputusan Tertunda (DEC-BRIEF)
 
-**DEC-BRIEF-18: ratifikasi caveat gate UI round 3 (PASS-WITH-CAVEATS)**
-  Konteks: gate UI r3 PASS-WITH-CAVEATS; engine `DataEngine.swift` mendapat guard directory +5 baris
-  setelah `p2-engine-gate`; C-02 `CSVExport` level rendah/TOCTOU tetap backlog engine; C-03 minor UI;
-  C-04 F-21 live VoiceOver/key-window focus → P4.
-  Opsi: A) ratifikasi semua + tag `p2-ui-gate` (rekomendasi reviewer) · B) ratifikasi dengan engine
-  guard dicatat sebagai engine remediation terpisah · C) tolak/round 4.
-  Acuan: `docs/phase-2/ui-gate-report-round3.md` §3; `FROZEN.md` F-21.
-  Status: **MENUNGGU OWNER**.
-
-DEC-BRIEF-8..17 + FROZEN Explore sudah diratifikasi owner (lihat decision-log).
+Tidak ada. **DEC-BRIEF-18 DIRATIFIKASI owner 2026-12-02 (opsi A)**: gate UI r3 PASS-WITH-CAVEATS
+diterima; C-01 engine directory guard (+5 baris pasca-engine-gate) diratifikasi, C-02/C-03 masuk
+backlog, C-04 (live VoiceOver/key-window focus) → P4. Tag `p2-ui-gate`. DEC-BRIEF-8..17 + FROZEN
+Explore juga sudah diratifikasi (lihat `docs/plan/decision-log.md`).
 
 ## Checklist P2-001 — hasil eksekusi (2026-12-01)
 
@@ -146,5 +140,5 @@ r4 findings: 0 blocking/0 major/4 minor. N-19/N-20 dikoreksi; **N-21/N-22 ditutu
 
 ## Card Berikutnya
 
-1. **Ratifikasi owner DEC-BRIEF-18** → tag `p2-ui-gate` + catat C-01 (engine post-gate delta) di decision log.
-2. **P3 — Workspace design spike** (boleh dimulai setelah ratifikasi; tidak ada blocker produk).
+1. **P3 — Workspace / visual canvas** — design spike Workspace (D) lalu slice `[UI]`; tidak ada blocker P2.
+2. Backlog P4 (a11y native, minor UI) dan engine (CSVExport/TOCTOU) mengikuti `ui-gate-report-round3.md` §3.
