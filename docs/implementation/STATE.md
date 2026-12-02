@@ -7,7 +7,7 @@
 
 | Item | Nilai |
 |---|---|
-| Milestone aktif | **P3 — Workspace / visual canvas** — Design FROZEN; execution + UI slice **DONE**; gate r1 FAIL → REM-1; **gate r2 PASS-WITH-CAVEATS** (G2C-05 mid-run cancel regression) → **fixed post-review**; verify **330/330**; **gate r3 final pending** |
+| Milestone aktif | **P3 — Workspace / visual canvas — CLOSED** — Design FROZEN 2026-12-02 (D10/D13); execution + UI slice DONE; **gate PASS-WITH-CAVEATS (round 3, `bd80f35`, 330/330), owner-ratified DEC-BRIEF-20, tag `p3-gate`**. Next: P4 breakdown. |
 | Spek acuan | `DataPrep_Studio_Improved_Software_Specification_v2.md` + `docs/plan/01-implementation-plan.md` |
 | Phase 0 | SELESAI — Conditional Go; laporan `docs/phase-0/`; spike `spikes/` |
 | Protokol eksekusi | **NORMATIF** — `docs/EXECUTION_PROTOCOL.md` (diratifikasi owner) |
@@ -54,9 +54,11 @@
 
 | TASK-P3-GATE (round 2) | **PASS-WITH-CAVEATS** (2026-12-02) — reviewer independen baru: contract PASS-WITH-CAVEATS (G2C-01 fixed, G2C-03 fixed; G2C-02 residual addInput; **G2C-05 regression mid-run cancel**), visual PASS-WITH-CAVEATS (G2V-01/02 fixed; compact label + Shift+F10 caveats). Laporan `docs/phase-3/gate-report-round2.md`, `-contract.md`, `-visual.md`. Post-review fixes + **330/330** (`gate-report-round2-response.md`); round 3 pending. |
 
+| TASK-P3-GATE (round 3, final) | **PASS-WITH-CAVEATS — CLOSED 2026-12-02, tag `p3-gate`** — reviewer independen baru, read-only, commit `bd80f35`: contract PASS-WITH-CAVEATS (330/330 direproduksi; G3C-01..10: cancel/addInput/preview/copy fixed, test-strength caveat), visual PASS-WITH-CAVEATS (G3V-01..06: badge/title, Running 3 of 6, no stale-while-running, 1100 fit, README numbers, state-only frame note). Caveat C-01..C-05 diratifikasi owner (DEC-BRIEF-20). Laporan `docs/phase-3/gate-report-round3.md`, `-contract.md`, `-visual.md`. |
+
 ## Sedang di Tengah
 
-Tidak ada card IN-PROGRESS. **Gate P3 r1 FAIL → REM-1 → r2 PASS-WITH-CAVEATS** (dua reviewer baru; G2C-01/03/04/06/07/08 + G2V-01/02/03/04/05/07 fixed). Post-review: addInput guard + mid-run cancel regression + preview race + copy fixed; **330/330**; evidence regenerated. **Gate round 3 final (fresh reviewer) belum dijalankan.**
+Tidak ada card IN-PROGRESS. **P3 CLOSED**: gate round 1 FAIL (2 blocking) → REM-1 → round 2 PASS-WITH-CAVEATS → post-fixes → **round 3 PASS-WITH-CAVEATS**, owner-ratified (DEC-BRIEF-20), tag `p3-gate`. Caveat C-01..C-05 (compact labels, Shift+F10, state-only frames 11/13, timing-loose cancel test, preview ABA) tercatat. **P4 belum dipecah menjadi card.**
 
 ## Keputusan Tertunda (DEC-BRIEF)
 
@@ -142,6 +144,9 @@ r4 findings: 0 blocking/0 major/4 minor. N-19/N-20 dikoreksi; **N-21/N-22 ditutu
 | P3 residual: native VoiceOver/key-window focus | A1/A2/A10 diimplementasi + label diuji; sesi headless tidak dapat merekam ucapan VoiceOver atau window key. Bukti native → P4 (preseden F-21). |
 | P3 residual: undo/redo + save/open + unified shell | Tombol Undo/Redo disabled (P4); Workspace session-only; Explore via `--explore`; panel sizes belum dipersist. |
 | P3 deviasi C2 (dicatat) | Node card memakai label status kompak (`ok/warn/fail/stale/run/queue/cancel/off`) agar judul tidak tertimpa badge pada kartu 168 pt; teks lengkap ada di outline/inspector/a11y/help. `Shift+F10` tidak diimplementasi; keyboard path = inspector Step actions menu. Perlu review owner pada sentuhan desain berikutnya. |
+| P3 residual: deterministic mid-run cancel test | Gate G3C-02: kode cancel sudah benar (mid-run tetap `cancelled`), tetapi test lama menerima partial-run; tambah test deterministik/queue hook → P4. |
+| P3 residual: preview ABA race | G3C-07: select-away-select-back saat preview in-flight masih bisa menyimpan outcome lama; handle dilepas. Token generasi → P4. |
+| P3 residual: source path hardening | G3C-08: case-insensitive APFS path / hardlink belum dibandingkan; deny-list path kanonik sudah menutup kasus normal. → P4/P6. |
 | P3 residual: large-graph perf | Canvas fit/pan dan join/union dieksekusi di fixture kecil; belum ada benchmark graph besar/1M row. → P6. |
 | P3 residual: export context for pipeline nodes | Gate round 1 G1C-01: pipeline export dulu bisa menimpa source (`ExportContext.sourceURL` nil). **Fixed di REM-1**: engine deny-list semua source + `protectedSourceURLs` di `ExportContext`; regression test UI+engine. Metadata pipeline lengkap → P4. |
 | UI residual: live VoiceOver + native key-window focus | A4/A5 telah diimplementasi + label diuji, tetapi sesi headless tidak dapat merekam ucapan VoiceOver atau window key. F-21 mengizinkan bukti native itu di P4; lihat `a11y-checklist.md` §4. |
@@ -151,5 +156,5 @@ r4 findings: 0 blocking/0 major/4 minor. N-19/N-20 dikoreksi; **N-21/N-22 ditutu
 
 ## Card Berikutnya
 
-1. **TASK-P3-GATE round 3 (final)** — reviewer independen baru (§7) atas post-round-2 fix: G2C-05 cancel regression, addInput guard, preview race, copy, evidence; verdict PASS/FAIL. Setelah PASS → tag `p3-gate`.
+1. **P4 breakdown** — pecah P4 (undo/redo, autosave+recovery, aksesibilitas native, QA visual penuh, packaging) menjadi card; P3 sudah closed + tag `p3-gate`.
 2. Backlog P4 (a11y native, minor UI, undo/save/unified shell) dan engine (CSVExport/TOCTOU) mengikuti `ui-gate-report-round3.md` §3.
