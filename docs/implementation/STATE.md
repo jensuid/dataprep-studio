@@ -7,7 +7,7 @@
 
 | Item | Nilai |
 |---|---|
-| Milestone aktif | **P3 — Workspace / visual canvas** — Design FROZEN; execution + UI slice **DONE**; **Gate round 1 FAIL** (G1C-01 source overwrite, G1V-02 keyboard) → **REM-1 FIXED**, verify **329/329**; **gate round 2 pending** |
+| Milestone aktif | **P3 — Workspace / visual canvas** — Design FROZEN; execution + UI slice **DONE**; gate r1 FAIL → REM-1; **gate r2 PASS-WITH-CAVEATS** (G2C-05 mid-run cancel regression) → **fixed post-review**; verify **330/330**; **gate r3 final pending** |
 | Spek acuan | `DataPrep_Studio_Improved_Software_Specification_v2.md` + `docs/plan/01-implementation-plan.md` |
 | Phase 0 | SELESAI — Conditional Go; laporan `docs/phase-0/`; spike `spikes/` |
 | Protokol eksekusi | **NORMATIF** — `docs/EXECUTION_PROTOCOL.md` (diratifikasi owner) |
@@ -47,14 +47,16 @@
 
 | TASK-P3-DESIGN | Design Spike Workspace **FROZEN 2026-12-02** (owner sign-off; DEC-BRIEF-19): 12 wireframe frame + prototype golden path + S-1 clean config/S-2 union/S-3 outline key map; arah A (canvas-first + outline aksesibel); D1–D25; dua review independen PASS-WITH-CAVEATS dan semua R1/RV major ditutup (`design-review-round1-response.md`). D10 disabled=bypass + D13 union `_source=input_1..n` diratifikasi owner. |
 | TASK-P3-001 | **Execution engine** (`Sources/Execution/`): 9 operasi MVP deterministik (filter semua operator/null semantics, select/remove, cleanup, null, dedupe first/last, type conversion 3 policy, split, join inner/left termasuk duplicate/null key/collision, union exact-name + `_source`), output/disabled bypass, cache signature (posisi/title tidak invalidasi), invalidasi node+downstream, cancel antar-node, statuses/diagnostics, before/after summary + join diagnostics. **59 test** `ExecutionTests`; verify hijau (P3-001). |
-| TASK-P3-002 | **[UI] Workspace slice** (`Sources/WorkspaceUI/` + app default Workspace; `--explore` preserved): 4-region shell, canvas node cards/edges/pan/zoom/fit/drag/click-connect, Flow Outline aksesibel (row Buttons + context menu), inspector Config/Preview/Diagnostics staged (Preview changes / Apply / Apply&Run / Revert), before/after aggregate + sample, join diagnostics (duplicate key groups/many-to-many), run/cancel/stale/disabled/missing-input/connect-invalid/empty states, import/export reuse P2. **25 test** UI; **16 PNG** `docs/phase-3/ui-evidence/` + `a11y-checklist.md`; `scripts/workspace-snapshots.sh`. |
+| TASK-P3-002 | **[UI] Workspace slice** (`Sources/WorkspaceUI/` + app default Workspace; `--explore` preserved): 4-region shell, canvas node cards/edges/pan/zoom/fit/drag/click-connect, Flow Outline aksesibel (row Buttons + context menu), inspector Config/Preview/Diagnostics staged (Preview changes / Apply / Apply&Run / Revert), before/after aggregate + sample, join diagnostics (duplicate key groups/many-to-many), run/cancel/stale/disabled/missing-input/connect-invalid/empty states, import/export reuse P2. **26 test** UI; **16 PNG** `docs/phase-3/ui-evidence/` + `a11y-checklist.md`; `scripts/workspace-snapshots.sh`. |
 
 | TASK-P3-GATE (round 1) | **FAIL** (2026-12-02) — dua reviewer independen, read-only: contract **FAIL** (G1C-01 blocking: pipeline export bisa menimpa source CSV; probe 34→24 byte; G1C-02 editing saat run; G1C-03 downstream stale), visual **FAIL** (G1V-02 blocking: W4 keyboard path tidak ada; G1V-01 badge overlap) + minor. Laporan `docs/phase-3/gate-report-round1.md`, `-contract.md`, `-visual.md`. Baseline verify 322/322. |
-| TASK-P3-REM-1 | **DONE** — G1C-01 engine deny-list semua source + `ExportContext.protectedSourceURLs` + test UI/engine; G1C-02 guard mutasi/apply/preview saat running; G1C-03 stale node∪downstream + Apply&Run; G1C-04 invalidate delete; G1C-05 cancel count; G1C-06 connect downstream; G1C-07 disabled status; G1C-08 release preview; G1V-01 status badge bottom-row + compact label; G1V-02 Step actions menu + ↑/↓ outline + focus ring + ⌘E (Shift+F10 documented deviation); G1V-03 refit resize; G1V-04/05 running/stale copy; G1V-07 README. **25 UI test / 329 total**; evidence 16 PNG regenerated. Respons `docs/phase-3/gate-report-round1-response.md`. |
+| TASK-P3-REM-1 | **DONE** — G1C-01 engine deny-list semua source + `ExportContext.protectedSourceURLs` + test UI/engine; G1C-02 guard mutasi/apply/preview saat running; G1C-03 stale node∪downstream + Apply&Run; G1C-04 invalidate delete; G1C-05 cancel count; G1C-06 connect downstream; G1C-07 disabled status; G1C-08 release preview; G1V-01 status badge bottom-row + compact label; G1V-02 Step actions menu + ↑/↓ outline + focus ring + ⌘E (Shift+F10 documented deviation); G1V-03 refit resize; G1V-04/05 running/stale copy; G1V-07 README. **26 UI test / 329 total**; evidence 16 PNG regenerated. Respons `docs/phase-3/gate-report-round1-response.md`. |
+
+| TASK-P3-GATE (round 2) | **PASS-WITH-CAVEATS** (2026-12-02) — reviewer independen baru: contract PASS-WITH-CAVEATS (G2C-01 fixed, G2C-03 fixed; G2C-02 residual addInput; **G2C-05 regression mid-run cancel**), visual PASS-WITH-CAVEATS (G2V-01/02 fixed; compact label + Shift+F10 caveats). Laporan `docs/phase-3/gate-report-round2.md`, `-contract.md`, `-visual.md`. Post-review fixes + **330/330** (`gate-report-round2-response.md`); round 3 pending. |
 
 ## Sedang di Tengah
 
-Tidak ada card IN-PROGRESS. **Gate P3 round 1 FAIL** (laporan `docs/phase-3/gate-report-round1*.md`); **TASK-P3-REM-1 selesai** (source deny-list + UI protected URLs, guard edit saat run, stale downstream, badge/keyboard/refit/copy) dan **verify 329/329**. **Gate round 2 (fresh reviewer) belum dijalankan.**
+Tidak ada card IN-PROGRESS. **Gate P3 r1 FAIL → REM-1 → r2 PASS-WITH-CAVEATS** (dua reviewer baru; G2C-01/03/04/06/07/08 + G2V-01/02/03/04/05/07 fixed). Post-review: addInput guard + mid-run cancel regression + preview race + copy fixed; **330/330**; evidence regenerated. **Gate round 3 final (fresh reviewer) belum dijalankan.**
 
 ## Keputusan Tertunda (DEC-BRIEF)
 
@@ -149,5 +151,5 @@ r4 findings: 0 blocking/0 major/4 minor. N-19/N-20 dikoreksi; **N-21/N-22 ditutu
 
 ## Card Berikutnya
 
-1. **TASK-P3-GATE round 2** — reviewer independen baru (§7) atas commit remediasi REM-1; verifikasi G1C-01/G1V-02 tertutup, regresi evidence, verdict PASS/FAIL. Setelah PASS → tag `p3-gate`.
+1. **TASK-P3-GATE round 3 (final)** — reviewer independen baru (§7) atas post-round-2 fix: G2C-05 cancel regression, addInput guard, preview race, copy, evidence; verdict PASS/FAIL. Setelah PASS → tag `p3-gate`.
 2. Backlog P4 (a11y native, minor UI, undo/save/unified shell) dan engine (CSVExport/TOCTOU) mengikuti `ui-gate-report-round3.md` §3.

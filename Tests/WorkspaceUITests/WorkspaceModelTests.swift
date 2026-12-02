@@ -37,8 +37,8 @@ final class WorkspaceModelTests: XCTestCase {
         let model = WorkspaceModel(dataEngine: engine)
         let url = try makeCSV()
         let imported = try await engine.importCSV(url: url, config: CSVImportConfig())
-        let node = await model.addInput(result: imported.result, name: "orders.csv", url: url)
-        return (model, node)
+        let added = await model.addInput(result: imported.result, name: "orders.csv", url: url)
+        return (model, try XCTUnwrap(added))
     }
 
     private func waitUntil(
@@ -259,7 +259,8 @@ extension WorkspaceModelTests {
         addTeardownBlock { try? FileManager.default.removeItem(at: customersURL) }
 
         let orders = try await engine.importCSV(url: ordersURL, config: CSVImportConfig())
-        let ordersNode = await model.addInput(result: orders.result, name: "orders.csv", url: ordersURL)
+        let ordersAdded = await model.addInput(result: orders.result, name: "orders.csv", url: ordersURL)
+        let ordersNode = try XCTUnwrap(ordersAdded)
         model.selectNode(ordersNode)
         guard let filter = model.addStep(kind: .filter) else { return XCTFail("no filter") }
         model.updateDraft { $0.column = "status"; $0.filterOperator = .equals; $0.value = "paid" }
@@ -269,7 +270,8 @@ extension WorkspaceModelTests {
         guard let join = model.addStep(kind: .join) else { return XCTFail("no join") }
 
         let customers = try await engine.importCSV(url: customersURL, config: CSVImportConfig())
-        let customersNode = await model.addInput(result: customers.result, name: "customers.csv", url: customersURL)
+        let customersAdded = await model.addInput(result: customers.result, name: "customers.csv", url: customersURL)
+        let customersNode = try XCTUnwrap(customersAdded)
         model.selectNode(join)
         XCTAssertTrue(model.connect(source: customersNode, target: join))
         model.updateDraft { draft in
@@ -315,7 +317,8 @@ extension WorkspaceModelTests {
         let engine = DataEngine(memoryBudgetBytes: 128 * 1024 * 1024, maxPreviewRows: 500)
         let model = WorkspaceModel(dataEngine: engine)
         let orders = try await engine.importCSV(url: paths.orders, config: SnapshotFixture.ordersConfig)
-        let ordersNode = await model.addInput(result: orders.result, name: "orders.csv", url: paths.orders)
+        let ordersAdded = await model.addInput(result: orders.result, name: "orders.csv", url: paths.orders)
+        let ordersNode = try XCTUnwrap(ordersAdded)
         model.selectNode(ordersNode)
         guard let filter = model.addStep(kind: .filter) else { return XCTFail("no filter") }
         model.updateDraft { $0.column = "status"; $0.filterOperator = .equals; $0.value = "paid" }
@@ -324,7 +327,8 @@ extension WorkspaceModelTests {
         model.applyDraft()
         guard let join = model.addStep(kind: .join) else { return XCTFail("no join") }
         let customers = try await engine.importCSV(url: paths.customers, config: SnapshotFixture.customersConfig)
-        let customersNode = await model.addInput(result: customers.result, name: "customers.csv", url: paths.customers)
+        let customersAdded = await model.addInput(result: customers.result, name: "customers.csv", url: paths.customers)
+        let customersNode = try XCTUnwrap(customersAdded)
         model.selectNode(join)
         XCTAssertTrue(model.connect(source: customersNode, target: join))
         model.updateDraft { draft in
@@ -472,5 +476,21 @@ extension WorkspaceModelTests {
         model.connect(source: b, target: c)
         XCTAssertTrue(model.stale.contains(c))
         _ = a
+    }
+}
+
+extension WorkspaceModelTests {
+    func testAddInputIsBlockedDuringRun() async throws {
+        let engine = DataEngine()
+        let model = WorkspaceModel(dataEngine: engine)
+        let url = try makeCSV()
+        let imported = try await engine.importCSV(url: url, config: CSVImportConfig())
+        model.setRunPhaseForSnapshot(.running)
+        let blocked = await model.addInput(result: imported.result, name: "orders.csv", url: url)
+        XCTAssertNil(blocked)
+        XCTAssertTrue(model.sources.isEmpty)
+        model.setRunPhaseForSnapshot(.idle)
+        let accepted = await model.addInput(result: imported.result, name: "orders.csv", url: url)
+        XCTAssertNotNil(accepted)
     }
 }

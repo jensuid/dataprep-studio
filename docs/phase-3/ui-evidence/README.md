@@ -70,7 +70,7 @@ many-to-many warning is a separate example (WF-04), not claimed for this fixture
 ## 5. A11y pass
 
 See `a11y-checklist.md` for A1–A12 status. The Flow Outline is the keyboard-complete alternative
-(row buttons + context menu); node/outline labels include title, kind, status and counts; statuses are
+(row buttons + inspector **Step actions** menu; the row context menu is pointer-only); node/outline labels include title, kind, status and counts; statuses are
 icon + text; targets are 24×24; light/dark contrast is the FROZEN token set.
 
 ## 6. Known residuals (not claimed as fixed)

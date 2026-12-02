@@ -370,7 +370,8 @@ public final class WorkspaceModel: ObservableObject {
         result: ImportResult,
         name: String,
         url: URL? = nil
-    ) async -> NodeID {
+    ) async -> NodeID? {
+        guard guardNotRunning() else { return nil }
         try? await dataEngine.pin(handle: result.handle)
         let nodeID = NodeID()
         let position = nextInputPosition()
@@ -733,6 +734,12 @@ public final class WorkspaceModel: ObservableObject {
                 await MainActor.run {
                     guard let self else { return }
                     self.isPreviewing = false
+                    if self.draftNodeID != nodeID {
+                        // The selection moved while the preview was running: do
+                        // not leak its ad-hoc handle (G1C-08 race).
+                        Task { await executionEngine.releasePreview(nodeID: nodeID) }
+                        return
+                    }
                     self.previewOutcome = PreviewOutcome(nodeID: nodeID, result: result, page: page, isDraft: true)
                     self.inspectorTab = .preview
                 }

@@ -493,10 +493,9 @@ public actor ExecutionEngine {
             }
         }
 
-        // Only report cancellation if at least one planned node actually ended
-        // cancelled; a Cancel arriving after the last node must not rewrite a
-        // fully completed run (P3 gate G1C-05).
-        cancelled = plan.contains { statuses[$0] == .cancelled }
+        // Keep a mid-run cancellation AND ignore a Cancel that arrives after the
+        // last node (that must not rewrite a fully completed run) — G1C-05.
+        cancelled = cancelled || plan.contains { statuses[$0] == .cancelled }
         if cancelled {
             for id in plan where statuses[id] == nil {
                 statuses[id] = .cancelled

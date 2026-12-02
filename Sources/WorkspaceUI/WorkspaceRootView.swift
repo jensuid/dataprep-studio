@@ -100,7 +100,10 @@ public struct WorkspaceRootView: View {
                 }
             }
             .buttonStyle(DSButtonStyle(kind: .primary, height: DesignTokens.Control.sheetActionHeight))
-            .help("Import a CSV or TSV file (⌘O)")
+            .disabled(model.runPhase == .running)
+            .help(model.runPhase == .running
+                  ? "Wait for the run to finish or Cancel it before adding data"
+                  : "Import a CSV or TSV file (⌘O)")
             .keyboardShortcut("o", modifiers: .command)
             .accessibilityIdentifier(WX.addData)
 
@@ -265,6 +268,14 @@ public struct WorkspaceRootView: View {
     // MARK: - Actions
 
     private func openImport() {
+        guard model.runPhase != .running else {
+            model.statusMessage = StatusMessage(
+                kind: .warning,
+                title: "A run is in progress.",
+                detail: "Wait for it to finish or press Cancel before adding data."
+            )
+            return
+        }
         importDraft = ImportDraft(engine: model.dataEngine)
     }
 

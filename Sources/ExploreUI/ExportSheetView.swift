@@ -149,7 +149,7 @@ public struct ExportSheetView: View {
                     .foregroundColor(palette.textSecondary)
                     .lineLimit(2)
                     .truncationMode(.middle)
-                Text("— it will never be modified or overwritten.")
+                Text("— source files are never modified or overwritten.")
                     .font(DesignTokens.font(.caption))
                     .foregroundColor(palette.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -427,7 +427,7 @@ public struct ExportSheetView: View {
                 title: "\(draft.destinationFileName) already exists.",
                 detail: "\(Formatters.displayPath(draft.destinationPath))\(existingDetail)"
             )
-            Text("Replacing the file cannot be undone. The original source \(draft.sourcePathDisplay) is not affected.")
+            Text("Replacing the file cannot be undone. Original source files are never modified or overwritten.")
                 .font(DesignTokens.font(.body))
                 .foregroundColor(palette.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)

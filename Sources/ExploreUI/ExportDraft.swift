@@ -94,8 +94,14 @@ public final class ExportDraft: ObservableObject, Identifiable {
     }
 
     public var sourcePathDisplay: String {
-        guard let url = context.sourceURL else { return "Unknown source (recorded at import)" }
-        return Formatters.displayPath(url.path)
+        if let url = context.sourceURL { return Formatters.displayPath(url.path) }
+        if context.protectedSourceURLs.count == 1, let url = context.protectedSourceURLs.first {
+            return Formatters.displayPath(url.path)
+        }
+        if context.protectedSourceURLs.count > 1 {
+            return "\(context.protectedSourceURLs.count) source files (protected)"
+        }
+        return "Unknown source (recorded at import)"
     }
 
     public var destinationMatchesSource: Bool {

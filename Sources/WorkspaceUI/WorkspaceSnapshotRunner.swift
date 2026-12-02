@@ -70,9 +70,9 @@ private final class WorkspaceSnapshotJob {
 
         // Real imports (orders + customers).
         let orders = try await engine.importCSV(url: fixtures.orders, config: SnapshotFixture.ordersConfig)
-        let ordersNode = await model.addInput(result: orders.result, name: "orders.csv", url: fixtures.orders)
+        guard let ordersNode = await model.addInput(result: orders.result, name: "orders.csv", url: fixtures.orders) else { throw SnapshotError.noNode }
         let customers = try await engine.importCSV(url: fixtures.customers, config: SnapshotFixture.customersConfig)
-        let customersNode = await model.addInput(result: customers.result, name: "customers.csv", url: fixtures.customers)
+        guard let customersNode = await model.addInput(result: customers.result, name: "customers.csv", url: fixtures.customers) else { throw SnapshotError.noNode }
         model.selectNode(ordersNode)
 
         // Filter → Select → Join → Output.
