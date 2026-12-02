@@ -7,7 +7,7 @@
 
 | Item | Nilai |
 |---|---|
-| Milestone aktif | **P2 — Data Engine & Explore (IN-PROGRESS)** — gate engine PASS-WITH-CAVEATS + REM-4 DONE; **Explore FROZEN 2026-12-02**; `[UI]` TASK-P2-005 dibuka (app target + slice). |
+| Milestone aktif | **P2 — Data Engine & Explore (IN-PROGRESS)** — gate engine PASS-WITH-CAVEATS; REM-4 DONE; **Explore FROZEN 2026-12-02**; **[UI] TASK-P2-005 DONE** (app target + slice, verify 236/236). Berikutnya: review UI independen §7 / gate P2. |
 | Spek acuan | `DataPrep_Studio_Improved_Software_Specification_v2.md` + `docs/plan/01-implementation-plan.md` |
 | Phase 0 | SELESAI — Conditional Go; laporan `docs/phase-0/`; spike `spikes/` |
 | Protokol eksekusi | **NORMATIF** — `docs/EXECUTION_PROTOCOL.md` (diratifikasi owner) |
@@ -38,10 +38,11 @@
 | TASK-P2-GATE (engine) | **PASS-WITH-CAVEATS** owner-ratified 2026-12-01 (DEC-BRIEF-16). r1 4 blocking → r2 7 major → r3 1 major → r4 0 blocking/0 major/4 minor. Remediasi `4890a0f`, `c096494`, `67b7164`; exit criteria engine terpenuhi; verify **196/196**; tag `p2-engine-gate`. Caveat N-21/N-22 → TASK-P2-REM-4 (prasyarat UI); P2-DESIGN/UI belum. |
 | TASK-P2-DESIGN | Design Spike Explore **FROZEN 2026-12-02** (owner visual sign-off): arah A — table-first/profile inspector; D1–D12 + copy + prioritas + needs-contract; r1 FAIL → r2/r3 PASS-WITH-CAVEATS. Artefak `docs/design/explore/` (revisi 2 `b398cbc`). Caveat: D6 conditional/future, F-21 native evidence `[UI]`, R3-01 minor, a11y evidence `[UI]`. |
 | TASK-P2-REM-4 | Export parity N-21/N-22: `encoding`/`quoteCharacter` opsional mewarisi config, quote efektif untuk quoting/doubling, validasi separator newline/delimiter/quote + encoding lossless; 8 test parity; commit `6bbdc59`; verify **204/204** (2026-12-01). Prasyarat `[UI]` terpenuhi. |
+| TASK-P2-005 | **[UI] Explore slice**: app target `DataPrepApp` + library `ExploreUI` (token FROZEN, 4-region shell, import sheet §4.2 dengan draft preview 5.000, preview grid bounded dengan NULL/`""`/invalid + filter/sort/search preview-only, Profile/Diagnostics inspector sampled≠exact + progress/cancel, export sheet inherit/source protection/overwrite 2-step, lifecycle evict/reload/source changed/missing). Wiring `DataEngine`; tidak ada DataFrame di state; pin aktif DEC-BRIEF-9; D6 "Export anyway" tidak diimplementasi (engine tanpa `.error`). **32 test UI baru**, total **236/236**. BUKTI: `docs/phase-2/ui-evidence/` (README + a11y-checklist + 24 PNG 1280×820/1100×700 light+dark + sheet), `scripts/ui-snapshots.sh`. Residual: live VoiceOver/native focus capture → P4 (F-21). | commit `PENDING-HASH`; `scripts/verify.sh` hijau **236/236** (2026-12-02); a11y A1–A12 (A4/A5 live VO → P4); R3-01 ditutup (`isSelected`, tanpa current pada kolom profile) |
 
 ## Sedang di Tengah
 
-Tidak ada card IN-PROGRESS. **P2-DESIGN FROZEN 2026-12-02** — owner visual sign-off light+dark 1280/1100; caveat D6 conditional/F-21 native evidence/R3-01 minor di `FROZEN.md`. REM-4 DONE. **TASK-P2-005 `[UI]` siap dibuka** (app target + Explore slice).
+Tidak ada card IN-PROGRESS. **TASK-P2-005 `[UI]` Explore DONE** — app target + slice, 24 screenshot, a11y checklist, verify 236/236. **Menunggu review UI independen §7 / keputusan gate P2** sebelum P3. Residual evidence VoiceOver native + screenshot fokus window nyata dicatat untuk P4 (F-21).
 
 ## Keputusan Tertunda (DEC-BRIEF)
 
@@ -108,7 +109,7 @@ r4 findings: 0 blocking/0 major/4 minor. N-19/N-20 dikoreksi; **N-21/N-22 ditutu
 | P2-001 residual: large-file/perf | Import fixture 10k×10 (`small.csv`) ±5–10 dtk di debug build sesi ini (termasuk profiling); belum release/1M-row benchmark → P6/phase berikutnya. |
 | P2-002 residual: preview query scaling | Filter/sort mengevaluasi indeks baris atas seluruh dataset per request (output bounded, sort O(n log n)); benchmark 1M row/UI latency → P6/phase berikutnya. |
 | P2-003 residual: eviction uses estimates | Budget memakai estimasi footprint, bukan RSS terukur; spec §5.6 melarang klaim ceiling tanpa benchmark. Validasi angka default 256 MB → P6. |
-| Design R3-01 (minor) | `aria-current` masih dipakai pada kolom profile terpilih; kontrak bilang hanya source aktif. Perbaiki markup/kontrak saat `[UI]` atau revisi berikutnya. |
+| Design R3-01 (minor) | **FIXED di P2-005** — kolom profile memakai `.isSelected` (bukan "current"); hanya source aktif yang exposed sebagai selected/current. Lihat `docs/phase-2/ui-evidence/a11y-checklist.md` §2. |
 | Gate r4 N-19 | Readiness basi N-13 sudah dikoreksi; batas fingerprint: touch-only ditolak, perubahan konten dengan size+mtime sama dapat lolos (size/mtime heuristic). |
 | Gate r4 N-21 | **FIXED `6bbdc59`** — validator separator newline/delimiter/quote. |
 | Gate r4 N-22 | **FIXED `6bbdc59`** — encoding/quoteCharacter diwarisi + test parity. |
@@ -124,6 +125,10 @@ r4 findings: 0 blocking/0 major/4 minor. N-19/N-20 dikoreksi; **N-21/N-22 ditutu
 | P2-002 residual: default profiling thresholds | Default 100k/10k diwarisi scaffold; belum divalidasi benchmark. Configurable, tetapi angka final menunggu pengukuran P6. |
 | P2-002 residual: UI wiring | Preview/profiling/metadata contract belum dikonsumsi UI; menunggu Design Spike Explore FROZEN + card `[UI]`. |
 
+| UI residual: live VoiceOver + native key-window focus | A4/A5 telah diimplementasi + label diuji, tetapi sesi headless tidak dapat merekam ucapan VoiceOver atau window key. F-21 mengizinkan bukti native itu di P4; lihat `a11y-checklist.md` §4. |
+| UI residual: angka sel desimal dari engine | `PreviewPageGenerator` memakai `String(Double)` (`1999.85`, `0.1`) sehingga pemisah ribuan/dua desimal tidak konsisten dengan copy desain. Reformat di UI akan mengubah nilai tampilan — perlu keputusan kontrak/P4, bukan hard-code di view. |
+
 ## Card Berikutnya
 
-1. **TASK-P2-005 `[UI]` Explore** (post-FROZEN): app/SwiftUI target scaffolding + Explore slice (import flow, preview grid, profiling panel, export action), wiring ke engine. Handoff siap: `docs/handoff/P2-005-explore-ui.md`. Rekomendasi sesi baru (mode UI).
+1. **Review UI Explore independen (§7) / gate P2** — verifikasi screenshot + a11y + wiring terhadap `docs/design/FROZEN.md`; sesi/agent berbeda dari implementasi (C6/§7). Temuan → STATE/backlog sebelum P3.
+2. **P3 — Workspace design spike** (card berikutnya di board) setelah gate P2 ditutup.

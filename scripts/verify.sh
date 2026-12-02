@@ -11,8 +11,17 @@ if [ ! -f Package.swift ]; then
   exit 0
 fi
 
+# Sandboxed harnesses (e.g. DSH) deny `sandbox-exec`, which SwiftPM uses for
+# manifest evaluation. Detect that and pass --disable-sandbox so the single
+# official path still runs build + test; a normal shell keeps the sandbox.
+SWIFT_FLAGS=()
+if ! sandbox-exec -p '(version 1)(allow default)' true >/dev/null 2>&1; then
+  echo "verify: sandbox-exec unavailable — falling back to --disable-sandbox"
+  SWIFT_FLAGS+=(--disable-sandbox)
+fi
+
 echo "verify: swift build"
-swift build
+swift build "${SWIFT_FLAGS[@]}"
 
 echo "verify: swift test"
-swift test
+swift test "${SWIFT_FLAGS[@]}"

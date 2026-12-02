@@ -1,0 +1,392 @@
+// DataPrep Studio — Explore (P2): import sheet state machine (S1/S1a/S2).
+//
+// One sheet, live draft. A preview import creates a *draft* handle which is
+// pinned while the sheet is open and removed after a successful full load or on
+// cancel (D3/D5). The final full import always uses the recorded effective
+// settings without `previewRowLimit`.
+
+import Foundation
+import SwiftUI
+import Domain
+import DataEngine
+
+public struct FileInfo: Equatable {
+    public let url: URL
+    public let sizeBytes: Int
+    public let modified: Date?
+
+    public var name: String { url.lastPathComponent }
+}
+
+@MainActor
+public final class ImportDraft: ObservableObject, Identifiable {
+    public let id = UUID()
+    public let engine: DataEngine
+
+    // Edited settings (source of truth while the sheet is open).
+    @Published public var config: CSVImportConfig
+    @Published public private(set) var fileURL: URL?
+    @Published public private(set) var fileInfo: FileInfo?
+    @Published public private(set) var preflight: ImportPreflight?
+    @Published public private(set) var issues: [FieldIssue] = []
+    @Published public private(set) var fileError: String?
+    @Published public private(set) var banner: StatusMessage?
+    @Published public private(set) var isPreflighting = false
+    @Published public private(set) var isPreviewRunning = false
+    @Published public private(set) var isFullRunning = false
+    @Published public private(set) var previewResult: ImportResult?
+    @Published public private(set) var previewIsStale = false
+    @Published public private(set) var didHandOff = false
+
+    public let previewRowLimit: Int
+    public var onPreviewAnnounce: ((String) -> Void)?
+
+    private var draftHandle: ResultHandle?
+    private var previewTask: Task<Void, Never>?
+    private var preflightTask: Task<Void, Never>?
+    private var previewToken = 0
+
+    public init(
+        engine: DataEngine,
+        initialURL: URL? = nil,
+        initialConfig: CSVImportConfig? = nil,
+        defaultPreviewLimit: Int = DesignTokens.Preview.previewRowLimit
+    ) {
+        self.engine = engine
+        self.previewRowLimit = defaultPreviewLimit
+        self.config = initialConfig ?? CSVImportConfig()
+        self.fileURL = initialURL
+        if initialURL != nil {
+            self.config.previewRowLimit = nil
+        }
+        validate()
+    }
+
+    // MARK: - Derived
+
+    public var delimiterChoice: DelimiterChoice {
+        get { DelimiterChoice.matching(config.delimiter) }
+    }
+
+    public func setDelimiterChoice(_ choice: DelimiterChoice) {
+        guard choice != .other else { return }
+        guard config.delimiter != choice.character else { return }
+        config.delimiter = choice.character
+        configChanged()
+    }
+
+    public var dateChoice: DateFormatChoice {
+        get {
+            guard let format = config.dateFormats.first else { return .none }
+            return DateFormatChoice(rawValue: format) ?? .none
+        }
+    }
+
+    public func setDateChoice(_ choice: DateFormatChoice) {
+        let formats = choice.format.map { [$0] } ?? []
+        guard config.dateFormats != formats else { return }
+        config.dateFormats = formats
+        configChanged()
+    }
+
+    public var escapeChoice: EscapeChoice {
+        get { EscapeChoice.matching(config.escapeCharacter) }
+    }
+
+    public func setEscapeChoice(_ choice: EscapeChoice) {
+        guard config.escapeCharacter != choice.character else { return }
+        config.escapeCharacter = choice.character
+        configChanged()
+    }
+
+    public var nullTokensText: String {
+        get { config.missingValueTokens.joined(separator: ", ") }
+    }
+
+    public func setNullTokens(_ text: String) {
+        let tokens = text
+            .split(separator: ",")
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+        guard config.missingValueTokens != tokens else { return }
+        config.missingValueTokens = tokens
+        configChanged()
+    }
+
+    public var previewRows: PreviewPage? {
+        previewResult?.previewPages.first
+    }
+
+    public var canPreview: Bool {
+        fileURL != nil && issues.isEmpty && !isPreviewRunning && !isFullRunning
+    }
+
+    public var canLoadFull: Bool {
+        fileURL != nil && issues.isEmpty && !isPreviewRunning && !isFullRunning
+    }
+
+    public var previewCountsLine: String? {
+        guard let report = previewResult?.report else { return nil }
+        return "partial · \(Formatters.count(report.rowsImported)) loaded / \(Formatters.count(report.rowsRead)) read"
+    }
+
+    public var scopeTitle: String {
+        "Preview first \(Formatters.count(previewRowLimit)) rows"
+    }
+
+    public func fieldError(_ field: ImportField) -> String? {
+        issues.first { $0.field == field }?.message
+    }
+
+    public var conversionWarnings: [ColumnConversionReport] {
+        previewResult?.report.conversions.filter { $0.failed > 0 } ?? []
+    }
+
+    // MARK: - File selection
+
+    public func chooseFile(_ url: URL) {
+        fileURL = url
+        fileError = nil
+        banner = nil
+        previewResult = nil
+        previewIsStale = false
+        config.previewRowLimit = nil
+        loadFileInfo(url)
+        validate()
+        refreshPreflight()
+        announce("File selected: \(url.lastPathComponent)")
+    }
+
+    /// Called from `.task` when the sheet opens with a prefilled (re-import) URL.
+    public func prepareIfNeeded() {
+        guard let url = fileURL, fileInfo == nil else { return }
+        loadFileInfo(url)
+        validate()
+        refreshPreflight()
+    }
+
+    private func loadFileInfo(_ url: URL) {
+        do {
+            let attributes = try FileManager.default.attributesOfItem(atPath: url.path)
+            let size = (attributes[.size] as? NSNumber)?.intValue ?? 0
+            let modified = attributes[.modificationDate] as? Date
+            fileInfo = FileInfo(url: url, sizeBytes: size, modified: modified)
+            if size == 0 {
+                fileError = "This file is empty."
+            }
+        } catch {
+            fileInfo = nil
+            fileError = "File not found or not readable: \(Formatters.displayPath(url.path))"
+        }
+    }
+
+    // MARK: - Config changes
+
+    public func configChanged() {
+        validate()
+        if previewResult != nil { previewIsStale = true }
+        schedulePreflightRefresh()
+    }
+
+    private func validate() {
+        issues = ConfigValidation.validate(config)
+    }
+
+    private func schedulePreflightRefresh() {
+        guard fileURL != nil else { return }
+        preflightTask?.cancel()
+        preflightTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 250_000_000)
+            guard !Task.isCancelled else { return }
+            await self?.refreshPreflight()
+        }
+    }
+
+    public func refreshPreflight() {
+        guard let url = fileURL else { return }
+        isPreflighting = true
+        let config = config
+        preflightTask?.cancel()
+        preflightTask = Task { [weak self] in
+            guard let self else { return }
+            do {
+                let result = try await self.engine.preflightImport(url: url, config: config)
+                guard !Task.isCancelled else { return }
+                self.preflight = result
+                self.isPreflighting = false
+            } catch {
+                guard !Task.isCancelled else { return }
+                self.preflight = nil
+                self.isPreflighting = false
+                if let importError = error as? ImportError {
+                    self.fileError = ErrorCopy.importError(importError).detail
+                }
+            }
+        }
+    }
+
+    // MARK: - Preview import
+
+    public func runPreview(update: Bool = false) {
+        guard let url = fileURL, issues.isEmpty, !isPreviewRunning, !isFullRunning else { return }
+        var effective = config
+        effective.previewRowLimit = previewRowLimit
+        previewTask?.cancel()
+        previewToken += 1
+        let token = previewToken
+        isPreviewRunning = true
+        banner = nil
+        fileError = nil
+
+        previewTask = Task { [weak self] in
+            guard let self else { return }
+            do {
+                let (handle, result) = try await self.engine.importCSV(url: url, config: effective)
+                guard !Task.isCancelled, token == self.previewToken else {
+                    await self.engine.removeDataset(handle: handle)
+                    return
+                }
+                do {
+                    try await self.engine.pin(handle: handle)
+                } catch {
+                    await self.engine.removeDataset(handle: handle)
+                    self.isPreviewRunning = false
+                    self.present(error: error)
+                    return
+                }
+                if let old = self.draftHandle {
+                    await self.engine.unpin(handle: old)
+                    await self.engine.removeDataset(handle: old)
+                }
+                self.draftHandle = handle
+                self.previewResult = result
+                self.previewIsStale = false
+                self.isPreviewRunning = false
+                self.onPreviewAnnounce?("Preview parsed: \(Formatters.count(result.report.rowsImported)) rows loaded of \(Formatters.count(result.report.rowsRead)) read, \(Formatters.count(result.report.rowsSkipped)) skipped.")
+            } catch is CancellationError {
+                self.isPreviewRunning = false
+            } catch {
+                self.isPreviewRunning = false
+                self.present(error: error)
+            }
+        }
+    }
+
+    /// Await a preview import and apply it (snapshot/test support; same contract
+    /// as `runPreview` but synchronous with respect to the caller).
+    public func capturePreviewForSnapshot() async {
+        guard let url = fileURL, issues.isEmpty else { return }
+        var effective = config
+        effective.previewRowLimit = previewRowLimit
+        do {
+            let (handle, result) = try await engine.importCSV(url: url, config: effective)
+            try await engine.pin(handle: handle)
+            if let old = draftHandle {
+                await engine.unpin(handle: old)
+                await engine.removeDataset(handle: old)
+            }
+            draftHandle = handle
+            previewResult = result
+            previewIsStale = false
+        } catch {
+            present(error: error)
+        }
+    }
+
+    public func cancelPreviewRun() {
+        previewTask?.cancel()
+        previewToken += 1
+        isPreviewRunning = false
+    }
+
+    // MARK: - Full import
+
+    /// Import every row with the recorded effective settings (no preview limit).
+    /// On success the caller adopts the handle; the draft is cleaned up after.
+    public func loadFull() async throws -> (handle: ResultHandle, result: ImportResult, url: URL) {
+        guard let url = fileURL else {
+            throw ImportError.fileNotFound("No file selected")
+        }
+        guard issues.isEmpty else {
+            throw ImportError.invalidConfiguration(issues.first?.message ?? "Invalid configuration")
+        }
+        var effective = config
+        effective.previewRowLimit = nil
+        isFullRunning = true
+        defer { isFullRunning = false }
+        let (handle, result) = try await engine.importCSV(url: url, config: effective)
+        if Task.isCancelled {
+            await engine.removeDataset(handle: handle)
+            throw CancellationError()
+        }
+        return (handle, result, url)
+    }
+
+    // MARK: - Type overrides
+
+    public func setTypeOverride(column: String, type: ColumnType?) {
+        guard config.columnTypeOverrides[column] != type else { return }
+        if let type {
+            config.columnTypeOverrides[column] = type
+        } else {
+            config.columnTypeOverrides.removeValue(forKey: column)
+        }
+        configChanged()
+    }
+
+    // MARK: - Lifecycle / errors
+
+    /// Sheet closed without loading: remove the draft handle, no project change.
+    public func cancelAndCleanup() {
+        previewTask?.cancel()
+        preflightTask?.cancel()
+        previewToken += 1
+        guard !didHandOff, let handle = draftHandle else { return }
+        draftHandle = nil
+        Task { [engine] in
+            await engine.unpin(handle: handle)
+            await engine.removeDataset(handle: handle)
+        }
+    }
+
+    /// Full load succeeded and the handle was adopted: drop the preview draft.
+    public func finishAndCleanup() {
+        didHandOff = true
+        previewTask?.cancel()
+        preflightTask?.cancel()
+        previewToken += 1
+        guard let handle = draftHandle else { return }
+        draftHandle = nil
+        Task { [engine] in
+            await engine.unpin(handle: handle)
+            await engine.removeDataset(handle: handle)
+        }
+    }
+
+    public func present(error: Error) {
+        if let importError = error as? ImportError {
+            let presentation = ErrorCopy.importError(importError)
+            banner = StatusMessage(kind: .error, title: presentation.title, detail: presentation.detail)
+            fileError = presentation.field == .file ? presentation.detail : fileError
+        } else if let engineError = error as? EngineError {
+            let presentation = ErrorCopy.engineError(engineError)
+            banner = StatusMessage(kind: .error, title: presentation.title, detail: presentation.detail)
+        } else if error is CancellationError {
+            banner = nil
+            return
+        } else {
+            banner = StatusMessage(kind: .error, title: "Import failed", detail: error.localizedDescription)
+        }
+        if let banner {
+            AccessibilityAnnouncer.announce("Import error. \(banner.title). \(banner.detail ?? "")")
+        }
+    }
+
+    public func dismissBanner() {
+        banner = nil
+    }
+
+    private func announce(_ text: String) {
+        AccessibilityAnnouncer.announce(text)
+    }
+}

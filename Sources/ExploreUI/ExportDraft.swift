@@ -1,0 +1,262 @@
+// DataPrep Studio — Explore (P2): export sheet state machine (S5/S5a/S6).
+//
+// Source safety: the engine refuses to write the dataset's original source
+// file, and the UI also disables the action when it can see the same path.
+// Overwriting an existing destination is a two-step confirmation; the engine
+// is never called with `.overwrite` before the user confirms. There is no
+// "Export anyway" (D6 is conditional/future: the P2 engine emits only
+// `.warning`, so that state is deliberately not implemented).
+
+import Foundation
+import SwiftUI
+import AppKit
+import Domain
+import DataEngine
+
+@MainActor
+public final class ExportDraft: ObservableObject, Identifiable {
+    public let id = UUID()
+    public let engine: DataEngine
+    public let context: ExportContext
+
+    // Destination
+    @Published public var destinationPath: String
+    // Format
+    @Published public var delimiter: String
+    @Published public var includeHeader: Bool
+    @Published public var encodingOverride: EncodingChoice?
+    @Published public var nullRepresentation: String
+    @Published public var decimalSeparator: Character
+    @Published public var thousandsSeparator: Character?
+
+    // Run state
+    @Published public private(set) var isExporting = false
+    @Published public private(set) var awaitingOverwrite = false
+    @Published public private(set) var artifact: ExportArtifact?
+    @Published public private(set) var errorMessage: StatusMessage?
+    @Published public private(set) var validationMessage: String?
+    @Published public private(set) var sourceBlocked = false
+
+    public init(context: ExportContext, engine: DataEngine) {
+        self.context = context
+        self.engine = engine
+        let config = context.config ?? CSVImportConfig()
+        self.delimiter = config.delimiter
+        self.includeHeader = true
+        self.encodingOverride = nil
+        self.nullRepresentation = ""
+        self.decimalSeparator = config.decimalSeparator
+        self.thousandsSeparator = config.thousandsSeparator
+        let base = (context.name as NSString).deletingPathExtension
+        let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first
+            ?? FileManager.default.homeDirectoryForCurrentUser
+        self.destinationPath = folder.appendingPathComponent("\(base.isEmpty ? "export" : base)_clean.csv").path
+        validate()
+    }
+
+    public var destinationURL: URL { URL(fileURLWithPath: destinationPath) }
+
+    // MARK: - Effective values (inheritance shown, never claimed as fixed)
+
+    public var config: CSVImportConfig { context.config ?? CSVImportConfig() }
+
+    public var effectiveEncoding: EncodingChoice {
+        encodingOverride ?? EncodingChoice.matching(config.encoding)
+    }
+
+    public var effectiveQuote: Character { config.quoteCharacter }
+
+    public var effectiveDateLabel: String {
+        if let format = config.dateFormats.first { return format }
+        return "ISO8601 (no import date format)"
+    }
+
+    public var nullAutomaticLabel: String {
+        if config.emptyStringPolicy == .missing {
+            return "Automatic — null is written as an empty unquoted field"
+        }
+        if let token = config.missingValueTokens.first(where: { !$0.isEmpty }) {
+            return "Automatic — recorded null token “\(token)”"
+        }
+        return "Automatic — recorded null policy"
+    }
+
+    public var nullOptions: [(value: String, label: String)] {
+        var options: [(String, String)] = [("", nullAutomaticLabel)]
+        for token in config.missingValueTokens where !token.isEmpty {
+            options.append((token, token))
+        }
+        return options
+    }
+
+    public var effectiveNullLabel: String {
+        nullRepresentation.isEmpty ? nullAutomaticLabel : "“\(nullRepresentation)” (recorded token)"
+    }
+
+    public var sourcePathDisplay: String {
+        guard let url = context.sourceURL else { return "Unknown source (recorded at import)" }
+        return Formatters.displayPath(url.path)
+    }
+
+    public var destinationMatchesSource: Bool {
+        guard let source = context.sourceURL else { return false }
+        return canonical(source) == canonical(destinationURL)
+    }
+
+    public var existingFileInfo: (size: Int, modified: Date?)? {
+        let manager = FileManager.default
+        guard manager.fileExists(atPath: destinationPath) else { return nil }
+        guard let attributes = try? manager.attributesOfItem(atPath: destinationPath) else { return nil }
+        return ((attributes[.size] as? NSNumber)?.intValue ?? 0, attributes[.modificationDate] as? Date)
+    }
+
+    public var settings: CSVExportSettings {
+        CSVExportSettings(
+            delimiter: delimiter,
+            includeHeader: includeHeader,
+            encoding: encodingOverride?.encoding,
+            quoteCharacter: nil,
+            nullRepresentation: nullRepresentation,
+            overwritePolicy: .failIfExists,
+            dateFormats: [],
+            localeIdentifier: nil,
+            decimalSeparator: decimalSeparator,
+            thousandsSeparator: thousandsSeparator
+        )
+    }
+
+    public var warningLine: String? {
+        DiagnosticsSummary(diagnostics: context.diagnostics, report: context.report).exportWarningLine
+    }
+
+    public var qualityNote: String? {
+        guard let profile = context.selectedProfile,
+              let basis = context.profileBasis,
+              profile.missingPercent > 0 else { return nil }
+        let percent = Formatters.percentValue(profile.missingPercent)
+        let basisText = basis.isSampled
+            ? "quick profile, sampled \(Formatters.basisCounts(basis.rowsScanned, basis.rowsTotal))"
+            : "exact profile, \(Formatters.count(basis.rowsScanned)) rows"
+        return "\(percent) of \(profile.columnName) is null (\(basisText) — not a diagnostic)."
+    }
+
+    public var destinationFileName: String { Formatters.fileName(destinationPath) }
+
+    public var canExport: Bool {
+        !isExporting && !destinationMatchesSource && validationMessage == nil && !destinationPath.isEmpty
+    }
+
+    // MARK: - Validation
+
+    public func validate() {
+        if destinationMatchesSource {
+            sourceBlocked = true
+            validationMessage = "You can’t overwrite the original source file."
+            return
+        }
+        sourceBlocked = false
+        if destinationPath.isEmpty {
+            validationMessage = "Choose a destination file."
+            return
+        }
+        validationMessage = ConfigValidation.validateExport(
+            delimiter: delimiter,
+            quote: effectiveQuote,
+            decimal: decimalSeparator,
+            thousands: thousandsSeparator
+        )
+    }
+
+    public func setDestination(_ url: URL) {
+        destinationPath = url.path
+        artifact = nil
+        errorMessage = nil
+        awaitingOverwrite = false
+        validate()
+    }
+
+    // MARK: - Run
+
+    public func export(overwrite: Bool = false) async {
+        validate()
+        guard validationMessage == nil else { return }
+        if destinationMatchesSource { sourceBlocked = true; return }
+        isExporting = true
+        errorMessage = nil
+        defer { isExporting = false }
+
+        var effective = settings
+        effective.overwritePolicy = overwrite ? .overwrite : .failIfExists
+        do {
+            let artifact = try await engine.exportCSV(
+                handle: context.handle,
+                to: destinationURL,
+                settings: effective
+            )
+            self.artifact = artifact
+            awaitingOverwrite = false
+            AccessibilityAnnouncer.announce("Export complete. \(Formatters.count(artifact.rowCount)) rows written.")
+        } catch let error as EngineError {
+            switch error {
+            case .exportDestinationExists:
+                awaitingOverwrite = true
+            case .exportWouldOverwriteSource:
+                sourceBlocked = true
+                validationMessage = "You can’t overwrite the original source file."
+            case .datasetEvicted, .datasetNotFound:
+                errorMessage = StatusMessage(
+                    kind: .error,
+                    title: "This dataset is not in memory",
+                    detail: "Reload it from its source before exporting."
+                )
+            case .invalidOperation(let message):
+                validationMessage = message
+            default:
+                errorMessage = StatusMessage(kind: .error, title: "Export failed", detail: ErrorCopy.engineError(error).detail)
+            }
+        } catch {
+            errorMessage = StatusMessage(
+                kind: .error,
+                title: "Could not write the export file",
+                detail: "\(error.localizedDescription) No artifact was created; the source is unchanged."
+            )
+        }
+    }
+
+    public func confirmReplace() async {
+        await export(overwrite: true)
+    }
+
+    public func dismissOverwrite() {
+        awaitingOverwrite = false
+    }
+
+    public func resetForAnotherExport() {
+        artifact = nil
+        awaitingOverwrite = false
+        errorMessage = nil
+        let base = (context.name as NSString).deletingPathExtension
+        let folder = destinationURL.deletingLastPathComponent()
+        var index = 2
+        var candidate = folder.appendingPathComponent("\(base)_clean_\(index).csv")
+        while FileManager.default.fileExists(atPath: candidate.path) && index < 99 {
+            index += 1
+            candidate = folder.appendingPathComponent("\(base)_clean_\(index).csv")
+        }
+        destinationPath = candidate.path
+        validate()
+    }
+
+    public func revealInFinder() {
+        guard let artifact else { return }
+        NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: artifact.destination)])
+    }
+
+    public func dismissError() {
+        errorMessage = nil
+    }
+
+    private func canonical(_ url: URL) -> String {
+        url.resolvingSymlinksInPath().standardizedFileURL.path
+    }
+}
