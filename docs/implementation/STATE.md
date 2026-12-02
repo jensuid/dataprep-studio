@@ -7,7 +7,7 @@
 
 | Item | Nilai |
 |---|---|
-| Milestone aktif | **P2 — Data Engine & Explore (IN-PROGRESS)** — engine PASS-WITH-CAVEATS; Explore FROZEN; [UI] DONE. **Gate UI r1 FAIL → REM-5 → r2 FAIL** (folder-destination data loss, evidence gaps, evicted-switch reset, build tree committed) → **REM-6** (verify 245/245); **round-3 review pending; P3 blocked**. |
+| Milestone aktif | **P2 — Data Engine & Explore** — engine PASS-WITH-CAVEATS; **Gate UI round 3 PASS-WITH-CAVEATS (0 blocking/0 major)**; verify **245/245**; **P3 boleh dimulai setelah ratifikasi owner C-01..C-04** (lihat `ui-gate-report-round3.md`). |
 | Spek acuan | `DataPrep_Studio_Improved_Software_Specification_v2.md` + `docs/plan/01-implementation-plan.md` |
 | Phase 0 | SELESAI — Conditional Go; laporan `docs/phase-0/`; spike `spikes/` |
 | Protokol eksekusi | **NORMATIF** — `docs/EXECUTION_PROTOCOL.md` (diratifikasi owner) |
@@ -40,17 +40,27 @@
 | TASK-P2-REM-4 | Export parity N-21/N-22: `encoding`/`quoteCharacter` opsional mewarisi config, quote efektif untuk quoting/doubling, validasi separator newline/delimiter/quote + encoding lossless; 8 test parity; commit `6bbdc59`; verify **204/204** (2026-12-01). Prasyarat `[UI]` terpenuhi. |
 | TASK-P2-005 | **[UI] Explore slice**: app target `DataPrepApp` + library `ExploreUI` (token FROZEN, 4-region shell, import sheet §4.2 dengan draft preview 5.000, preview grid bounded dengan NULL/`""`/invalid + filter/sort/search preview-only, Profile/Diagnostics inspector sampled≠exact + progress/cancel, export sheet inherit/source protection/overwrite 2-step, lifecycle evict/reload/source changed/missing). Wiring `DataEngine`; tidak ada DataFrame di state; pin aktif DEC-BRIEF-9; D6 "Export anyway" tidak diimplementasi (engine tanpa `.error`). **32 test UI baru**, total **236/236**. BUKTI: `docs/phase-2/ui-evidence/` (README + a11y-checklist + 24 PNG 1280×820/1100×700 light+dark + sheet), `scripts/ui-snapshots.sh`. Residual: live VoiceOver/native focus capture → P4 (F-21). | commit `4891ca4`; `scripts/verify.sh` hijau **236/236** (2026-12-02); a11y A1–A12 (A4/A5 live VO → P4); R3-01 ditutup (`isSelected`, tanpa current pada kolom profile) |
 | TASK-P2-GATE-UI (round 1) | **FAIL** (2026-12-02) — dua reviewer sesi baru & independen (§7): **visual/UX/a11y FAIL** (2 blocking: `B-01` tombol disabled identik enabled; `B-02` angka import dikarang untuk file ≤5.000; 6 major: copy cancel-vs-exact, aksi banner tak terjangkau VoiceOver, focus ring sheet demo-only, state P0/P1 tanpa bukti, target <24, `text-tertiary` untuk teks bermakna; 11 minor) — `docs/phase-2/ui-gate-report-round1-visual.md`. **Contract/security FAIL** (0 blocking/5 major: reload non-active merusak view aktif; filter lama terbawa saat ganti dataset; auto budget eviction tidak terlihat sidebar; Cancel saat full import tetap adopt; partial dataset diekspor tanpa label; 13 minor) — `-contract.md`. **P3 diblokir.** |
-| TASK-P2-REM-5 | Remediasi gate UI r1: disabled state visual (`isEnabled`), angka import dari `ImportReport` (partial hanya bila `isPartial`), copy cancel dinamis, `.contain` untuk banner/no-match/empty/reading, focus ring dari `@FocusState` nyata, +8 snapshot state (quarantine, `""`, diagnostics empty, over-budget nyata, reload-running, write-failure, lower form, focus dark), target 24×24, tertiary→secondary; reload non-active diisolasi, filter/sort direset saat ganti dataset, `refreshAllSources` setelah auto-eviction, Cancel disabled saat full import, `ExportContext.isPartial`+warning partial, custom delimiter, invalid-value policy, offset Stop-waiting, error focus. **5 regression test** gate; total **37 test UI / 241/241**; evidence **32 PNG**. | commit `be9c524`; round-2 review pending (P3 tetap blocked) |
+| TASK-P2-REM-5 | Remediasi gate UI r1: disabled state visual (`isEnabled`), angka import dari `ImportReport` (partial hanya bila `isPartial`), copy cancel dinamis, `.contain` untuk banner/no-match/empty/reading, focus ring dari `@FocusState` nyata, +8 snapshot state (quarantine, `""`, diagnostics empty, over-budget nyata, reload-running, write-failure, lower form, focus dark), target 24×24, tertiary→secondary; reload non-active diisolasi, filter/sort direset saat ganti dataset, `refreshAllSources` setelah auto-eviction, Cancel disabled saat full import, `ExportContext.isPartial`+warning partial, custom delimiter, invalid-value policy, offset Stop-waiting, error focus. **5 regression test** gate; total **37 test UI / 241/241**; evidence **32 PNG**. | commit `be9c524` (dihapus dari history karena build tree; isinya ada di `ffd7339`); round 2 → REM-6 |
 | TASK-P2-GATE-UI (round 2) | **FAIL** (2026-12-02) — visual: **B-01 baru** destination folder diperlakukan sebagai "existing file"; `replaceItemAt` terbukti menghapus folder (data-loss), M-01 write-failure belum terbukti, M-02 policy form belum terlihat; contract: **M-02R** filter lama terbawa saat switch ke **evicted** + reload, **M-06** `.build-dsh2` (2.385 file/157 MB) ikut ter-commit; 12 minor. Laporan `-round2-visual.md`/`-round2-contract.md`. **P3 diblokir.** |
+| TASK-P2-GATE-UI (round 3) | **PASS-WITH-CAVEATS** (2026-12-02) — dua reviewer independen §7: visual/UX/a11y dan contract/security, **0 blocking/0 major**; 245/245; 33 PNG. Konfirmasi: folder destination ditolak UI+engine (folder utuh), write-failure 30 nyata, policies 31/33, `""` 26 terseleksi, loading state benar, evicted/reload reset, build tree 0 file/history bersih. Laporan: `ui-gate-report-round3.md` (konsolidasi), `-round3-visual.md`, `-round3-contract.md`. **Menunggu ratifikasi owner C-01..C-04.** |
 | TASK-P2-REM-6 | Remediasi gate UI r2: tolak destination folder/direktori di `validate()`, `canExport`, dan `DataEngine.exportCSV` (invalidOperation, test UI+engine); snapshot 30 memakai parent read-only nyata (write error terlihat, banner di atas form); reset filter/sort/search/profil di cabang **evicted** dan saat reload + regression test; reset `isProfileRunning`/progress di adopt/select; loading grid tidak lagi menampilkan empty/"Rows 0 of 0"; loading strip `.contain`; menu over-budget 24; snapshot 31 policies + 33 types (anchor + settle), 26 memilih sel `""`; **purge `.build-dsh2` dari index/commit**, `.gitignore /.build*/`. Total **41 test UI / 245/245**, evidence **33 PNG**. | commit `ffd7339`; round-3 review pending (P3 blocked) |
 
 ## Sedang di Tengah
 
-**TASK-P2-REM-6 DONE** (gate UI r2 remediation), verify **245/245**, 33 screenshot; build tree 157 MB telah dihapus dari index dan ignored. **Menunggu round-3 review independen §7**; P3 tetap blocked. Residual live VoiceOver/native key-focus → P4 (F-21).
+**Gate UI round 3 PASS-WITH-CAVEATS** — kedua reviewer independen menyetujui penutupan dengan caveat; verify 245/245, 33 screenshot, build tree bersih. **Menunggu ratifikasi owner (DEC-BRIEF-18)**; setelah itu tag `p2-ui-gate` dan P3 boleh dimulai. Residual P4: live VoiceOver/key-window focus. **Engine delta C-01 wajib dicatat.**
 
 ## Keputusan Tertunda (DEC-BRIEF)
 
-Tidak ada. DEC-BRIEF-8..17 + FROZEN Explore **diratifikasi owner** (lihat decision-log).
+**DEC-BRIEF-18: ratifikasi caveat gate UI round 3 (PASS-WITH-CAVEATS)**
+  Konteks: gate UI r3 PASS-WITH-CAVEATS; engine `DataEngine.swift` mendapat guard directory +5 baris
+  setelah `p2-engine-gate`; C-02 `CSVExport` level rendah/TOCTOU tetap backlog engine; C-03 minor UI;
+  C-04 F-21 live VoiceOver/key-window focus → P4.
+  Opsi: A) ratifikasi semua + tag `p2-ui-gate` (rekomendasi reviewer) · B) ratifikasi dengan engine
+  guard dicatat sebagai engine remediation terpisah · C) tolak/round 4.
+  Acuan: `docs/phase-2/ui-gate-report-round3.md` §3; `FROZEN.md` F-21.
+  Status: **MENUNGGU OWNER**.
+
+DEC-BRIEF-8..17 + FROZEN Explore sudah diratifikasi owner (lihat decision-log).
 
 ## Checklist P2-001 — hasil eksekusi (2026-12-01)
 
@@ -130,9 +140,11 @@ r4 findings: 0 blocking/0 major/4 minor. N-19/N-20 dikoreksi; **N-21/N-22 ditutu
 | P2-002 residual: UI wiring | Preview/profiling/metadata contract belum dikonsumsi UI; menunggu Design Spike Explore FROZEN + card `[UI]`. |
 
 | UI residual: live VoiceOver + native key-window focus | A4/A5 telah diimplementasi + label diuji, tetapi sesi headless tidak dapat merekam ucapan VoiceOver atau window key. F-21 mengizinkan bukti native itu di P4; lihat `a11y-checklist.md` §4. |
+| Gate UI r3 C-02: `CSVExport` direct + TOCTOU | `DataEngine.exportCSV` sudah menolak direktori, tetapi pemakai `CSVExport` level rendah tidak; check→`replaceItemAt` masih dapat digantikan file/folder yang muncul di antaranya (pre-existing). Engine backlog P4/P6. |
+| Gate UI r3 C-03: minor UI/polish | Invalid cell menampilkan original (bukan `⚠ n/a`), `page.limit` tidak dipakai, late import-preview guard, sidebar Reload tombstone, announcement evict/import, cancel focus, reload `isActive` race, test M-04/error-focus. Backlog P4. |
 | UI residual: angka sel desimal dari engine | `PreviewPageGenerator` memakai `String(Double)` (`1999.85`, `0.1`) sehingga pemisah ribuan/dua desimal tidak konsisten dengan copy desain. Reformat di UI akan mengubah nilai tampilan — perlu keputusan kontrak/P4, bukan hard-code di view. |
 
 ## Card Berikutnya
 
-1. **Gate UI round 3** — reviewer independen memverifikasi B-01 folder, write-failure 30, policies 31/33, evicted reset M-02R, build-tree purge, dan tidak ada regresi; bila PASS/PASS-WITH-CAVEATS → catat keputusan owner/tag; bila FAIL → remediasi lanjutan.
-2. **P3 — Workspace design spike** hanya setelah gate P2 UI ditutup.
+1. **Ratifikasi owner DEC-BRIEF-18** → tag `p2-ui-gate` + catat C-01 (engine post-gate delta) di decision log.
+2. **P3 — Workspace design spike** (boleh dimulai setelah ratifikasi; tidak ada blocker produk).
