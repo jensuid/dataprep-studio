@@ -341,3 +341,136 @@ extension WorkspaceModelTests {
         XCTAssertNotNil(result?.joinDiagnostics)
     }
 }
+
+extension WorkspaceModelTests {
+    func testPipelineExportCannotOverwriteSourceByUIOrEngine() async throws {
+        let (model, _) = try await makeModelWithInput()
+        let source = model.sources[0].sourceURL!
+        let original = try String(contentsOf: source, encoding: .utf8)
+        guard let filter = model.addStep(kind: .filter) else { return XCTFail("no filter") }
+        model.updateDraft { $0.column = "status"; $0.filterOperator = .equals; $0.value = "paid" }
+        model.applyDraft()
+        model.run(targets: [filter])
+        await waitUntil { model.runPhase == .idle }
+        guard let result = model.results[filter] else { return XCTFail("no result") }
+
+        // UI pre-block: the derived result carries every origin source.
+        guard let context = await model.exportContext(for: filter) else { return XCTFail("no context") }
+        XCTAssertTrue(context.protectedSourceURLs.contains(source))
+        let draft = ExportDraft(context: context, engine: model.dataEngine)
+        draft.setDestination(source)
+        XCTAssertTrue(draft.destinationMatchesSource)
+        XCTAssertNotNil(draft.validationMessage)
+        XCTAssertFalse(draft.canExport)
+
+        // Engine deny-list: even a direct low-level call is refused.
+        var settings = CSVExportSettings()
+        settings.overwritePolicy = .overwrite
+        do {
+            _ = try await model.dataEngine.exportCSV(handle: result.handle, to: source, settings: settings)
+            XCTFail("pipeline export to an original source must be refused")
+        } catch {
+            XCTAssertEqual(try String(contentsOf: source, encoding: .utf8), original)
+        }
+    }
+
+    func testApplyDuringRunIsBlockedAndDoesNotMutateGraph() async throws {
+        let (model, _) = try await makeModelWithInput()
+        guard let filter = model.addStep(kind: .filter) else { return XCTFail("no filter") }
+        let saved = model.graph.node(filter)?.operation
+        model.updateDraft { $0.column = "status"; $0.filterOperator = .equals; $0.value = "paid" }
+        XCTAssertTrue(model.canApply)
+        model.setRunPhaseForSnapshot(.running)
+        XCTAssertFalse(model.canApply)
+        XCTAssertFalse(model.canPreview)
+        model.applyDraft()
+        XCTAssertEqual(model.graph.node(filter)?.operation, saved)
+        XCTAssertFalse(model.connect(source: model.sources[0].nodeID, target: filter))
+        model.setRunPhaseForSnapshot(.idle)
+    }
+
+    func testApplyStalesDownstreamAndApplyAndRunRefreshesIt() async throws {
+        let (model, _) = try await makeModelWithInput()
+        guard let filter = model.addStep(kind: .filter) else { return XCTFail("no filter") }
+        model.updateDraft { $0.column = "status"; $0.filterOperator = .equals; $0.value = "paid" }
+        model.applyDraft()
+        guard let select = model.addStep(kind: .selectColumns) else { return XCTFail("no select") }
+        model.applyDraft()
+        guard let output = model.addStep(kind: .output) else { return XCTFail("no output") }
+        model.run()
+        await waitUntil { model.runPhase == .idle }
+        XCTAssertTrue(model.stale.isEmpty)
+
+        model.selectNode(filter)
+        model.updateDraft { $0.value = "pending" }
+        model.applyDraft(runAfter: true)
+        XCTAssertTrue(model.stale.contains(select) || model.results[select] != nil)
+        await waitUntil { model.runPhase == .idle }
+        XCTAssertTrue(model.stale.isEmpty, "Apply & Run must refresh the downstream")
+        XCTAssertEqual(model.results[filter]?.rowCount, 1)
+        XCTAssertEqual(model.results[output]?.rowCount, 1)
+    }
+
+    func testDeleteNodeReleasesExecutionCache() async throws {
+        let (model, _) = try await makeModelWithInput()
+        guard let filter = model.addStep(kind: .filter) else { return XCTFail("no filter") }
+        model.updateDraft { $0.column = "status"; $0.filterOperator = .equals; $0.value = "paid" }
+        model.applyDraft()
+        model.run(targets: [filter])
+        await waitUntil { model.runPhase == .idle }
+        let cached = await model.execution.cachedResult(for: filter)
+        XCTAssertNotNil(cached)
+        model.deleteNode(filter)
+        var after: NodeExecutionResult? = cached
+        for _ in 0..<100 {
+            after = await model.execution.cachedResult(for: filter)
+            if after == nil { break }
+            try? await Task.sleep(nanoseconds: 20_000_000)
+        }
+        XCTAssertNil(after)
+    }
+
+    func testConnectStalesDownstreamOfTarget() async throws {
+        let (model, _) = try await makeModelWithInput()
+        guard let a = model.addStep(kind: .filter),
+              let b = model.addStep(kind: .selectColumns),
+              let c = model.addStep(kind: .output) else { return XCTFail("no nodes") }
+        model.applyDraft()
+        model.run()
+        await waitUntil { model.runPhase == .idle }
+        model.disconnect(source: b, target: c)
+        XCTAssertTrue(model.stale.contains(c))
+        _ = a
+    }
+}
+
+extension WorkspaceModelTests {
+    func testDisabledNodeWithoutInputStaysDisabled() async throws {
+        let engine = DataEngine()
+        let model = WorkspaceModel(dataEngine: engine)
+        var graph = FlowGraph()
+        let disabled = FlowNode(title: "Filter", kind: .filter, isEnabled: false)
+        graph.addNode(disabled)
+        model.replaceGraphForSnapshot(graph: graph)
+        model.run()
+        for _ in 0..<100 where model.runPhase == .running {
+            try? await Task.sleep(nanoseconds: 20_000_000)
+        }
+        XCTAssertEqual(model.statuses[disabled.id], .disabled)
+    }
+
+    func testConnectStalesTargetAndDownstream() async throws {
+        let (model, _) = try await makeModelWithInput()
+        guard let a = model.addStep(kind: .filter) else { return XCTFail("no filter") }
+        model.applyDraft()
+        guard let b = model.addStep(kind: .selectColumns) else { return XCTFail("no select") }
+        model.applyDraft()
+        guard let c = model.addStep(kind: .output) else { return XCTFail("no output") }
+        model.run()
+        await waitUntil { model.runPhase == .idle }
+        model.disconnect(source: b, target: c)
+        model.connect(source: b, target: c)
+        XCTAssertTrue(model.stale.contains(c))
+        _ = a
+    }
+}

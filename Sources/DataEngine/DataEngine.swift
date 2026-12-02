@@ -77,6 +77,10 @@ public actor DataEngine {
     private var evictedDatasets: [UUID: EvictedDataset] = [:]
     private var pinnedIDs: Set<UUID> = []
     private var accessTick = 0
+    /// Every source file imported in this session, canonicalized. Export must
+    /// never overwrite any of them, even when the exported handle is a derived
+    /// pipeline dataset whose own `sourceURL` is nil (gate P3 G1C-01).
+    private var protectedSourcePaths: Set<String> = []
 
     private let csvImport = CSVImport()
     private let profiler = DataProfiler()
@@ -104,6 +108,7 @@ public actor DataEngine {
         config: CSVImportConfig
     ) async throws -> (handle: ResultHandle, result: ImportResult) {
         let imported = try csvImport.importCSV(url: url, config: config)
+        protectedSourcePaths.insert(Self.canonicalURL(url).path)
         let columnOrder = imported.schema.map(\.name)
 
         // Quick profile immediately after load (spec §4.3), cached by version.
@@ -640,6 +645,9 @@ public actor DataEngine {
         }
 
         let destination = Self.canonicalURL(url)
+        if protectedSourcePaths.contains(destination.path) {
+            throw EngineError.exportWouldOverwriteSource(url.path)
+        }
         if let source = ds.sourceURL, Self.canonicalURL(source) == destination {
             throw EngineError.exportWouldOverwriteSource(url.path)
         }

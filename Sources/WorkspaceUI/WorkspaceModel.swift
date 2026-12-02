@@ -319,27 +319,47 @@ public final class WorkspaceModel: ObservableObject {
     }
 
     public var canPreview: Bool {
+        guard runPhase != .running else { return false }
         guard let node = selectedNode else { return false }
         guard node.kind != .input, node.kind != .output else { return false }
         return draftValidationErrors.isEmpty && !isPreviewing
     }
 
     public var canApply: Bool {
+        guard runPhase != .running else { return false }
         guard let node = selectedNode else { return false }
         guard node.kind != .input else { return false }
         if node.kind == .output { return false }
         return draftValidationErrors.isEmpty && draftIsDirty
     }
 
+    /// Mutating the graph while a run is in flight would apply the snapshot's
+    /// outcome over a different graph (gate G1C-02). All edit entry points call
+    /// this guard; position/title changes stay allowed because they are not data.
+    private func guardNotRunning() -> Bool {
+        guard runPhase != .running else {
+            statusMessage = StatusMessage(
+                kind: .warning,
+                title: "A run is in progress.",
+                detail: "Wait for it to finish or press Cancel before editing the flow."
+            )
+            return false
+        }
+        return true
+    }
+
     public var staleCount: Int { stale.count }
 
     public var runningDescription: String? {
         guard runPhase == .running else { return nil }
-        let running = statuses.filter { $0.value == .running }.keys.count
-        let queued = statuses.filter { $0.value == .queued }.keys.count
-        let done = statuses.filter { [.succeeded, .succeededWithWarnings, .failed].contains($0.value) }.keys.count
-        if running > 0 { return "Running \(done + running) of \(done + running + queued)" }
-        return "Running…"
+        let relevant = statuses.filter { $0.value != .idle && $0.value != .disabled }
+        let running = relevant.filter { $0.value == .running }.count
+        let done = relevant.filter {
+            [.succeeded, .succeededWithWarnings, .failed, .cancelled].contains($0.value)
+        }.count
+        guard !relevant.isEmpty else { return "Running…" }
+        if running > 0 { return "Running \(done + running) of \(relevant.count)" }
+        return "Running \(done) of \(relevant.count)"
     }
 
     // MARK: - Import / sources
@@ -398,6 +418,7 @@ public final class WorkspaceModel: ObservableObject {
     /// connects it. Returns nil when there is no anchor.
     @discardableResult
     public func addStep(kind: NodeKind) -> NodeID? {
+        guard guardNotRunning() else { return nil }
         guard let anchor = selectedNode ?? terminalNode else { return nil }
         let position = positionForNewStep(after: anchor)
         let nodeID = NodeID()
@@ -460,6 +481,7 @@ public final class WorkspaceModel: ObservableObject {
 
     @discardableResult
     public func connect(source: NodeID, target: NodeID) -> Bool {
+        guard guardNotRunning() else { return false }
         guard source != target else {
             statusMessage = StatusMessage(kind: .error, title: "Cannot connect a step to itself.")
             return false
@@ -468,7 +490,7 @@ public final class WorkspaceModel: ObservableObject {
         let result = graph.connect(source: source, target: target)
         switch result {
         case .success:
-            markStale(nodes: [target], change: nil)
+            markStale(nodes: graph.downstream(from: target).union([target]), change: nil)
             connectingFrom = nil
             statusMessage = nil
             Task { await refreshIssues() }
@@ -488,6 +510,7 @@ public final class WorkspaceModel: ObservableObject {
     }
 
     public func disconnect(source: NodeID, target: NodeID) {
+        guard guardNotRunning() else { return }
         graph.disconnect(source: source, target: target)
         let affected = graph.downstream(from: target).union([target])
         markStale(nodes: affected, change: nil)
@@ -514,6 +537,7 @@ public final class WorkspaceModel: ObservableObject {
 
     @discardableResult
     public func duplicateNode(_ nodeID: NodeID) -> NodeID? {
+        guard guardNotRunning() else { return nil }
         guard let original = graph.node(nodeID), original.kind != .input else { return nil }
         var copy = original
         copy = FlowNode(
@@ -535,7 +559,8 @@ public final class WorkspaceModel: ObservableObject {
     }
 
     public func deleteNode(_ nodeID: NodeID) {
-        guard let node = graph.node(nodeID) else { return }
+        guard guardNotRunning() else { return }
+        guard graph.node(nodeID) != nil else { return }
         let downstream = graph.downstream(from: nodeID)
         graph.removeNode(nodeID)
         statuses.removeValue(forKey: nodeID)
@@ -552,12 +577,15 @@ public final class WorkspaceModel: ObservableObject {
                 }
             }
         }
+        let executionEngine = execution
+        Task { await executionEngine.invalidate(nodes: [nodeID]) }
         if selection == nodeID { selectNode(nil) }
         if connectingFrom == nodeID { connectingFrom = nil }
         Task { await refreshIssues() }
     }
 
     public func toggleEnabled(_ nodeID: NodeID) {
+        guard guardNotRunning() else { return }
         guard var node = graph.node(nodeID) else { return }
         node.isEnabled.toggle()
         graph.updateNode(node)
@@ -569,7 +597,29 @@ public final class WorkspaceModel: ObservableObject {
         Task { await refreshIssues() }
     }
 
+    /// Keyboard arrow navigation over the Flow Outline (W4/A9). Returns true
+    /// when the selection moved.
+    @discardableResult
+    public func moveSelection(up: Bool) -> Bool {
+        let nodes = outlineNodes
+        guard !nodes.isEmpty else { return false }
+        guard let current = selection,
+              let index = nodes.firstIndex(where: { $0.id == current }) else {
+            selectNode(nodes.first?.id)
+            return true
+        }
+        let next = up ? index - 1 : index + 1
+        guard nodes.indices.contains(next) else { return false }
+        selectNode(nodes[next].id)
+        return true
+    }
+
     public func selectNode(_ nodeID: NodeID?) {
+        let previousDraftNode = draftNodeID
+        if let previousDraftNode, previousDraftNode != nodeID {
+            let executionEngine = execution
+            Task { await executionEngine.releasePreview(nodeID: previousDraftNode) }
+        }
         selection = nodeID
         connectingFrom = nil
         previewOutcome = nil
@@ -614,6 +664,7 @@ public final class WorkspaceModel: ObservableObject {
     // MARK: - Apply / preview
 
     public func applyDraft(runAfter: Bool = false) {
+        guard guardNotRunning() else { return }
         guard let nodeID = draftNodeID, var node = graph.node(nodeID) else { return }
         guard let operation = draftOperation else {
             statusMessage = StatusMessage(
@@ -635,17 +686,19 @@ public final class WorkspaceModel: ObservableObject {
         graph.updateNode(node)
         savedDraft = draft
         draftIsDirty = false
-        markStale(nodes: [nodeID], change: .configurationChanged(nodeID))
+        markStale(nodes: graph.downstream(from: nodeID).union([nodeID]),
+                  change: .configurationChanged(nodeID))
         statusMessage = StatusMessage(
             kind: .info,
             title: "Applied to \(node.title).",
             detail: "The step and its downstream nodes are stale. Run to update results."
         )
         Task { await refreshIssues() }
-        if runAfter { run(targets: [nodeID]) }
+        if runAfter { run() }
     }
 
     public func previewChanges() {
+        guard guardNotRunning() else { return }
         guard let nodeID = draftNodeID, let node = graph.node(nodeID) else { return }
         guard let operation = draftOperation, draftValidationErrors.isEmpty else {
             previewError = draftValidationErrors.first ?? "This step is incomplete."
@@ -883,7 +936,8 @@ public final class WorkspaceModel: ObservableObject {
             selectedProfile: nil,
             profileBasis: nil,
             isPartial: sources.first { $0.nodeID == nodeID }?.isPartial ?? false,
-            rowsRead: sources.first { $0.nodeID == nodeID }?.report?.rowsRead ?? rowCount
+            rowsRead: sources.first { $0.nodeID == nodeID }?.report?.rowsRead ?? rowCount,
+            protectedSourceURLs: sources.compactMap(\.sourceURL)
         )
     }
 

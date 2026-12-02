@@ -82,6 +82,9 @@ public struct NodeStatusStyle: Equatable, Sendable {
     public let status: NodeExecutionStatus
     public let symbol: String
     public let label: String
+    /// Compact label for the 168pt node card; the full label stays in the
+    /// outline, inspector and accessibility label.
+    public let shortLabel: String
     /// Colour used for the dot/icon. `nil` means neutral (text-secondary).
     public let color: ColorToken?
     /// Colour used when the status is rendered as text/chip.
@@ -94,29 +97,29 @@ public struct NodeStatusStyle: Equatable, Sendable {
 
 public enum NodeStatusStyles {
     public static let all: [NodeStatusStyle] = [
-        NodeStatusStyle(status: .idle, symbol: "circle.dashed", label: "idle",
+        NodeStatusStyle(status: .idle, symbol: "circle.dashed", label: "idle", shortLabel: "idle",
                         color: nil, textColor: DesignTokens.textSecondary),
-        NodeStatusStyle(status: .queued, symbol: "clock", label: "queued",
+        NodeStatusStyle(status: .queued, symbol: "clock", label: "queued", shortLabel: "queue",
                         color: DesignTokens.accent, textColor: DesignTokens.textSecondary),
-        NodeStatusStyle(status: .running, symbol: "arrow.triangle.2.circlepath", label: "running",
+        NodeStatusStyle(status: .running, symbol: "arrow.triangle.2.circlepath", label: "running", shortLabel: "run",
                         color: DesignTokens.accent, textColor: DesignTokens.textSecondary),
-        NodeStatusStyle(status: .succeeded, symbol: "checkmark.circle.fill", label: "succeeded",
+        NodeStatusStyle(status: .succeeded, symbol: "checkmark.circle.fill", label: "succeeded", shortLabel: "ok",
                         color: DesignTokens.success, textColor: DesignTokens.successText),
-        NodeStatusStyle(status: .succeededWithWarnings, symbol: "exclamationmark.triangle.fill", label: "warnings",
+        NodeStatusStyle(status: .succeededWithWarnings, symbol: "exclamationmark.triangle.fill", label: "warnings", shortLabel: "warn",
                         color: DesignTokens.warning, textColor: DesignTokens.warningText),
-        NodeStatusStyle(status: .failed, symbol: "xmark.octagon.fill", label: "failed",
+        NodeStatusStyle(status: .failed, symbol: "xmark.octagon.fill", label: "failed", shortLabel: "fail",
                         color: DesignTokens.error, textColor: DesignTokens.errorText),
-        NodeStatusStyle(status: .cancelled, symbol: "stop.circle", label: "cancelled",
+        NodeStatusStyle(status: .cancelled, symbol: "stop.circle", label: "cancelled", shortLabel: "cancel",
                         color: nil, textColor: DesignTokens.textSecondary),
-        NodeStatusStyle(status: .stale, symbol: "arrow.clockwise", label: "stale",
+        NodeStatusStyle(status: .stale, symbol: "arrow.clockwise", label: "stale", shortLabel: "stale",
                         color: DesignTokens.warning, textColor: DesignTokens.warningText),
-        NodeStatusStyle(status: .disabled, symbol: "circle.slash", label: "disabled",
+        NodeStatusStyle(status: .disabled, symbol: "circle.slash", label: "disabled", shortLabel: "off",
                         color: nil, textColor: DesignTokens.textTertiary),
     ]
 
     public static func style(for status: NodeExecutionStatus) -> NodeStatusStyle {
         all.first { $0.status == status }
-            ?? NodeStatusStyle(status: status, symbol: "questionmark.circle", label: status.rawValue,
+            ?? NodeStatusStyle(status: status, symbol: "questionmark.circle", label: status.rawValue, shortLabel: "?",
                                color: nil, textColor: DesignTokens.textSecondary)
     }
 }

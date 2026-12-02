@@ -47,7 +47,7 @@ many-to-many warning is a separate example (WF-04), not claimed for this fixture
 | 07 | `07-join-config-light.png` | Join selected, both inputs | join type, key pair, second-input picker, Ready validation |
 | 08 | `08-join-diagnostics-light.png` | Join preview | exact left/right/matched/unmatched, duplicate **key groups**, output 451, no-expansion note |
 | 09 | `09-diagnostics-light.png` | Filter Diagnostics | severity word + code + message; no colour-only state |
-| 10 | `10-stale-disabled-light.png` | Stale + disabled | stale badge on node/outline; disabled node opacity + bypass label |
+| 10 | `10-stale-disabled-light.png` | Stale + disabled | stale badge on node/outline; disabled node opacity + `disabled` badge; bypass copy in inspector/a11y label |
 | 11 | `11-running-light.png` | Running + queued | running strip "Running N of M" + Cancel; queued nodes (state-only frame; engine is too fast to catch) |
 | 12 | `12-connect-mode-light.png` | Connect mode | "Click a target input port · Esc to cancel"; accent ring on source |
 | 13 | `13-minimum-1100x700-light.png` | Minimum window | canvas usable with inspector collapsed; toolbar unclipped |

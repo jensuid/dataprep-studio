@@ -99,8 +99,12 @@ public final class ExportDraft: ObservableObject, Identifiable {
     }
 
     public var destinationMatchesSource: Bool {
+        let destination = canonical(destinationURL)
+        if context.protectedSourceURLs.contains(where: { canonical($0) == destination }) {
+            return true
+        }
         guard let source = context.sourceURL else { return false }
-        return canonical(source) == canonical(destinationURL)
+        return canonical(source) == destination
     }
 
     /// A folder is not a file: treating it as an "existing file" would lead to

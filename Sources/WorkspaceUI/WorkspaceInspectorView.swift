@@ -14,6 +14,8 @@ import ExploreUI
 public struct WorkspaceInspectorView: View {
     @ObservedObject var model: WorkspaceModel
     @Environment(\.palette) private var palette
+    @State private var renameNode: FlowNode?
+    @State private var renameText = ""
 
     public init(model: WorkspaceModel) {
         self.model = model
@@ -53,6 +55,21 @@ public struct WorkspaceInspectorView: View {
                 Task { await model.loadNodePreview(selection) }
             }
         }
+        .alert("Rename step", isPresented: Binding(
+            get: { renameNode != nil },
+            set: { if !$0 { renameNode = nil } }
+        )) {
+            TextField("Step title", text: $renameText)
+            Button("Rename") {
+                if let node = renameNode, !renameText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    model.renameNode(node.id, to: renameText)
+                }
+                renameNode = nil
+            }
+            Button("Cancel", role: .cancel) { renameNode = nil }
+        } message: {
+            Text("The title is shown on the canvas and in the flow outline.")
+        }
         .onChange(of: model.inspectorTab) { tab in
             guard tab != .config, let selection = model.selection else { return }
             Task { await model.loadNodePreview(selection) }
@@ -75,6 +92,7 @@ public struct WorkspaceInspectorView: View {
                     .lineLimit(1)
                     .truncationMode(.tail)
                 Spacer(minLength: 0)
+                actionsMenu(node)
                 Button {
                     model.inspectorCollapsed = true
                 } label: {
@@ -96,7 +114,7 @@ public struct WorkspaceInspectorView: View {
                         .foregroundColor(palette.textTertiary)
                 }
                 Spacer()
-                if model.stale.contains(node.id) {
+                if model.stale.contains(node.id), status != .running, status != .queued {
                     Text("stale — run to update")
                         .font(DesignTokens.font(.caption))
                         .foregroundColor(palette.warningText)
@@ -110,6 +128,53 @@ public struct WorkspaceInspectorView: View {
         .padding(.horizontal, DesignTokens.Space.s3)
         .padding(.top, DesignTokens.Space.s3)
         .padding(.bottom, DesignTokens.Space.s2)
+    }
+
+    /// Keyboard-complete entry point for node actions (W4/A1). The canvas and
+    /// outline context menus remain pointer shortcuts; this Menu is reachable by
+    /// Tab/Enter from the inspector header.
+    private func actionsMenu(_ node: FlowNode) -> some View {
+        Menu {
+            Button("Configure") { model.selectNode(node.id) }
+            if node.kind != .input {
+                Button("Run from here") { model.runFrom(node.id) }
+            }
+            Button("Rename…") {
+                renameText = node.title
+                renameNode = node
+            }
+            if node.kind != .input {
+                Button("Duplicate") { model.duplicateNode(node.id) }
+            }
+            Button(node.isEnabled ? "Disable (bypass)" : "Enable") {
+                model.toggleEnabled(node.id)
+            }
+            Menu("Connect to…") {
+                let targets = model.outlineNodes.filter { target in
+                    target.id != node.id
+                        && target.kind.mayHaveIncomingConnections
+                        && !model.graph.edges.contains { $0.source == node.id && $0.target == target.id }
+                }
+                if targets.isEmpty {
+                    Text("No available target")
+                } else {
+                    ForEach(targets) { target in
+                        Button(target.title) { _ = model.connect(source: node.id, target: target.id) }
+                    }
+                }
+            }
+            Divider()
+            Button("Delete", role: .destructive) { model.deleteNode(node.id) }
+        } label: {
+            Image(systemName: "ellipsis.circle")
+                .font(.system(size: 12))
+                .frame(width: DesignTokens.Control.minHitTarget, height: DesignTokens.Control.minHitTarget)
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .frame(width: DesignTokens.Control.minHitTarget)
+        .help("Step actions")
+        .accessibilityLabel("Step actions for \(node.title)")
     }
 
     private var tabs: some View {
@@ -232,7 +297,8 @@ public struct WorkspaceInspectorView: View {
 
     private func previewPane(_ node: FlowNode) -> some View {
         VStack(alignment: .leading, spacing: DesignTokens.Space.s3) {
-            if model.stale.contains(node.id) {
+            if model.stale.contains(node.id), (model.statuses[node.id] ?? .idle) != .running,
+               (model.statuses[node.id] ?? .idle) != .queued {
                 InlineBanner(kind: .warning, title: "stale — run to update",
                              detail: "The configuration changed after the last run. Results below are from the previous run.")
             }

@@ -247,7 +247,8 @@ public struct WorkspaceRootView: View {
         .disabled(exportTarget == nil)
         .help(exportTarget == nil
               ? "Run a step or select a source before exporting"
-              : "Export the selected step's result to a new CSV file")
+              : "Export the selected step's result to a new CSV file (⌘E)")
+        .keyboardShortcut("e", modifiers: .command)
         .accessibilityIdentifier(WX.export)
     }
 

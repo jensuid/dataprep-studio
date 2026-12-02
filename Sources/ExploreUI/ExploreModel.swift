@@ -1159,6 +1159,10 @@ public struct ExportContext {
     public let report: ImportReport?
     public let selectedProfile: ColumnProfile?
     public let profileBasis: ProfileBasis?
+    /// Every source path this export must never overwrite. For a derived
+    /// (pipeline) handle the handle itself has no source URL, but the origin
+    /// files still must be protected (P3 gate G1C-01).
+    public let protectedSourceURLs: [URL]
     /// True when the dataset itself is a partial preview import (P2 honesty).
     public let isPartial: Bool
     public let rowsRead: Int
@@ -1175,7 +1179,8 @@ public struct ExportContext {
         selectedProfile: ColumnProfile?,
         profileBasis: ProfileBasis?,
         isPartial: Bool = false,
-        rowsRead: Int = 0
+        rowsRead: Int = 0,
+        protectedSourceURLs: [URL] = []
     ) {
         self.handle = handle
         self.name = name
@@ -1189,6 +1194,11 @@ public struct ExportContext {
         self.profileBasis = profileBasis
         self.isPartial = isPartial
         self.rowsRead = rowsRead
+        if protectedSourceURLs.isEmpty {
+            self.protectedSourceURLs = sourceURL.map { [$0] } ?? []
+        } else {
+            self.protectedSourceURLs = protectedSourceURLs
+        }
     }
 }
 

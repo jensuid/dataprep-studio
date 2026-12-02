@@ -16,6 +16,7 @@ public struct WorkspaceSidebarView: View {
 
     @State private var renameNode: FlowNode?
     @State private var renameText = ""
+    @FocusState private var focusedNode: NodeID?
 
     public init(model: WorkspaceModel, onAddData: @escaping () -> Void) {
         self.model = model
@@ -33,6 +34,9 @@ public struct WorkspaceSidebarView: View {
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Data sources and flow outline")
         .accessibilityIdentifier(WX.sidebar)
+        .onChange(of: model.selection) { selection in
+            focusedNode = selection
+        }
         .alert("Rename step", isPresented: Binding(
             get: { renameNode != nil },
             set: { if !$0 { renameNode = nil } }
@@ -221,7 +225,15 @@ public struct WorkspaceSidebarView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .focusRing(palette, isActive: isSelected)
+        .focused($focusedNode, equals: node.id)
+        .onMoveCommand { direction in
+            switch direction {
+            case .up: _ = model.moveSelection(up: true)
+            case .down: _ = model.moveSelection(up: false)
+            default: break
+            }
+        }
+        .focusRing(palette, isActive: isSelected || focusedNode == node.id)
         .contextMenu { contextMenu(for: node) }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(outlineLabel(node, status: status, style: style))

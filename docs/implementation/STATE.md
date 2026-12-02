@@ -7,7 +7,7 @@
 
 | Item | Nilai |
 |---|---|
-| Milestone aktif | **P3 — Workspace / visual canvas** — Design Spike **FROZEN 2026-12-02** (owner + D10/D13, DEC-BRIEF-19); execution engine + UI slice **DONE**; gate P3 belum dijalankan. Verify **322/322** (P2 245 + Execution 59 + Workspace 18). |
+| Milestone aktif | **P3 — Workspace / visual canvas** — Design FROZEN; execution + UI slice **DONE**; **Gate round 1 FAIL** (G1C-01 source overwrite, G1V-02 keyboard) → **REM-1 FIXED**, verify **329/329**; **gate round 2 pending** |
 | Spek acuan | `DataPrep_Studio_Improved_Software_Specification_v2.md` + `docs/plan/01-implementation-plan.md` |
 | Phase 0 | SELESAI — Conditional Go; laporan `docs/phase-0/`; spike `spikes/` |
 | Protokol eksekusi | **NORMATIF** — `docs/EXECUTION_PROTOCOL.md` (diratifikasi owner) |
@@ -47,11 +47,14 @@
 
 | TASK-P3-DESIGN | Design Spike Workspace **FROZEN 2026-12-02** (owner sign-off; DEC-BRIEF-19): 12 wireframe frame + prototype golden path + S-1 clean config/S-2 union/S-3 outline key map; arah A (canvas-first + outline aksesibel); D1–D25; dua review independen PASS-WITH-CAVEATS dan semua R1/RV major ditutup (`design-review-round1-response.md`). D10 disabled=bypass + D13 union `_source=input_1..n` diratifikasi owner. |
 | TASK-P3-001 | **Execution engine** (`Sources/Execution/`): 9 operasi MVP deterministik (filter semua operator/null semantics, select/remove, cleanup, null, dedupe first/last, type conversion 3 policy, split, join inner/left termasuk duplicate/null key/collision, union exact-name + `_source`), output/disabled bypass, cache signature (posisi/title tidak invalidasi), invalidasi node+downstream, cancel antar-node, statuses/diagnostics, before/after summary + join diagnostics. **59 test** `ExecutionTests`; verify hijau (P3-001). |
-| TASK-P3-002 | **[UI] Workspace slice** (`Sources/WorkspaceUI/` + app default Workspace; `--explore` preserved): 4-region shell, canvas node cards/edges/pan/zoom/fit/drag/click-connect, Flow Outline aksesibel (row Buttons + context menu), inspector Config/Preview/Diagnostics staged (Preview changes / Apply / Apply&Run / Revert), before/after aggregate + sample, join diagnostics (duplicate key groups/many-to-many), run/cancel/stale/disabled/missing-input/connect-invalid/empty states, import/export reuse P2. **18 test** UI; **16 PNG** `docs/phase-3/ui-evidence/` + `a11y-checklist.md`; `scripts/workspace-snapshots.sh`. |
+| TASK-P3-002 | **[UI] Workspace slice** (`Sources/WorkspaceUI/` + app default Workspace; `--explore` preserved): 4-region shell, canvas node cards/edges/pan/zoom/fit/drag/click-connect, Flow Outline aksesibel (row Buttons + context menu), inspector Config/Preview/Diagnostics staged (Preview changes / Apply / Apply&Run / Revert), before/after aggregate + sample, join diagnostics (duplicate key groups/many-to-many), run/cancel/stale/disabled/missing-input/connect-invalid/empty states, import/export reuse P2. **25 test** UI; **16 PNG** `docs/phase-3/ui-evidence/` + `a11y-checklist.md`; `scripts/workspace-snapshots.sh`. |
+
+| TASK-P3-GATE (round 1) | **FAIL** (2026-12-02) — dua reviewer independen, read-only: contract **FAIL** (G1C-01 blocking: pipeline export bisa menimpa source CSV; probe 34→24 byte; G1C-02 editing saat run; G1C-03 downstream stale), visual **FAIL** (G1V-02 blocking: W4 keyboard path tidak ada; G1V-01 badge overlap) + minor. Laporan `docs/phase-3/gate-report-round1.md`, `-contract.md`, `-visual.md`. Baseline verify 322/322. |
+| TASK-P3-REM-1 | **DONE** — G1C-01 engine deny-list semua source + `ExportContext.protectedSourceURLs` + test UI/engine; G1C-02 guard mutasi/apply/preview saat running; G1C-03 stale node∪downstream + Apply&Run; G1C-04 invalidate delete; G1C-05 cancel count; G1C-06 connect downstream; G1C-07 disabled status; G1C-08 release preview; G1V-01 status badge bottom-row + compact label; G1V-02 Step actions menu + ↑/↓ outline + focus ring + ⌘E (Shift+F10 documented deviation); G1V-03 refit resize; G1V-04/05 running/stale copy; G1V-07 README. **25 UI test / 329 total**; evidence 16 PNG regenerated. Respons `docs/phase-3/gate-report-round1-response.md`. |
 
 ## Sedang di Tengah
 
-Tidak ada card IN-PROGRESS. **P3 design FROZEN; execution engine + UI slice selesai & terverifikasi (322/322).** Gate P3 (review independen visual/UX/a11y + contract/correctness) belum dijalankan. Residual P3 (native VoiceOver/key-window, undo/save/unified shell, large-graph perf) tercatat di backlog.
+Tidak ada card IN-PROGRESS. **Gate P3 round 1 FAIL** (laporan `docs/phase-3/gate-report-round1*.md`); **TASK-P3-REM-1 selesai** (source deny-list + UI protected URLs, guard edit saat run, stale downstream, badge/keyboard/refit/copy) dan **verify 329/329**. **Gate round 2 (fresh reviewer) belum dijalankan.**
 
 ## Keputusan Tertunda (DEC-BRIEF)
 
@@ -136,8 +139,9 @@ r4 findings: 0 blocking/0 major/4 minor. N-19/N-20 dikoreksi; **N-21/N-22 ditutu
 
 | P3 residual: native VoiceOver/key-window focus | A1/A2/A10 diimplementasi + label diuji; sesi headless tidak dapat merekam ucapan VoiceOver atau window key. Bukti native → P4 (preseden F-21). |
 | P3 residual: undo/redo + save/open + unified shell | Tombol Undo/Redo disabled (P4); Workspace session-only; Explore via `--explore`; panel sizes belum dipersist. |
+| P3 deviasi C2 (dicatat) | Node card memakai label status kompak (`ok/warn/fail/stale/run/queue/cancel/off`) agar judul tidak tertimpa badge pada kartu 168 pt; teks lengkap ada di outline/inspector/a11y/help. `Shift+F10` tidak diimplementasi; keyboard path = inspector Step actions menu. Perlu review owner pada sentuhan desain berikutnya. |
 | P3 residual: large-graph perf | Canvas fit/pan dan join/union dieksekusi di fixture kecil; belum ada benchmark graph besar/1M row. → P6. |
-| P3 residual: export context for pipeline nodes | `ExportContext` pipeline memakai config nil/selectedProfile nil; export sheet tetap aman (source protection P2), metadata pipeline lengkap → P4. |
+| P3 residual: export context for pipeline nodes | Gate round 1 G1C-01: pipeline export dulu bisa menimpa source (`ExportContext.sourceURL` nil). **Fixed di REM-1**: engine deny-list semua source + `protectedSourceURLs` di `ExportContext`; regression test UI+engine. Metadata pipeline lengkap → P4. |
 | UI residual: live VoiceOver + native key-window focus | A4/A5 telah diimplementasi + label diuji, tetapi sesi headless tidak dapat merekam ucapan VoiceOver atau window key. F-21 mengizinkan bukti native itu di P4; lihat `a11y-checklist.md` §4. |
 | Gate UI r3 C-02: `CSVExport` direct + TOCTOU | `DataEngine.exportCSV` sudah menolak direktori, tetapi pemakai `CSVExport` level rendah tidak; check→`replaceItemAt` masih dapat digantikan file/folder yang muncul di antaranya (pre-existing). Engine backlog P4/P6. |
 | Gate UI r3 C-03: minor UI/polish | Invalid cell menampilkan original (bukan `⚠ n/a`), `page.limit` tidak dipakai, late import-preview guard, sidebar Reload tombstone, announcement evict/import, cancel focus, reload `isActive` race, test M-04/error-focus. Backlog P4. |
@@ -145,5 +149,5 @@ r4 findings: 0 blocking/0 major/4 minor. N-19/N-20 dikoreksi; **N-21/N-22 ditutu
 
 ## Card Berikutnya
 
-1. **TASK-P3-GATE** — review independen (§7) visual/UX/a11y + contract/correctness untuk slice P3; verifikasi klaim card; temuan masuk STATE; verdict PASS/FAIL.
+1. **TASK-P3-GATE round 2** — reviewer independen baru (§7) atas commit remediasi REM-1; verifikasi G1C-01/G1V-02 tertutup, regresi evidence, verdict PASS/FAIL. Setelah PASS → tag `p3-gate`.
 2. Backlog P4 (a11y native, minor UI, undo/save/unified shell) dan engine (CSVExport/TOCTOU) mengikuti `ui-gate-report-round3.md` §3.

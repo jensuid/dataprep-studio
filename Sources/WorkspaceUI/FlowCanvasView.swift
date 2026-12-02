@@ -67,6 +67,7 @@ public struct FlowCanvasView: View {
             }
             .onChange(of: geo.size) { newValue in
                 canvasSize = newValue
+                performFit()
             }
             .onChange(of: model.fitRequest) { _ in performFit() }
             .onChange(of: model.graph.nodes.count) { _ in performFit() }
@@ -502,33 +503,29 @@ public struct NodeCardView: View {
                         .foregroundColor(palette.textSecondary)
                         .lineLimit(1)
                         .truncationMode(.tail)
-                    if let counts {
-                        Text(counts)
-                            .font(DesignTokens.font(.mono))
-                            .foregroundColor(palette.textSecondary)
-                            .lineLimit(1)
+                    HStack(spacing: 4) {
+                        if let counts {
+                            Text(counts)
+                                .font(DesignTokens.font(.mono))
+                                .foregroundColor(palette.textSecondary)
+                                .lineLimit(1)
+                        }
+                        Spacer(minLength: 2)
+                        if hasWarning {
+                            Image(systemName: "exclamationmark.triangle.fill")
+                                .font(.system(size: 9))
+                                .foregroundColor(status == .failed ? palette.error : palette.warning)
+                                .accessibilityHidden(true)
+                        }
+                        statusBadge
                     }
                 }
                 Spacer(minLength: 0)
             }
             .padding(.leading, 12)
             .padding(.trailing, 8)
-            .padding(.top, 9)
+            .padding(.top, 8)
             .frame(width: WorkspaceModel.nodeWidth, height: WorkspaceModel.nodeHeight, alignment: .topLeading)
-
-            statusBadge
-                .padding(.trailing, 7)
-                .padding(.top, 7)
-
-            if hasWarning {
-                Image(systemName: "exclamationmark.triangle.fill")
-                    .font(.system(size: 10))
-                    .foregroundColor(status == .failed ? palette.error : palette.warning)
-                    .padding(.trailing, 8)
-                    .padding(.bottom, 7)
-                    .frame(width: WorkspaceModel.nodeWidth, height: WorkspaceModel.nodeHeight, alignment: .bottomTrailing)
-                    .accessibilityLabel("This step has a warning")
-            }
 
             outputPort
             inputPorts
@@ -588,15 +585,16 @@ public struct NodeCardView: View {
                     .fill(statusStyle.color.map { palette.color($0) } ?? palette.textTertiary)
                     .frame(width: 7, height: 7)
             }
-            Text(statusStyle.label)
-                .font(.system(size: 10, weight: .medium))
+            Text(statusStyle.shortLabel)
+                .font(.system(size: 11, weight: .medium))
                 .foregroundColor(palette.color(statusStyle.textColor))
                 .lineLimit(1)
         }
         .padding(.horizontal, 4)
-        .padding(.vertical, 2)
-        .background(Capsule().fill(palette.surface.opacity(0.92)))
-        .overlay(Capsule().strokeBorder(palette.border.opacity(0.8)))
+        .padding(.vertical, 1)
+        .background(Capsule().fill(palette.surfaceMuted))
+        .overlay(Capsule().strokeBorder(palette.border))
+        .help(statusStyle.label)
         .accessibilityHidden(true)
     }
 

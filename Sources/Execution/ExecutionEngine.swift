@@ -246,7 +246,9 @@ public actor ExecutionEngine {
 
             if isDisabled {
                 guard let firstID = inputIDs.first else {
-                    statuses[id] = .idle
+                    // D10: a disabled node is disabled even without an input;
+                    // keep the missing-input warning as a diagnostic.
+                    statuses[id] = .disabled
                     Self.appendUnique(Self.missingInputIssue(for: node, found: 0), to: &issues)
                     continue
                 }
@@ -491,7 +493,10 @@ public actor ExecutionEngine {
             }
         }
 
-        if cancelRequested { cancelled = true }
+        // Only report cancellation if at least one planned node actually ended
+        // cancelled; a Cancel arriving after the last node must not rewrite a
+        // fully completed run (P3 gate G1C-05).
+        cancelled = plan.contains { statuses[$0] == .cancelled }
         if cancelled {
             for id in plan where statuses[id] == nil {
                 statuses[id] = .cancelled
@@ -517,6 +522,15 @@ public actor ExecutionEngine {
         nodeID: NodeID
     ) async throws -> NodeExecutionResult {
         try await executeOperation(operation, on: [inputHandle], nodeID: nodeID)
+    }
+
+    /// Release a Preview-changes handle when its node is no longer selected, so
+    /// a deselected inspector does not pin one dataset per previewed node
+    /// (P3 gate G1C-08).
+    public func releasePreview(nodeID: NodeID) async {
+        guard let handle = adHocHandles.removeValue(forKey: nodeID) else { return }
+        await dataEngine.unpin(handle: handle)
+        await dataEngine.removeDataset(handle: handle)
     }
 
     /// Execute one operation against ordered input handles (left, right, ...)
