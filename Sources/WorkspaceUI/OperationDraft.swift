@@ -134,6 +134,13 @@ public struct OperationDraft: Equatable, Sendable {
             self.joinKeys = keys
         case .union(let exact):
             self.matchByNameExact = exact
+        case .aggregate:
+            // TASK-P5-001 ships the aggregate engine only. The inspector for
+            // aggregate is TASK-P5-005 and waits for the P5 design freeze (C1),
+            // so this draft keeps no fields for it. `buildOperation` returns nil,
+            // which keeps Apply disabled and never overwrites the saved
+            // operation of a v3 project.
+            break
         }
     }
 
@@ -183,6 +190,9 @@ public struct OperationDraft: Equatable, Sendable {
             return .join(kind: joinKind, keys: joinKeys)
         case .union:
             return .union(matchByNameExact: matchByNameExact)
+        case .aggregate:
+            // Engine-only in P5-001; editing arrives with TASK-P5-005.
+            return nil
         case .input, .output:
             return nil
         }
@@ -297,6 +307,11 @@ public struct OperationDraft: Equatable, Sendable {
             }
         case .union:
             if rightSchema == nil { errors.append("Connect a second input.") }
+        case .aggregate:
+            // Compile-time placeholder only (TASK-P5-001 is an engine card).
+            // A v3 project containing an aggregate step opens and runs, but this
+            // build cannot edit it yet.
+            errors.append("Aggregate editing is not available in this build. The engine still runs saved aggregate steps.")
         case .input, .output:
             break
         }
@@ -349,6 +364,8 @@ public struct OperationDraft: Equatable, Sendable {
             return "\(joinKind == .inner ? "Inner" : "Left") · \(keys.isEmpty ? "choose keys" : keys)"
         case .union:
             return "Append by exact column name"
+        case .aggregate:
+            return "Aggregate · engine only"
         case .input:
             return "Source file"
         case .output:

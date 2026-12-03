@@ -7,7 +7,7 @@
 
 | Item | Nilai |
 |---|---|
-| Milestone aktif | **P5 — Learning & Extended Transformations (breakdown 2026-12-03)** — card P5-DESIGN/P5-001..008 + gate di `TASKS.md`; belum ada yang IN-PROGRESS. **P4 CLOSED** (tag `p4-gate`, verify 356/356). |
+| Milestone aktif | **P5 — Learning & Extended Transformations (breakdown 2026-12-03)** — **TASK-P5-001 DONE** (aggregate engine, schema v3, verify **384/384**); card berikutnya P5-002 (unpivot) / P5-DESIGN. **P4 CLOSED** (tag `p4-gate`). |
 | Spek acuan | `DataPrep_Studio_Improved_Software_Specification_v2.md` + `docs/plan/01-implementation-plan.md` |
 | Phase 0 | SELESAI — Conditional Go; laporan `docs/phase-0/`; spike `spikes/` |
 | Protokol eksekusi | **NORMATIF** — `docs/EXECUTION_PROTOCOL.md` (diratifikasi owner) |
@@ -66,10 +66,11 @@
 | TASK-P4-008 | **Residual P3 cancel/ABA**: deterministic `setBeforeNodeHookForTesting` + test (in-flight node finishes, rest cancelled, no partial result); `previewEpoch` + `commitPreviewOutcome` guard + ABA test. |
 | TASK-P4-009 | **Residual P3 source safety**: `SourcePathSafety` (canonical case-insensitive + volume/file identity) used by engine + UI; `CSVExport` direct rejects protected URLs/directories/existing without overwrite and uses atomic `renamex_np`/`rename`; tests hardlink/case/direct. Adversarial TOCTOU residual documented. |
 | TASK-P4-010 | **Residual P3 metadata/format/polish (subset)**: `ExportContext.originSourceNames` (pipeline provenance shown in export copy), UI source guard uses identity; `PreviewPage.columnTypes` + decimal display via `Formatters.decimalNumber`; Explore announcements evict/import. Remaining C-03 polish noted in Backlog. |
+| TASK-P5-001 | **Aggregate engine**: `Operation.aggregate(groupBy:measures:)` + `NodeKind.aggregate` + `AggregatePlan` (nama `count`/`sum_total` + suffix `_2`, tipe, aturan struktur) + `AggregateExecutor` deterministik (grup first-appearance; NULL key per kolom = grup sendiri; count(*) vs count(col); count distinct abaikan NULL; sum/avg/min/max tanpa nilai = NULL; integer overflow = error, bukan wraparound). Diagnostik `aggregate.emptyInput`/`nullGroupKeys`/`nullMeasure`; cache signature dari canonical JSON; UI hanya placeholder (Add Step tidak menawarkan aggregate, inspector read-only). **Schema v3** + migrasi v2→v3 backup sibling. 28 tes baru (7 domain + 17 execution + 4 persistence), assertion Add Step diperluas; **384/384** `verify.sh`. Bukti `docs/phase-5/p5-001-aggregate.md`. |
 
 ## Sedang di Tengah
 
-**P5 breakdown selesai 2026-12-03** — `TASK-P5-DESIGN`, P5-001..008, P5-GATE tercatat; belum ada card IN-PROGRESS. Rekomendasi buka **P5-DESIGN + P5-001 (aggregate) + P5-002 (unpivot)** paralel; P5-003 learning model menyusul; card `[UI]` P5-004/005 menunggu FROZEN (C1). **P4 CLOSED** (tag `p4-gate`, 356/356, a11y 82/22, packaging PASS); P3 CLOSED (`p3-gate`).
+**P5-001 selesai 2026-12-03 (satu card, mode coding)** — engine aggregate + schema v3 hijau **384/384**; tidak ada card IN-PROGRESS. Rekomendasi lanjut: **P5-002 Unpivot engine** (sesi coding berikutnya, satu card) dan **P5-DESIGN** paralel (D); card `[UI]` P5-004/005 tetap menunggu FROZEN (C1). **P4 CLOSED** (tag `p4-gate`, a11y 82/22, packaging PASS); P3 CLOSED (`p3-gate`).
 
 ## Keputusan Tertunda (DEC-BRIEF)
 
@@ -175,8 +176,11 @@ r4 findings: 0 blocking/0 major/4 minor. N-19/N-20 dikoreksi; **N-21/N-22 ditutu
 | P4 residual: panel sizes/session UI prefs | Workspace panel sizes, zoom, appearance are session-only (W10); project UI preferences not persisted. |
 | P4 residual: adversarial TOCTOU | Source path preflight + atomic rename blocks accidental overwrite (hardlink/case/dir). A hostile same-UID process swapping the destination between preflight and rename is documented as out of scope for C-2/local distribution. |
 | P4 residual: release universal binary | `build-app.sh` builds the host arch only (currently x86_64); universal/notarized distribution remains future release engineering. |
+| P5-001 residual: aggregate UI + visual mapping | Add Step entry dan inspector aggregate (serta warna/ikon node) menunggu `TASK-P5-DESIGN` FROZEN (C1) → `TASK-P5-005`. Sementara node aggregate memakai fallback style `questionmark.square`; project v3 dengan aggregate tetap dapat dibuka/dijalankan. |
+| P5-001 residual: presisi decimal + benchmark | `sum`/`average` decimal memakai `Double` dan akumulasi urutan input (deterministik, bukan arbitrary precision); benchmark 1M row/precision policy tetap P6. Batas: aggregate global tanpa Group By tidak didukung (kartu 1..n kolom). |
+| P5-001 A4 exception (dicatat) | Assertion `WorkspaceModelTests` "Add Step = semua NodeKind kecuali input" diperluas mengecualikan `.aggregate` karena kind engine-only sampai P5-005 — perluasan, bukan pelemahan; alasan di `docs/phase-5/p5-001-aggregate.md` §4. |
 
 ## Card Berikutnya
 
-1. **Sesi baru — lihat `docs/handoff/P5-start.md`.** Rekomendasi mode coding: **TASK-P5-001 Aggregate engine** (satu card), lalu P5-002 Unpivot. Mode desain: **TASK-P5-DESIGN**; UI menunggu FROZEN.
+1. **Sesi coding berikutnya (satu card): `TASK-P5-002` Unpivot engine** — baca `docs/handoff/P5-start.md` §2 Opsi A langkah 2 + card P5-002; engine dulu, UI menunggu FROZEN. Mode desain paralel: **TASK-P5-DESIGN**; card `[UI]` P5-004/005 belum boleh dibuka (C1).
 2. **DEC-BRIEF-22** (JSON scope), sisa polish non-risiko, dan P6 (benchmark 1M) tetap backlog sampai owner memutuskan.

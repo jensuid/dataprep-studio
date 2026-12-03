@@ -933,6 +933,7 @@ public actor ExecutionEngine {
         case .invalidConfiguration: return "operation.invalidConfiguration"
         case .invalidComparison: return "filter.invalidComparison"
         case .conversionRejected: return "typeConversion.rejected"
+        case .aggregateOverflow: return "aggregate.overflow"
         case .incompatibleJoinKey: return "join.incompatibleKey"
         case .incompatibleUnionType: return "union.incompatibleType"
         case .missingInput: return "inputs.missing"

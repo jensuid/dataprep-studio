@@ -275,6 +275,7 @@ public enum ExecutionError: Error, LocalizedError, Sendable {
     case invalidConfiguration(String)
     case invalidComparison(column: String, value: String)
     case conversionRejected(column: String, failures: Int)
+    case aggregateOverflow(column: String)
     case incompatibleJoinKey(left: String, right: String)
     case incompatibleUnionType(column: String)
     case missingInput(node: NodeID, required: Int, found: Int)
@@ -292,6 +293,8 @@ public enum ExecutionError: Error, LocalizedError, Sendable {
             return "Value '\(value)' cannot be compared with column '\(column)' of that type."
         case .conversionRejected(let column, let failures):
             return "Type conversion rejected: \(failures) value(s) in column '\(column)' could not be converted."
+        case .aggregateOverflow(let column):
+            return "Integer sum overflowed while aggregating column '\(column)'. Convert the column to decimal first."
         case .incompatibleJoinKey(let left, let right):
             return "Join key columns '\(left)' and '\(right)' have incompatible types."
         case .incompatibleUnionType(let column):

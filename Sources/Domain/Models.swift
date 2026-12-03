@@ -34,6 +34,8 @@ public enum NodeKind: String, Codable, CaseIterable, Sendable {
     case splitColumn
     case join
     case union
+    /// P5 (TASK-P5-001): Group By + aggregations (spec §4.7).
+    case aggregate
     case output
 
     /// Number of incoming connections required (nil = no constraint yet / node under construction).
@@ -43,7 +45,7 @@ public enum NodeKind: String, Codable, CaseIterable, Sendable {
         case .join: return 2
         case .union: return 2 // MVP UI starts with two; engine supports ≥2 (spec §3.3)
         case .output, .filter, .selectColumns, .stringCleanup, .nullHandling,
-             .dedupe, .typeConversion, .splitColumn: return 1
+             .dedupe, .typeConversion, .splitColumn, .aggregate: return 1
         }
     }
 
@@ -130,6 +132,71 @@ public struct JoinKeyPair: Hashable, Codable, Sendable {
     }
 }
 
+// MARK: - Aggregation configuration (P5, spec §4.7)
+
+/// Aggregate functions supported by the P5 engine.
+///
+/// `countStar` is `count(*)`: it takes no column and counts every row in the
+/// group. Every other function needs an explicit column. Raw values are the
+/// persisted project vocabulary (schema v3) and must not change silently.
+public enum AggregateFunction: String, Codable, CaseIterable, Sendable {
+    case countStar
+    case count
+    case countDistinct
+    case sum
+    case average
+    case min
+    case max
+
+    /// User-facing name (short; used in messages and summaries).
+    public var displayName: String {
+        switch self {
+        case .countStar: return "count(*)"
+        case .count: return "count"
+        case .countDistinct: return "count distinct"
+        case .sum: return "sum"
+        case .average: return "average"
+        case .min: return "min"
+        case .max: return "max"
+        }
+    }
+
+    /// Prefix of the derived output column name (`sum` + `total` → `sum_total`).
+    public var outputPrefix: String {
+        switch self {
+        case .countStar: return "count"
+        case .count: return "count"
+        case .countDistinct: return "count_distinct"
+        case .sum: return "sum"
+        case .average: return "avg"
+        case .min: return "min"
+        case .max: return "max"
+        }
+    }
+}
+
+/// One aggregation inside an aggregate step.
+///
+/// `column` is `nil` only for `countStar`; every other function requires a
+/// non-empty column name. Codable keeps the persisted shape stable (nil is
+/// omitted from JSON by Swift's synthesized encoder).
+public struct AggregateMeasure: Hashable, Codable, Sendable {
+    public var function: AggregateFunction
+    public var column: String?
+
+    public init(function: AggregateFunction, column: String? = nil) {
+        self.function = function
+        self.column = column
+    }
+
+    public var displayName: String {
+        switch function {
+        case .countStar: return "count(*)"
+        default: return "\(function.displayName)(\(column ?? ""))"
+        }
+    }
+}
+
 /// Every operation is a typed, serializable configuration. Operations must be
 /// deterministic for the same input snapshot and configuration (spec §4.4).
 public enum Operation: Hashable, Codable, Sendable {
@@ -146,6 +213,10 @@ public enum Operation: Hashable, Codable, Sendable {
     case join(kind: JoinKind, keys: [JoinKeyPair])
     /// MVP default is exact name matching (spec §4.6).
     case union(matchByNameExact: Bool)
+    /// Group By one or more columns, then compute aggregations per group
+    /// (spec §4.7; schema v3). Group order and output naming are deterministic
+    /// — see `AggregatePlan`.
+    case aggregate(groupBy: [String], measures: [AggregateMeasure])
 }
 
 // MARK: - Graph elements

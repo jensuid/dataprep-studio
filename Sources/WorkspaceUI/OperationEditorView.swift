@@ -34,6 +34,7 @@ public struct OperationEditorView: View {
             case .splitColumn: splitForm
             case .join: joinForm
             case .union: unionForm
+            case .aggregate: aggregateNotice
             case .input, .output: EmptyView()
             }
             advanced
@@ -385,6 +386,19 @@ public struct OperationEditorView: View {
         }
     }
 
+    // MARK: - Aggregate (engine-only placeholder)
+
+    /// TASK-P5-001 is an engine card: the aggregate inspector is TASK-P5-005 and
+    /// must wait for the P5 design freeze (C1). This notice keeps a v3 project
+    /// containing an aggregate step usable (it runs) without pretending to edit
+    /// a configuration this build cannot represent.
+    private var aggregateNotice: some View {
+        Text("Aggregate steps run in the engine. Their inspector arrives with the P5 UI slice after the design freeze; this build keeps the saved configuration unchanged.")
+            .font(DesignTokens.font(.caption))
+            .foregroundColor(palette.textSecondary)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
     // MARK: - Advanced
 
     @State private var advancedOpen = false
@@ -432,6 +446,8 @@ public struct OperationEditorView: View {
             return "Inner and Left are the MVP join types. Output order is deterministic: left order, then matching right order."
         case .union:
             return "Provenance values are input_1, input_2, … in the order the inputs are connected."
+        case .aggregate:
+            return "Group order follows first appearance in the input; NULL Group By keys form one group. count(*) counts rows, count(column) ignores NULL, and sum/average/min/max return NULL when a group has no non-NULL value."
         case .input, .output:
             return ""
         }

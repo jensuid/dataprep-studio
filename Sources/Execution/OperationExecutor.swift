@@ -96,6 +96,15 @@ enum OperationExecutor {
                 throw ExecutionError.missingInput(node: nodeID, required: 2, found: inputs.count)
             }
             return try union(inputs, matchByNameExact: matchByNameExact, nodeID: nodeID)
+
+        case .aggregate(let groupBy, let measures):
+            let input = try unary(inputs, nodeID: nodeID)
+            return try AggregateExecutor.execute(
+                groupBy: groupBy,
+                measures: measures,
+                input: input,
+                nodeID: nodeID
+            )
         }
     }
 
@@ -1122,6 +1131,7 @@ enum OperationValidation {
         case .splitColumn: return .splitColumn
         case .join: return .join
         case .union: return .union
+        case .aggregate: return .aggregate
         }
     }
 
@@ -1178,6 +1188,9 @@ enum OperationValidation {
                 return "Union currently supports exact name matching only."
             }
             return nil
+
+        case .aggregate(let groupBy, let measures):
+            return AggregatePlan.structuralError(groupBy: groupBy, measures: measures)?.message
         }
     }
 

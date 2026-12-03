@@ -353,6 +353,14 @@ public final class WorkspaceModel: ObservableObject {
                     result.append(ColumnSpec(name: "_source", type: .string, originalName: "_source", nullable: false))
                 }
                 return result
+            case .aggregate(let groupBy, let measures):
+                // Same planner as the engine, so the node card and downstream
+                // hints show the exact output names/types before a run.
+                return (try? AggregatePlan.make(
+                    groupBy: groupBy,
+                    measures: measures,
+                    inputSchema: left
+                ))?.schema ?? []
             }
         }
     }

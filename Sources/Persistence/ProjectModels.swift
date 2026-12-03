@@ -21,7 +21,12 @@ public enum ProjectSchema {
     ///     date formats, locale, invalid-value policy, type overrides, preview
     ///     limit, explicit empty-string policy). Migration v1→v2 fills defaults
     ///     and keeps a recoverable package backup (spec §8.1).
-    public static let current: Int = 2
+    /// v3: P5 — `Operation.aggregate` (Group By + aggregations). The enum case
+    ///     is the only format change, so v2 workflows decode unchanged; v2→v3
+    ///     rewrites the manifest and keeps a recoverable backup. A v3 package
+    ///     that contains an aggregate step is intentionally unreadable by a v2
+    ///     build (it fails cleanly on the unknown operation case).
+    public static let current: Int = 3
 }
 
 /// Top-level project metadata stored in `manifest.json`.

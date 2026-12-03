@@ -298,8 +298,11 @@ public struct ProjectStore: Sendable {
     ///
     /// v1→v2 only adds replayable import fields; `ImportConfiguration`'s
     /// decoder already supplies defaults, so the migration is a re-encode with
-    /// the new manifest version. The old package is copied to a sibling
-    /// `.pre-migration-v<old>-<uuid>` directory and kept on disk.
+    /// the new manifest version. v2→v3 only adds `Operation.aggregate` to the
+    /// persisted vocabulary: a v2 workflow contains no aggregate case, so it
+    /// decodes and re-encodes unchanged (TASK-P5-001). The old package is
+    /// copied to a sibling `.pre-migration-v<old>-<uuid>` directory and kept on
+    /// disk.
     private func migrate(_ snapshot: ProjectSnapshot, at packageURL: URL) throws -> ProjectSnapshot {
         let from = snapshot.manifest.schemaVersion
         let parent = packageURL.deletingLastPathComponent()

@@ -68,7 +68,11 @@ final class WorkspaceModelTests: XCTestCase {
             )
         }
         let offered = Set(NodeStyles.addStepGroups.flatMap(\.kinds))
-        XCTAssertEqual(offered, Set(NodeKind.allCases).subtracting([.input]))
+        // TASK-P5-001 adds `aggregate` to `NodeKind` for the engine only. Its
+        // inspector/Add Step entry is TASK-P5-005 and waits for the P5 design
+        // freeze (C1), so it is intentionally not offered in this build. This
+        // assertion is broadened (not weakened) for the new engine-only kind.
+        XCTAssertEqual(offered, Set(NodeKind.allCases).subtracting([.input, .aggregate]))
     }
 
     // MARK: - Draft contracts
