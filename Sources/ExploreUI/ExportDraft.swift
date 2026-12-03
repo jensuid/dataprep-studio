@@ -95,6 +95,9 @@ public final class ExportDraft: ObservableObject, Identifiable {
 
     public var sourcePathDisplay: String {
         if let url = context.sourceURL { return Formatters.displayPath(url.path) }
+        if !context.originSourceNames.isEmpty {
+            return "Pipeline result from " + context.originSourceNames.joined(separator: ", ")
+        }
         if context.protectedSourceURLs.count == 1, let url = context.protectedSourceURLs.first {
             return Formatters.displayPath(url.path)
         }
@@ -105,12 +108,9 @@ public final class ExportDraft: ObservableObject, Identifiable {
     }
 
     public var destinationMatchesSource: Bool {
-        let destination = canonical(destinationURL)
-        if context.protectedSourceURLs.contains(where: { canonical($0) == destination }) {
-            return true
-        }
-        guard let source = context.sourceURL else { return false }
-        return canonical(source) == destination
+        var protected = context.protectedSourceURLs
+        if let source = context.sourceURL { protected.append(source) }
+        return SourcePathSafety.isProtected(destinationURL, by: protected)
     }
 
     /// A folder is not a file: treating it as an "existing file" would lead to

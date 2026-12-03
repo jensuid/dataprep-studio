@@ -86,7 +86,9 @@ extension ProjectStoreTests {
         let reopened = try store.open(at: package)
 
         // Manifest: schema version, IDs, name, timestamps (iso8601 second precision).
-        XCTAssertEqual(reopened.manifest.schemaVersion, 1)
+        // P4 bumps the format to v2 (replayable import settings); the fixture
+        // authors the current version, so the round-trip must preserve it.
+        XCTAssertEqual(reopened.manifest.schemaVersion, ProjectSchema.current)
         XCTAssertEqual(reopened.manifest.projectID, snapshot.manifest.projectID)
         XCTAssertEqual(reopened.manifest.name, snapshot.manifest.name)
         XCTAssertEqual(reopened.manifest.createdAt.timeIntervalSince1970,

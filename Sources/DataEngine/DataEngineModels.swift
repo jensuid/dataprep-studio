@@ -668,6 +668,9 @@ public struct PreviewPage: Sendable, Equatable {
     public let limit: Int
     public let totalRows: Int
     public let columns: [String]
+    /// Type of each projected column, parallel to `columns`. Empty when the
+    /// caller constructed a page without schema context (old tests/fixtures).
+    public let columnTypes: [ColumnType]
     public let rowIDs: [Int]
     /// Typed cell statuses (null / empty / invalid).
     public let cells: [[PreviewCell]]
@@ -682,6 +685,7 @@ public struct PreviewPage: Sendable, Equatable {
         limit: Int,
         totalRows: Int,
         columns: [String],
+        columnTypes: [ColumnType] = [],
         rowIDs: [Int],
         cells: [[PreviewCell]]
     ) {
@@ -689,6 +693,7 @@ public struct PreviewPage: Sendable, Equatable {
         self.limit = limit
         self.totalRows = totalRows
         self.columns = columns
+        self.columnTypes = columnTypes
         self.rowIDs = rowIDs
         self.cells = cells
     }

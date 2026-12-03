@@ -347,6 +347,28 @@ extension WorkspaceModelTests {
 }
 
 extension WorkspaceModelTests {
+    func testPipelineExportOriginNamesOnlyIncludeAncestors() async throws {
+        let (model, _) = try await makeModelWithInput()
+        let secondURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent("other-\(UUID().uuidString).csv")
+        try "customer_id,name\n1,Alice\n".write(to: secondURL, atomically: true, encoding: .utf8)
+        addTeardownBlock { try? FileManager.default.removeItem(at: secondURL) }
+        let second = try await model.dataEngine.importCSV(url: secondURL, config: CSVImportConfig())
+        _ = await model.addInput(result: second.result, name: "other.csv", url: secondURL)
+
+        model.selectNode(model.sources[0].nodeID)
+        guard let filter = model.addStep(kind: .filter) else { return XCTFail("no filter") }
+        model.updateDraft { $0.column = "status"; $0.filterOperator = .equals; $0.value = "paid" }
+        model.applyDraft()
+        model.run(targets: [filter])
+        await waitUntil { model.runPhase == .idle }
+        guard let context = await model.exportContext(for: filter) else {
+            return XCTFail("no context")
+        }
+        XCTAssertEqual(context.originSourceNames, ["orders.csv"],
+                       "unrelated source must not appear as pipeline provenance")
+    }
+
     func testPipelineExportCannotOverwriteSourceByUIOrEngine() async throws {
         let (model, _) = try await makeModelWithInput()
         let source = model.sources[0].sourceURL!

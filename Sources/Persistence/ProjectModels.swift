@@ -16,8 +16,12 @@ import Domain
 /// Bump on any format change; migrations are routed through ProjectStore's
 /// migration hook.
 public enum ProjectSchema {
-    /// The only schema version so far.
-    public static let current: Int = 1
+    /// v1: initial P1 package (minimal import configuration).
+    /// v2: P4 — replayable import configuration (quote/escape/decimal/thousands,
+    ///     date formats, locale, invalid-value policy, type overrides, preview
+    ///     limit, explicit empty-string policy). Migration v1→v2 fills defaults
+    ///     and keeps a recoverable package backup (spec §8.1).
+    public static let current: Int = 2
 }
 
 /// Top-level project metadata stored in `manifest.json`.
@@ -69,24 +73,53 @@ public enum SourceFormat: String, Codable, Sendable {
 }
 
 /// Policy for malformed rows — never silently discard rows (spec §4.2).
-public enum MalformedRowPolicy: String, Codable, Sendable {
+/// Named `ImportMalformedRowPolicy` to avoid colliding with the engine's
+/// `MalformedRowPolicy` in modules that import both (P4 project IO bridge).
+public enum ImportMalformedRowPolicy: String, Codable, Hashable, Sendable {
     case fail
     case skipWithCount
     case quarantine
 }
 
+/// How an empty unquoted field is interpreted (v2; spec §4.2). Schema v1 only
+/// had the boolean `treatsEmptyStringsAsNull`; the decoder accepts either.
+public enum ImportEmptyStringPolicy: String, Codable, Hashable, Sendable {
+    case missing
+    case emptyString
+}
+
 /// Reproducible import settings for one source (spec §4.2 "record import
 /// settings so reopening or refreshing is reproducible").
+///
+/// v2 is a complete mirror of the engine's `CSVImportConfig`. The decoder is
+/// deliberately tolerant so v1 packages (and hand-written v1 fixtures) still
+/// open; `ProjectStore` migrates them to v2 with a backup.
 public struct ImportConfiguration: Codable, Hashable, Sendable {
     public var format: SourceFormat
     public var delimiter: String
     public var hasHeaderRow: Bool
+    /// Human-readable encoding name (UTF-8, ISO-8859-1, ...). Kept as a string
+    /// so package files stay inspectable; `WorkspaceProjectIO` maps it to the
+    /// engine's `String.Encoding`.
     public var encoding: String
-    /// Optional date parsing format for date-typed columns (spec §4.2).
+    /// Legacy single date format (v1). `dateFormats` supersedes it.
     public var dateFormat: String?
     public var nullTokens: [String]
+    /// v1 compatibility: true means empty unquoted fields are null.
     public var treatsEmptyStringsAsNull: Bool
-    public var malformedRowPolicy: MalformedRowPolicy
+    public var malformedRowPolicy: ImportMalformedRowPolicy
+
+    // MARK: v2 replayable fields
+    public var emptyStringPolicy: ImportEmptyStringPolicy
+    public var quoteCharacter: String
+    public var escapeCharacter: String?
+    public var decimalSeparator: String
+    public var thousandsSeparator: String?
+    public var dateFormats: [String]
+    public var localeIdentifier: String?
+    public var invalidValuePolicy: InvalidValuePolicy
+    public var columnTypeOverrides: [String: ColumnType]
+    public var previewRowLimit: Int?
 
     public init(format: SourceFormat,
                 delimiter: String = ",",
@@ -95,7 +128,17 @@ public struct ImportConfiguration: Codable, Hashable, Sendable {
                 dateFormat: String? = nil,
                 nullTokens: [String] = [],
                 treatsEmptyStringsAsNull: Bool = false,
-                malformedRowPolicy: MalformedRowPolicy = .fail) {
+                malformedRowPolicy: ImportMalformedRowPolicy = .fail,
+                emptyStringPolicy: ImportEmptyStringPolicy? = nil,
+                quoteCharacter: String = "\"",
+                escapeCharacter: String? = nil,
+                decimalSeparator: String = ".",
+                thousandsSeparator: String? = nil,
+                dateFormats: [String] = [],
+                localeIdentifier: String? = nil,
+                invalidValuePolicy: InvalidValuePolicy = .convertToNull,
+                columnTypeOverrides: [String: ColumnType] = [:],
+                previewRowLimit: Int? = nil) {
         self.format = format
         self.delimiter = delimiter
         self.hasHeaderRow = hasHeaderRow
@@ -104,6 +147,79 @@ public struct ImportConfiguration: Codable, Hashable, Sendable {
         self.nullTokens = nullTokens
         self.treatsEmptyStringsAsNull = treatsEmptyStringsAsNull
         self.malformedRowPolicy = malformedRowPolicy
+        self.emptyStringPolicy = emptyStringPolicy
+            ?? (treatsEmptyStringsAsNull ? .missing : .emptyString)
+        self.quoteCharacter = quoteCharacter
+        self.escapeCharacter = escapeCharacter
+        self.decimalSeparator = decimalSeparator
+        self.thousandsSeparator = thousandsSeparator
+        self.dateFormats = dateFormats.isEmpty
+            ? (dateFormat.map { [$0] } ?? [])
+            : dateFormats
+        self.localeIdentifier = localeIdentifier
+        self.invalidValuePolicy = invalidValuePolicy
+        self.columnTypeOverrides = columnTypeOverrides
+        self.previewRowLimit = previewRowLimit
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case format, delimiter, hasHeaderRow, encoding, dateFormat, nullTokens
+        case treatsEmptyStringsAsNull, malformedRowPolicy
+        case emptyStringPolicy, quoteCharacter, escapeCharacter
+        case decimalSeparator, thousandsSeparator, dateFormats, localeIdentifier
+        case invalidValuePolicy, columnTypeOverrides, previewRowLimit
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let legacyEmpty = try c.decodeIfPresent(Bool.self, forKey: .treatsEmptyStringsAsNull) ?? false
+        let legacyDateFormat = try c.decodeIfPresent(String.self, forKey: .dateFormat)
+        self.init(
+            format: try c.decode(SourceFormat.self, forKey: .format),
+            delimiter: try c.decodeIfPresent(String.self, forKey: .delimiter) ?? ",",
+            hasHeaderRow: try c.decodeIfPresent(Bool.self, forKey: .hasHeaderRow) ?? true,
+            encoding: try c.decodeIfPresent(String.self, forKey: .encoding) ?? "UTF-8",
+            dateFormat: legacyDateFormat,
+            nullTokens: try c.decodeIfPresent([String].self, forKey: .nullTokens) ?? [],
+            treatsEmptyStringsAsNull: legacyEmpty,
+            malformedRowPolicy: try c.decodeIfPresent(ImportMalformedRowPolicy.self, forKey: .malformedRowPolicy) ?? .fail,
+            emptyStringPolicy: try c.decodeIfPresent(ImportEmptyStringPolicy.self, forKey: .emptyStringPolicy)
+                ?? (legacyEmpty ? .missing : .emptyString),
+            quoteCharacter: try c.decodeIfPresent(String.self, forKey: .quoteCharacter) ?? "\"",
+            escapeCharacter: try c.decodeIfPresent(String.self, forKey: .escapeCharacter),
+            decimalSeparator: try c.decodeIfPresent(String.self, forKey: .decimalSeparator) ?? ".",
+            thousandsSeparator: try c.decodeIfPresent(String.self, forKey: .thousandsSeparator),
+            dateFormats: try c.decodeIfPresent([String].self, forKey: .dateFormats)
+                ?? legacyDateFormat.map { [$0] } ?? [],
+            localeIdentifier: try c.decodeIfPresent(String.self, forKey: .localeIdentifier),
+            invalidValuePolicy: try c.decodeIfPresent(InvalidValuePolicy.self, forKey: .invalidValuePolicy)
+                ?? .convertToNull,
+            columnTypeOverrides: try c.decodeIfPresent([String: ColumnType].self, forKey: .columnTypeOverrides)
+                ?? [:],
+            previewRowLimit: try c.decodeIfPresent(Int.self, forKey: .previewRowLimit)
+        )
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(format, forKey: .format)
+        try c.encode(delimiter, forKey: .delimiter)
+        try c.encode(hasHeaderRow, forKey: .hasHeaderRow)
+        try c.encode(encoding, forKey: .encoding)
+        try c.encodeIfPresent(dateFormat, forKey: .dateFormat)
+        try c.encode(nullTokens, forKey: .nullTokens)
+        try c.encode(emptyStringPolicy == .missing, forKey: .treatsEmptyStringsAsNull)
+        try c.encode(malformedRowPolicy, forKey: .malformedRowPolicy)
+        try c.encode(emptyStringPolicy, forKey: .emptyStringPolicy)
+        try c.encode(quoteCharacter, forKey: .quoteCharacter)
+        try c.encodeIfPresent(escapeCharacter, forKey: .escapeCharacter)
+        try c.encode(decimalSeparator, forKey: .decimalSeparator)
+        try c.encodeIfPresent(thousandsSeparator, forKey: .thousandsSeparator)
+        try c.encode(dateFormats, forKey: .dateFormats)
+        try c.encodeIfPresent(localeIdentifier, forKey: .localeIdentifier)
+        try c.encode(invalidValuePolicy, forKey: .invalidValuePolicy)
+        try c.encode(columnTypeOverrides, forKey: .columnTypeOverrides)
+        try c.encodeIfPresent(previewRowLimit, forKey: .previewRowLimit)
     }
 }
 

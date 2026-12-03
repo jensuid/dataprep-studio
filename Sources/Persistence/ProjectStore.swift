@@ -36,6 +36,13 @@ public enum ProjectStoreError: Error, Equatable, Sendable {
     /// returning state — a corrupt graph never enters the app (Spek §3.3,
     /// §8.1 "be validated on open"). Contains only BLOCKING errors.
     case invalidGraph([GraphValidationError])
+    /// A v1→v2 (or future) migration could not create the required recoverable
+    /// backup. The project is NOT rewritten: the caller gets the original data
+    /// untouched (spec §8.1 "maintain a recoverable backup before migrations").
+    case migrationBackupFailed(reason: String)
+    /// Migration was backed up but the rewritten package could not be written.
+    /// The backup path is reported so the user can recover manually.
+    case migrationWriteFailed(reason: String, backup: URL?)
 }
 
 /// Result of opening a package: the snapshot plus non-blocking diagnostics
@@ -111,7 +118,13 @@ public struct ProjectStore: Sendable {
         guard blocking.isEmpty else {
             throw ProjectStoreError.invalidGraph(blocking)
         }
+        try writePackage(snapshot, to: packageURL)
+    }
 
+    /// Writes a package without running `recoverIfNeeded` again. Used by
+    /// `save` and by the migration path (which has already backed up the old
+    /// package; spec §8.1).
+    private func writePackage(_ snapshot: ProjectSnapshot, to packageURL: URL) throws {
         let encoder = ProjectStore.makeEncoder()
         let parent = packageURL.deletingLastPathComponent()
         let staging = parent.appendingPathComponent(
@@ -237,7 +250,9 @@ public struct ProjectStore: Sendable {
         } catch {
             throw ProjectStoreError.corruptProject(reason: "manifest.json: \(error)")
         }
-        let migrated = try applyMigrations(manifest, at: packageURL)
+        guard manifest.schemaVersion <= ProjectStore.schemaVersion else {
+            throw ProjectStoreError.unsupportedSchemaVersion(found: manifest.schemaVersion)
+        }
 
         // 2. Workflow + sources.
         let workflow: WorkflowDocument
@@ -257,7 +272,7 @@ public struct ProjectStore: Sendable {
             throw ProjectStoreError.corruptProject(reason: "sources.json: \(error)")
         }
 
-        let snapshot = ProjectSnapshot(manifest: migrated,
+        var snapshot = ProjectSnapshot(manifest: manifest,
                                        sources: sources,
                                        workflow: workflow)
 
@@ -268,24 +283,43 @@ public struct ProjectStore: Sendable {
         guard blocking.isEmpty else {
             throw ProjectStoreError.invalidGraph(blocking)
         }
+
+        // Migration after successful validation: never rewrite an invalid
+        // package. A recoverable sibling backup is made first (spec §8.1).
+        if manifest.schemaVersion < ProjectStore.schemaVersion {
+            snapshot = try migrate(snapshot, at: packageURL)
+        }
         return OpenDiagnostics(snapshot: snapshot, warnings: errors)
     }
 
-    // MARK: Schema version gate + migration hook (stub)
+    // MARK: Schema migration
 
-    /// Migration hook (spec §8.1 "support migration between versions").
-    /// Schema 1 is the only version so far, so this is a stub: versions newer
-    /// than the build are rejected; versions older than 1 cannot exist. When a
-    /// version 2 appears, add a migration step here AND a recoverable backup of
-    /// the package before migrating (spec §8.1) — do not ship the step without
-    /// its backup.
-    private func applyMigrations(_ manifest: ProjectManifest,
-                                 at packageURL: URL) throws -> ProjectManifest {
-        if manifest.schemaVersion > ProjectStore.schemaVersion {
-            throw ProjectStoreError.unsupportedSchemaVersion(found: manifest.schemaVersion)
+    /// Migrates an older package to `ProjectStore.schemaVersion`.
+    ///
+    /// v1→v2 only adds replayable import fields; `ImportConfiguration`'s
+    /// decoder already supplies defaults, so the migration is a re-encode with
+    /// the new manifest version. The old package is copied to a sibling
+    /// `.pre-migration-v<old>-<uuid>` directory and kept on disk.
+    private func migrate(_ snapshot: ProjectSnapshot, at packageURL: URL) throws -> ProjectSnapshot {
+        let from = snapshot.manifest.schemaVersion
+        let parent = packageURL.deletingLastPathComponent()
+        let backup = parent.appendingPathComponent(
+            ".\(packageURL.lastPathComponent).pre-migration-v\(from)-\(UUID().uuidString)")
+        do {
+            try fileManager.copyItem(at: packageURL, to: backup)
+        } catch {
+            throw ProjectStoreError.migrationBackupFailed(reason: "\(error)")
         }
-        // schemaVersion == 1: no migration needed. Older versions: unrepresentable.
-        return manifest
+
+        var migrated = snapshot
+        migrated.manifest.schemaVersion = ProjectStore.schemaVersion
+        migrated.manifest.lastModified = Date()
+        do {
+            try writePackage(migrated, to: packageURL)
+        } catch {
+            throw ProjectStoreError.migrationWriteFailed(reason: "\(error)", backup: backup)
+        }
+        return migrated
     }
 
     // MARK: Source fingerprinting

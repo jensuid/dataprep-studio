@@ -46,7 +46,7 @@ let package = Package(
         ),
         .executableTarget(
             name: "DataPrepApp",
-            dependencies: ["ExploreUI", "WorkspaceUI"]
+            dependencies: ["Domain", "DataEngine", "Execution", "Persistence", "ExploreUI", "WorkspaceUI"]
         ),
         .testTarget(name: "DomainTests", dependencies: ["Domain"]),
         .testTarget(name: "PersistenceTests", dependencies: ["Persistence"]),

@@ -45,6 +45,11 @@ public actor ExecutionEngine {
     private var adHocHandles: [NodeID: ResultHandle] = [:]
     private var lastErrors: [NodeID: String] = [:]
     private var cancelRequested = false
+    /// Deterministic test seam (TASK-P4-008): called after a node is marked
+    /// running and before it is handled. Returning true requests cooperative
+    /// cancellation (the current node still finishes; remaining nodes are
+    /// cancelled). Production leaves this nil.
+    private var beforeNodeHook: (@Sendable (NodeID) async -> Bool)?
 
     public init(dataEngine: DataEngine) {
         self.dataEngine = dataEngine
@@ -169,6 +174,9 @@ public actor ExecutionEngine {
             guard let node = graph.node(id) else { continue }
             let nodeStart = currentMillis()
             progress?(id, .running)
+            if let hook = beforeNodeHook, await hook(id) {
+                cancelRequested = true
+            }
             let signature = signatures[id] ?? ""
 
             // Cache reuse / replacement.
@@ -746,6 +754,11 @@ public actor ExecutionEngine {
     /// starts (which yields an all-cancelled outcome) or while execute awaits.
     public func cancel() async {
         cancelRequested = true
+    }
+
+    /// Test-only deterministic cancellation hook. Not used by the app.
+    public func setBeforeNodeHookForTesting(_ hook: (@Sendable (NodeID) async -> Bool)?) {
+        beforeNodeHook = hook
     }
 
     public func cachedResult(for nodeID: NodeID) -> NodeExecutionResult? {

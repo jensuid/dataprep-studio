@@ -23,6 +23,11 @@ public struct WorkspaceInspectorView: View {
 
     public var body: some View {
         VStack(alignment: .leading, spacing: 0) {
+            Color.clear
+                .frame(width: 1, height: 1)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Inspector")
+                .accessibilityIdentifier(WX.inspector)
             if let node = model.selectedNode {
                 header(node)
                 tabs
@@ -49,7 +54,6 @@ public struct WorkspaceInspectorView: View {
         .background(palette.surface)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Inspector")
-        .accessibilityIdentifier(WX.inspector)
         .onChange(of: model.selection) { _ in
             if model.inspectorTab != .config, let selection = model.selection {
                 Task { await model.loadNodePreview(selection) }
@@ -258,6 +262,30 @@ public struct WorkspaceInspectorView: View {
         let source = model.sources.first { $0.nodeID == node.id }
         return VStack(alignment: .leading, spacing: DesignTokens.Space.s3) {
             SectionHeading("Source")
+            if model.sources.first(where: { $0.nodeID == node.id }) == nil,
+               let state = model.sourceLoadStates[node.id] {
+                switch state {
+                case .missing:
+                    InlineBanner(kind: .error, title: "Source file is missing.",
+                                 detail: "Locate the CSV/TSV file to restore this input.")
+                case .failed(let message):
+                    InlineBanner(kind: .error, title: "Source could not be loaded.",
+                                 detail: message)
+                case .changed:
+                    InlineBanner(kind: .warning, title: "Source changed on disk.",
+                                 detail: "Reload it to refresh this input.")
+                case .loading:
+                    Text("Loading source…").font(DesignTokens.font(.body))
+                        .foregroundColor(palette.textSecondary)
+                case .loaded:
+                    EmptyView()
+                }
+                Button("Locate…") {
+                    guard let url = WorkspaceModel.chooseDataSourceURL() else { return }
+                    Task { await model.relinkSource(node.id, to: url) }
+                }
+                .buttonStyle(DSButtonStyle(kind: .secondary))
+            }
             if let source {
                 KeyValueRow("File", source.name)
                 KeyValueRow("Rows × columns", "\(source.rowCount.formatted()) × \(source.columnCount)", mono: true)
@@ -576,8 +604,8 @@ public struct PreviewTableView: View {
                         header(page.columns)
                         ForEach(Array(page.cells.prefix(10).enumerated()), id: \.offset) { _, row in
                             HStack(spacing: 0) {
-                                ForEach(Array(row.enumerated()), id: \.offset) { _, cell in
-                                    cellView(cell)
+                                ForEach(Array(row.enumerated()), id: \.offset) { index, cell in
+                                    cellView(cell, type: columnType(page, index: index))
                                         .frame(width: 92, alignment: .leading)
                                 }
                             }
@@ -608,6 +636,11 @@ public struct PreviewTableView: View {
         }
     }
 
+    private func displayText(_ text: String, type: ColumnType) -> String {
+        guard type == .decimal, let value = Double(text) else { return text }
+        return Formatters.decimalNumber(value)
+    }
+
     private func header(_ columns: [String]) -> some View {
         HStack(spacing: 0) {
             ForEach(columns, id: \.self) { column in
@@ -624,11 +657,16 @@ public struct PreviewTableView: View {
         .overlay(alignment: .bottom) { Rectangle().fill(palette.border).frame(height: 1) }
     }
 
+    private func columnType(_ page: PreviewPage, index: Int) -> ColumnType {
+        if page.columnTypes.indices.contains(index) { return page.columnTypes[index] }
+        return .string
+    }
+
     @ViewBuilder
-    private func cellView(_ cell: PreviewCell) -> some View {
+    private func cellView(_ cell: PreviewCell, type: ColumnType) -> some View {
         switch cell {
         case .value(let text):
-            Text(text)
+            Text(displayText(text, type: type))
                 .font(DesignTokens.font(.mono))
                 .foregroundColor(palette.textPrimary)
                 .lineLimit(1)

@@ -7,7 +7,7 @@
 
 | Item | Nilai |
 |---|---|
-| Milestone aktif | **P3 — Workspace / visual canvas — CLOSED** — Design FROZEN 2026-12-02 (D10/D13); execution + UI slice DONE; **gate PASS-WITH-CAVEATS (round 3, `bd80f35`, 330/330), owner-ratified DEC-BRIEF-20, tag `p3-gate`**. Next: P4 breakdown. |
+| Milestone aktif | **P4 — Reliability & UX Completion — GATE r2 PASS-WITH-CAVEATS (2026-12-03)** — P4-001..010 DONE; verify **354/354**; packaging + GUI smoke PASS; r2 0 blocking/0 major. **Menunggu ratifikasi owner + tag `p4-gate`.** P3 CLOSED (tag `p3-gate`). |
 | Spek acuan | `DataPrep_Studio_Improved_Software_Specification_v2.md` + `docs/plan/01-implementation-plan.md` |
 | Phase 0 | SELESAI — Conditional Go; laporan `docs/phase-0/`; spike `spikes/` |
 | Protokol eksekusi | **NORMATIF** — `docs/EXECUTION_PROTOCOL.md` (diratifikasi owner) |
@@ -56,13 +56,31 @@
 
 | TASK-P3-GATE (round 3, final) | **PASS-WITH-CAVEATS — CLOSED 2026-12-02, tag `p3-gate`** — reviewer independen baru, read-only, commit `bd80f35`: contract PASS-WITH-CAVEATS (330/330 direproduksi; G3C-01..10: cancel/addInput/preview/copy fixed, test-strength caveat), visual PASS-WITH-CAVEATS (G3V-01..06: badge/title, Running 3 of 6, no stale-while-running, 1100 fit, README numbers, state-only frame note). Caveat C-01..C-05 diratifikasi owner (DEC-BRIEF-20). Laporan `docs/phase-3/gate-report-round3.md`, `-contract.md`, `-visual.md`. |
 
+| TASK-P4-001 | **Undo/redo** (`Sources/WorkspaceUI/UndoHistory.swift`): snapshot `WorkflowDocument` + source metadata/handle + selection; no DataFrame (Mirror test). Epoch/transaction rules; drag = one step; limit 100 configurable. Toolbar + ⌘Z/⇧⌘Z. 4 test undo/redo + 1 history test (apply→undo→redo, delete→undo, drag, limit/no-DataFrame). Verify **354/354**. |
+| TASK-P4-002 | **Project persistence v2**: `ImportConfiguration` now mirrors `CSVImportConfig` (quote/escape/decimal/thousands/date formats/locale/invalid policy/type overrides/preview limit/empty-string policy); schema **v2** + v1→v2 migration with recoverable sibling backup; Save/Open/New wired; source missing/changed detected with Reload/Locate. Tests: round-trip all fields, v1 migration + backup, save/open, changed/missing, relink. |
+| TASK-P4-003 | **Autosave + recovery** (`Sources/Persistence/RecoveryStore.swift`): 2 s coalescing (configurable), atomic recovery package + metadata under Application Support, `Autosaved`/`Unsaved`/`Recovered`/failure states, Recover/Discard banner, stale recovery cleanup, save clears recovery; drag commits only on gesture end. Tests: coalescing one write, crash recovery, discard, cleanup. |
+| TASK-P4-004 | **P4 shell**: Project menu (New/Open/Save/Save As), save-status text, recovery/source/autosave banners, enabled Undo/Redo, menu-bar commands + shortcuts; unsaved-change confirmation on New/Open/quit. |
+| TASK-P4-005 | **A11y native**: `--a11y-audit` hosts the real view, sets key focus, reads `AXUIElementCreateApplication(getpid())` and writes `docs/phase-4/a11y-evidence/{a11y-native-report.md,ax-tree.json}`. PASS: 76 nodes/18 identified, focus `ws.projectMenu`; required P4 controls + spoken names checked; exit 1 on regression. Checklist A1–A12. |
+| TASK-P4-006 | **QA visual**: `--p4-snapshots` → **24 PNG** `docs/phase-4/ui-evidence/` (1280×820 + 1100×700, light/dark, saved/dirty/autosaved/undo/recovery/source changed/missing/long session) + README. Real model/engine/packages; no new tokens. |
+| TASK-P4-007 | **Packaging**: `scripts/build-app.sh` release build → `dist/DataPrep Studio.app` + Info.plist (13.0, `.dataprep` document type) + ad-hoc sign (C-2) + `plutil`/`codesign`/`minos` checks + bundled `--self-check` (import→filter→export→source unchanged→project v2 round-trip). Report `docs/phase-4/packaging.md`. |
+| TASK-P4-008 | **Residual P3 cancel/ABA**: deterministic `setBeforeNodeHookForTesting` + test (in-flight node finishes, rest cancelled, no partial result); `previewEpoch` + `commitPreviewOutcome` guard + ABA test. |
+| TASK-P4-009 | **Residual P3 source safety**: `SourcePathSafety` (canonical case-insensitive + volume/file identity) used by engine + UI; `CSVExport` direct rejects protected URLs/directories/existing without overwrite and uses atomic `renamex_np`/`rename`; tests hardlink/case/direct. Adversarial TOCTOU residual documented. |
+| TASK-P4-010 | **Residual P3 metadata/format/polish (subset)**: `ExportContext.originSourceNames` (pipeline provenance shown in export copy), UI source guard uses identity; `PreviewPage.columnTypes` + decimal display via `Formatters.decimalNumber`; Explore announcements evict/import. Remaining C-03 polish noted in Backlog. |
+
 ## Sedang di Tengah
 
-Tidak ada card IN-PROGRESS. **P3 CLOSED**: gate round 1 FAIL (2 blocking) → REM-1 → round 2 PASS-WITH-CAVEATS → post-fixes → **round 3 PASS-WITH-CAVEATS**, owner-ratified (DEC-BRIEF-20), tag `p3-gate`. Caveat C-01..C-05 (compact labels, Shift+F10, state-only frames 11/13, timing-loose cancel test, preview ABA) tercatat. **P4 belum dipecah menjadi card.**
+**P4 implemented 2026-12-03** — P4-001..010 DONE; `scripts/verify.sh` **354/354** (log `/tmp/verify-p4-rem.log` pada sesi ini); packaging `dist/DataPrep Studio.app` PASS (release/ad-hoc/minos 13.0/self-check). Baseline pra-P4: 330/330 (`bd80f35`). **Gate P4**: r1 PASS-WITH-CAVEATS (0 blocking/3 major) → remediasi (3 major + 8 minor FIXED; 4 minor DEFERRED) → **r2 PASS-WITH-CAVEATS (0 blocking/0 major, 4 minor bookkeeping/test-depth)** di `docs/phase-4/gate-report-round2.md`; respons `-round2-response.md` menutup G4R2-01/02/03. Verify ulang **354/354**; packaging + GUI smoke PASS. **Tinggal ratifikasi owner + tag `p4-gate`.** P3 CLOSED (DEC-BRIEF-20, tag `p3-gate`).
 
 ## Keputusan Tertunda (DEC-BRIEF)
 
-Tidak ada. **DEC-BRIEF-19 DIRATIFIKASI owner 2026-12-02**: Design Spike Workspace FROZEN (12 frame + prototype + S-1/S-2/S-3); **D10 node disabled = bypass**, **D13 union `_source` = `input_1..n`** (suffix `_source_2` bila tabrakan); N4–N8 → P4/future. DEC-BRIEF-8..18 + FROZEN P1/Explore juga sudah diratifikasi (lihat `docs/plan/decision-log.md`).
+**DEC-BRIEF-21 — default kebijakan P4 (MENUNGGU OWNER).**
+Konteks: Spek §8.2 mewajibkan autosave "short coalescing interval" dan undo/redo tanpa angka pasti; §8.1 mewajibkan recovery tetapi tidak menetapkan lokasi/retensi.
+Opsi A (dipakai implementasi, terkonfigurasi): autosave **2,0 s** setelah perubahan bermakna (drag hanya setelah gesture selesai); undo depth **100** entri konfigurasi (bukan DataFrame); recovery di `~/Library/Application Support/DataPrepStudio/Recovery/<projectID>.dataprep` + metadata, dibersihkan saat Save/New/Discard; proyek yang belum pernah disimpan memakai `projectID` sesi.
+Opsi B: interval 5 s / history 50 / recovery di folder proyek.
+Implikasi: A sedikit lebih agresif menyimpan (lebih aman untuk crash), B lebih sedikit I/O.
+Acuan: Spek §8.1–§8.2, §13 Phase 4. **Status: MENUNGGU OWNER** (default A sudah berjalan dan teruji; mengganti nilai tidak mengubah kontrak).
+
+**DEC-BRIEF-19 DIRATIFIKASI owner 2026-12-02**: Design Spike Workspace FROZEN (12 frame + prototype + S-1/S-2/S-3); **D10 node disabled = bypass**, **D13 union `_source` = `input_1..n`** (suffix `_source_2` bila tabrakan); N4–N8 → P4/future. DEC-BRIEF-8..18 + FROZEN P1/Explore juga sudah diratifikasi (lihat `docs/plan/decision-log.md`).
 
 ## Checklist P2-001 — hasil eksekusi (2026-12-01)
 
@@ -154,7 +172,15 @@ r4 findings: 0 blocking/0 major/4 minor. N-19/N-20 dikoreksi; **N-21/N-22 ditutu
 | Gate UI r3 C-03: minor UI/polish | Invalid cell menampilkan original (bukan `⚠ n/a`), `page.limit` tidak dipakai, late import-preview guard, sidebar Reload tombstone, announcement evict/import, cancel focus, reload `isActive` race, test M-04/error-focus. Backlog P4. |
 | UI residual: angka sel desimal dari engine | `PreviewPageGenerator` memakai `String(Double)` (`1999.85`, `0.1`) sehingga pemisah ribuan/dua desimal tidak konsisten dengan copy desain. Reformat di UI akan mengubah nilai tampilan — perlu keputusan kontrak/P4, bukan hard-code di view. |
 
+| Gate P4 r2 minor G4R2-04 | Open proyek yang sama saat recovery pending membersihkan file recovery tanpa dialog Recover/Discard eksplisit. Skenario Recover/dirty sudah aman (G4-02); ini caveat UX/data-recovery. `docs/phase-4/gate-report-round2.md`. |
+| Gate P4 r1 minor G4-04/G4-09/G4-11/G4-12 | Deferred test-strength/coverage: coalescing write-counter, AX audit coverage (recovery banner + all inspector controls, Tab traversal), shortcut UI-test/undo-text behavior, `renamex_np(RENAME_EXCL)` race branch. `docs/phase-4/gate-report-round1-response.md`. |
+| P4 residual: unified Explore↔Prepare shell | N5 still needs a contract (FROZEN W10 defers it); Explore remains `--explore`. Not implemented in P4. |
+| P4 residual: C-03 Explore polish | `page.limit` footer, late import-preview guard, sidebar Reload tombstone, cancel-focus, reload `isActive` race, test M-04/error-focus. P4-010 implemented provenance/decimal/announcements; these remain backlog. |
+| P4 residual: panel sizes/session UI prefs | Workspace panel sizes, zoom, appearance are session-only (W10); project UI preferences not persisted. |
+| P4 residual: adversarial TOCTOU | Source path preflight + atomic rename blocks accidental overwrite (hardlink/case/dir). A hostile same-UID process swapping the destination between preflight and rename is documented as out of scope for C-2/local distribution. |
+| P4 residual: release universal binary | `build-app.sh` builds the host arch only (currently x86_64); universal/notarized distribution remains future release engineering. |
+
 ## Card Berikutnya
 
-1. **P4 breakdown** — pecah P4 (undo/redo, autosave+recovery, aksesibilitas native, QA visual penuh, packaging) menjadi card; P3 sudah closed + tag `p3-gate`.
-2. Backlog P4 (a11y native, minor UI, undo/save/unified shell) dan engine (CSVExport/TOCTOU) mengikuti `ui-gate-report-round3.md` §3.
+1. **Ratifikasi owner untuk gate P4** (`docs/phase-4/gate-report-round2.md`, PASS-WITH-CAVEATS) + DEC-BRIEF-21 (default autosave 2 s/undo 100/recovery dir); setelah disetujui buat tag `p4-gate`.
+2. Pilih satu card berikutnya: P5 (learning/aggregate/unpivot) **atau** P4-REM (G4-04/09/11/12 + G4R2-04 + C-03 polish). Jangan buka dua jalur sekaligus.

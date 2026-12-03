@@ -8,13 +8,18 @@ import AppKit
 import ExploreUI
 import WorkspaceUI
 
-@main
 enum DataPrepAppMain {
-    static func main() {
+    static func run() {
         if CommandLine.arguments.contains("--snapshots") {
             SnapshotRunner.run()
         } else if CommandLine.arguments.contains("--workspace-snapshots") {
             WorkspaceSnapshotRunner.run()
+        } else if CommandLine.arguments.contains("--p4-snapshots") {
+            WorkspaceP4SnapshotRunner.run()
+        } else if CommandLine.arguments.contains("--a11y-audit") {
+            WorkspaceAccessibilityAudit.run()
+        } else if CommandLine.arguments.contains("--self-check") {
+            SelfCheck.run()
         } else if CommandLine.arguments.contains("--explore") {
             ExploreApp.main()
         } else {
@@ -22,6 +27,8 @@ enum DataPrepAppMain {
         }
     }
 }
+
+DataPrepAppMain.run()
 
 struct WorkspaceApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
@@ -31,9 +38,63 @@ struct WorkspaceApp: App {
         WindowGroup("DataPrep Studio — Workspace") {
             WorkspaceRootView(model: model)
                 .preferredColorScheme(model.appearanceOverride)
+                .task { model.checkForRecovery() }
         }
         .defaultSize(width: DesignTokens.Control.designWindow.width, height: DesignTokens.Control.designWindow.height)
         .windowResizability(.contentMinSize)
+        .commands { WorkspaceCommands(model: model) }
+    }
+}
+
+/// macOS menu-bar commands for P4. Toolbar buttons remain the discoverable
+/// path; these commands make the standard shortcuts work while focus is on the
+/// canvas or an inspector control (spec §3.8 core actions by keyboard).
+struct WorkspaceCommands: Commands {
+    @ObservedObject var model: WorkspaceModel
+
+    var body: some Commands {
+        CommandGroup(replacing: .newItem) {
+            Button("New Project") {
+                guard model.confirmDiscardUnsavedChanges() else { return }
+                model.newProject()
+            }
+                .keyboardShortcut("n", modifiers: .command)
+            Button("Open…") { openProject() }
+                .keyboardShortcut("o", modifiers: .command)
+        }
+        CommandGroup(replacing: .saveItem) {
+            Button("Save") { save() }
+                .keyboardShortcut("s", modifiers: .command)
+            Button("Save As…") { saveAs() }
+                .keyboardShortcut("s", modifiers: [.command, .shift])
+        }
+        CommandGroup(replacing: .undoRedo) {
+            Button("Undo") { model.undo() }
+                .keyboardShortcut("z", modifiers: .command)
+                .disabled(!model.canUndo)
+            Button("Redo") { model.redo() }
+                .keyboardShortcut("z", modifiers: [.command, .shift])
+                .disabled(!model.canRedo)
+        }
+    }
+
+    private func openProject() {
+        guard model.confirmDiscardUnsavedChanges() else { return }
+        guard let url = WorkspaceModel.chooseOpenURL() else { return }
+        Task { await model.openProject(at: url) }
+    }
+
+    private func save() {
+        if model.projectURL == nil {
+            saveAs()
+        } else {
+            Task { await model.saveProject() }
+        }
+    }
+
+    private func saveAs() {
+        guard let url = WorkspaceModel.chooseSaveURL(defaultName: model.projectDisplayName) else { return }
+        Task { await model.saveProject(to: url, name: url.deletingPathExtension().lastPathComponent) }
     }
 }
 
@@ -55,6 +116,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.regular)
         NSApp.activate(ignoringOtherApps: true)
+    }
+
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        WorkspaceModel.active?.applicationShouldTerminate() ?? .terminateNow
+    }
+
+    /// Best-effort flush for termination paths that bypass the alert (e.g.
+    /// SIGTERM handling by the system). No-op after a clean save/discard.
+    func applicationWillTerminate(_ notification: Notification) {
+        WorkspaceModel.active?.flushAutosaveBeforeTermination()
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {

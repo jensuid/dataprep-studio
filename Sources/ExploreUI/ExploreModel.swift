@@ -337,6 +337,7 @@ public final class ExploreModel: ObservableObject {
         await refreshAllSources()
         refreshMemory()
         loadPreview()
+        announce("\(displayName(for: handle)) loaded, \(Formatters.count(result.rowCount)) rows.")
     }
 
     // MARK: - Dataset switching / lifecycle
@@ -444,6 +445,7 @@ public final class ExploreModel: ObservableObject {
             await refreshAllSources()
             refreshMemory()
             if activeHandle == handle { phase = .evicted }
+            announce("\(displayName(for: handle)) evicted from memory. Reload from its source when needed.")
         } catch {
             let presentation = ErrorCopy.engineError(error as? EngineError ?? .datasetNotRecomputable(handle.id))
             statusMessage = StatusMessage(kind: .warning, title: presentation.title, detail: presentation.detail)
@@ -1163,6 +1165,8 @@ public struct ExportContext {
     /// (pipeline) handle the handle itself has no source URL, but the origin
     /// files still must be protected (P3 gate G1C-01).
     public let protectedSourceURLs: [URL]
+    /// Display names of every origin source (pipeline metadata, P4-010).
+    public let originSourceNames: [String]
     /// True when the dataset itself is a partial preview import (P2 honesty).
     public let isPartial: Bool
     public let rowsRead: Int
@@ -1180,7 +1184,8 @@ public struct ExportContext {
         profileBasis: ProfileBasis?,
         isPartial: Bool = false,
         rowsRead: Int = 0,
-        protectedSourceURLs: [URL] = []
+        protectedSourceURLs: [URL] = [],
+        originSourceNames: [String] = []
     ) {
         self.handle = handle
         self.name = name
@@ -1194,6 +1199,7 @@ public struct ExportContext {
         self.profileBasis = profileBasis
         self.isPartial = isPartial
         self.rowsRead = rowsRead
+        self.originSourceNames = originSourceNames
         if protectedSourceURLs.isEmpty {
             self.protectedSourceURLs = sourceURL.map { [$0] } ?? []
         } else {

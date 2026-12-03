@@ -81,6 +81,8 @@ public actor DataEngine {
     /// never overwrite any of them, even when the exported handle is a derived
     /// pipeline dataset whose own `sourceURL` is nil (gate P3 G1C-01).
     private var protectedSourcePaths: Set<String> = []
+    /// Original URL list, used for hardlink / case-variant identity checks.
+    private var protectedSourceURLs: [URL] = []
 
     private let csvImport = CSVImport()
     private let profiler = DataProfiler()
@@ -108,7 +110,10 @@ public actor DataEngine {
         config: CSVImportConfig
     ) async throws -> (handle: ResultHandle, result: ImportResult) {
         let imported = try csvImport.importCSV(url: url, config: config)
-        protectedSourcePaths.insert(Self.canonicalURL(url).path)
+        protectedSourcePaths.insert(SourcePathSafety.canonical(url).path)
+        if !protectedSourceURLs.contains(where: { SourcePathSafety.sameFile($0, url) }) {
+            protectedSourceURLs.append(url)
+        }
         let columnOrder = imported.schema.map(\.name)
 
         // Quick profile immediately after load (spec §4.3), cached by version.
@@ -181,6 +186,9 @@ public actor DataEngine {
                 limit: previewLimit,
                 totalRows: imported.frame.rows.count,
                 columns: columnOrder,
+                columnTypes: columnOrder.map { name in
+                    imported.schema.first { $0.name == name }?.type ?? .string
+                },
                 rowIDs: previewRowIDs,
                 cells: previewCells
             )],
@@ -454,11 +462,14 @@ public actor DataEngine {
             rowIndices: evaluated.rowIndices,
             sourceFrame: ds.sourceFrame
         )
+        let typeByColumn = Dictionary(ds.schema.map { ($0.name, $0.type) },
+                                      uniquingKeysWith: { first, _ in first })
         return PreviewPage(
             offset: query.offset,
             limit: min(query.limit, maxPreviewRows),
             totalRows: evaluated.totalRows,
             columns: evaluated.columns,
+            columnTypes: evaluated.columns.map { typeByColumn[$0] ?? .string },
             rowIDs: evaluated.rowIndices,
             cells: cells
         )
@@ -644,11 +655,14 @@ public actor DataEngine {
             throw unavailable(handle)
         }
 
-        let destination = Self.canonicalURL(url)
-        if protectedSourcePaths.contains(destination.path) {
+        let destination = SourcePathSafety.canonical(url)
+        if protectedSourceURLs.contains(where: { SourcePathSafety.sameFile($0, url) })
+            || protectedSourcePaths.contains(where: {
+                $0.caseInsensitiveCompare(destination.path) == .orderedSame
+            }) {
             throw EngineError.exportWouldOverwriteSource(url.path)
         }
-        if let source = ds.sourceURL, Self.canonicalURL(source) == destination {
+        if let source = ds.sourceURL, SourcePathSafety.sameFile(source, url) {
             throw EngineError.exportWouldOverwriteSource(url.path)
         }
 
@@ -663,6 +677,7 @@ public actor DataEngine {
         }
 
         let config = ds.sourceConfig ?? CSVImportConfig()
+        let protected = protectedSourceURLs + (ds.sourceURL.map { [$0] } ?? [])
         var effectiveSettings = settings
         if effectiveSettings.delimiter == nil {
             effectiveSettings.delimiter = config.delimiter
@@ -717,7 +732,8 @@ public actor DataEngine {
             columnOrder: ds.columnOrder,
             to: url,
             settings: effectiveSettings,
-            missingValueTokens: missingTokens
+            missingValueTokens: missingTokens,
+            protectedURLs: protected
         )
 
         let attributes = try? fileManager.attributesOfItem(atPath: url.path)

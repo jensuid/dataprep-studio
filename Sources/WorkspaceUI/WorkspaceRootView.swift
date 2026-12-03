@@ -5,6 +5,7 @@
 // export reuse the P2 sheets; the canvas is the default centre region (§3.1).
 
 import SwiftUI
+import AppKit
 import Domain
 import DataEngine
 import Execution
@@ -26,7 +27,9 @@ public struct WorkspaceRootView: View {
 
     public var body: some View {
         VStack(spacing: 0) {
+            regionMarker(WX.root, label: "Workspace")
             toolbar
+            projectBanners
             DividerLine()
             HStack(spacing: 0) {
                 if !model.sidebarCollapsed {
@@ -64,7 +67,6 @@ public struct WorkspaceRootView: View {
         .sheet(item: $exportDraft) { draft in
             ExportSheetView(draft: draft, onClose: { exportDraft = nil })
         }
-        .accessibilityIdentifier(WX.root)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(rootLabel)
     }
@@ -79,17 +81,24 @@ public struct WorkspaceRootView: View {
 
     private var toolbar: some View {
         HStack(spacing: DesignTokens.Space.s2) {
-            HStack(spacing: DesignTokens.Space.s2) {
-                Text("Flow — \(projectName)")
+            regionMarker(WX.toolbar, label: "Toolbar")
+            VStack(alignment: .leading, spacing: 1) {
+                Text("Flow — \(model.projectDisplayName)")
                     .font(DesignTokens.font(.title))
                     .foregroundColor(palette.textPrimary)
                     .lineLimit(1)
-                Text("Session only · not saved")
+                    .accessibilityIdentifier(WX.projectTitle)
+                Text(model.saveStatusText)
                     .font(DesignTokens.font(.caption))
-                    .foregroundColor(palette.textSecondary)
+                    .foregroundColor(model.autosaveError == nil
+                                     ? palette.textSecondary : palette.warningText)
                     .lineLimit(1)
+                    .accessibilityLabel("Save status, \(model.saveStatusText)")
+                    .accessibilityIdentifier(WX.saveStatus)
             }
-            Spacer(minLength: DesignTokens.Space.s3)
+            Spacer(minLength: DesignTokens.Space.s2)
+
+            projectMenu
 
             Button {
                 openImport()
@@ -103,8 +112,8 @@ public struct WorkspaceRootView: View {
             .disabled(model.runPhase == .running)
             .help(model.runPhase == .running
                   ? "Wait for the run to finish or Cancel it before adding data"
-                  : "Import a CSV or TSV file (⌘O)")
-            .keyboardShortcut("o", modifiers: .command)
+                  : "Import a CSV or TSV file (⌘I)")
+            .keyboardShortcut("i", modifiers: .command)
             .accessibilityIdentifier(WX.addData)
 
             addStepMenu
@@ -113,14 +122,18 @@ public struct WorkspaceRootView: View {
 
             Rectangle().fill(palette.border).frame(width: 1, height: 22)
 
-            Button("Undo") {}
-                .buttonStyle(DSButtonStyle(kind: .quiet))
-                .disabled(true)
-                .help("Undo arrives in P4")
-            Button("Redo") {}
-                .buttonStyle(DSButtonStyle(kind: .quiet))
-                .disabled(true)
-                .help("Redo arrives in P4")
+            iconAction(
+                systemName: "arrow.uturn.backward",
+                help: "Undo the last flow change (⌘Z)",
+                id: WX.undo,
+                enabled: model.canUndo
+            ) { model.undo() }
+            iconAction(
+                systemName: "arrow.uturn.forward",
+                help: "Redo the last undone change (⇧⌘Z)",
+                id: WX.redo,
+                enabled: model.canRedo
+            ) { model.redo() }
 
             Rectangle().fill(palette.border).frame(width: 1, height: 22)
 
@@ -156,11 +169,127 @@ public struct WorkspaceRootView: View {
         .frame(height: DesignTokens.Control.toolbarHeight)
         .background(palette.surface)
         .overlay(Rectangle().frame(height: 1).foregroundColor(palette.border), alignment: .bottom)
-        .accessibilityIdentifier(WX.toolbar)
     }
 
-    private var projectName: String {
-        model.sources.first?.name ?? "Untitled"
+    private func regionMarker(_ identifier: String, label: String) -> some View {
+        Color.clear
+            .frame(width: 1, height: 1)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(label)
+            .accessibilityIdentifier(identifier)
+    }
+
+    private var projectMenu: some View {
+        Menu {
+            Button("New Project") { newProject() }
+                .keyboardShortcut("n", modifiers: .command)
+            Button("Open…") { openProject() }
+                .keyboardShortcut("o", modifiers: .command)
+            Divider()
+            Button("Save") { saveProject() }
+                .keyboardShortcut("s", modifiers: .command)
+                .disabled(!model.isDirty && model.projectURL != nil)
+            Button("Save As…") { saveProjectAs() }
+                .keyboardShortcut("s", modifiers: [.command, .shift])
+        } label: {
+            HStack(spacing: DesignTokens.Space.s1) {
+                Image(systemName: "folder").font(.system(size: 11, weight: .semibold))
+                Text("Project")
+            }
+            .font(DesignTokens.font(.body))
+            .foregroundColor(palette.textPrimary)
+            .padding(.horizontal, DesignTokens.Space.s2)
+            .frame(height: max(DesignTokens.Control.sheetActionHeight, DesignTokens.Control.minHitTarget))
+            .background(RoundedRectangle(cornerRadius: DesignTokens.Radius.control).fill(palette.surface))
+            .overlay(RoundedRectangle(cornerRadius: DesignTokens.Radius.control).strokeBorder(palette.border))
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .help("New, open, and save projects (⌘S saves; ⌘O opens)")
+        .accessibilityLabel("Project actions")
+        .accessibilityIdentifier(WX.projectMenu)
+    }
+
+    private func iconAction(
+        systemName: String,
+        help: String,
+        id: String,
+        enabled: Bool,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Image(systemName: systemName)
+                .font(.system(size: 11, weight: .semibold))
+                .frame(width: DesignTokens.Control.minHitTarget,
+                       height: DesignTokens.Control.minHitTarget)
+        }
+        .buttonStyle(DSButtonStyle(kind: .quiet, height: DesignTokens.Control.minHitTarget))
+        .disabled(!enabled)
+        .help(help)
+        .accessibilityLabel(help)
+        .accessibilityIdentifier(id)
+    }
+
+    @ViewBuilder
+    private var projectBanners: some View {
+        if let record = model.pendingRecovery {
+            InlineBanner(
+                kind: .warning,
+                title: "Recover unsaved project?",
+                detail: "\(record.metadata.projectName) · autosaved \(record.metadata.savedAt.formatted(date: .abbreviated, time: .shortened))"
+            ) {
+                HStack(spacing: DesignTokens.Space.s1) {
+                    Button("Discard") { model.discardPendingRecovery() }
+                        .buttonStyle(DSButtonStyle(kind: .quiet, height: DesignTokens.Control.height))
+                    Button("Recover") {
+                        Task { await model.recoverPendingProject() }
+                    }
+                    .buttonStyle(DSButtonStyle(kind: .primary, height: DesignTokens.Control.height))
+                }
+            }
+            .padding(.horizontal, DesignTokens.Space.s3)
+            .padding(.top, DesignTokens.Space.s2)
+            .accessibilityIdentifier(WX.recoveryBanner)
+        }
+        if let problem = model.firstSourceProblem {
+            InlineBanner(
+                kind: problem.state == .missing ? .error : .warning,
+                title: sourceProblemTitle(problem.name, state: problem.state),
+                detail: model.sourceProblemCount > 1
+                    ? "Plus \(model.sourceProblemCount - 1) other source issue(s). Opening imported the current file where possible."
+                    : "The project still opens; results may differ from the last saved run."
+            ) {
+                HStack(spacing: DesignTokens.Space.s1) {
+                    if problem.state == .missing {
+                        Button("Locate…") { locateSource(problem.nodeID) }
+                            .buttonStyle(DSButtonStyle(kind: .secondary, height: DesignTokens.Control.height))
+                    } else {
+                        Button("Reload") {
+                            Task { await model.reloadSource(problem.nodeID) }
+                        }
+                        .buttonStyle(DSButtonStyle(kind: .secondary, height: DesignTokens.Control.height))
+                    }
+                }
+            }
+            .padding(.horizontal, DesignTokens.Space.s3)
+            .padding(.top, DesignTokens.Space.s2)
+            .accessibilityIdentifier(WX.sourceBanner)
+        }
+        if let error = model.autosaveError {
+            InlineBanner(kind: .error, title: "Autosave failed.", detail: error)
+                .padding(.horizontal, DesignTokens.Space.s3)
+                .padding(.top, DesignTokens.Space.s2)
+                .accessibilityIdentifier(WX.autosaveBanner)
+        }
+    }
+
+    private func sourceProblemTitle(_ name: String, state: SourceLoadState) -> String {
+        switch state {
+        case .missing: return "\(name) is missing."
+        case .changed: return "\(name) changed on disk."
+        case .failed(let message): return "\(name) could not be loaded — \(message)"
+        case .loading, .loaded: return ""
+        }
     }
 
     private var addStepMenu: some View {
@@ -266,6 +395,38 @@ public struct WorkspaceRootView: View {
     }
 
     // MARK: - Actions
+
+    private func newProject() {
+        guard model.confirmDiscardUnsavedChanges() else { return }
+        model.newProject()
+    }
+
+    private func openProject() {
+        guard model.confirmDiscardUnsavedChanges() else { return }
+        guard let url = WorkspaceModel.chooseOpenURL() else { return }
+        Task { await model.openProject(at: url) }
+    }
+
+    private func saveProject() {
+        if model.projectURL == nil {
+            saveProjectAs()
+        } else {
+            Task { await model.saveProject() }
+        }
+    }
+
+    private func saveProjectAs() {
+        guard let url = WorkspaceModel.chooseSaveURL(defaultName: model.projectDisplayName) else { return }
+        Task {
+            await model.saveProject(to: url,
+                                    name: url.deletingPathExtension().lastPathComponent)
+        }
+    }
+
+    private func locateSource(_ nodeID: NodeID) {
+        guard let url = WorkspaceModel.chooseDataSourceURL() else { return }
+        Task { await model.relinkSource(nodeID, to: url) }
+    }
 
     private func openImport() {
         guard model.runPhase != .running else {

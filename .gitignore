@@ -22,3 +22,6 @@ xcuserdata/
 
 # Local build scratch (never commit)
 /.build*/
+
+# P4 packaging output
+/dist/

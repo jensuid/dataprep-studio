@@ -25,6 +25,11 @@ public struct WorkspaceSidebarView: View {
 
     public var body: some View {
         VStack(alignment: .leading, spacing: 0) {
+            Color.clear
+                .frame(width: 1, height: 1)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Sidebar")
+                .accessibilityIdentifier(WX.sidebar)
             sourcesSection
             DividerLine()
             outlineSection
@@ -33,7 +38,6 @@ public struct WorkspaceSidebarView: View {
         .background(palette.surface)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Data sources and flow outline")
-        .accessibilityIdentifier(WX.sidebar)
         .onChange(of: model.selection) { selection in
             focusedNode = selection
         }

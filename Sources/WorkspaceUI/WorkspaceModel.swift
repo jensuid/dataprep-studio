@@ -7,14 +7,17 @@
 
 import Foundation
 import SwiftUI
+import AppKit
+import UniformTypeIdentifiers
 import Domain
 import DataEngine
 import Execution
 import ExploreUI
+import Persistence
 
 // MARK: - Value types
 
-public struct WorkspaceSource: Identifiable, Equatable {
+public struct WorkspaceSource: Identifiable, Equatable, Sendable {
     public let handle: ResultHandle
     public var nodeID: NodeID
     public var name: String
@@ -87,6 +90,17 @@ public struct PreviewOutcome {
     }
 }
 
+/// Per-source load state after open/reload (TASK-P4-002). Kept separate from
+/// `NodeExecutionStatus`: a source can be loaded but the file changed, and a
+/// missing file must be re-openable without pretending the node never existed.
+public enum SourceLoadState: Equatable, Sendable {
+    case loading
+    case loaded
+    case changed
+    case missing
+    case failed(String)
+}
+
 public enum InspectorTab: String, CaseIterable, Identifiable {
     case config = "Config"
     case preview = "Preview"
@@ -118,6 +132,31 @@ public final class WorkspaceModel: ObservableObject {
     @Published public private(set) var lastRunSummary: RunSummary?
     @Published public private(set) var isCancelling = false
 
+    // Project document (P4)
+    @Published public private(set) var projectID = UUID()
+    @Published public private(set) var projectName = "Untitled"
+    @Published public private(set) var projectURL: URL?
+    @Published public private(set) var projectCreatedAt = Date()
+    @Published public private(set) var isDirty = false
+    @Published public private(set) var lastSavedAt: Date?
+    @Published public private(set) var lastAutosavedAt: Date?
+    @Published public private(set) var autosaveError: String?
+    @Published public private(set) var isRecovered = false
+    /// False immediately after a recovery; becomes true on the first edit so
+    /// the toolbar can truthfully say "Recovered — not saved" until then.
+    private var recoveredEdited = false
+    @Published public private(set) var pendingRecovery: RecoveryRecord?
+    /// Test seam for the unsaved-changes confirmation (NSAlert is not usable in
+    /// headless tests). Production leaves this nil.
+    public var discardConfirmationOverride: (() -> Bool)?
+    @Published public private(set) var openWarnings: [GraphValidationError] = []
+    @Published public private(set) var sourceLoadStates: [NodeID: SourceLoadState] = [:]
+    @Published public private(set) var sourceReferences: [NodeID: SourceReference] = [:]
+    @Published public private(set) var canUndo = false
+    @Published public private(set) var canRedo = false
+    /// Guards against autosave while a project open is still importing sources.
+    @Published public private(set) var isLoadingProject = false
+
     // Selection / inspector
     @Published public private(set) var selection: NodeID?
     @Published public var inspectorTab: InspectorTab = .config
@@ -148,8 +187,27 @@ public final class WorkspaceModel: ObservableObject {
     private var savedDraft: OperationDraft = OperationDraft(kind: .filter)
     private var runTask: Task<Void, Never>?
     private var previewTask: Task<Void, Never>?
+    /// Generation token for Preview changes (TASK-P4-008). Incremented by
+    /// selection/draft changes so a select-away-select-back cannot commit the
+    /// stale in-flight outcome (G3C-07).
+    private(set) var previewEpoch = 0
     private var nodePreviewToken = 0
     private var lastSpawnedPosition = PointCodable(x: 32, y: 48)
+
+    // P4: project lifecycle / undo / autosave
+    public let projectStore: ProjectStore
+    public let recoveryStore: RecoveryStore
+    public let autosaveInterval: TimeInterval
+    private var history: WorkspaceHistory
+    private var autosaveTask: Task<Void, Never>?
+    private var isRestoringHistory = false
+    private var draggingNodeID: NodeID?
+    private var pendingAutosaveAfterDrag = false
+    private var projectOpenGeneration = 0
+
+    /// The most recently active model (single-window app). Used only by the app
+    /// delegate for the close/quit guard; tests never rely on it.
+    public static weak var active: WorkspaceModel?
 
     public static let nodeWidth: Double = 168
     public static let nodeHeight: Double = 72
@@ -159,10 +217,19 @@ public final class WorkspaceModel: ObservableObject {
 
     public init(
         dataEngine: DataEngine = DataEngine(),
-        execution: ExecutionEngine? = nil
+        execution: ExecutionEngine? = nil,
+        projectStore: ProjectStore = ProjectStore(),
+        recoveryStore: RecoveryStore? = nil,
+        autosaveInterval: TimeInterval = 2.0,
+        historyLimit: Int = WorkspaceHistory.defaultLimit
     ) {
         self.dataEngine = dataEngine
         self.execution = execution ?? ExecutionEngine(dataEngine: dataEngine)
+        self.projectStore = projectStore
+        self.recoveryStore = recoveryStore ?? RecoveryStore(store: projectStore)
+        self.autosaveInterval = autosaveInterval
+        self.history = WorkspaceHistory(limit: historyLimit)
+        WorkspaceModel.active = self
     }
 
     // MARK: - Derived state
@@ -362,6 +429,815 @@ public final class WorkspaceModel: ObservableObject {
         return "Running \(done) of \(relevant.count)"
     }
 
+    // MARK: - Project status / undo availability
+
+    /// Human-readable save state for the toolbar (spec §8.2 "clearly indicate
+    /// unsaved or recovery state"). No colour is the only signal.
+    public var saveStatusText: String {
+        if let autosaveError {
+            return "Autosave failed — \(autosaveError)"
+        }
+        if isLoadingProject {
+            return "Opening…"
+        }
+        if isRecovered && !recoveredEdited {
+            return "Recovered — not saved"
+        }
+        if isDirty {
+            if let lastAutosavedAt {
+                return "Autosaved \(Self.timeText(lastAutosavedAt)) · unsaved changes"
+            }
+            return "Unsaved changes"
+        }
+        if let lastSavedAt {
+            return "Saved \(Self.timeText(lastSavedAt))"
+        }
+        return "Not saved yet"
+    }
+
+    public var projectDisplayName: String {
+        projectName.isEmpty ? "Untitled" : projectName
+    }
+
+    public var hasPendingRecovery: Bool { pendingRecovery != nil }
+
+    /// First source problem to surface as a banner (changed/missing/failed).
+    public var firstSourceProblem: (nodeID: NodeID, state: SourceLoadState, name: String)? {
+        func rank(_ state: SourceLoadState) -> Int? {
+            switch state {
+            case .missing: return 0
+            case .failed: return 1
+            case .changed: return 2
+            case .loading, .loaded: return nil
+            }
+        }
+        let candidates = sourceLoadStates.compactMap { nodeID, state -> (Int, NodeID, SourceLoadState)? in
+            guard let rank = rank(state) else { return nil }
+            return (rank, nodeID, state)
+        }
+        guard let first = candidates.min(by: { lhs, rhs in
+            if lhs.0 != rhs.0 { return lhs.0 < rhs.0 }
+            return lhs.1.uuidString < rhs.1.uuidString
+        }) else { return nil }
+        return (first.1, first.2,
+                sourceReferences[first.1]?.displayName
+                    ?? graph.node(first.1)?.title
+                    ?? "A source")
+    }
+
+    public var sourceProblemCount: Int {
+        sourceLoadStates.values.filter {
+            switch $0 {
+            case .missing, .changed, .failed: return true
+            case .loading, .loaded: return false
+            }
+        }.count
+    }
+
+    /// Synchronous best-effort flush used on termination; also called by the
+    /// close guard before the app exits.
+    public func flushAutosaveBeforeTermination() {
+        autosaveTask?.cancel()
+        autosaveTask = nil
+        guard isDirty || pendingRecovery != nil else { return }
+        _ = try? performAutosaveSync()
+    }
+
+    private static func timeText(_ date: Date) -> String {
+        date.formatted(date: .omitted, time: .shortened)
+    }
+
+    // MARK: - Undo / redo
+
+    private func currentHistorySnapshot() -> WorkspaceHistorySnapshot {
+        WorkspaceHistorySnapshot(
+            workflow: WorkflowDocument(graph: graph),
+            sources: sources,
+            sourceReferences: sourceReferences,
+            selection: selection
+        )
+    }
+
+    /// Records the pre-mutation state. Callers invoke this immediately before a
+    /// durable graph/config mutation; transient UI (selection, tab, zoom,
+    /// draft keystrokes) is never recorded.
+    private func recordHistory() {
+        commitHistory(currentHistorySnapshot())
+    }
+
+    private func commitHistory(_ snapshot: WorkspaceHistorySnapshot) {
+        guard !isRestoringHistory else { return }
+        let evicted = history.record(snapshot)
+        canUndo = history.canUndo
+        canRedo = history.canRedo
+        if let evicted {
+            releaseUnreferencedHandles(from: evicted)
+        }
+    }
+
+    private func releaseUnreferencedHandles(from evicted: WorkspaceHistorySnapshot) {
+        let referenced = history.referencedHandles(live: sources)
+        let engine = dataEngine
+        for handle in evicted.sources.map(\.handle) where !referenced.contains(handle) {
+            Task {
+                await engine.unpin(handle: handle)
+                await engine.removeDataset(handle: handle)
+            }
+        }
+    }
+
+    private func restoreHistorySnapshot(_ snapshot: WorkspaceHistorySnapshot) {
+        isRestoringHistory = true
+        defer { isRestoringHistory = false }
+
+        graph = snapshot.workflow.asGraph()
+        sources = snapshot.sources
+        sourceReferences = snapshot.sourceReferences
+        sourceLoadStates = sourceLoadStates.filter { graph.node($0.key) != nil }
+        bindings = Dictionary(uniqueKeysWithValues: sources.map { ($0.nodeID, $0.handle) })
+        results.removeAll()
+        issues.removeAll()
+        stale = Set(graph.nodes.values.filter { $0.kind != .input }.map(\.id))
+        statuses = [:]
+        for node in graph.nodes.values {
+            if node.kind == .input {
+                statuses[node.id] = bindings[node.id] == nil ? .failed : .succeeded
+            } else if !node.isEnabled {
+                statuses[node.id] = .disabled
+            } else {
+                statuses[node.id] = .stale
+            }
+        }
+        let previous = selection
+        if let selected = snapshot.selection, graph.node(selected) != nil {
+            selectNode(selected)
+        } else {
+            selectNode(nil)
+        }
+        _ = previous
+        let executionEngine = execution
+        Task { await executionEngine.invalidateAll() }
+        Task { await refreshIssues() }
+        documentDidChange(autosave: true)
+    }
+
+    /// Restores the graph/config BEFORE the last durable mutation. Results are
+    /// stale by definition (re-execution may be required; spec §8.2).
+    public func undo() {
+        guard guardNotRunning() else { return }
+        guard let target = history.undo(current: currentHistorySnapshot()) else { return }
+        canUndo = history.canUndo
+        canRedo = history.canRedo
+        restoreHistorySnapshot(target)
+        statusMessage = StatusMessage(
+            kind: .info,
+            title: "Undid the last change.",
+            detail: "Run the affected steps again to refresh results."
+        )
+        AccessibilityAnnouncer.announce("Undid the last change.")
+    }
+
+    public func redo() {
+        guard guardNotRunning() else { return }
+        guard let target = history.redo(current: currentHistorySnapshot()) else { return }
+        canUndo = history.canUndo
+        canRedo = history.canRedo
+        restoreHistorySnapshot(target)
+        statusMessage = StatusMessage(
+            kind: .info,
+            title: "Redid the change.",
+            detail: "Run the affected steps again to refresh results."
+        )
+        AccessibilityAnnouncer.announce("Redid the change.")
+    }
+
+    // MARK: - Dirty / autosave
+
+    private func documentDidChange(autosave: Bool) {
+        isDirty = true
+        if isRecovered { recoveredEdited = true }
+        if autosave { scheduleAutosave() }
+    }
+
+    /// Coalesced autosave: a burst of edits collapses into one recovery write
+    /// after `autosaveInterval` (spec §8.2 "short coalescing interval"). Drag
+    /// updates call `documentDidChange(autosave: false)` and only commit once
+    /// on gesture end.
+    private func scheduleAutosave() {
+        guard !isLoadingProject else { return }
+        autosaveTask?.cancel()
+        let interval = autosaveInterval
+        autosaveTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: UInt64(max(0, interval) * 1_000_000_000))
+            guard !Task.isCancelled else { return }
+            guard let self else { return }
+            await self.performAutosave()
+        }
+    }
+
+    /// Writes the recovery package now (does not touch the user's saved file).
+    public func performAutosave() async {
+        guard isDirty, !isLoadingProject, runPhase != .running else { return }
+        do {
+            let metadata = try performAutosaveSync()
+            lastAutosavedAt = metadata.savedAt
+            autosaveError = nil
+        } catch {
+            autosaveError = error.localizedDescription
+            statusMessage = StatusMessage(
+                kind: .warning,
+                title: "Autosave failed.",
+                detail: "Your edits are still in memory. Save the project or check the recovery folder."
+            )
+        }
+    }
+
+    /// Synchronous implementation (small JSON + atomic package swap). Kept
+    /// separate so termination can flush without an async hop.
+    private func performAutosaveSync() throws -> RecoveryMetadata {
+        let built = WorkspaceProjectIO.makeSnapshot(
+            projectID: projectID,
+            name: projectName,
+            createdAt: projectCreatedAt,
+            graph: graph,
+            sources: sources,
+            references: sourceReferences
+        )
+        guard built.missingSourceNodeIDs.isEmpty else {
+            throw ProjectDocumentError.sourceWithoutFilePath(built.missingSourceNodeIDs)
+        }
+        return try recoveryStore.write(built.snapshot,
+                                       originalURL: projectURL,
+                                       savedAt: Date())
+    }
+
+    // MARK: - New / open / save
+
+    public func newProject() {
+        guard guardNotRunning() else { return }
+        let engine = dataEngine
+        let liveHandles = Set(sources.map(\.handle))
+        let historyHandles = history.allHandles.subtracting(liveHandles)
+        for source in sources {
+            Task {
+                await engine.unpin(handle: source.handle)
+                await engine.removeDataset(handle: source.handle)
+            }
+        }
+        for handle in historyHandles {
+            Task {
+                await engine.unpin(handle: handle)
+                await engine.removeDataset(handle: handle)
+            }
+        }
+        let executionEngine = execution
+        Task { await executionEngine.invalidateAll() }
+        autosaveTask?.cancel()
+        autosaveTask = nil
+        recoveryStore.clear(projectID: projectID)
+        graph = FlowGraph()
+        bindings.removeAll()
+        sources.removeAll()
+        sourceReferences.removeAll()
+        sourceLoadStates.removeAll()
+        statuses.removeAll()
+        results.removeAll()
+        stale.removeAll()
+        issues.removeAll()
+        selection = nil
+        draftNodeID = nil
+        draftIsDirty = false
+        previewOutcome = nil
+        nodePreview = nil
+        pendingRecovery = nil
+        projectID = UUID()
+        projectName = "Untitled"
+        projectURL = nil
+        projectCreatedAt = Date()
+        isDirty = false
+        isRecovered = false
+        recoveredEdited = false
+        lastSavedAt = nil
+        lastAutosavedAt = nil
+        autosaveError = nil
+        history.clear()
+        canUndo = false
+        canRedo = false
+        statusMessage = nil
+    }
+
+    /// Opens a project package, imports every source from its recorded
+    /// configuration, and reports missing/changed files instead of failing the
+    /// whole open (spec §4.1).
+    @discardableResult
+    public func openProject(at url: URL) async -> Bool {
+        guard guardNotRunning() else { return false }
+        guard !isLoadingProject else { return false }
+        projectOpenGeneration += 1
+        let generation = projectOpenGeneration
+        isLoadingProject = true
+        defer {
+            if generation == projectOpenGeneration { isLoadingProject = false }
+        }
+
+        let diagnostics: OpenDiagnostics
+        do {
+            diagnostics = try projectStore.openWithDiagnostics(at: url)
+        } catch {
+            statusMessage = StatusMessage(
+                kind: .error,
+                title: "Could not open the project.",
+                detail: error.localizedDescription
+            )
+            return false
+        }
+
+        let snapshot = diagnostics.snapshot
+        await resetRuntimeForOpen()
+        guard generation == projectOpenGeneration else { return false }
+
+        projectID = snapshot.manifest.projectID
+        projectName = snapshot.manifest.name
+        projectCreatedAt = snapshot.manifest.createdAt
+        projectURL = url
+        if pendingRecovery?.metadata.projectID == snapshot.manifest.projectID {
+            recoveryStore.clear(projectID: snapshot.manifest.projectID)
+        }
+        // Hide the stale banner for the session. A recovery file for another
+        // project is kept on disk (it will prompt on the next launch) instead
+        // of silently overwriting the project the user just chose to open.
+        pendingRecovery = nil
+        isRecovered = false
+        recoveredEdited = false
+        isDirty = false
+        lastSavedAt = snapshot.manifest.lastModified
+        lastAutosavedAt = nil
+        autosaveError = nil
+        openWarnings = diagnostics.warnings
+        history.clear()
+        canUndo = false
+        canRedo = false
+
+        graph = snapshot.workflow.asGraph()
+        for node in graph.nodes.values { statuses[node.id] = .idle }
+        for reference in snapshot.sources {
+            sourceReferences[reference.id] = reference
+        }
+
+        // Import sources sequentially. Missing files leave the node unbound and
+        // surface a locatable warning.
+        for reference in snapshot.sources {
+            guard generation == projectOpenGeneration else { return false }
+            guard let node = graph.node(reference.id), node.kind == .input else {
+                // A source reference without a matching input node is stale
+                // metadata, not a reason to fail the whole open.
+                continue
+            }
+            _ = node
+            let state: SourceLoadState
+            let url = reference.path
+            if !FileManager.default.fileExists(atPath: url.path) {
+                sourceLoadStates[reference.id] = .missing
+                statuses[reference.id] = .failed
+                continue
+            }
+            if let stored = reference.fingerprint,
+               let current = projectStore.fingerprint(of: url),
+               stored != current {
+                state = .changed
+            } else {
+                state = .loaded
+            }
+            sourceLoadStates[reference.id] = state
+            statuses[reference.id] = .queued
+            do {
+                let config = WorkspaceProjectIO.importConfig(from: reference.importConfiguration)
+                let imported = try await dataEngine.importCSV(url: url, config: config)
+                try? await dataEngine.pin(handle: imported.result.handle)
+                bindings[reference.id] = imported.result.handle
+                sources.append(WorkspaceSource(
+                    handle: imported.result.handle,
+                    nodeID: reference.id,
+                    name: reference.displayName,
+                    schema: imported.result.schema,
+                    rowCount: imported.result.rowCount,
+                    columnCount: imported.result.columnCount,
+                    isPartial: imported.result.report.isPartial,
+                    sourceURL: url,
+                    config: imported.result.settings,
+                    report: imported.result.report
+                ))
+                statuses[reference.id] = imported.result.report.issues.isEmpty ? .succeeded : .succeededWithWarnings
+            } catch {
+                sourceLoadStates[reference.id] = .failed(error.localizedDescription)
+                statuses[reference.id] = .failed
+            }
+        }
+
+        await refreshIssues()
+        if let changed = sourceLoadStates.first(where: { $0.value == .changed })?.key {
+            let name = sourceReferences[changed]?.displayName ?? "A source"
+            statusMessage = StatusMessage(
+                kind: .warning,
+                title: "\(name) changed on disk.",
+                detail: "The current file was imported; results may differ from the saved run. Reload or locate the source to acknowledge."
+            )
+        }
+        return true
+    }
+
+    private func resetRuntimeForOpen() async {
+        autosaveTask?.cancel()
+        autosaveTask = nil
+        let engine = dataEngine
+        let liveHandles = Set(sources.map(\.handle))
+        let historyHandles = history.allHandles.subtracting(liveHandles)
+        for source in sources {
+            await engine.unpin(handle: source.handle)
+            await engine.removeDataset(handle: source.handle)
+        }
+        for handle in historyHandles {
+            await engine.unpin(handle: handle)
+            await engine.removeDataset(handle: handle)
+        }
+        history.clear()
+        canUndo = false
+        canRedo = false
+        await execution.invalidateAll()
+        graph = FlowGraph()
+        bindings.removeAll()
+        sources.removeAll()
+        sourceReferences.removeAll()
+        sourceLoadStates.removeAll()
+        statuses.removeAll()
+        results.removeAll()
+        stale.removeAll()
+        issues.removeAll()
+        selection = nil
+        draftNodeID = nil
+        draftIsDirty = false
+        previewOutcome = nil
+        nodePreview = nil
+    }
+
+    /// Saves to the current project URL. Returns false when there is no URL
+    /// (caller should show Save As) or when persistence fails.
+    @discardableResult
+    public func saveProject() async -> Bool {
+        guard let url = projectURL else {
+            statusMessage = StatusMessage(
+                kind: .info,
+                title: "Choose where to save this project.",
+                detail: "Use Save As to create a .dataprep package."
+            )
+            return false
+        }
+        return await saveProject(to: url, name: projectName)
+    }
+
+    @discardableResult
+    public func saveProject(to url: URL, name: String? = nil) async -> Bool {
+        guard guardNotRunning() else { return false }
+        let name = name ?? url.deletingPathExtension().lastPathComponent
+        let built = WorkspaceProjectIO.makeSnapshot(
+            projectID: projectID,
+            name: name,
+            createdAt: projectCreatedAt,
+            graph: graph,
+            sources: sources,
+            references: sourceReferences
+        )
+        guard built.missingSourceNodeIDs.isEmpty else {
+            statusMessage = StatusMessage(
+                kind: .error,
+                title: "This project has a source without a file path.",
+                detail: "Relink the source before saving."
+            )
+            return false
+        }
+        do {
+            try projectStore.save(built.snapshot, to: url)
+        } catch {
+            statusMessage = StatusMessage(
+                kind: .error,
+                title: "Could not save the project.",
+                detail: error.localizedDescription
+            )
+            return false
+        }
+        autosaveTask?.cancel()
+        autosaveTask = nil
+        projectURL = url
+        projectName = name
+        projectID = built.snapshot.manifest.projectID
+        lastSavedAt = Date()
+        lastAutosavedAt = nil
+        autosaveError = nil
+        isDirty = false
+        isRecovered = false
+        recoveredEdited = false
+        pendingRecovery = nil
+        for (nodeID, state) in sourceLoadStates where state == .changed {
+            sourceLoadStates[nodeID] = .loaded
+        }
+        recoveryStore.clear(projectID: projectID)
+        statusMessage = StatusMessage(
+            kind: .info,
+            title: "Project saved.",
+            detail: url.lastPathComponent
+        )
+        AccessibilityAnnouncer.announce("Project saved, \(url.lastPathComponent).")
+        return true
+    }
+
+    // MARK: - Recovery
+
+    /// Called once at launch. A recovery record older than the saved project is
+    /// stale and is cleared instead of prompting (avoids a prompt after every
+    /// clean save).
+    public func checkForRecovery() {
+        guard let record = recoveryStore.latestRecovery() else { return }
+        if let original = record.metadata.originalURL,
+           let attrs = try? FileManager.default.attributesOfItem(atPath: original.path),
+           let savedDate = attrs[.modificationDate] as? Date,
+           savedDate.timeIntervalSince(record.metadata.savedAt) > 1 {
+            recoveryStore.clear(projectID: record.metadata.projectID)
+            return
+        }
+        pendingRecovery = record
+        AccessibilityAnnouncer.announce("An unsaved project can be recovered.")
+    }
+
+    @discardableResult
+    public func recoverPendingProject() async -> Bool {
+        guard let record = pendingRecovery else { return false }
+        guard guardNotRunning() else { return false }
+        guard confirmDiscardUnsavedChanges() else { return false }
+        let originalURL = record.metadata.originalURL
+        // Write the recovery package to a temporary location first so open does
+        // not depend on Application Support permissions mid-flight.
+        let opened = await applySnapshot(record.snapshot, originalURL: originalURL)
+        guard opened else { return false }
+        projectID = record.metadata.projectID
+        projectName = record.metadata.projectName
+        isRecovered = true
+        recoveredEdited = false
+        isDirty = true
+        lastSavedAt = nil
+        pendingRecovery = nil
+        statusMessage = StatusMessage(
+            kind: .warning,
+            title: "Recovered unsaved project.",
+            detail: "Review the flow, then Save to keep it or close without saving to discard."
+        )
+        scheduleAutosave()
+        return true
+    }
+
+    public func discardPendingRecovery() {
+        if let record = pendingRecovery {
+            recoveryStore.clear(projectID: record.metadata.projectID)
+        }
+        pendingRecovery = nil
+    }
+
+    /// Shared by `openProject` and recovery. Imports sources and restores the
+    /// durable configuration; runtime statuses are rebuilt from what loaded.
+    private func applySnapshot(_ snapshot: ProjectSnapshot,
+                               originalURL: URL?) async -> Bool {
+        await resetRuntimeForOpen()
+        projectID = snapshot.manifest.projectID
+        projectName = snapshot.manifest.name
+        projectCreatedAt = snapshot.manifest.createdAt
+        projectURL = originalURL
+        graph = snapshot.workflow.asGraph()
+        for node in graph.nodes.values { statuses[node.id] = .idle }
+        for reference in snapshot.sources { sourceReferences[reference.id] = reference }
+        for reference in snapshot.sources {
+            guard graph.node(reference.id)?.kind == .input else { continue }
+            let url = reference.path
+            if !FileManager.default.fileExists(atPath: url.path) {
+                sourceLoadStates[reference.id] = .missing
+                statuses[reference.id] = .failed
+                continue
+            }
+            if let stored = reference.fingerprint,
+               let current = projectStore.fingerprint(of: url),
+               stored != current {
+                sourceLoadStates[reference.id] = .changed
+            } else {
+                sourceLoadStates[reference.id] = .loaded
+            }
+            do {
+                let config = WorkspaceProjectIO.importConfig(from: reference.importConfiguration)
+                let imported = try await dataEngine.importCSV(url: url, config: config)
+                try? await dataEngine.pin(handle: imported.result.handle)
+                bindings[reference.id] = imported.result.handle
+                sources.append(WorkspaceSource(
+                    handle: imported.result.handle,
+                    nodeID: reference.id,
+                    name: reference.displayName,
+                    schema: imported.result.schema,
+                    rowCount: imported.result.rowCount,
+                    columnCount: imported.result.columnCount,
+                    isPartial: imported.result.report.isPartial,
+                    sourceURL: url,
+                    config: imported.result.settings,
+                    report: imported.result.report
+                ))
+                statuses[reference.id] = imported.result.report.issues.isEmpty ? .succeeded : .succeededWithWarnings
+            } catch {
+                sourceLoadStates[reference.id] = .failed(error.localizedDescription)
+                statuses[reference.id] = .failed
+            }
+        }
+        await refreshIssues()
+        return true
+    }
+
+    /// Reloads one source from its recorded path + settings and refreshes the
+    /// fingerprint (clears `changed`). This is a data refresh, not a graph edit:
+    /// it does not create an undo entry, and it rewrites the handle in every
+    /// existing history snapshot so undo can never restore a released handle
+    /// (gate P4 G4-01).
+    public func reloadSource(_ nodeID: NodeID) async {
+        guard let reference = sourceReferences[nodeID],
+              FileManager.default.fileExists(atPath: reference.path.path) else {
+            statusMessage = StatusMessage(kind: .warning, title: "Source file is missing.")
+            return
+        }
+        do {
+            let config = WorkspaceProjectIO.importConfig(from: reference.importConfiguration)
+            let imported = try await dataEngine.importCSV(url: reference.path, config: config)
+            try? await dataEngine.pin(handle: imported.result.handle)
+            if let old = bindings[nodeID] {
+                await dataEngine.unpin(handle: old)
+                await dataEngine.removeDataset(handle: old)
+            }
+            bindings[nodeID] = imported.result.handle
+            let updatedSource = WorkspaceSource(
+                handle: imported.result.handle,
+                nodeID: nodeID,
+                name: reference.displayName,
+                schema: imported.result.schema,
+                rowCount: imported.result.rowCount,
+                columnCount: imported.result.columnCount,
+                isPartial: imported.result.report.isPartial,
+                sourceURL: reference.path,
+                config: imported.result.settings,
+                report: imported.result.report
+            )
+            if let index = sources.firstIndex(where: { $0.nodeID == nodeID }) {
+                sources[index] = updatedSource
+            } else {
+                sources.append(updatedSource)
+            }
+            let updatedReference = SourceReference(
+                id: nodeID,
+                path: reference.path,
+                displayName: reference.displayName,
+                importConfiguration: WorkspaceProjectIO.importConfiguration(
+                    from: imported.result.settings,
+                    format: WorkspaceProjectIO.format(for: reference.path,
+                                                      delimiter: imported.result.settings.delimiter)
+                ),
+                fingerprint: projectStore.fingerprint(of: reference.path)
+            )
+            sourceReferences[nodeID] = updatedReference
+            history.replaceSource(updatedSource)
+            history.replaceReference(updatedReference)
+            sourceLoadStates[nodeID] = .loaded
+            statuses[nodeID] = imported.result.report.issues.isEmpty ? .succeeded : .succeededWithWarnings
+            let affected = graph.downstream(from: nodeID).union([nodeID])
+            markStale(nodes: affected, change: .sourceFingerprintChanged(nodeID))
+            documentDidChange(autosave: true)
+            await refreshIssues()
+        } catch {
+            sourceLoadStates[nodeID] = .failed(error.localizedDescription)
+            statusMessage = StatusMessage(kind: .error, title: "Could not reload the source.",
+                                          detail: error.localizedDescription)
+        }
+    }
+
+    /// Points a source at a new file (relink), then reloads it. Used by the
+    /// "Locate…" action for missing sources (spec §4.1).
+    public func relinkSource(_ nodeID: NodeID, to url: URL) async {
+        guard var reference = sourceReferences[nodeID] else { return }
+        guard FileManager.default.fileExists(atPath: url.path) else {
+            statusMessage = StatusMessage(kind: .error, title: "That file does not exist.",
+                                          detail: url.lastPathComponent)
+            return
+        }
+        reference.path = url
+        reference.displayName = url.lastPathComponent
+        reference.fingerprint = projectStore.fingerprint(of: url)
+        sourceReferences[nodeID] = reference
+        if var node = graph.node(nodeID) {
+            node.title = url.lastPathComponent
+            graph.updateNode(node)
+        }
+        await reloadSource(nodeID)
+        documentDidChange(autosave: true)
+    }
+
+    // MARK: - Unsaved-change confirmation
+
+    /// Returns true when it is safe to discard the current document (no dirty
+    /// state, or the user explicitly chooses Discard). Used by New/Open and the
+    /// menu-bar commands so no path silently drops edits.
+    public func confirmDiscardUnsavedChanges() -> Bool {
+        guard isDirty else { return true }
+        if let discardConfirmationOverride { return discardConfirmationOverride() }
+        let alert = NSAlert()
+        alert.messageText = "Discard unsaved changes?"
+        alert.informativeText = "The current flow has changes that are not saved to a project file."
+        alert.addButton(withTitle: "Discard")
+        alert.addButton(withTitle: "Cancel")
+        alert.alertStyle = .warning
+        return alert.runModal() == .alertFirstButtonReturn
+    }
+
+    // MARK: - Termination
+
+    /// Close/quit guard (spec §8.2 "clearly indicate unsaved or recovery state";
+    /// no silent data loss). Called from the app delegate.
+    public func applicationShouldTerminate() -> NSApplication.TerminateReply {
+        if !isDirty && pendingRecovery == nil {
+            return .terminateNow
+        }
+        if runPhase == .running { cancelRun() }
+
+        let alert = NSAlert()
+        alert.messageText = "Save changes to \(projectDisplayName)?"
+        alert.informativeText = isRecovered
+            ? "This project was recovered after an unexpected exit."
+            : "Your flow configuration has unsaved changes."
+        alert.addButton(withTitle: "Save")
+        alert.addButton(withTitle: "Discard")
+        alert.addButton(withTitle: "Cancel")
+        alert.alertStyle = .warning
+
+        switch alert.runModal() {
+        case .alertFirstButtonReturn:
+            let url = projectURL ?? Self.chooseSaveURL(defaultName: projectDisplayName)
+            guard let url else { return .terminateCancel }
+            Task { @MainActor [weak self] in
+                guard let self else {
+                    NSApp.reply(toApplicationShouldTerminate: false)
+                    return
+                }
+                let saved = await self.saveProject(to: url,
+                                                   name: url.deletingPathExtension().lastPathComponent)
+                if saved { self.recoveryStore.clear(projectID: self.projectID) }
+                NSApp.reply(toApplicationShouldTerminate: saved)
+            }
+            return .terminateLater
+        case .alertSecondButtonReturn:
+            // Explicit Discard removes the recovery copy too; a crash path
+            // (no dialog) still leaves it for the next launch.
+            recoveryStore.clear(projectID: projectID)
+            pendingRecovery = nil
+            isDirty = false
+            return .terminateNow
+        default:
+            return .terminateCancel
+        }
+    }
+
+    public static func chooseSaveURL(defaultName: String) -> URL? {
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [UTType(filenameExtension: "dataprep") ?? .data]
+        panel.nameFieldStringValue = "\(defaultName).dataprep"
+        panel.canCreateDirectories = true
+        panel.title = "Save DataPrep Studio Project"
+        panel.message = "The project stores the flow, source references, and import settings — not the data itself."
+        return panel.runModal() == .OK ? panel.url : nil
+    }
+
+    public static func chooseDataSourceURL() -> URL? {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = ["csv", "tsv", "txt"].compactMap {
+            UTType(filenameExtension: $0)
+        }
+        panel.canChooseDirectories = false
+        panel.canChooseFiles = true
+        panel.allowsMultipleSelection = false
+        panel.title = "Locate Source File"
+        panel.message = "Choose the CSV or TSV file this source should use."
+        return panel.runModal() == .OK ? panel.url : nil
+    }
+
+    public static func chooseOpenURL() -> URL? {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [UTType(filenameExtension: "dataprep") ?? .data]
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = true
+        panel.allowsMultipleSelection = false
+        panel.title = "Open DataPrep Studio Project"
+        panel.message = "Choose a .dataprep project package."
+        return panel.runModal() == .OK ? panel.url : nil
+    }
+
     // MARK: - Import / sources
 
     /// Adds an imported dataset as an input node and pins it (DEC-BRIEF-9).
@@ -372,6 +1248,7 @@ public final class WorkspaceModel: ObservableObject {
         url: URL? = nil
     ) async -> NodeID? {
         guard guardNotRunning() else { return nil }
+        recordHistory()
         try? await dataEngine.pin(handle: result.handle)
         let nodeID = NodeID()
         let position = nextInputPosition()
@@ -396,7 +1273,21 @@ public final class WorkspaceModel: ObservableObject {
             report: result.report
         ))
         statuses[nodeID] = result.report.issues.isEmpty ? .succeeded : .succeededWithWarnings
+        if let url {
+            sourceReferences[nodeID] = SourceReference(
+                id: nodeID,
+                path: url,
+                displayName: name,
+                importConfiguration: WorkspaceProjectIO.importConfiguration(
+                    from: result.settings,
+                    format: WorkspaceProjectIO.format(for: url, delimiter: result.settings.delimiter)
+                ),
+                fingerprint: projectStore.fingerprint(of: url)
+            )
+            sourceLoadStates[nodeID] = .loaded
+        }
         selectNode(nodeID)
+        documentDidChange(autosave: true)
         await refreshIssues()
         return nodeID
     }
@@ -421,6 +1312,7 @@ public final class WorkspaceModel: ObservableObject {
     public func addStep(kind: NodeKind) -> NodeID? {
         guard guardNotRunning() else { return nil }
         guard let anchor = selectedNode ?? terminalNode else { return nil }
+        recordHistory()
         let position = positionForNewStep(after: anchor)
         let nodeID = NodeID()
         var node = FlowNode(
@@ -451,6 +1343,7 @@ public final class WorkspaceModel: ObservableObject {
         statuses[nodeID] = .idle
         selectNode(nodeID)
         inspectorTab = .config
+        documentDidChange(autosave: true)
         Task { await refreshIssues() }
         return nodeID
     }
@@ -488,12 +1381,15 @@ public final class WorkspaceModel: ObservableObject {
             return false
         }
         guard graph.nodes[source] != nil, graph.nodes[target] != nil else { return false }
+        let before = currentHistorySnapshot()
         let result = graph.connect(source: source, target: target)
         switch result {
         case .success:
+            commitHistory(before)
             markStale(nodes: graph.downstream(from: target).union([target]), change: nil)
             connectingFrom = nil
             statusMessage = nil
+            documentDidChange(autosave: true)
             Task { await refreshIssues() }
             return true
         case .failure(let error):
@@ -512,27 +1408,54 @@ public final class WorkspaceModel: ObservableObject {
 
     public func disconnect(source: NodeID, target: NodeID) {
         guard guardNotRunning() else { return }
+        recordHistory()
         graph.disconnect(source: source, target: target)
         let affected = graph.downstream(from: target).union([target])
         markStale(nodes: affected, change: nil)
+        documentDidChange(autosave: true)
         Task { await refreshIssues() }
     }
 
     public func moveNode(_ nodeID: NodeID, to position: PointCodable) {
         guard var node = graph.node(nodeID) else { return }
+        if draggingNodeID != nodeID {
+            recordHistory()
+            documentDidChange(autosave: false)
+        }
         node.position = position
         graph.updateNode(node)
         // Display-only: MUST NOT invalidate results (GraphChange.positionChanged).
     }
 
+    /// Starts one undoable drag transaction. A whole drag is one history entry
+    /// and one autosave commit (spec §8.2: never autosave per pointer movement).
+    public func beginNodeDrag(_ nodeID: NodeID) {
+        guard draggingNodeID == nil else { return }
+        draggingNodeID = nodeID
+        recordHistory()
+    }
+
+    public func endNodeDrag() {
+        guard draggingNodeID != nil else { return }
+        draggingNodeID = nil
+        documentDidChange(autosave: true)
+    }
+
     public func renameNode(_ nodeID: NodeID, to title: String) {
         let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, var node = graph.node(nodeID) else { return }
+        guard trimmed != node.title else { return }
+        recordHistory()
         node.title = trimmed
         graph.updateNode(node)
         if let index = sources.firstIndex(where: { $0.nodeID == nodeID }) {
             sources[index].name = trimmed
         }
+        if var reference = sourceReferences[nodeID] {
+            reference.displayName = trimmed
+            sourceReferences[nodeID] = reference
+        }
+        documentDidChange(autosave: true)
         objectWillChange.send()
     }
 
@@ -540,6 +1463,7 @@ public final class WorkspaceModel: ObservableObject {
     public func duplicateNode(_ nodeID: NodeID) -> NodeID? {
         guard guardNotRunning() else { return nil }
         guard let original = graph.node(nodeID), original.kind != .input else { return nil }
+        recordHistory()
         var copy = original
         copy = FlowNode(
             id: NodeID(),
@@ -555,6 +1479,7 @@ public final class WorkspaceModel: ObservableObject {
         }
         statuses[copy.id] = .idle
         selectNode(copy.id)
+        documentDidChange(autosave: true)
         Task { await refreshIssues() }
         return copy.id
     }
@@ -562,6 +1487,7 @@ public final class WorkspaceModel: ObservableObject {
     public func deleteNode(_ nodeID: NodeID) {
         guard guardNotRunning() else { return }
         guard graph.node(nodeID) != nil else { return }
+        recordHistory()
         let downstream = graph.downstream(from: nodeID)
         graph.removeNode(nodeID)
         statuses.removeValue(forKey: nodeID)
@@ -569,25 +1495,25 @@ public final class WorkspaceModel: ObservableObject {
         stale.remove(nodeID)
         stale.formUnion(downstream)
         for id in downstream where statuses[id] != nil { statuses[id] = .stale }
-        if let binding = bindings.removeValue(forKey: nodeID) {
-            if let source = sources.first(where: { $0.nodeID == nodeID }) {
-                sources.removeAll { $0.nodeID == nodeID }
-                Task {
-                    await dataEngine.unpin(handle: binding)
-                    if source.sourceURL == nil { await dataEngine.removeDataset(handle: binding) }
-                }
-            }
-        }
+        // The handle is NOT released here: the undo history may restore the
+        // node, and handles are references (no DataFrame duplication). It is
+        // released when the last history reference is evicted, or on New/Open.
+        bindings.removeValue(forKey: nodeID)
+        sources.removeAll { $0.nodeID == nodeID }
+        sourceReferences.removeValue(forKey: nodeID)
+        sourceLoadStates.removeValue(forKey: nodeID)
         let executionEngine = execution
         Task { await executionEngine.invalidate(nodes: [nodeID]) }
         if selection == nodeID { selectNode(nil) }
         if connectingFrom == nodeID { connectingFrom = nil }
+        documentDidChange(autosave: true)
         Task { await refreshIssues() }
     }
 
     public func toggleEnabled(_ nodeID: NodeID) {
         guard guardNotRunning() else { return }
         guard var node = graph.node(nodeID) else { return }
+        recordHistory()
         node.isEnabled.toggle()
         graph.updateNode(node)
         let affected = graph.downstream(from: nodeID).union([nodeID])
@@ -595,6 +1521,7 @@ public final class WorkspaceModel: ObservableObject {
         if !node.isEnabled {
             statuses[nodeID] = .disabled
         }
+        documentDidChange(autosave: true)
         Task { await refreshIssues() }
     }
 
@@ -616,6 +1543,8 @@ public final class WorkspaceModel: ObservableObject {
     }
 
     public func selectNode(_ nodeID: NodeID?) {
+        previewEpoch += 1
+        previewTask?.cancel()
         let previousDraftNode = draftNodeID
         if let previousDraftNode, previousDraftNode != nodeID {
             let executionEngine = execution
@@ -648,6 +1577,8 @@ public final class WorkspaceModel: ObservableObject {
     }
 
     public func updateDraft(_ mutate: (inout OperationDraft) -> Void) {
+        previewEpoch += 1
+        previewTask?.cancel()
         var copy = draft
         mutate(&copy)
         draft = copy
@@ -683,12 +1614,14 @@ public final class WorkspaceModel: ObservableObject {
             )
             return
         }
+        recordHistory()
         node.operation = operation
         graph.updateNode(node)
         savedDraft = draft
         draftIsDirty = false
         markStale(nodes: graph.downstream(from: nodeID).union([nodeID]),
                   change: .configurationChanged(nodeID))
+        documentDidChange(autosave: true)
         statusMessage = StatusMessage(
             kind: .info,
             title: "Applied to \(node.title).",
@@ -723,6 +1656,8 @@ public final class WorkspaceModel: ObservableObject {
         }
         guard node.kind != .input, node.kind != .output else { return }
         previewTask?.cancel()
+        previewEpoch += 1
+        let epoch = previewEpoch
         isPreviewing = true
         previewError = nil
         previewOutcome = nil
@@ -734,23 +1669,37 @@ public final class WorkspaceModel: ObservableObject {
                 await MainActor.run {
                     guard let self else { return }
                     self.isPreviewing = false
-                    if self.draftNodeID != nodeID {
-                        // The selection moved while the preview was running: do
-                        // not leak its ad-hoc handle (G1C-08 race).
+                    let outcome = PreviewOutcome(nodeID: nodeID, result: result, page: page, isDraft: true)
+                    if !self.commitPreviewOutcome(outcome, nodeID: nodeID, epoch: epoch) {
+                        // The selection/draft changed while the preview ran: do
+                        // not leak its ad-hoc handle (G1C-08/G3C-07 race).
                         Task { await executionEngine.releasePreview(nodeID: nodeID) }
-                        return
                     }
-                    self.previewOutcome = PreviewOutcome(nodeID: nodeID, result: result, page: page, isDraft: true)
-                    self.inspectorTab = .preview
                 }
             } catch {
                 await MainActor.run {
                     guard let self else { return }
+                    // A stale failure must not surface on a newer selection
+                    // (same ABA class as the success path; gate P4 G4-15).
+                    guard epoch == self.previewEpoch, self.draftNodeID == nodeID else { return }
                     self.isPreviewing = false
                     self.previewError = error.localizedDescription
                 }
             }
         }
+    }
+
+    /// Commits a Preview-changes result only when it still belongs to the
+    /// current selection and draft generation. Internal for the ABA regression
+    /// test; production uses it from `previewChanges`.
+    @discardableResult
+    func commitPreviewOutcome(_ outcome: PreviewOutcome,
+                              nodeID: NodeID,
+                              epoch: Int) -> Bool {
+        guard epoch == previewEpoch, draftNodeID == nodeID else { return false }
+        previewOutcome = outcome
+        inspectorTab = .preview
+        return true
     }
 
     public func showSavedResult() {
@@ -931,6 +1880,10 @@ public final class WorkspaceModel: ObservableObject {
         let metadata = try? await dataEngine.runtimeMetadata(for: handle)
         let config = sources.first { $0.nodeID == nodeID }?.config
         let name = (node?.title ?? "result") + ".csv"
+        // Provenance must be the pipeline's ancestors, not every source in the
+        // project (gate P4 G4-07).
+        let ancestors = graph.upstream(of: nodeID).union([nodeID])
+        let originNames = sources.filter { ancestors.contains($0.nodeID) }.map(\.name)
         return ExportContext(
             handle: handle,
             name: name,
@@ -944,7 +1897,8 @@ public final class WorkspaceModel: ObservableObject {
             profileBasis: nil,
             isPartial: sources.first { $0.nodeID == nodeID }?.isPartial ?? false,
             rowsRead: sources.first { $0.nodeID == nodeID }?.report?.rowsRead ?? rowCount,
-            protectedSourceURLs: sources.compactMap(\.sourceURL)
+            protectedSourceURLs: sources.compactMap(\.sourceURL),
+            originSourceNames: originNames
         )
     }
 
@@ -1071,6 +2025,12 @@ public final class WorkspaceModel: ObservableObject {
         self.results = results
         self.issues = issues
         self.stale = stale
+        history.clear()
+        canUndo = false
+        canRedo = false
+        isDirty = false
+        lastSavedAt = nil
+        lastAutosavedAt = nil
     }
 
     public func setSelectionForSnapshot(_ nodeID: NodeID?) {

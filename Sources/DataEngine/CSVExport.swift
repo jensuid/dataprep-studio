@@ -31,9 +31,26 @@ public struct CSVExport: Sendable {
         columnOrder: [String],
         to url: URL,
         settings: CSVExportSettings,
-        missingValueTokens: [String] = []
+        missingValueTokens: [String] = [],
+        protectedURLs: [URL] = []
     ) throws {
         try Self.validate(settings)
+
+        // Direct writer contract (gate UI-C02): a caller that reaches CSVExport
+        // without DataEngine still gets directory/source/overwrite protection.
+        if SourcePathSafety.isProtected(url, by: protectedURLs) {
+            throw EngineError.exportWouldOverwriteSource(url.path)
+        }
+        let manager = FileManager.default
+        var isDirectory: ObjCBool = false
+        if manager.fileExists(atPath: url.path, isDirectory: &isDirectory),
+           isDirectory.boolValue {
+            throw EngineError.invalidOperation("Export destination is a directory: \(url.path)")
+        }
+        if manager.fileExists(atPath: url.path),
+           settings.overwritePolicy == .failIfExists {
+            throw EngineError.exportDestinationExists(url.path)
+        }
         let delimiterText = settings.delimiter ?? ","
         guard let delimiter = delimiterText.first else {
             throw EngineError.invalidOperation("Export delimiter must be exactly one character")
@@ -105,15 +122,33 @@ public struct CSVExport: Sendable {
             )
         }
 
-        // Atomic write: temp file + rename
+        // Atomic write: temp file + rename. Re-check immediately before the
+        // rename so a destination that appeared meanwhile is handled.
         let tempURL = url.deletingLastPathComponent()
             .appendingPathComponent(".\(url.lastPathComponent).tmp-\(UUID().uuidString)")
         try data.write(to: tempURL)
-        let fm = FileManager.default
-        if fm.fileExists(atPath: url.path) {
-            _ = try fm.replaceItemAt(url, withItemAt: tempURL)
+        defer { try? manager.removeItem(at: tempURL) }
+        if SourcePathSafety.isProtected(url, by: protectedURLs) {
+            throw EngineError.exportWouldOverwriteSource(url.path)
+        }
+        if settings.overwritePolicy == .failIfExists {
+            // Atomic exclusive rename: O_EXCL equivalent, never clobbers a file
+            // that appeared between the preflight and the write.
+            guard renamex_np(tempURL.path, url.path, UInt32(RENAME_EXCL)) == 0 else {
+                let code = errno
+                if code == EEXIST {
+                    throw EngineError.exportDestinationExists(url.path)
+                }
+                throw EngineError.invalidOperation(
+                    "Could not write export destination (errno \(code)): \(url.path)"
+                )
+            }
         } else {
-            try fm.moveItem(at: tempURL, to: url)
+            guard rename(tempURL.path, url.path) == 0 else {
+                throw EngineError.invalidOperation(
+                    "Could not replace export destination (errno \(errno)): \(url.path)"
+                )
+            }
         }
     }
 

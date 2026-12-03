@@ -165,6 +165,7 @@ public struct FlowCanvasView: View {
                     y: max(0, node.position.y + delta.height)
                 ))
             },
+            onMoveEnded: { model.endNodeDrag() },
             onStartConnection: { model.beginConnection(from: node.id) },
             onFinishConnection: { model.connect(source: $0, target: node.id) }
         )
@@ -439,6 +440,7 @@ public struct NodeCardView: View {
 
     public let onSelect: () -> Void
     public let onMove: (CGSize) -> Void
+    public let onMoveEnded: () -> Void
     public let onStartConnection: () -> Void
     public let onFinishConnection: (NodeID) -> Bool
 
@@ -460,6 +462,7 @@ public struct NodeCardView: View {
         secondInputConnected: Bool,
         onSelect: @escaping () -> Void,
         onMove: @escaping (CGSize) -> Void,
+        onMoveEnded: @escaping () -> Void = {},
         onStartConnection: @escaping () -> Void,
         onFinishConnection: @escaping (NodeID) -> Bool
     ) {
@@ -477,6 +480,7 @@ public struct NodeCardView: View {
         self.secondInputConnected = secondInputConnected
         self.onSelect = onSelect
         self.onMove = onMove
+        self.onMoveEnded = onMoveEnded
         self.onStartConnection = onStartConnection
         self.onFinishConnection = onFinishConnection
     }
@@ -566,7 +570,10 @@ public struct NodeCardView: View {
                     lastDrag = value.translation
                     onMove(delta)
                 }
-                .onEnded { _ in lastDrag = .zero }
+                .onEnded { _ in
+                    lastDrag = .zero
+                    onMoveEnded()
+                }
         )
         .focusRing(palette, isActive: isSelected)
         .accessibilityElement(children: .ignore)
@@ -676,6 +683,14 @@ public enum WX {
     public static let run = "ws.run"
     public static let cancel = "ws.cancel"
     public static let export = "ws.export"
+    public static let undo = "ws.undo"
+    public static let redo = "ws.redo"
+    public static let projectMenu = "ws.projectMenu"
+    public static let projectTitle = "ws.projectTitle"
+    public static let saveStatus = "ws.saveStatus"
+    public static let recoveryBanner = "ws.recoveryBanner"
+    public static let sourceBanner = "ws.sourceBanner"
+    public static let autosaveBanner = "ws.autosaveBanner"
     public static func node(_ id: NodeID) -> String { "ws.node.\(id.uuidString)" }
     public static func outlineRow(_ id: NodeID) -> String { "ws.outline.\(id.uuidString)" }
 }
