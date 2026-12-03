@@ -31,6 +31,14 @@ let package = Package(
             name: "Execution",
             dependencies: ["Domain", "DataEngine"]
         ),
+        // P5 learning domain (TASK-P5-003): concept cards + quality hints +
+        // session learning state. Model only — depends on Domain only; it must
+        // never import SwiftUI, DataEngine or Execution (tests validate the
+        // mapping against the real engine in a separate test target).
+        .target(
+            name: "Learning",
+            dependencies: ["Domain"]
+        ),
         // Explore UI library: design tokens, view model, views, snapshot runner.
         // Kept separate from the executable so tests can import it without
         // depending on a target that owns `main`.
@@ -53,6 +61,12 @@ let package = Package(
         .testTarget(name: "DataEngineTests", dependencies: ["DataEngine"]),
         .testTarget(name: "ExploreUITests", dependencies: ["ExploreUI", "DataEngine", "Domain"]),
         .testTarget(name: "ExecutionTests", dependencies: ["Execution", "DataEngine", "Domain"]),
+        // Learning tests may depend on Execution/DataEngine/Persistence to run
+        // the real aggregate/unpivot engine and prove content/hint drift-free.
+        .testTarget(
+            name: "LearningTests",
+            dependencies: ["Learning", "Domain", "Persistence", "Execution", "DataEngine"]
+        ),
         .testTarget(name: "WorkspaceUITests", dependencies: ["WorkspaceUI", "Execution", "DataEngine", "Domain", "ExploreUI"]),
     ]
 )
