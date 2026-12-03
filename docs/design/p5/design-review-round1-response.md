@@ -81,3 +81,19 @@ tipografi dinormalisasi ke token, dan copy/angka diselaraskan dengan kontrak eng
 **Verifikasi round 2:** node 168×72 (2/2 diukur ulang), hit target small 24 px / remove 24×24,
 HTML+JS lolos parser/`node --check`, 18 crop, WF-09 8 baris, tidak ada `30 × 4`/`mono 11`,
 traceability 44 state. Status tetap **BELUM FROZEN** sampai review round 3 + owner sign-off.
+
+---
+
+## Round 3 response (`design-review-round3.md`, verdict FAIL 1B/2M/1m parsial + 3 minor baru)
+
+| ID | Sev | Status | Perbaikan / bukti |
+|---|---|---|---|
+| R-04 | B | **Fixed** | Sisa `type/mono` 11 di `token-mapping.md` (chip Hints/Group by/Selection count) → 12; `.tbl` 11 → 12 sehingga `td.num`/`td.null` mewarisi 12. Tidak ada mono 11 di artefak. |
+| R-07 | M | **Fixed** | ST-34 → WF-02 (satu-satunya frame dengan card collapsed), ST-01 → WF-01; ST-04/05 → PROTOTYPE; WF-08 hanya ST-16. Index/traceability diselaraskan. |
+| R-08 | M | **Fixed** | WF-01 semua counts `—` (belum run); WF-07 semua node `0 × 5`; WF-06 downstream `stale` + `—` (bukan idle 18×5). |
+| R-17 | m | **Fixed** | WF-09 container `max-height:246px` (8 baris utuh; diukur `clientHeight = scrollHeight`), copy 8 of 12 akurat. |
+| R3-01 | m | **Fixed** | Esc mengembalikan fokus ke `Learn` setelah menutup card. |
+| R3-02 | m | **Fixed** | Chip `Hints (1)` hanya tampil untuk node Unpivot (satu-satunya node dengan hint), sesuai Learner ON + dismissed. |
+| R3-03 | m | **Fixed** | Metadata README/state-inventory/review-checklist diperbarui ke revisi 3/review 4. |
+
+Status tetap **BELUM FROZEN** sampai review round 4 + owner sign-off.

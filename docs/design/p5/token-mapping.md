@@ -27,7 +27,7 @@
 | Kind line | `type/caption` 11, `text-secondary` |
 | Learn button | ikon 14 px `text-secondary`; hover `text-primary`; label aksesibel `Learn about Aggregate`; target 24×24 |
 | Learn button aktif (card terbuka) | `accent-text` + `accent-muted` fill (sama seperti tab aktif) |
-| Hints (n) chip | pill `surface-muted` + border `border`, `type/mono` 11 `text-secondary` |
+| Hints (n) chip | pill `surface-muted` + border `border`, `type/mono` 12 `text-secondary` |
 | Hint — warning | tint `warning` 12% + border `warning` 35% + `warning-text`; ikon `exclamationmark.triangle.fill` 11 |
 | Hint — info | `accent-muted` + border `accent` 30% + `accent-text`; ikon `info.circle` |
 | Hint — error | tint `error` 12% + border `error` 35% + `error-text`; ikon `xmark.octagon` |
@@ -57,7 +57,7 @@
 | Helper text | `type/caption` 11 `text-secondary` |
 | Field label | `type/caption` 11 `text-secondary` |
 | Picker/field | `surface` + border `border`, tinggi 22, `radius/control`; fokus ring `accent` |
-| Group by row | 28 px; drag handle/ikon `line.3.horizontal` `text-tertiary` (dekoratif); nama `type/body`; type chip `type/mono` 11 `text-secondary`; remove 24×24 |
+| Group by row | 28 px; drag handle/ikon `line.3.horizontal` `text-tertiary` (dekoratif); nama `type/body`; type chip `type/mono` 12 `text-secondary`; remove 24×24 |
 | Group by row selected/focus | `accent-muted` fill; teks tetap `text-primary` (FROZEN selection/row) |
 | Add column / Add measure | tombol sekunder 22 px + ikon `plus` |
 | Measure row | 28–32 px; function picker + column picker + output name preview `type/mono` 12 `text-secondary`; remove 24×24 |
@@ -79,7 +79,7 @@
 | Column row | 28 px; checkbox 13 px dengan hit area 24; nama `type/body`; type chip mono 12; null hint `text-secondary` |
 | Column row checked | checkbox `accent-control` + checkmark `accent-contrast`; baris **tidak** di-fill penuh (hindari distraksi); hover `accent-muted` |
 | Select all / Clear | tombol teks 22 px `accent-text`; dipisah titik tengah |
-| Selection count | `type/mono` 11 `text-secondary` (`2 of 12 selected`) |
+| Selection count | `type/mono` 12 `text-secondary` (`2 of 12 selected`) |
 | Kept columns | chip pill `surface-muted` + border, mono 12 `text-secondary` |
 | Name/Value field | seperti field FROZEN; default teks `name`/`value` |
 | Value type chip | pill `surface-muted`; aman = `text-secondary`; konflik = tint `warning` 12% + `warning-text` |

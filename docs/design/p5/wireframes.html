@@ -182,7 +182,7 @@ h2.caption{font-size:12px;font-weight:600;letter-spacing:.02em;text-transform:up
 .rowline .rm{color:var(--ds-text-secondary);font-size:11px}
 .emptybox{border:1px dashed var(--ds-border);border-radius:var(--r-card);padding:10px;text-align:center;
   font-size:11px;color:var(--ds-text-secondary);margin-bottom:6px}
-.tbl{width:100%;border-collapse:collapse;font-size:11px}
+.tbl{width:100%;border-collapse:collapse;font-size:12px}
 .tbl th{background:var(--ds-surface-muted);text-align:left;font-weight:600;font-size:11px;color:var(--ds-text-secondary);
   padding:4px 5px;border-bottom:1px solid var(--ds-border);white-space:nowrap}
 .tbl td{padding:4px 5px;border-bottom:1px solid var(--ds-border);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -268,20 +268,20 @@ h2.caption{font-size:12px;font-weight:600;letter-spacing:.02em;text-transform:up
   <table class="tbl" style="max-width:1100px;background:var(--ds-surface);border:1px solid var(--ds-border)">
     <thead><tr><th>Frame</th><th>State</th><th>ST</th><th>Frame</th><th>State</th><th>ST</th></tr></thead>
     <tbody>
-      <tr><td>WF-01</td><td>Aggregate empty + card collapsed</td><td class="mono">ST-01/34</td><td>WF-09</td><td>Unpivot empty + long list</td><td class="mono">ST-20/29</td></tr>
-      <tr><td>WF-02</td><td>Aggregate configured</td><td class="mono">ST-04</td><td>WF-10</td><td>Unpivot applied (stale)</td><td class="mono">ST-24</td></tr>
+      <tr><td>WF-01</td><td>Aggregate empty</td><td class="mono">ST-01</td><td>WF-09</td><td>Unpivot empty + long list</td><td class="mono">ST-20/29</td></tr>
+      <tr><td>WF-02</td><td>Aggregate configured + card collapsed</td><td class="mono">ST-34</td><td>WF-10</td><td>Unpivot applied (stale)</td><td class="mono">ST-24</td></tr>
       <tr><td>WF-03</td><td>Card expanded + hint</td><td class="mono">ST-35/38</td><td>WF-11</td><td>Type conflict → string</td><td class="mono">ST-26</td></tr>
       <tr><td>WF-04</td><td>Preview loading</td><td class="mono">ST-03</td><td>WF-12</td><td>Missing column + name info</td><td class="mono">ST-27/28</td></tr>
       <tr><td>WF-05</td><td>Warning result (NULL keys)</td><td class="mono">ST-08</td><td>WF-13</td><td>Dismissed card + hint</td><td class="mono">ST-36/39</td></tr>
       <tr><td>WF-06</td><td>Aggregate error (column)</td><td class="mono">ST-12/32</td><td>WF-14</td><td>1100×700</td><td class="mono">ST-42</td></tr>
       <tr><td>WF-07</td><td>Empty input</td><td class="mono">ST-15</td><td>WF-15</td><td>Dark</td><td class="mono">ST-43</td></tr>
-      <tr><td>WF-08</td><td>Disabled + stale</td><td class="mono">ST-05/16</td><td colspan="3"><span class="mono">ST-02/06/10/11/13/14/17/18/19/21/22/25/30/31/33/37/41/44 → state-crops.html · ST-07/23/40 → prototype.html</span></td></tr>
+      <tr><td>WF-08</td><td>Disabled + stale</td><td class="mono">ST-16</td><td colspan="3"><span class="mono">ST-02/06/10/11/13/14/17/18/19/21/22/25/30/31/33/37/41/44 → state-crops.html · ST-04/05/07/23/40 → prototype.html</span></td></tr>
     </tbody>
   </table>
 
   <section class="screen" id="wf-01">
   <div class="screen-head"><span class="screen-num">WF-01</span><h2>Aggregate — empty configuration</h2>
-    <span class="purpose">Node baru; belum ada Group by/measure.</span><span class="state-tag">ST-01/ST-34</span></div>
+    <span class="purpose">Node baru; belum ada Group by/measure.</span><span class="state-tag">ST-01</span></div>
   <div class="frame-wrap"><div class="frame" role="img" aria-label="Wireframe Aggregate at 1280 by 820">
   <div class="tb">
     <span class="title">Flow — Untitled</span><span class="save">Session only · not saved</span>
@@ -326,21 +326,21 @@ h2.caption{font-size:12px;font-weight:600;letter-spacing:.02em;text-transform:up
   <span class="bar" style="background:var(--prop-agg)"></span>
   <div class="h"><span class="ico" style="color:var(--prop-agg)">Σ</span><span class="t">Aggregate</span></div>
   <div class="s">Group by channel, status</div>
-  <div class="f">9 × 5</div>
+  <div class="f">—</div>
   <span class="badge "><span class="dot "></span>idle</span>
   <span class="port in"></span><span class="port out"></span>
 </div><div class="node" style="left:240px;top:230px">
   <span class="bar" style="background:var(--prop-unp)"></span>
   <div class="h"><span class="ico" style="color:var(--prop-unp)">⇄</span><span class="t">Unpivot</span></div>
   <div class="s">2 columns → metric / value</div>
-  <div class="f">18 × 5</div>
+  <div class="f">—</div>
   <span class="badge "><span class="dot "></span>idle</span>
   <span class="port in"></span><span class="port out"></span>
 </div><div class="node" style="left:436px;top:230px">
   <span class="bar" style="background:var(--node-output)"></span>
   <div class="h"><span class="ico" style="color:var(--node-output)">▣</span><span class="t">Output</span></div>
   <div class="s">Final result</div>
-  <div class="f">18 × 5</div>
+  <div class="f">—</div>
   <span class="badge "><span class="dot "></span>idle</span>
   <span class="port in"></span><span class="port out"></span>
 </div>
@@ -374,7 +374,7 @@ h2.caption{font-size:12px;font-weight:600;letter-spacing:.02em;text-transform:up
   <ul class="proofs"><li><span class="pn">1</span><span>`Learn` di header adalah reopen path permanen; card collapsed (bukan modal).</span></li><li><span class="pn">2</span><span>Group by kosong menjelaskan langkah pertama, bukan form kosong tanpa arah.</span></li><li><span class="pn">3</span><span>Footer menunjukkan Apply disabled dan Revert disabled — tidak ada tombol yang berpura-pura.</span></li><li><span class="pn">4</span><span>Node Aggregate idle, belum punya counts; studi kasus tidak mengarang hasil.</span></li></ul>
 </section><section class="screen" id="wf-02">
   <div class="screen-head"><span class="screen-num">WF-02</span><h2>Aggregate — configured (golden path start)</h2>
-    <span class="purpose">Group by channel+status; 3 measures; staged dirty.</span><span class="state-tag">ST-04</span></div>
+    <span class="purpose">Group by channel+status; 3 measures; staged dirty.</span><span class="state-tag">ST-34</span></div>
   <div class="frame-wrap"><div class="frame" role="img" aria-label="Wireframe Aggregate at 1280 by 820">
   <div class="tb">
     <span class="title">Flow — Untitled</span><span class="save">Session only · not saved</span>
@@ -850,15 +850,15 @@ h2.caption{font-size:12px;font-weight:600;letter-spacing:.02em;text-transform:up
   <span class="bar" style="background:var(--prop-unp)"></span>
   <div class="h"><span class="ico" style="color:var(--prop-unp)">⇄</span><span class="t">Unpivot</span></div>
   <div class="s">2 columns → metric / value</div>
-  <div class="f">18 × 5</div>
-  <span class="badge "><span class="dot "></span>idle</span>
+  <div class="f">—</div>
+  <span class="badge warn"><span class="dot warn"></span>stale</span>
   <span class="port in"></span><span class="port out"></span>
 </div><div class="node" style="left:436px;top:230px">
   <span class="bar" style="background:var(--node-output)"></span>
   <div class="h"><span class="ico" style="color:var(--node-output)">▣</span><span class="t">Output</span></div>
   <div class="s">Final result</div>
-  <div class="f">18 × 5</div>
-  <span class="badge "><span class="dot "></span>idle</span>
+  <div class="f">—</div>
+  <span class="badge warn"><span class="dot warn"></span>stale</span>
   <span class="port in"></span><span class="port out"></span>
 </div>
   <div class="canvas-note">Vertical flow for readability; production canvas is horizontal (FROZEN).</div>
@@ -940,21 +940,21 @@ h2.caption{font-size:12px;font-weight:600;letter-spacing:.02em;text-transform:up
   <span class="bar" style="background:var(--prop-agg)"></span>
   <div class="h"><span class="ico" style="color:var(--prop-agg)">Σ</span><span class="t">Aggregate</span></div>
   <div class="s">Group by channel, status</div>
-  <div class="f">9 × 5</div>
+  <div class="f">0 × 5</div>
   <span class="badge ok"><span class="dot ok"></span>succeeded</span>
   <span class="port in"></span><span class="port out"></span>
 </div><div class="node" style="left:240px;top:230px">
   <span class="bar" style="background:var(--prop-unp)"></span>
   <div class="h"><span class="ico" style="color:var(--prop-unp)">⇄</span><span class="t">Unpivot</span></div>
   <div class="s">2 columns → metric / value</div>
-  <div class="f">18 × 5</div>
+  <div class="f">0 × 5</div>
   <span class="badge "><span class="dot "></span>idle</span>
   <span class="port in"></span><span class="port out"></span>
 </div><div class="node" style="left:436px;top:230px">
   <span class="bar" style="background:var(--node-output)"></span>
   <div class="h"><span class="ico" style="color:var(--node-output)">▣</span><span class="t">Output</span></div>
   <div class="s">Final result</div>
-  <div class="f">18 × 5</div>
+  <div class="f">0 × 5</div>
   <span class="badge "><span class="dot "></span>idle</span>
   <span class="port in"></span><span class="port out"></span>
 </div>
@@ -987,7 +987,7 @@ h2.caption{font-size:12px;font-weight:600;letter-spacing:.02em;text-transform:up
   <ul class="proofs"><li><span class="pn">1</span><span>0 baris masuk = 0 baris keluar; tidak ada baris global sintetis.</span></li><li><span class="pn">2</span><span>Skema output tetap diketahui (5 kolom).</span></li><li><span class="pn">3</span><span>Info, bukan error; Apply/Run berikutnya tetap boleh.</span></li><li><span class="pn">4</span><span>Tidak ada angka sample yang diklaim.</span></li></ul>
 </section><section class="screen" id="wf-08">
   <div class="screen-head"><span class="screen-num">WF-08</span><h2>Aggregate disabled (bypass) + downstream stale</h2>
-    <span class="purpose">Disabled = bypass (W8).</span><span class="state-tag">ST-05/ST-16</span></div>
+    <span class="purpose">Disabled = bypass (W8).</span><span class="state-tag">ST-16</span></div>
   <div class="frame-wrap"><div class="frame" role="img" aria-label="Wireframe Aggregate at 1280 by 820">
   <div class="tb">
     <span class="title">Flow — Untitled</span><span class="save">Session only · not saved</span>
@@ -1162,7 +1162,7 @@ h2.caption{font-size:12px;font-weight:600;letter-spacing:.02em;text-transform:up
 <div class="sec">Columns to rows <span class="an">3</span></div>
 <div class="input" style="margin-bottom:5px">⌕ Search columns</div>
 <div class="rowline" style="justify-content:space-between"><span class="name">0 of 12 selected</span><span><button class="link">Select all</button> · <button class="link">Clear</button></span></div>
-<div style="border:1px solid var(--ds-border);border-radius:var(--r-card);max-height:224px;overflow:auto">
+<div style="border:1px solid var(--ds-border);border-radius:var(--r-card);max-height:250px;overflow:auto">
   <div class="rowline" style="margin:4px 4px"><span class="hnd">☐</span><span class="f">order_id</span><span class="name">integer</span></div>
   <div class="rowline" style="margin:4px 4px"><span class="hnd">☐</span><span class="f">customer_id</span><span class="name">integer</span></div>
   <div class="rowline" style="margin:4px 4px"><span class="hnd">☐</span><span class="f">total</span><span class="name">decimal</span></div>

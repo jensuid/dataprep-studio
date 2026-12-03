@@ -666,7 +666,7 @@ details.disclosure ul{margin:4px 0 0;padding-left:16px}
         el.hidden = !(learnerOn && !hintDismissed);
       }
     });
-    $('hintReopen').hidden = !(hintDismissed && learnerOn);
+    $('hintReopen').hidden = !(hintDismissed && learnerOn && node === 'unpivot');
     $('agLearnerNote').hidden = learnerOn || !$('agCard').hidden;
     $('unLearnerNote').hidden = learnerOn || !$('unCard').hidden;
     $('learnerBtn').setAttribute('aria-pressed', learnerOn ? 'true' : 'false');
@@ -804,6 +804,7 @@ details.disclosure ul{margin:4px 0 0;padding-left:16px}
 
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
+    let closed = false;
     ['ag', 'un'].forEach(which => {
       const card = $(which === 'ag' ? 'agCard' : 'unCard');
       if (card && !card.hidden && card.classList.contains('open')) {
@@ -812,8 +813,10 @@ details.disclosure ul{margin:4px 0 0;padding-left:16px}
         $(which === 'ag' ? 'agCardToggle' : 'unCardToggle').setAttribute('aria-expanded', 'false');
         $('learnBtn').classList.remove('on');
         $('learnBtn').setAttribute('aria-expanded', 'false');
+        closed = true;
       }
     });
+    if (closed) $('learnBtn').focus();
   });
 
   $('learnerBtn').addEventListener('click', () => {

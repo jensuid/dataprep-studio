@@ -4,7 +4,7 @@
 > Setiap state wajib punya bukti sekarang: frame/crop di `wireframes.html`, crop di `state-crops.html`,
 > atau layar di `prototype.html`. Peta lengkap ST-01…ST-44 ada di §8. Kolom **Source** = kontrak yang
 > membuat state itu nyata — bukan state palsu.
-> Status: REVISI 1 (review round 1 FAIL → remediasi; menunggu review round 2 + owner sign-off), belum FROZEN.
+> Status: REVISI 3 (review round 3 FAIL → remediasi; menunggu review round 4 + owner sign-off), belum FROZEN.
 
 ---
 
@@ -139,15 +139,15 @@ memakai kontrak final (string fallback + `p5-002-unpivot.md`), bukan proposal en
 | ST-01 empty config | WF-01 | ST-23 preview clean unpivot | PROTOTYPE |
 | ST-02 no input | **CROP-02** | ST-24 applied → stale | WF-10 + PROTOTYPE |
 | ST-03 preview loading | WF-04 | ST-25 running unpivot | **CROP-25** |
-| ST-04 preview clean | WF-02 | ST-26 type conflict | WF-11 |
-| ST-05 applied → stale | WF-08 + PROTOTYPE | ST-27 name suffix info | WF-12 |
+| ST-04 preview clean | PROTOTYPE | ST-26 type conflict | WF-11 |
+| ST-05 applied → stale | PROTOTYPE | ST-27 name suffix info | WF-12 |
 | ST-06 running | **CROP-06** | ST-28 missing selected column | WF-12 |
 | ST-07 succeeded | PROTOTYPE (aggregate run) | ST-29 long column list | WF-09 |
 | ST-08 NULL group keys | WF-05 | ST-30 empty input unpivot | **CROP-30** |
 | ST-09 all-NULL measure | CROP-41 | ST-31 disabled unpivot | **CROP-31** |
 | ST-10 overflow failure | **CROP-10** | ST-32 failed invalid config | WF-06 |
 | ST-11 cancelled | **CROP-11** | ST-33 NULL vs "" | **CROP-33** |
-| ST-12 missing group column | WF-06 | ST-34 card collapsed | WF-01 |
+| ST-12 missing group column | WF-06 | ST-34 card collapsed | WF-02 |
 | ST-13 empty group list | **CROP-13** | ST-35 card expanded | WF-03 |
 | ST-14 unsupported measure | **CROP-14** | ST-36 card dismissed | WF-13 |
 | ST-15 empty input | WF-07 | ST-37 Learner Mode off | **CROP-37** |
