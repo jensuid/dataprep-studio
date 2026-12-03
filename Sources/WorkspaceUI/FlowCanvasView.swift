@@ -693,6 +693,28 @@ public enum WX {
     public static let discardRecoveryAction = "ws.discardRecoveryAction"
     public static let sourceBanner = "ws.sourceBanner"
     public static let autosaveBanner = "ws.autosaveBanner"
+    public static let aggregateGroupList = "ws.aggregate.groupBy"
+    public static let aggregateAddColumn = "ws.aggregate.addColumn"
+    public static let aggregateAddMeasure = "ws.aggregate.addMeasure"
+    public static let aggregateOutput = "ws.aggregate.output"
+    public static let aggregateNullSemantics = "ws.aggregate.nullSemantics"
+    public static let unpivotSearch = "ws.unpivot.search"
+    public static let unpivotSelectAll = "ws.unpivot.selectAll"
+    public static let unpivotClear = "ws.unpivot.clear"
+    public static let unpivotColumnList = "ws.unpivot.columns"
+    public static let unpivotKeptColumns = "ws.unpivot.kept"
+    public static let unpivotName = "ws.unpivot.name"
+    public static let unpivotValue = "ws.unpivot.value"
+    public static let unpivotValueType = "ws.unpivot.valueType"
+    public static let unpivotOutput = "ws.unpivot.output"
     public static func node(_ id: NodeID) -> String { "ws.node.\(id.uuidString)" }
     public static func outlineRow(_ id: NodeID) -> String { "ws.outline.\(id.uuidString)" }
+    public static func aggregateGroupMoveUp(_ index: Int) -> String { "ws.aggregate.groupBy.up.\(index)" }
+    public static func aggregateGroupMoveDown(_ index: Int) -> String { "ws.aggregate.groupBy.down.\(index)" }
+    public static func aggregateGroupRemove(_ index: Int) -> String { "ws.aggregate.groupBy.remove.\(index)" }
+    public static func aggregateMeasureFunction(_ index: Int) -> String { "ws.aggregate.measure.function.\(index)" }
+    public static func aggregateMeasureColumn(_ index: Int) -> String { "ws.aggregate.measure.column.\(index)" }
+    public static func aggregateMeasureRemove(_ index: Int) -> String { "ws.aggregate.measure.remove.\(index)" }
+    public static func aggregateMeasureOutput(_ index: Int) -> String { "ws.aggregate.measure.output.\(index)" }
+    public static func unpivotColumnRow(_ name: String) -> String { "ws.unpivot.column.\(name)" }
 }

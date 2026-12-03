@@ -106,14 +106,37 @@ private final class WorkspaceAccessibilityAuditJob {
             draft.value = "paid"
         }
         model.applyDraft()
-        model.run(targets: [filter])
+
+        // P5 reshape slice (TASK-P5-005): both inspectors are hosted in the
+        // audit so their controls are verified in the native AX tree, not only
+        // in unit tests.
+        guard let aggregate = model.addStep(kind: .aggregate) else { throw AuditError.noNode }
+        model.updateDraft { draft in
+            draft.groupBy = ["status"]
+            draft.measures = [
+                AggregateMeasure(function: .countStar),
+                AggregateMeasure(function: .sum, column: "total")
+            ]
+        }
+        model.applyDraft()
+        guard let unpivot = model.addStep(kind: .unpivot) else { throw AuditError.noNode }
+        model.updateDraft { draft in
+            draft.selectedColumns = ["sum_total"]
+            draft.unpivotColumnOrder = ["sum_total"]
+            draft.nameColumn = "metric"
+            draft.valueColumn = "value"
+        }
+        model.applyDraft()
+
+        model.run()
         var ticks = 0
-        while model.runPhase == .running, ticks < 200 {
+        while model.runPhase == .running, ticks < 400 {
             try? await Task.sleep(nanoseconds: 50_000_000)
             ticks += 1
         }
         // A second edit makes Undo enabled; the dirty state exercises the save
         // status + autosave banner labels.
+        model.selectNode(filter)
         model.updateDraft { draft in draft.value = "pending" }
         model.applyDraft()
 
@@ -135,9 +158,6 @@ private final class WorkspaceAccessibilityAuditJob {
         }
         model.checkForRecovery()
 
-        let host = NSHostingView(rootView: WorkspaceRootView(model: model)
-            .frame(width: DesignTokens.Control.designWindow.width,
-                   height: DesignTokens.Control.designWindow.height))
         let window = NSWindow(
             contentRect: NSRect(origin: NSPoint(x: 120, y: 120),
                                 size: DesignTokens.Control.designWindow),
@@ -146,31 +166,11 @@ private final class WorkspaceAccessibilityAuditJob {
             defer: false
         )
         window.title = "DataPrep Studio — Accessibility Audit"
-        window.contentView = host
         window.makeKeyAndOrderFront(nil)
         self.window = window
         NSApp.activate(ignoringOtherApps: true)
-        host.layoutSubtreeIfNeeded()
-        try? await Task.sleep(nanoseconds: 1_500_000_000)
-        if let button = firstButton(in: host) {
-            window.makeFirstResponder(button)
-            try? await Task.sleep(nanoseconds: 300_000_000)
-        }
 
-        let appElement = AXUIElementCreateApplication(getpid())
-        let windows = copy(appElement, kAXWindowsAttribute) as? [AXUIElement] ?? []
-        guard let axWindow = windows.first else { throw AuditError.noWindow }
-
-        var nodes: [AXNode] = []
-        collect(axWindow, depth: 0, into: &nodes)
-
-        let focusedElement = element(appElement, kAXFocusedUIElementAttribute)
-        let focusedIdentifier = focusedElement.map { string($0, kAXIdentifierAttribute) } ?? ""
-        let focusedRole = focusedElement.map { string($0, kAXRoleAttribute) } ?? ""
-        let focusedWindow = element(appElement, kAXFocusedWindowAttribute)
-            .map { string($0, kAXTitleAttribute) } ?? ""
-
-        let required: [String: String] = [
+        let requiredCommon: [String: String] = [
             WX.root: "workspace root",
             WX.toolbar: "toolbar",
             WX.projectMenu: "project menu",
@@ -186,13 +186,127 @@ private final class WorkspaceAccessibilityAuditJob {
             WX.inspector: "inspector",
             WX.outlineRow(input): "outline input row",
             WX.outlineRow(filter): "outline filter row",
+            WX.outlineRow(aggregate): "outline aggregate row",
+            WX.outlineRow(unpivot): "outline unpivot row",
             WX.node(input): "canvas input node",
             WX.node(filter): "canvas filter node",
+            WX.node(aggregate): "canvas aggregate node",
+            WX.node(unpivot): "canvas unpivot node",
             WX.recoverAction: "Recover action",
             WX.discardRecoveryAction: "Discard recovery action",
             WX.recoveryBanner: "recovery banner",
         ]
+        // Controls that only exist while the matching inspector is hosted.
+        let aggregateRequired: [String: String] = [
+            WX.aggregateGroupList: "Group by container",
+            WX.aggregateAddColumn: "Add group column",
+            WX.aggregateAddMeasure: "Add measure",
+            WX.aggregateOutput: "Output columns container",
+            WX.aggregateNullSemantics: "NULL semantics disclosure",
+            WX.aggregateMeasureFunction(0): "measure function picker",
+            WX.aggregateMeasureColumn(1): "measure column picker",
+            WX.aggregateMeasureRemove(1): "measure remove",
+        ]
+        let unpivotRequired: [String: String] = [
+            WX.unpivotSearch: "Unpivot search",
+            WX.unpivotSelectAll: "Unpivot select all",
+            WX.unpivotClear: "Unpivot clear",
+            WX.unpivotColumnList: "Unpivot column list",
+            WX.unpivotColumnRow("sum_total"): "Unpivot column row",
+            WX.unpivotName: "Unpivot name column",
+            WX.unpivotValue: "Unpivot value column",
+            WX.unpivotValueType: "Unpivot value type",
+            WX.unpivotOutput: "Unpivot output count",
+        ]
 
+        let phases: [(name: String, selection: NodeID, required: [String: String])] = [
+            ("Aggregate", aggregate, aggregateRequired),
+            ("Unpivot", unpivot, unpivotRequired),
+        ]
+
+        let appElement = AXUIElementCreateApplication(getpid())
+        var allNodes: [AXNode] = []
+        var failures: [String] = []
+        var coverage: [String] = []
+        var focusedIdentifier = ""
+        var focusedRole = ""
+        var focusedWindow = ""
+
+        for phase in phases {
+            model.selectNode(phase.selection)
+            model.inspectorTab = .config
+            let host = NSHostingView(rootView: WorkspaceRootView(model: model)
+                .frame(width: DesignTokens.Control.designWindow.width,
+                       height: DesignTokens.Control.designWindow.height))
+            window.contentView = host
+            host.layoutSubtreeIfNeeded()
+            try? await Task.sleep(nanoseconds: 1_500_000_000)
+            if let button = firstButton(in: host) {
+                window.makeFirstResponder(button)
+                try? await Task.sleep(nanoseconds: 300_000_000)
+            }
+
+            let windows = copy(appElement, kAXWindowsAttribute) as? [AXUIElement] ?? []
+            guard let axWindow = windows.first else { throw AuditError.noWindow }
+            var phaseNodes: [AXNode] = []
+            collect(axWindow, depth: 0, into: &phaseNodes)
+            allNodes.append(contentsOf: phaseNodes)
+
+            let required = requiredCommon.merging(phase.required) { first, _ in first }
+            failures.append(contentsOf: verify(nodes: phaseNodes, required: required))
+
+            focusedIdentifier = element(appElement, kAXFocusedUIElementAttribute)
+                .map { string($0, kAXIdentifierAttribute) } ?? ""
+            focusedRole = element(appElement, kAXFocusedUIElementAttribute)
+                .map { string($0, kAXRoleAttribute) } ?? ""
+            focusedWindow = element(appElement, kAXFocusedWindowAttribute)
+                .map { string($0, kAXTitleAttribute) } ?? ""
+            coverage.append("\(phase.name) inspector pass — \(phaseNodes.count) AX nodes, "
+                            + "\(phase.required.count) reshape controls required")
+            print("a11y-audit: \(phase.name) pass \(phaseNodes.count) AX nodes")
+        }
+
+        // Every interactive AX element with an identifier must have some
+        // spoken name (description/title/value).
+        let interactiveRoles: Set<String> = ["AXButton", "AXMenuButton", "AXPopUpButton",
+                                             "AXCheckBox", "AXRadioButton", "AXSlider",
+                                             "AXTextField", "AXLink"]
+        for node in allNodes where interactiveRoles.contains(node.role) && !node.identifier.isEmpty {
+            let name = [node.description, node.title, node.value]
+                .first { !$0.isEmpty } ?? ""
+            if name.isEmpty { failures.append("interactive \(node.identifier) has no name") }
+        }
+
+        try FileManager.default.createDirectory(at: outputDirectory,
+                                                withIntermediateDirectories: true)
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        let json = try encoder.encode(allNodes)
+        try json.write(to: outputDirectory.appendingPathComponent("ax-tree.json"))
+
+        var seenIdentifiers: Set<String> = []
+        let identified = allNodes
+            .filter { !$0.identifier.isEmpty }
+            .filter { seenIdentifiers.insert($0.identifier).inserted }
+        let report = markdown(nodes: allNodes, identified: identified,
+                              focusedIdentifier: focusedIdentifier,
+                              focusedRole: focusedRole,
+                              focusedWindow: focusedWindow,
+                              coverage: coverage,
+                              failures: failures)
+        try report.write(to: outputDirectory.appendingPathComponent("a11y-native-report.md"),
+                         atomically: false, encoding: .utf8)
+
+        print("a11y-audit: \(allNodes.count) AX nodes (2 passes), \(identified.count) identified, focused=\(focusedIdentifier.isEmpty ? "(none)" : focusedIdentifier) role=\(focusedRole) window=\(focusedWindow)")
+        if failures.isEmpty {
+            print("a11y-audit: PASS — every required P4/P5 control is in the native tree with a spoken name")
+            return true
+        }
+        for failure in failures { print("a11y-audit: FAIL — \(failure)") }
+        return false
+    }
+
+    private func verify(nodes: [AXNode], required: [String: String]) -> [String] {
         var failures: [String] = []
         let byIdentifier = Dictionary(nodes.filter { !$0.identifier.isEmpty }
             .map { ($0.identifier, $0) }, uniquingKeysWith: { first, _ in first })
@@ -210,41 +324,7 @@ private final class WorkspaceAccessibilityAuditJob {
                 failures.append("empty accessible name for \(label) (\(identifier))")
             }
         }
-
-        // Every interactive AX element with an identifier must have some
-        // spoken name (description/title/value).
-        let interactiveRoles: Set<String> = ["AXButton", "AXMenuButton", "AXPopUpButton",
-                                             "AXCheckBox", "AXRadioButton", "AXSlider",
-                                             "AXTextField", "AXLink"]
-        for node in nodes where interactiveRoles.contains(node.role) && !node.identifier.isEmpty {
-            let name = [node.description, node.title, node.value]
-                .first { !$0.isEmpty } ?? ""
-            if name.isEmpty { failures.append("interactive \(node.identifier) has no name") }
-        }
-
-        try FileManager.default.createDirectory(at: outputDirectory,
-                                                withIntermediateDirectories: true)
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        let json = try encoder.encode(nodes)
-        try json.write(to: outputDirectory.appendingPathComponent("ax-tree.json"))
-
-        let identified = nodes.filter { !$0.identifier.isEmpty }
-        let report = markdown(nodes: nodes, identified: identified,
-                              focusedIdentifier: focusedIdentifier,
-                              focusedRole: focusedRole,
-                              focusedWindow: focusedWindow,
-                              failures: failures)
-        try report.write(to: outputDirectory.appendingPathComponent("a11y-native-report.md"),
-                         atomically: false, encoding: .utf8)
-
-        print("a11y-audit: \(nodes.count) AX nodes, \(identified.count) identified, focused=\(focusedIdentifier.isEmpty ? "(none)" : focusedIdentifier) role=\(focusedRole) window=\(focusedWindow)")
-        if failures.isEmpty {
-            print("a11y-audit: PASS — every required P4 control is in the native tree with a spoken name")
-            return true
-        }
-        for failure in failures { print("a11y-audit: FAIL — \(failure)") }
-        return false
+        return failures
     }
 
     private func firstButton(in view: NSView) -> NSButton? {
@@ -258,9 +338,10 @@ private final class WorkspaceAccessibilityAuditJob {
     private func markdown(nodes: [AXNode], identified: [AXNode],
                           focusedIdentifier: String, focusedRole: String,
                           focusedWindow: String,
+                          coverage: [String],
                           failures: [String]) -> String {
         var lines: [String] = []
-        lines.append("# Workspace — native accessibility evidence (TASK-P4-005)")
+        lines.append("# Workspace — native accessibility evidence (TASK-P4-005 / TASK-P5-005)")
         lines.append("")
         lines.append("> Generated by `swift run DataPrepApp --a11y-audit` against the real")
         lines.append("> `WorkspaceRootView` hosted in an NSWindow. The rows below are read from the")
@@ -270,11 +351,15 @@ private final class WorkspaceAccessibilityAuditJob {
         lines.append("")
         lines.append("## Result")
         lines.append("")
-        lines.append("- AX nodes in the window: **\(nodes.count)**")
+        lines.append("- AX nodes in both passes: **\(nodes.count)**")
         lines.append("- Identified elements: **\(identified.count)**")
         lines.append("- Focused element: `\(focusedIdentifier.isEmpty ? "(none)" : focusedIdentifier)` role `\(focusedRole)`")
         lines.append("- Focused window: `\(focusedWindow)`")
         lines.append("- Verdict: **\(failures.isEmpty ? "PASS" : "FAIL")**")
+        lines.append("")
+        lines.append("## Pass coverage")
+        lines.append("")
+        for line in coverage { lines.append("- \(line)") }
         if !failures.isEmpty {
             lines.append("")
             lines.append("### Failures")
@@ -292,6 +377,8 @@ private final class WorkspaceAccessibilityAuditJob {
         }
         lines.append("")
         lines.append("## Full AX tree")
+        lines.append("")
+        lines.append("> Two passes are concatenated: Aggregate inspector first, then Unpivot.")
         lines.append("")
         lines.append("```text")
         for node in nodes {

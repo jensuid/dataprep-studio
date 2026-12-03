@@ -12,6 +12,8 @@ public struct OperationEditorView: View {
     @ObservedObject var model: WorkspaceModel
     public let node: FlowNode
     @Environment(\.palette) private var palette
+    @State private var nullSemanticsOpen = false
+    @State private var columnSearch = ""
 
     public init(model: WorkspaceModel, node: FlowNode) {
         self.model = model
@@ -22,8 +24,10 @@ public struct OperationEditorView: View {
     private var rightSchema: [ColumnSpec]? { model.draftRightSchema }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: DesignTokens.Space.s3) {
-            SectionHeading("Required")
+        VStack(alignment: .leading, spacing: DesignTokens.Space.s2) {
+            if node.kind != .aggregate && node.kind != .unpivot {
+                SectionHeading("Required")
+            }
             switch node.kind {
             case .filter: filterForm
             case .selectColumns: selectForm
@@ -34,11 +38,15 @@ public struct OperationEditorView: View {
             case .splitColumn: splitForm
             case .join: joinForm
             case .union: unionForm
-            case .aggregate: aggregateNotice
-            case .unpivot: unpivotNotice
+            case .aggregate: aggregateForm
+            case .unpivot: unpivotForm
             case .input, .output: EmptyView()
             }
             advanced
+        }
+        .onChange(of: node.id) { _ in
+            columnSearch = ""
+            nullSemanticsOpen = false
         }
     }
 
@@ -387,26 +395,681 @@ public struct OperationEditorView: View {
         }
     }
 
-    // MARK: - Aggregate (engine-only placeholder)
+    // MARK: - Aggregate (TASK-P5-005)
 
-    /// TASK-P5-001 is an engine card: the aggregate inspector is TASK-P5-005 and
-    /// must wait for the P5 design freeze (C1). This notice keeps a v3 project
-    /// containing an aggregate step usable (it runs) without pretending to edit
-    /// a configuration this build cannot represent.
-    private var aggregateNotice: some View {
-        Text("Aggregate steps run in the engine. Their inspector arrives with the P5 UI slice after the design freeze; this build keeps the saved configuration unchanged.")
+    private var aggregateForm: some View {
+        VStack(alignment: .leading, spacing: DesignTokens.Space.s2) {
+            VStack(alignment: .leading, spacing: DesignTokens.Space.s2) {
+                SectionHeading("Group by")
+                Text("One row per unique combination. NULL is its own group.")
+                    .font(DesignTokens.font(.caption))
+                    .foregroundColor(palette.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                aggregateGroupList
+                addGroupColumnMenu
+            }
+
+            VStack(alignment: .leading, spacing: DesignTokens.Space.s2) {
+                SectionHeading("Measures")
+                Text("Computed for each group.")
+                    .font(DesignTokens.font(.caption))
+                    .foregroundColor(palette.textSecondary)
+                ForEach(model.draft.measures.indices, id: \.self) { index in
+                    aggregateMeasureRow(index)
+                }
+                Button("Add measure") {
+                    model.updateDraft { draft in
+                        draft.measures.append(nextMeasure(in: draft, schema: schema))
+                    }
+                }
+                .buttonStyle(DSButtonStyle(kind: .secondary, height: DesignTokens.Control.height))
+                .disabled(schema.isEmpty)
+                .accessibilityIdentifier(WX.aggregateAddMeasure)
+            }
+
+            aggregateOutputSection
+            nullSemanticsDisclosure
+        }
+    }
+
+    private var aggregateGroupList: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            if model.draft.groupBy.isEmpty {
+                Text("Choose at least one column to group by.")
+                    .font(DesignTokens.font(.caption))
+                    .foregroundColor(palette.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                ForEach(Array(model.draft.groupBy.enumerated()), id: \.offset) { index, name in
+                    HStack(spacing: 4) {
+                        Text(name)
+                            .font(DesignTokens.font(.body))
+                            .foregroundColor(palette.textPrimary)
+                            .lineLimit(1)
+                        Text(typeLabel(name))
+                            .font(DesignTokens.font(.caption))
+                            .foregroundColor(palette.textSecondary)
+                        Spacer(minLength: 2)
+                        Button {
+                            moveGroupColumn(index, by: -1)
+                        } label: {
+                            Image(systemName: "arrow.up")
+                                .font(.system(size: 10, weight: .medium))
+                                .frame(width: DesignTokens.Control.minHitTarget,
+                                       height: DesignTokens.Control.minHitTarget)
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(index == 0)
+                        .help("Move this column up")
+                        .accessibilityLabel("Move \(name) up")
+                        .accessibilityIdentifier(WX.aggregateGroupMoveUp(index))
+                        Button {
+                            moveGroupColumn(index, by: 1)
+                        } label: {
+                            Image(systemName: "arrow.down")
+                                .font(.system(size: 10, weight: .medium))
+                                .frame(width: DesignTokens.Control.minHitTarget,
+                                       height: DesignTokens.Control.minHitTarget)
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(index == model.draft.groupBy.count - 1)
+                        .help("Move this column down")
+                        .accessibilityLabel("Move \(name) down")
+                        .accessibilityIdentifier(WX.aggregateGroupMoveDown(index))
+                        Button {
+                            model.updateDraft { $0.groupBy.remove(at: index) }
+                        } label: {
+                            Image(systemName: "minus.circle")
+                                .font(.system(size: 11))
+                                .frame(width: DesignTokens.Control.minHitTarget,
+                                       height: DesignTokens.Control.minHitTarget)
+                        }
+                        .buttonStyle(.plain)
+                        .help("Remove this column from Group by")
+                        .accessibilityLabel("Remove \(name) from Group by")
+                        .accessibilityIdentifier(WX.aggregateGroupRemove(index))
+                    }
+                    .frame(minHeight: 28)
+                    .accessibilityElement(children: .contain)
+                    .accessibilityLabel("Group by \(name), \(typeLabel(name)), position \(index + 1) of \(model.draft.groupBy.count).")
+                }
+            }
+        }
+        .overlay(alignment: .topLeading) {
+            p5Marker(WX.aggregateGroupList,
+                     label: "Group by columns, \(model.draft.groupBy.count) "
+                        + "item\(model.draft.groupBy.count == 1 ? "" : "s")")
+        }
+    }
+
+    private var addGroupColumnMenu: some View {
+        let remaining = schema.filter { !model.draft.groupBy.contains($0.name) }
+        return Menu {
+            if remaining.isEmpty {
+                Text("All input columns are already in Group by")
+            } else {
+                ForEach(remaining, id: \.name) { column in
+                    Button("\(column.name) · \(column.type.rawValue)") {
+                        model.updateDraft { $0.groupBy.append(column.name) }
+                    }
+                }
+            }
+        } label: {
+            HStack(spacing: 4) {
+                Image(systemName: "plus").font(.system(size: 9, weight: .semibold))
+                Text("Add column")
+                Spacer()
+                Image(systemName: "chevron.down").font(.system(size: 8))
+            }
+            .font(DesignTokens.font(.body))
+            .foregroundColor(remaining.isEmpty ? palette.textTertiary : palette.textPrimary)
+            .padding(.horizontal, 6)
+            .frame(height: DesignTokens.Control.height)
+            .background(RoundedRectangle(cornerRadius: DesignTokens.Radius.control)
+                .fill(palette.surface))
+            .overlay(RoundedRectangle(cornerRadius: DesignTokens.Radius.control)
+                .strokeBorder(palette.border))
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .disabled(remaining.isEmpty)
+        .help("Add an input column to Group by")
+        .accessibilityLabel("Add column to Group by")
+        .accessibilityIdentifier(WX.aggregateAddColumn)
+    }
+
+    private func aggregateMeasureRow(_ index: Int) -> some View {
+        let measure = model.draft.measures[index]
+        return VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 4) {
+                Picker("", selection: measureFunctionBinding(index)) {
+                    ForEach(AggregateFunction.allCases, id: \.self) { function in
+                        Text(aggregateFunctionLabel(function)).tag(function)
+                    }
+                }
+                .labelsHidden()
+                .pickerStyle(.menu)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityLabel("Function for measure \(index + 1)")
+                .accessibilityIdentifier(WX.aggregateMeasureFunction(index))
+                if measure.function == .countStar {
+                    Picker("", selection: Binding(get: { "" }, set: { _ in })) {
+                        Text("All rows").tag("")
+                    }
+                    .labelsHidden()
+                    .pickerStyle(.menu)
+                    .disabled(true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityLabel("Column for measure \(index + 1): all rows")
+                } else {
+                    Picker("", selection: measureColumnBinding(index)) {
+                        Text("Choose…").tag("")
+                        ForEach(schema, id: \.name) { column in
+                            Text(column.name).tag(column.name)
+                        }
+                    }
+                    .labelsHidden()
+                    .pickerStyle(.menu)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityLabel("Column for measure \(index + 1)")
+                    .accessibilityIdentifier(WX.aggregateMeasureColumn(index))
+                }
+                Button {
+                    model.updateDraft { $0.measures.remove(at: index) }
+                } label: {
+                    Image(systemName: "minus.circle")
+                        .font(.system(size: 11))
+                        .frame(width: DesignTokens.Control.minHitTarget,
+                               height: DesignTokens.Control.minHitTarget)
+                }
+                .buttonStyle(.plain)
+                .help("Remove this measure")
+                .accessibilityLabel("Remove measure \(index + 1)")
+                .accessibilityIdentifier(WX.aggregateMeasureRemove(index))
+            }
+            Text("Output: \(aggregateOutputName(index))")
+                .font(DesignTokens.font(.caption))
+                .foregroundColor(palette.textSecondary)
+                .lineLimit(1)
+                .truncationMode(.middle)
+                .accessibilityLabel("Output column \(aggregateOutputName(index))")
+                .accessibilityIdentifier(WX.aggregateMeasureOutput(index))
+        }
+        .padding(4)
+        .background(RoundedRectangle(cornerRadius: DesignTokens.Radius.control)
+            .fill(palette.surfaceMuted))
+        .overlay(RoundedRectangle(cornerRadius: DesignTokens.Radius.control)
+            .strokeBorder(palette.border))
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Measure \(index + 1) of \(model.draft.measures.count): \(aggregateFunctionLabel(measure.function)). Output column \(aggregateOutputName(index)).")
+    }
+
+    private var aggregateOutputSection: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            SectionHeading("Output columns")
+            if let plan = model.draft.aggregatePlan(schema: schema) {
+                ForEach(plan.schema, id: \.name) { spec in
+                    HStack(spacing: 6) {
+                        Text(spec.name)
+                            .font(DesignTokens.font(.mono))
+                            .foregroundColor(palette.textPrimary)
+                        Text(spec.type.rawValue)
+                            .font(DesignTokens.font(.caption))
+                            .foregroundColor(palette.textSecondary)
+                        Spacer()
+                        if plan.groupColumns.contains(where: { $0.name == spec.name }) {
+                            Text("group")
+                                .font(DesignTokens.font(.caption))
+                                .foregroundColor(palette.textSecondary)
+                        }
+                    }
+                    .frame(minHeight: 18)
+                }
+            } else {
+                Text("Add a Group by column and a measure to preview output names.")
+                    .font(DesignTokens.font(.caption))
+                    .foregroundColor(palette.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            ForEach(model.draft.aggregateNameNotes(schema: schema), id: \.self) { note in
+                Text(note)
+                    .font(DesignTokens.font(.caption))
+                    .foregroundColor(palette.accentText)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .overlay(alignment: .topLeading) {
+            p5Marker(WX.aggregateOutput,
+                     label: "Output columns, \(aggregateOutputCount) items")
+        }
+    }
+
+    private var nullSemanticsDisclosure: some View {
+        VStack(alignment: .leading, spacing: DesignTokens.Space.s1) {
+            Button {
+                nullSemanticsOpen.toggle()
+            } label: {
+                HStack(spacing: 4) {
+                    Image(systemName: nullSemanticsOpen ? "chevron.down" : "chevron.right")
+                        .font(.system(size: 9, weight: .semibold))
+                    Text("How NULLs are counted")
+                        .font(DesignTokens.font(.caption))
+                    Spacer()
+                }
+                .foregroundColor(palette.textSecondary)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .frame(minHeight: DesignTokens.Control.minHitTarget)
+            .accessibilityLabel("How NULLs are counted")
+            .accessibilityIdentifier(WX.aggregateNullSemantics)
+            if nullSemanticsOpen {
+                VStack(alignment: .leading, spacing: 3) {
+                    nullSemanticsLine("count(*) counts every row in the group, including rows where the measure column is NULL.")
+                    nullSemanticsLine("count(column) counts rows where the column is not NULL. An empty string \"\" counts.")
+                    nullSemanticsLine("count distinct ignores NULL; \"\" is a value.")
+                    nullSemanticsLine("sum, average, min and max ignore NULL. A group with no non-NULL values returns NULL, not 0.")
+                    nullSemanticsLine("NULL is its own group key: (East, NULL) is not (NULL, paid).")
+                }
+            }
+        }
+    }
+
+    private func nullSemanticsLine(_ text: String) -> some View {
+        Text("• \(text)")
             .font(DesignTokens.font(.caption))
             .foregroundColor(palette.textSecondary)
             .fixedSize(horizontal: false, vertical: true)
     }
 
-    /// TASK-P5-002 is an engine card: same read-only placeholder rule as
-    /// aggregate. A v4 project containing an unpivot step still runs.
-    private var unpivotNotice: some View {
-        Text("Unpivot steps run in the engine. Their inspector arrives with the P5 UI slice after the design freeze; this build keeps the saved configuration unchanged.")
-            .font(DesignTokens.font(.caption))
-            .foregroundColor(palette.textSecondary)
-            .fixedSize(horizontal: false, vertical: true)
+    // MARK: - Unpivot (TASK-P5-005)
+
+    private var unpivotForm: some View {
+        ScrollViewReader { proxy in
+            VStack(alignment: .leading, spacing: DesignTokens.Space.s2) {
+                VStack(alignment: .leading, spacing: DesignTokens.Space.s2) {
+                    SectionHeading("Columns to rows")
+                    Text("One row per kept row × selected column.")
+                        .font(DesignTokens.font(.caption))
+                        .foregroundColor(palette.textSecondary)
+                    WSTextField(text: $columnSearch, placeholder: "Search columns",
+                                identifier: WX.unpivotSearch)
+                        .accessibilityLabel("Search columns")
+                    HStack(spacing: DesignTokens.Space.s2) {
+                        Button("Select all") {
+                            model.updateDraft { draft in
+                                draft.selectedColumns = Set(schema.map(\.name))
+                                draft.unpivotColumnOrder = schema.map(\.name)
+                            }
+                        }
+                        .buttonStyle(DSButtonStyle(kind: .quiet, height: DesignTokens.Control.height))
+                        .disabled(schema.isEmpty)
+                        .accessibilityLabel("Select all columns")
+                        .accessibilityIdentifier(WX.unpivotSelectAll)
+                        Button("Clear") {
+                            model.updateDraft { draft in
+                                draft.selectedColumns.removeAll()
+                                draft.unpivotColumnOrder.removeAll()
+                            }
+                        }
+                        .buttonStyle(DSButtonStyle(kind: .quiet, height: DesignTokens.Control.height))
+                        .disabled(model.draft.selectedColumns.isEmpty)
+                        .accessibilityLabel("Clear column selection")
+                        .accessibilityIdentifier(WX.unpivotClear)
+                        Spacer()
+                        Text("\(model.draft.selectedColumns.count) of \(schema.count) selected")
+                            .font(DesignTokens.font(.caption))
+                            .foregroundColor(palette.textSecondary)
+                            .accessibilityLabel("\(model.draft.selectedColumns.count) of \(schema.count) columns selected")
+                    }
+                    unpivotColumnList
+                    if model.draft.selectedColumns.isEmpty {
+                        Text("Select at least one column to turn into rows.")
+                            .font(DesignTokens.font(.caption))
+                            .foregroundColor(palette.textSecondary)
+                    }
+                }
+
+                keptColumnsSection
+                nameValueSection
+                valueTypeSection
+                unpivotWarnings
+                unpivotOutputSummary
+                Color.clear.frame(height: 1).id(Self.unpivotBottomAnchor)
+            }
+            .onChange(of: model.draft.unpivotMixedTypes(schema: schema)) { mixed in
+                // The mixed-type warning sits below the long column list; make
+                // sure it is visible when the selection first becomes mixed
+                // (a warning must never be hidden by a scroll position).
+                guard !mixed.isEmpty else { return }
+                DispatchQueue.main.async {
+                    proxy.scrollTo(Self.unpivotBottomAnchor, anchor: .bottom)
+                }
+            }
+        }
+    }
+
+    private static let unpivotBottomAnchor = "ws.unpivot.form.bottom"
+
+    private var unpivotFilteredColumns: [ColumnSpec] {
+        let query = columnSearch.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !query.isEmpty else { return schema }
+        return schema.filter {
+            $0.name.lowercased().contains(query) || $0.type.rawValue.lowercased().contains(query)
+        }
+    }
+
+    private var unpivotColumnList: some View {
+        let columns = unpivotFilteredColumns
+        let height = CGFloat(max(1, min(columns.count, 8))) * 28
+        return ScrollView {
+            LazyVStack(alignment: .leading, spacing: 0) {
+                ForEach(columns, id: \.name) { column in
+                    Toggle(isOn: unpivotBinding(column.name)) {
+                        HStack(spacing: 6) {
+                            Text(column.name)
+                                .font(DesignTokens.font(.body))
+                                .foregroundColor(palette.textPrimary)
+                                .lineLimit(1)
+                            Text(column.type.rawValue)
+                                .font(DesignTokens.font(.caption))
+                                .foregroundColor(palette.textSecondary)
+                            Spacer(minLength: 0)
+                        }
+                    }
+                    .toggleStyle(.checkbox)
+                    .frame(minHeight: 28)
+                    .accessibilityLabel("Column \(column.name), \(column.type.rawValue), \(model.draft.selectedColumns.contains(column.name) ? "selected" : "not selected")")
+                    .accessibilityIdentifier(WX.unpivotColumnRow(column.name))
+                }
+                if columns.isEmpty {
+                    Text("No columns match the search.")
+                        .font(DesignTokens.font(.caption))
+                        .foregroundColor(palette.textSecondary)
+                        .padding(.vertical, 4)
+                }
+            }
+            .padding(.horizontal, 6)
+        }
+        .frame(height: height)
+        .background(RoundedRectangle(cornerRadius: DesignTokens.Radius.control)
+            .fill(palette.surface))
+        .overlay(RoundedRectangle(cornerRadius: DesignTokens.Radius.control)
+            .strokeBorder(palette.border))
+        .overlay(alignment: .topLeading) {
+            p5Marker(WX.unpivotColumnList,
+                     label: "Columns to turn into rows, \(schema.count) items, \(model.draft.selectedColumns.count) selected")
+        }
+    }
+
+    private var keptColumnsSection: some View {
+        let kept = schema.filter { !model.draft.selectedColumns.contains($0.name) }
+        return VStack(alignment: .leading, spacing: 3) {
+            SectionHeading("Kept columns")
+            Text("These stay as identifiers.")
+                .font(DesignTokens.font(.caption))
+                .foregroundColor(palette.textSecondary)
+            if kept.isEmpty {
+                Text("None — every column becomes a row.")
+                    .font(DesignTokens.font(.caption))
+                    .foregroundColor(palette.textSecondary)
+            } else {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 4) {
+                        ForEach(kept, id: \.name) { column in
+                            Text(column.name)
+                                .font(DesignTokens.font(.caption))
+                                .foregroundColor(palette.textSecondary)
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 2)
+                                .background(Capsule().fill(palette.surfaceMuted))
+                                .overlay(Capsule().strokeBorder(palette.border))
+                        }
+                    }
+                }
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Kept columns, \(kept.count): \(kept.map(\.name).joined(separator: ", "))")
+        .accessibilityIdentifier(WX.unpivotKeptColumns)
+    }
+
+    private var nameValueSection: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            HStack(alignment: .top, spacing: DesignTokens.Space.s2) {
+                VStack(alignment: .leading, spacing: 3) {
+                    FieldLabel("Name column")
+                    WSTextField(text: $model.draft.nameColumn, placeholder: "name",
+                                identifier: WX.unpivotName)
+                        .accessibilityLabel("Name column")
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .leading, spacing: 3) {
+                    FieldLabel("Value column")
+                    WSTextField(text: $model.draft.valueColumn, placeholder: "value",
+                                identifier: WX.unpivotValue)
+                        .accessibilityLabel("Value column")
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            ForEach(model.draft.unpivotNameNotes(schema: schema), id: \.self) { note in
+                Text(note)
+                    .font(DesignTokens.font(.caption))
+                    .foregroundColor(palette.accentText)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private var valueTypeSection: some View {
+        let mixed = model.draft.unpivotMixedTypes(schema: schema)
+        let value = unpivotValueTypeText
+        return VStack(alignment: .leading, spacing: 3) {
+            HStack(spacing: 6) {
+                FieldLabel("Value type")
+                Spacer()
+                Text(value)
+                    .font(DesignTokens.font(.mono))
+                    .foregroundColor(palette.textPrimary)
+                    .accessibilityLabel("Value type: \(value)")
+                    .accessibilityIdentifier(WX.unpivotValueType)
+            }
+            if mixed.isEmpty {
+                Text("NULL stays NULL. An empty string \"\" stays an empty string.")
+                    .font(DesignTokens.font(.caption))
+                    .foregroundColor(palette.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private var unpivotWarnings: some View {
+        let mixed = model.draft.unpivotMixedTypes(schema: schema)
+        let affected = model.draft.unpivotSelectedSpecs(schema: schema)
+        return Group {
+            if !mixed.isEmpty {
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(alignment: .top, spacing: 4) {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .font(.system(size: 10))
+                            .foregroundColor(palette.warning)
+                            .padding(.top, 2)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text("Mixed types")
+                                .font(DesignTokens.font(.caption))
+                                .foregroundColor(palette.warningText)
+                            Text("\(mixed.map(\.rawValue).joined(separator: " + ")). The value column will be stored as string so no value is lost.")
+                                .font(DesignTokens.font(.caption))
+                                .foregroundColor(palette.textSecondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    .padding(4)
+                    .background(RoundedRectangle(cornerRadius: DesignTokens.Radius.control)
+                        .fill(palette.warning.opacity(0.12)))
+                    Text("Affected columns: " + affected.map { "\($0.name) (\($0.type.rawValue))" }.joined(separator: ", "))
+                        .font(DesignTokens.font(.caption))
+                        .foregroundColor(palette.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .accessibilityLabel("Warning: mixed types \(mixed.map(\.rawValue).joined(separator: " and ")). The value column will be stored as string.")
+            }
+        }
+    }
+
+    private var unpivotOutputSummary: some View {
+        let selected = model.draft.selectedColumns.count
+        let rows = model.draftInputRowCount
+        let outputRows = rows.map { $0 * selected }
+        let outputColumns = model.draft.unpivotPlan(schema: schema)?.schema.count
+            ?? max(0, schema.count - selected + 2)
+        return VStack(alignment: .leading, spacing: 2) {
+            if let rows, let outputRows {
+                let fromRows = "\(rows.formatted()) row\(rows == 1 ? "" : "s")"
+                let toRows = "\(outputRows.formatted()) row\(outputRows == 1 ? "" : "s")"
+                let columns = "\(outputColumns) column\(outputColumns == 1 ? "" : "s")"
+                Text("\(fromRows) → \(toRows) · \(columns)")
+                    .font(DesignTokens.font(.mono))
+                    .foregroundColor(palette.textPrimary)
+                    .accessibilityLabel("Output: \(rows) row\(rows == 1 ? "" : "s") become \(outputRows) row\(outputRows == 1 ? "" : "s"), \(outputColumns) column\(outputColumns == 1 ? "" : "s").")
+                    .accessibilityIdentifier(WX.unpivotOutput)
+            } else {
+                Text("Run the upstream step to see the output row count.")
+                    .font(DesignTokens.font(.caption))
+                    .foregroundColor(palette.textSecondary)
+                    .accessibilityIdentifier(WX.unpivotOutput)
+            }
+        }
+    }
+
+    private var unpivotValueTypeText: String {
+        if let plan = model.draft.unpivotPlan(schema: schema) {
+            return plan.valueColumn.type.rawValue
+        }
+        let types = model.draft.unpivotSelectedSpecs(schema: schema).map(\.type)
+        guard let first = types.first else { return "—" }
+        return Set(types).count > 1 ? ColumnType.string.rawValue : first.rawValue
+    }
+
+    // MARK: - Reshape helpers
+
+    private func moveGroupColumn(_ index: Int, by offset: Int) {
+        model.updateDraft { draft in
+            let target = index + offset
+            guard draft.groupBy.indices.contains(index),
+                  draft.groupBy.indices.contains(target) else { return }
+            draft.groupBy.swapAt(index, target)
+        }
+    }
+
+    private func measureFunctionBinding(_ index: Int) -> Binding<AggregateFunction> {
+        Binding(
+            get: {
+                model.draft.measures.indices.contains(index)
+                    ? model.draft.measures[index].function : .countStar
+            },
+            set: { function in
+                guard model.draft.measures.indices.contains(index) else { return }
+                model.updateDraft { draft in
+                    draft.measures[index].function = function
+                    if function == .countStar { draft.measures[index].column = nil }
+                }
+            }
+        )
+    }
+
+    private func measureColumnBinding(_ index: Int) -> Binding<String> {
+        Binding(
+            get: {
+                guard model.draft.measures.indices.contains(index) else { return "" }
+                return model.draft.measures[index].column ?? ""
+            },
+            set: { column in
+                guard model.draft.measures.indices.contains(index) else { return }
+                model.updateDraft { draft in
+                    draft.measures[index].column = column.isEmpty ? nil : column
+                }
+            }
+        )
+    }
+
+    private func nextMeasure(in draft: OperationDraft, schema: [ColumnSpec]) -> AggregateMeasure {
+        let used = Set(draft.measures.map { "\($0.function.rawValue)\u{1F}\($0.column ?? "")" })
+        func isUsed(_ function: AggregateFunction, _ column: String?) -> Bool {
+            used.contains("\(function.rawValue)\u{1F}\(column ?? "")")
+        }
+        if !isUsed(.countStar, nil) { return AggregateMeasure(function: .countStar) }
+        if let numeric = schema.first(where: { $0.type == .integer || $0.type == .decimal }),
+           !isUsed(.sum, numeric.name) {
+            return AggregateMeasure(function: .sum, column: numeric.name)
+        }
+        if let first = schema.first {
+            for function in [AggregateFunction.min, .max, .count, .countDistinct] {
+                if !isUsed(function, first.name) {
+                    return AggregateMeasure(function: function, column: first.name)
+                }
+            }
+        }
+        return AggregateMeasure(function: .countStar)
+    }
+
+    private func aggregateFunctionLabel(_ function: AggregateFunction) -> String {
+        switch function {
+        case .countStar: return "Count rows (count(*))"
+        case .count: return "Count values"
+        case .countDistinct: return "Count distinct"
+        case .sum: return "Sum"
+        case .average: return "Average"
+        case .min: return "Minimum"
+        case .max: return "Maximum"
+        }
+    }
+
+    private func aggregateOutputName(_ index: Int) -> String {
+        if let plan = model.draft.aggregatePlan(schema: schema),
+           plan.measureColumns.indices.contains(index) {
+            return plan.measureColumns[index].spec.name
+        }
+        guard model.draft.measures.indices.contains(index) else { return "" }
+        return AggregatePlan.baseName(for: model.draft.measures[index])
+    }
+
+    private var aggregateOutputCount: Int {
+        model.draft.aggregatePlan(schema: schema)?.schema.count ?? 0
+    }
+
+    private func typeLabel(_ name: String) -> String {
+        schema.first { $0.name == name }?.type.rawValue ?? "missing"
+    }
+
+    private func unpivotBinding(_ name: String) -> Binding<Bool> {
+        Binding(
+            get: { model.draft.selectedColumns.contains(name) },
+            set: { isOn in
+                model.updateDraft { draft in
+                    if isOn {
+                        draft.selectedColumns.insert(name)
+                        if !draft.unpivotColumnOrder.contains(name) {
+                            draft.unpivotColumnOrder.append(name)
+                        }
+                    } else {
+                        draft.selectedColumns.remove(name)
+                        draft.unpivotColumnOrder.removeAll { $0 == name }
+                    }
+                }
+            }
+        )
+    }
+
+    /// 1×1 accessibility marker: the same pattern the Workspace shell uses for
+    /// region landmarks, so containers have a stable identifier in the AX tree
+    /// without adding a visible element.
+    private func p5Marker(_ identifier: String, label: String) -> some View {
+        Color.clear
+            .frame(width: 1, height: 1)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(label)
+            .accessibilityIdentifier(identifier)
     }
 
     // MARK: - Advanced
@@ -531,13 +1194,23 @@ public struct WSTextField: View {
     @Environment(\.palette) private var palette
     @Binding public var text: String
     public let placeholder: String
+    public let identifier: String?
 
-    public init(text: Binding<String>, placeholder: String) {
+    public init(text: Binding<String>, placeholder: String, identifier: String? = nil) {
         self._text = text
         self.placeholder = placeholder
+        self.identifier = identifier
     }
 
     public var body: some View {
+        if let identifier {
+            field.accessibilityIdentifier(identifier)
+        } else {
+            field
+        }
+    }
+
+    private var field: some View {
         TextField(placeholder, text: $text)
             .textFieldStyle(.plain)
             .font(DesignTokens.font(.body))

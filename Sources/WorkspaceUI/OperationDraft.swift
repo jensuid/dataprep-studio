@@ -60,6 +60,21 @@ public struct OperationDraft: Equatable, Sendable {
     // union
     public var matchByNameExact: Bool = true
 
+    // aggregate (P5, TASK-P5-001 engine; UI in TASK-P5-005)
+    /// Group By columns in configured order. Empty means “not configured yet”.
+    public var groupBy: [String] = []
+    /// Measures in configured order (`count(*)` first is the common default).
+    public var measures: [AggregateMeasure] = []
+
+    // unpivot (P5, TASK-P5-002 engine; UI in TASK-P5-005)
+    /// Selected columns for the long shape. Reuses `selectedColumns` because a
+    /// draft belongs to exactly one node kind; `unpivotColumnOrder` preserves
+    /// the configured order saved in the project (the engine's row order is
+    /// configuration order, not alphabetic order).
+    public var unpivotColumnOrder: [String] = []
+    public var nameColumn: String = "name"
+    public var valueColumn: String = "value"
+
     public init(kind: NodeKind) {
         self.kind = kind
     }
@@ -75,10 +90,34 @@ public struct OperationDraft: Equatable, Sendable {
         if node.kind == .dedupe {
             draft.dedupeAllColumns = true
         }
+        if node.kind == .aggregate {
+            // A new Aggregate step starts runnable instead of “Unknown step”:
+            // group by the first text column (fallback: first column) and count
+            // every row. The user can clear either list; validation then blocks
+            // Apply until the configuration is valid.
+            if let first = defaultGroupColumn(schema: schema) {
+                draft.groupBy = [first]
+                draft.measures = [AggregateMeasure(function: .countStar)]
+            }
+        }
+        if node.kind == .unpivot {
+            // A new Unpivot step selects one column so the default operation is
+            // real (and saveable); additional columns are opt-in.
+            if let first = defaultGroupColumn(schema: schema) {
+                draft.selectedColumns = [first]
+                draft.unpivotColumnOrder = [first]
+            }
+        }
         if let operation = node.operation {
             draft.apply(operation)
         }
         return draft
+    }
+
+    /// First text column (otherwise the first column). Shared by the aggregate
+    /// group-by and unpivot defaults so both new steps are immediately valid.
+    private static func defaultGroupColumn(schema: [ColumnSpec]) -> String? {
+        schema.first(where: { $0.type == .string })?.name ?? schema.first?.name
     }
 
     private static func defaultColumn(for kind: NodeKind, schema: [ColumnSpec]) -> String {
@@ -134,17 +173,14 @@ public struct OperationDraft: Equatable, Sendable {
             self.joinKeys = keys
         case .union(let exact):
             self.matchByNameExact = exact
-        case .aggregate:
-            // TASK-P5-001 ships the aggregate engine only. The inspector for
-            // aggregate is TASK-P5-005 and waits for the P5 design freeze (C1),
-            // so this draft keeps no fields for it. `buildOperation` returns nil,
-            // which keeps Apply disabled and never overwrites the saved
-            // operation of a v3 project.
-            break
-        case .unpivot:
-            // TASK-P5-002 ships the unpivot engine only (same placeholder rule
-            // as aggregate; editing arrives with TASK-P5-005 after FROZEN).
-            break
+        case .aggregate(let groupBy, let measures):
+            self.groupBy = groupBy
+            self.measures = measures
+        case .unpivot(let columns, let nameColumn, let valueColumn):
+            self.selectedColumns = Set(columns)
+            self.unpivotColumnOrder = columns
+            self.nameColumn = nameColumn
+            self.valueColumn = valueColumn
         }
     }
 
@@ -195,11 +231,19 @@ public struct OperationDraft: Equatable, Sendable {
         case .union:
             return .union(matchByNameExact: matchByNameExact)
         case .aggregate:
-            // Engine-only in P5-001; editing arrives with TASK-P5-005.
-            return nil
+            guard !groupBy.isEmpty, !measures.isEmpty else { return nil }
+            guard AggregatePlan.structuralError(groupBy: groupBy, measures: measures) == nil else {
+                return nil
+            }
+            return .aggregate(groupBy: groupBy, measures: measures)
         case .unpivot:
-            // Engine-only in P5-002; editing arrives with TASK-P5-005.
-            return nil
+            let columns = orderedUnpivotColumns(schema: schema)
+            let name = trimmedName(nameColumn)
+            let value = trimmedName(valueColumn)
+            guard !columns.isEmpty, !name.isEmpty, !value.isEmpty, name != value else {
+                return nil
+            }
+            return .unpivot(columns: columns, nameColumn: name, valueColumn: value)
         case .input, .output:
             return nil
         }
@@ -223,6 +267,91 @@ public struct OperationDraft: Equatable, Sendable {
 
     private func orderedColumnNames(schema: [ColumnSpec], subset: Set<String>) -> [String] {
         schema.map(\.name).filter { subset.contains($0) }
+    }
+
+    /// Selected unpivot columns in configured order. `unpivotColumnOrder`
+    /// preserves the order saved in the project; newly checked columns are
+    /// appended in schema order so the result stays deterministic.
+    public func orderedUnpivotColumns(schema: [ColumnSpec]) -> [String] {
+        var result = unpivotColumnOrder.filter { selectedColumns.contains($0) }
+        for spec in schema where selectedColumns.contains(spec.name)
+            && !result.contains(spec.name) {
+            result.append(spec.name)
+        }
+        return result
+    }
+
+    private func trimmedName(_ value: String) -> String {
+        value.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    // MARK: - Reshape previews (single source of truth: Domain planners)
+
+    /// Planned aggregate output (names, types, collision suffixes) exactly as
+    /// the engine will produce it. `nil` when the draft is not resolvable.
+    public func aggregatePlan(schema: [ColumnSpec]) -> AggregatePlan? {
+        guard !groupBy.isEmpty, !measures.isEmpty, !schema.isEmpty else { return nil }
+        return try? AggregatePlan.make(groupBy: groupBy, measures: measures, inputSchema: schema)
+    }
+
+    /// Planned unpivot output (kept columns, name/value suffixes, string
+    /// fallback) exactly as the engine will produce it.
+    public func unpivotPlan(schema: [ColumnSpec]) -> UnpivotPlan? {
+        let columns = orderedUnpivotColumns(schema: schema)
+        guard !columns.isEmpty, !schema.isEmpty else { return nil }
+        return try? UnpivotPlan.make(
+            columns: columns,
+            nameColumn: trimmedName(nameColumn),
+            valueColumn: trimmedName(valueColumn),
+            inputSchema: schema
+        )
+    }
+
+    /// Info messages (never errors) for auto-suffixed aggregate output names.
+    /// The planner resolves the suffix; the UI only reports it before Apply.
+    public func aggregateNameNotes(schema: [ColumnSpec]) -> [String] {
+        guard let plan = aggregatePlan(schema: schema) else { return [] }
+        var notes: [String] = []
+        for output in plan.measureColumns {
+            let base = AggregatePlan.baseName(for: output.measure)
+            if output.spec.name != base {
+                notes.append("Output name “\(base)” is taken; it will be saved as \(output.spec.name).")
+            }
+        }
+        return notes
+    }
+
+    /// Info messages for auto-suffixed unpivot name/value columns (B23).
+    public func unpivotNameNotes(schema: [ColumnSpec]) -> [String] {
+        guard let plan = unpivotPlan(schema: schema) else { return [] }
+        var notes: [String] = []
+        let requestedName = trimmedName(nameColumn)
+        let requestedValue = trimmedName(valueColumn)
+        if plan.nameColumn.name != requestedName {
+            notes.append("Output name “\(requestedName)” is taken; it will be saved as \(plan.nameColumn.name).")
+        }
+        if plan.valueColumn.name != requestedValue {
+            notes.append("Output name “\(requestedValue)” is taken; it will be saved as \(plan.valueColumn.name).")
+        }
+        return notes
+    }
+
+    /// Types of the selected unpivot source columns, in configured order.
+    public func unpivotSelectedSpecs(schema: [ColumnSpec]) -> [ColumnSpec] {
+        orderedUnpivotColumns(schema: schema).compactMap { name in
+            schema.first { $0.name == name }
+        }
+    }
+
+    /// Distinct source types when they differ (mixed-type copy), otherwise
+    /// empty. Order follows the selected columns so the warning names the types
+    /// in the same order the user sees them.
+    public func unpivotMixedTypes(schema: [ColumnSpec]) -> [ColumnType] {
+        var types: [ColumnType] = []
+        for type in unpivotSelectedSpecs(schema: schema).map(\.type) where !types.contains(type) {
+            types.append(type)
+        }
+        return types.count > 1 ? types : []
     }
 
     // MARK: - Validation
@@ -315,15 +444,73 @@ public struct OperationDraft: Equatable, Sendable {
         case .union:
             if rightSchema == nil { errors.append("Connect a second input.") }
         case .aggregate:
-            // Compile-time placeholder only (TASK-P5-001 is an engine card).
-            // A v3 project containing an aggregate step opens and runs, but this
-            // build cannot edit it yet.
-            errors.append("Aggregate editing is not available in this build. The engine still runs saved aggregate steps.")
+            if groupBy.isEmpty {
+                errors.append("Choose at least one column to group by.")
+            }
+            var seenGroupColumns: Set<String> = []
+            for name in groupBy {
+                if name.isEmpty {
+                    errors.append("Group by column names cannot be empty.")
+                    continue
+                }
+                if byName[name] == nil {
+                    errors.append("Column “\(name)” is not in the input schema.")
+                }
+                if !seenGroupColumns.insert(name).inserted {
+                    errors.append("Group by “\(name)” is listed more than once.")
+                }
+            }
+            if measures.isEmpty {
+                errors.append("Add at least one measure.")
+            }
+            var seenMeasures: Set<String> = []
+            for measure in measures {
+                let key = "\(measure.function.rawValue)\u{1F}\(measure.column ?? "")"
+                if !seenMeasures.insert(key).inserted {
+                    errors.append("This measure is already configured.")
+                    continue
+                }
+                switch measure.function {
+                case .countStar:
+                    if measure.column != nil {
+                        errors.append("count(*) does not take a column.")
+                    }
+                default:
+                    guard let column = measure.column, !column.isEmpty else {
+                        errors.append("Choose a column for \(measure.function.displayName).")
+                        continue
+                    }
+                    guard let spec = byName[column] else {
+                        errors.append("Column “\(column)” is not in the input schema.")
+                        continue
+                    }
+                    if AggregatePlan.resultType(function: measure.function,
+                                                input: spec.type) == nil {
+                        switch measure.function {
+                        case .sum, .average:
+                            errors.append("\(measure.function.displayName) needs a numeric column; “\(column)” is \(spec.type.rawValue).")
+                        case .min, .max:
+                            errors.append("\(measure.function.displayName.capitalized) cannot aggregate a boolean column.")
+                        default:
+                            errors.append("\(measure.function.displayName.capitalized) cannot aggregate column “\(column)”.")
+                        }
+                    }
+                }
+            }
         case .unpivot:
-            // Compile-time placeholder only (TASK-P5-002 is an engine card).
-            // A v4 project containing an unpivot step opens and runs, but this
-            // build cannot edit it yet.
-            errors.append("Unpivot editing is not available in this build. The engine still runs saved unpivot steps.")
+            if selectedColumns.isEmpty {
+                errors.append("Select at least one column to turn into rows.")
+            }
+            for name in selectedColumns.sorted() where byName[name] == nil {
+                errors.append("Column “\(name)” is not in the input schema.")
+            }
+            let name = trimmedName(nameColumn)
+            let value = trimmedName(valueColumn)
+            if name.isEmpty { errors.append("Enter a name column.") }
+            if value.isEmpty { errors.append("Enter a value column.") }
+            if !name.isEmpty, !value.isEmpty, name == value {
+                errors.append("The name and value columns need different names.")
+            }
         case .input, .output:
             break
         }
@@ -377,9 +564,16 @@ public struct OperationDraft: Equatable, Sendable {
         case .union:
             return "Append by exact column name"
         case .aggregate:
-            return "Aggregate · engine only"
+            guard !groupBy.isEmpty else { return "Choose a column to group by" }
+            let count = measures.count
+            let names = groupBy.joined(separator: ", ")
+            return "Group \(names) · \(count) measure\(count == 1 ? "" : "s")"
         case .unpivot:
-            return "Unpivot · engine only"
+            let columns = orderedUnpivotColumns(schema: schema)
+            guard !columns.isEmpty else { return "Select columns to unpivot" }
+            let name = trimmedName(nameColumn)
+            let value = trimmedName(valueColumn)
+            return "\(columns.count) column\(columns.count == 1 ? "" : "s") → \(name.isEmpty ? "name" : name)/\(value.isEmpty ? "value" : value)"
         case .input:
             return "Source file"
         case .output:

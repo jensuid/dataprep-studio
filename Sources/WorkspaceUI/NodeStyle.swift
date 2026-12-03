@@ -4,6 +4,9 @@
 // exactly docs/design/tokens.md §2–§3 (FROZEN); `union`'s symbol was verified
 // on macOS 13 per rule A1 (`arrow.triangle.trianglepath` does not exist, so
 // `arrow.triangle.branch` is the verified substitute; recorded in FROZEN.md).
+// P5 aggregate/unpivot intentionally use the FROZEN `text-secondary` token:
+// FROZEN §P5 P5-D3 keeps Q1 (a dedicated node colour) pending, so there is no
+// `tokens.md` entry to read for them.
 // Views MUST NOT hard-code colours — they read this table through `Palette`.
 
 import SwiftUI
@@ -55,6 +58,18 @@ public enum NodeStyles {
         NodeStyle(kind: .union, light: "#41B7E8", dark: "#70D7FF",
                   symbol: "arrow.triangle.branch", label: "Union",
                   purpose: "Append compatible inputs, aligning columns by name."),
+        // P5 reshape kinds (TASK-P5-005). Q1 is still pending owner sign-off, so
+        // these two use the FROZEN `text-secondary` token instead of a new node
+        // colour (FROZEN §P5 P5-D3). No `tokens.md` entry is added: the hex pair
+        // is read from the token table itself, never hard-coded here.
+        NodeStyle(kind: .aggregate, light: DesignTokens.textSecondary.light,
+                  dark: DesignTokens.textSecondary.dark,
+                  symbol: "sum", label: "Aggregate",
+                  purpose: "Summarise rows into one row per group."),
+        NodeStyle(kind: .unpivot, light: DesignTokens.textSecondary.light,
+                  dark: DesignTokens.textSecondary.dark,
+                  symbol: "rectangle.split.3x1", label: "Unpivot",
+                  purpose: "Turn selected columns into name/value rows."),
         NodeStyle(kind: .output, light: "#34C759", dark: "#30D158",
                   symbol: "arrow.down.right.and.arrow.up.left", label: "Output",
                   purpose: "Mark the final result of the flow."),
@@ -71,6 +86,7 @@ public enum NodeStyles {
     public static let addStepGroups: [(title: String, kinds: [NodeKind])] = [
         ("Clean", [.filter, .selectColumns, .stringCleanup, .nullHandling,
                    .dedupe, .typeConversion, .splitColumn]),
+        ("Reshape", [.aggregate, .unpivot]),
         ("Combine", [.join, .union]),
         ("Output", [.output]),
     ]

@@ -271,6 +271,20 @@ public final class WorkspaceModel: ObservableObject {
         return schemaForInput(draftNodeID, index: 1)
     }
 
+    /// Rows currently available on the selected draft node's first input.
+    /// `nil` when the upstream step has not run and is not a bound source — the
+    /// inspector must not present an invented `0 rows → 0 rows` estimate.
+    public var draftInputRowCount: Int? {
+        guard let draftNodeID, let first = orderedInputs(of: draftNodeID).first else {
+            return nil
+        }
+        if let result = results[first] { return result.rowCount }
+        if let binding = bindings[first] {
+            return sources.first { $0.handle == binding }?.rowCount
+        }
+        return nil
+    }
+
     private func schemaForInput(_ nodeID: NodeID, index: Int) -> [ColumnSpec]? {
         let inputs = orderedInputs(of: nodeID)
         guard inputs.indices.contains(index) else { return nil }

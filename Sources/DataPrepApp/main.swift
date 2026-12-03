@@ -16,6 +16,8 @@ enum DataPrepAppMain {
             WorkspaceSnapshotRunner.run()
         } else if CommandLine.arguments.contains("--p4-snapshots") {
             WorkspaceP4SnapshotRunner.run()
+        } else if CommandLine.arguments.contains("--p5-snapshots") {
+            WorkspaceP5SnapshotRunner.run()
         } else if CommandLine.arguments.contains("--a11y-audit") {
             WorkspaceAccessibilityAudit.run()
         } else if CommandLine.arguments.contains("--self-check") {

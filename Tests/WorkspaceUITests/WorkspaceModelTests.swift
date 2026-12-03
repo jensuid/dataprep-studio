@@ -68,13 +68,13 @@ final class WorkspaceModelTests: XCTestCase {
             )
         }
         let offered = Set(NodeStyles.addStepGroups.flatMap(\.kinds))
-        // TASK-P5-001 adds `aggregate` and TASK-P5-002 adds `unpivot` to
-        // `NodeKind` for the engine only. Their inspectors/Add Step entries are
-        // TASK-P5-005 and wait for the P5 design freeze (C1), so neither is
-        // intentionally offered in this build. This assertion is broadened
-        // (not weakened) for the new engine-only kinds; the A4 reason is
-        // recorded in docs/implementation/STATE.md.
-        XCTAssertEqual(offered, Set(NodeKind.allCases).subtracting([.input, .aggregate, .unpivot]))
+        // TASK-P5-005 adds Aggregate/Unpivot to “Add Step” (Reshape group) after
+        // the P5 design freeze. The assertion is now the full set again — every
+        // kind except `input` is offered; the previous aggregate/unpivot
+        // exceptions were removed (A4 note in docs/phase-5/p5-005-ui.md).
+        XCTAssertEqual(offered, Set(NodeKind.allCases).subtracting([.input]))
+        XCTAssertEqual(NodeStyles.addStepGroups.first { $0.title == "Reshape" }?.kinds,
+                       [.aggregate, .unpivot])
     }
 
     // MARK: - Draft contracts
