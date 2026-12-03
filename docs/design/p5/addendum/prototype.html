@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DataPrep Studio — P5 addendum prototype (Guided Challenges + Right/Full join)</title>
+<style>
+:root{
+  --ds-background:#ECECEC; --ds-surface:#FFFFFF; --ds-surface-elevated:#FFFFFF;
+  --ds-surface-muted:#F5F5F5; --ds-border:#D9D9D9;
+  --ds-text-primary:#1D1D1F; --ds-text-secondary:#5F5F64; --ds-text-tertiary:#98989D;
+  --ds-accent:#007AFF; --ds-accent-text:#0062CC; --ds-accent-control:#0064D2; --ds-accent-contrast:#FFFFFF;
+  --ds-success:#34C759; --ds-warning:#FF9500; --ds-error:#FF3B30;
+  --ds-success-text:#1A6B2B; --ds-warning-text:#8F5200; --ds-error-text:#C21F14;
+  --ds-accent-muted:rgba(0,122,255,.12);
+  --node-input:#30B0C7; --node-join:#32ADE6; --node-output:#34C759; --node-dedupe:#5E5CE6;
+  --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; --space-5:24px;
+  --r-control:4px; --r-card:6px; --r-panel:10px; --r-pill:999px;
+  --shadow:0 1px 3px rgba(0,0,0,.10);
+  --toolbar-h:52px; --sidebar-w:240px; --inspector-w:320px;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,monospace;
+}
+html[data-theme="dark"]{
+  --ds-background:#1E1E1E; --ds-surface:#262626; --ds-surface-elevated:#2C2C2C;
+  --ds-surface-muted:#333333; --ds-border:#3A3A3A;
+  --ds-text-primary:#F2F2F2; --ds-text-secondary:#A8A8AD; --ds-text-tertiary:#7C7C81;
+  --ds-accent:#0A84FF; --ds-accent-text:#5CB0FF; --ds-accent-control:#0069E0; --ds-accent-contrast:#FFFFFF;
+  --ds-success:#30D158; --ds-warning:#FF9F0A; --ds-error:#FF453A;
+  --ds-success-text:#7BE39A; --ds-warning-text:#FFC46E; --ds-error-text:#FF8F88;
+  --ds-accent-muted:rgba(10,132,255,.22);
+  --node-input:#6AC4DC; --node-join:#64D2FF; --node-output:#30D158; --node-dedupe:#7D7AFF;
+  --shadow:0 1px 3px rgba(0,0,0,.40);
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;padding:24px 24px 56px;background:var(--ds-background);color:var(--ds-text-primary);
+  font-family:var(--font);font-size:13px;line-height:1.35;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1360px;margin:0 auto}
+.mono{font-family:var(--mono);font-size:12px}
+.doc-head{display:flex;gap:16px;align-items:flex-start;border-bottom:1px solid var(--ds-border);padding-bottom:14px}
+.doc-head h1{font-size:20px;margin:0 0 4px;letter-spacing:-.01em}
+.doc-head p{margin:0;color:var(--ds-text-secondary);max-width:860px}
+.meta{margin-top:6px;font-size:11px;color:var(--ds-text-secondary)}
+.spacer,.grow{flex:1}
+.pill{display:inline-flex;align-items:center;gap:6px;border:1px dashed var(--ds-warning-text);
+  color:var(--ds-warning-text);background:color-mix(in srgb,var(--ds-warning) 12%,transparent);
+  padding:5px 9px;border-radius:var(--r-pill);font-size:11px;font-weight:600;white-space:nowrap}
+.btn{font:inherit;font-size:12px;min-height:24px;padding:0 9px;border-radius:var(--r-control);
+  border:1px solid var(--ds-border);background:var(--ds-surface);color:var(--ds-text-primary);cursor:pointer}
+.btn.primary{background:var(--ds-accent-control);border-color:var(--ds-accent-control);color:var(--ds-accent-contrast);font-weight:600}
+.btn[disabled]{opacity:.55;cursor:not-allowed}
+.btn.small{font-size:11px;min-height:24px;padding:0 7px}
+:focus-visible{outline:2px solid var(--ds-accent);outline-offset:1px}
+.controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.controls label{font-size:11px;color:var(--ds-text-secondary);display:flex;gap:4px;align-items:center}
+select{font:inherit;font-size:11px;height:24px;border:1px solid var(--ds-border);border-radius:var(--r-control);
+  background:var(--ds-surface);color:var(--ds-text-primary)}
+.view-nav{display:flex;gap:6px;margin:12px 0 10px;flex-wrap:wrap;align-items:center}
+.view-nav button.sel{background:var(--ds-accent-muted);border-color:var(--ds-accent);color:var(--ds-accent-text);font-weight:600}
+.hint-doc{font-size:11px;color:var(--ds-text-secondary)}
+
+/* app shell */
+.app{width:1280px;height:820px;display:flex;flex-direction:column;background:var(--ds-background);
+  border:1px solid var(--ds-border);border-radius:var(--r-panel);overflow:hidden;box-shadow:var(--shadow);position:relative}
+.app.min{width:1100px;height:700px}
+.tb{height:var(--toolbar-h);flex:none;display:flex;align-items:center;gap:7px;padding:0 10px;
+  background:var(--ds-surface);border-bottom:1px solid var(--ds-border)}
+.tb .title{font-size:16px;font-weight:600;white-space:nowrap}
+.tb .save{font-size:11px;color:var(--ds-text-secondary);white-space:nowrap}
+.tb .div{width:1px;height:22px;background:var(--ds-border)}
+.tb-btn{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 8px;border:1px solid var(--ds-border);
+  border-radius:var(--r-control);background:var(--ds-surface);font-size:11px;white-space:nowrap;color:var(--ds-text-primary)}
+.tb-btn.primary{background:var(--ds-accent-control);border-color:var(--ds-accent-control);color:var(--ds-accent-contrast);font-weight:600}
+.icon-btn{width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;border:0;
+  background:transparent;border-radius:var(--r-control);color:var(--ds-text-secondary);cursor:pointer;font:inherit;font-size:11px}
+.icon-btn.on{background:var(--ds-accent-muted);color:var(--ds-accent-text)}
+.tb-status{font-size:11px;padding:3px 7px;border:1px solid var(--ds-border);border-radius:var(--r-pill);color:var(--ds-text-secondary);white-space:nowrap}
+.app.min .tb-status,.app.min .tb .save{display:none}
+.main{flex:1;min-height:0;display:flex}
+.side{width:var(--sidebar-w);flex:none;background:var(--ds-surface);border-right:1px solid var(--ds-border);
+  display:flex;flex-direction:column;overflow:hidden}
+.app.min .side{width:200px}
+.side-sec{padding:7px 8px 5px}
+.side-head{display:flex;align-items:center;gap:6px;padding:6px 4px 4px;font-size:12px;font-weight:600}
+.side-head .count{font-family:var(--mono);font-size:11px;color:var(--ds-text-secondary);font-weight:400}
+.flag{margin-left:auto;width:24px;height:24px;border:1px solid var(--ds-border);border-radius:var(--r-control);
+  background:var(--ds-surface);color:var(--ds-text-secondary);display:inline-flex;align-items:center;justify-content:center;
+  font-size:12px;position:relative;cursor:pointer;font-family:var(--font)}
+.flag.on{background:var(--ds-accent-muted);border-color:color-mix(in srgb,var(--ds-accent) 40%,var(--ds-border));color:var(--ds-accent-text)}
+.flag .dot{position:absolute;right:2px;top:2px;width:5px;height:5px;border-radius:50%;background:var(--ds-warning)}
+.src{display:flex;flex-direction:column;gap:2px;padding:5px 8px;border-radius:var(--r-control)}
+.src .l1{display:flex;align-items:center;gap:6px;font-size:13px}
+.src .l2{font-family:var(--mono);font-size:12px;color:var(--ds-text-secondary)}
+.outline{padding:0 8px 8px;overflow:auto}
+.orow{display:flex;align-items:center;gap:6px;padding:5px 8px;border-radius:var(--r-control);font-size:13px;
+  border:0;background:transparent;width:100%;text-align:left;color:var(--ds-text-primary);cursor:pointer}
+.orow.sel{background:var(--ds-accent-muted)}
+.orow .num{font-family:var(--mono);font-size:12px;color:var(--ds-text-secondary);width:12px}
+.orow .og{width:13px;flex:none;text-align:center;color:var(--ds-text-secondary)}
+.orow .txt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.orow .st{font-family:var(--mono);font-size:12px;color:var(--ds-text-secondary);white-space:nowrap}
+.orow .st.ok{color:var(--ds-success-text)} .orow .st.warn{color:var(--ds-warning-text)}
+.side-foot{margin-top:auto;padding:8px;border-top:1px solid var(--ds-border);font-size:11px;color:var(--ds-text-secondary)}
+/* canvas */
+.canv{flex:1;min-width:0;position:relative;background:var(--ds-surface-muted);overflow:hidden}
+.grid{position:absolute;inset:0;background-image:radial-gradient(var(--ds-border) 1px,transparent 1px);
+  background-size:16px 16px;opacity:.45}
+.chain{position:absolute;left:6px;right:6px;top:50%;transform:translateY(-50%);display:flex;align-items:center;justify-content:center}
+.node{width:168px;height:72px;flex:0 0 168px;background:var(--ds-surface);border:1px solid var(--ds-border);
+  border-radius:var(--r-card);box-shadow:var(--shadow);padding:7px 8px 6px 12px;position:relative;overflow:hidden}
+.app.min .node{width:140px;height:64px;flex-basis:140px;padding:6px 6px 5px 10px}
+.node .bar{position:absolute;left:0;top:0;bottom:0;width:3px;border-radius:var(--r-card) 0 0 var(--r-card)}
+.node .h{display:flex;align-items:center;gap:6px;padding-right:42px}
+.node .ico{font-size:11px;width:14px;text-align:center;flex:none;color:var(--ds-text-secondary)}
+.node .t{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.node .s{font-size:11px;color:var(--ds-text-secondary);margin:2px 0 0 20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.node .f{font-family:var(--mono);font-size:12px;color:var(--ds-text-secondary);margin:1px 0 0 20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.node .badge{position:absolute;right:5px;top:5px;display:inline-flex;align-items:center;gap:3px;font-size:11px;
+  color:var(--ds-text-secondary);background:var(--ds-surface);padding:1px 3px;border-radius:var(--r-control);white-space:nowrap}
+.node .badge.ok{color:var(--ds-success-text)} .node .badge.warn{color:var(--ds-warning-text)}
+.node .badge.run{color:var(--ds-accent-text)}
+.node.sel{border:2px solid var(--ds-accent);background:var(--ds-accent-muted);box-shadow:none}
+.node.neutral .bar{background:var(--ds-text-secondary)}
+.edgeh{width:12px;height:1px;background:var(--ds-text-secondary);opacity:.6;position:relative;flex:none}
+.edgeh:after{content:"";position:absolute;right:-1px;top:-2.5px;border-left:4px solid var(--ds-text-secondary);
+  border-top:3px solid transparent;border-bottom:3px solid transparent;opacity:.8}
+.app.min .edgeh{width:8px}
+.canvas-note{position:absolute;left:10px;bottom:8px;font-size:11px;color:var(--ds-text-secondary)}
+.zoom{position:absolute;right:10px;bottom:8px;border:1px solid var(--ds-border);border-radius:var(--r-control);
+  background:var(--ds-surface);font-family:var(--mono);font-size:11px;color:var(--ds-text-secondary);padding:2px 6px}
+/* inspector */
+.insp{width:var(--inspector-w);flex:none;background:var(--ds-surface);border-left:1px solid var(--ds-border);
+  display:flex;flex-direction:column;overflow:hidden}
+.app.min .insp{width:280px}
+.ih{padding:9px 11px 7px;border-bottom:1px solid var(--ds-border)}
+.ih .r{display:flex;align-items:center;gap:6px}
+.ih h3{font-size:16px;margin:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ih .kind{font-size:11px;color:var(--ds-text-secondary);margin-top:2px}
+.tabs{display:flex;gap:2px;padding:0 8px;border-bottom:1px solid var(--ds-border);align-items:center}
+.tab{font:inherit;font-size:13px;padding:6px 7px 5px;border:0;background:transparent;color:var(--ds-text-secondary);
+  cursor:pointer;border-bottom:2px solid transparent}
+.tab.sel{color:var(--ds-accent-text);border-bottom-color:var(--ds-accent);font-weight:600}
+.tab .n{font-family:var(--mono);font-size:11px;color:var(--ds-text-secondary);margin-left:3px}
+.body{flex:1;overflow:auto;padding:9px 11px}
+.foot{flex:none;border-top:1px solid var(--ds-border);padding:7px 11px;display:flex;align-items:center;gap:6px;background:var(--ds-surface)}
+.foot .grow{flex:1}
+.banner{display:flex;gap:6px;padding:6px 7px;border-radius:var(--r-card);border:1px solid transparent;font-size:11px;margin-bottom:7px}
+.banner.warn{background:color-mix(in srgb,var(--ds-warning) 12%,transparent);border-color:color-mix(in srgb,var(--ds-warning) 35%,transparent);color:var(--ds-warning-text)}
+.banner.info{background:var(--ds-accent-muted);border-color:color-mix(in srgb,var(--ds-accent) 30%,transparent);color:var(--ds-accent-text)}
+.banner.err{background:color-mix(in srgb,var(--ds-error) 12%,transparent);border-color:color-mix(in srgb,var(--ds-error) 35%,transparent);color:var(--ds-error-text)}
+.banner.ok{background:color-mix(in srgb,var(--ds-success) 12%,transparent);border-color:color-mix(in srgb,var(--ds-success) 35%,transparent);color:var(--ds-success-text)}
+.banner b{display:block;font-weight:600}
+.sec{font-size:13px;font-weight:600;margin:8px 0 4px}
+.sec:first-child{margin-top:0}
+.help{font-size:11px;color:var(--ds-text-secondary);margin:-1px 0 5px}
+.label{font-size:11px;color:var(--ds-text-secondary);margin-bottom:2px}
+.input{height:22px;border:1px solid var(--ds-border);border-radius:var(--r-control);background:var(--ds-surface);
+  display:flex;align-items:center;padding:0 7px;font-size:13px;gap:4px;margin-bottom:6px}
+.input .chev{margin-left:auto;color:var(--ds-text-secondary);font-size:11px}
+.icards{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:7px}
+.icard{border:1px solid var(--ds-border);border-radius:var(--r-card);padding:6px;background:var(--ds-surface)}
+.icard .pl{font-size:11px;color:var(--ds-text-secondary)}
+.icard .nm{font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.icard .mt{font-family:var(--mono);font-size:12px;color:var(--ds-text-secondary)}
+.icard .st{margin-top:2px}
+.seg4{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--ds-border);border-radius:var(--r-control);overflow:hidden;margin-bottom:6px}
+.seg4 button{display:flex;align-items:center;justify-content:center;min-height:24px;font-size:11px;color:var(--ds-text-secondary);
+  border:0;border-right:1px solid var(--ds-border);background:var(--ds-surface);font-family:var(--font);cursor:pointer}
+.seg4 button:last-child{border-right:0}
+.seg4 button.on{background:var(--ds-accent-muted);color:var(--ds-accent-text);font-weight:600}
+.keypair{display:flex;align-items:center;gap:4px;padding:4px 6px;border:1px solid var(--ds-border);
+  border-radius:var(--r-control);font-family:var(--mono);font-size:12px;margin-bottom:6px;background:var(--ds-surface)}
+.keypair .eq{color:var(--ds-text-secondary)}
+.hintline{font-size:11px;color:var(--ds-text-secondary);border-left:2px solid var(--ds-border);padding-left:6px;margin:6px 0}
+.hintline b{color:var(--ds-text-primary)}
+.jstats{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:6px 0}
+.jstat{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:2px 5px;border:1px solid var(--ds-border);
+  border-radius:var(--r-control);background:var(--ds-surface);min-height:24px}
+.jstat .k{font-size:11px;color:var(--ds-text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jstat .v{font-family:var(--mono);font-size:12px;white-space:nowrap}
+.jstat.wide{grid-column:1/-1;background:color-mix(in srgb,var(--ds-accent) 7%,var(--ds-surface))}
+.kpis{display:flex;align-items:center;gap:8px;padding:6px 8px;background:var(--ds-surface-muted);
+  border:1px solid var(--ds-border);border-radius:var(--r-card);margin-bottom:7px}
+.kpi .v{font-family:var(--mono);font-size:12px;display:block}
+.kpi .l{font-size:11px;color:var(--ds-text-secondary)}
+.note{font-size:11px;color:var(--ds-text-secondary);margin-top:4px}
+/* tray */
+.tray{flex:none;background:var(--ds-surface);border-top:1px solid var(--ds-border);display:flex;flex-direction:column;min-height:0}
+.gc-head{height:32px;flex:none;display:flex;align-items:center;gap:7px;padding:0 10px;border-bottom:1px solid var(--ds-border)}
+.gc-head .flag2{width:18px;height:18px;display:inline-flex;align-items:center;justify-content:center;color:var(--ds-accent-text);font-size:12px}
+.gc-head b{font-size:13px;white-space:nowrap}
+.gc-head .p{font-family:var(--mono);font-size:12px;color:var(--ds-text-secondary);white-space:nowrap}
+.gc-head .title{font-size:11px;color:var(--ds-text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:280px}
+.gc-btn{height:24px;padding:0 7px;border:1px solid var(--ds-border);border-radius:var(--r-control);background:var(--ds-surface);
+  color:var(--ds-text-primary);font:inherit;font-size:11px;white-space:nowrap;display:inline-flex;align-items:center;gap:4px}
+.gc-btn.primary{background:var(--ds-accent-control);border-color:var(--ds-accent-control);color:var(--ds-accent-contrast);font-weight:600}
+.gc-btn[disabled]{opacity:.55}
+.gc-icon{width:24px;height:24px;border:0;background:transparent;color:var(--ds-text-secondary);border-radius:var(--r-control);
+  display:inline-flex;align-items:center;justify-content:center;font:inherit;font-size:12px}
+.gc-body{height:196px;overflow:auto}
+.tray.result .gc-body{height:290px}
+.tray.empty .gc-body{height:228px}
+.app.min .gc-body{height:245px}
+.tray.collapsed .gc-body{display:none}
+.tray.collapsed .gc-head{border-bottom:0}
+.gc-cols{display:grid;grid-template-columns:1.02fr 1.18fr .8fr;gap:10px;padding:9px 12px}
+.app.min .gc-cols{grid-template-columns:1fr 1fr}
+.app.min .gc-hints{grid-column:1/-1;border-top:1px solid var(--ds-border);padding-top:5px}
+.gc-col{min-width:0}
+.gc-label{font-size:11px;font-weight:600;letter-spacing:.03em;text-transform:uppercase;color:var(--ds-text-secondary);margin:0 0 3px}
+.gc-title{font-size:13px;font-weight:600;margin:0 0 3px}
+.gc-text{font-size:13px;margin:0 0 3px}
+.gc-mono{font-family:var(--mono);font-size:12px;color:var(--ds-text-secondary);margin:0 0 3px}
+.gc-list{margin:0;padding-left:13px;font-size:13px}
+.gc-list li{margin:1px 0}
+.gc-actions{display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin-top:5px}
+.chip{display:inline-flex;align-items:center;gap:4px;height:18px;padding:0 6px;border-radius:var(--r-pill);
+  border:1px solid var(--ds-border);background:var(--ds-surface);font-size:11px;color:var(--ds-text-secondary);white-space:nowrap}
+.chip.ok{color:var(--ds-success-text);border-color:color-mix(in srgb,var(--ds-success) 35%,var(--ds-border))}
+.chip.warn{color:var(--ds-warning-text);border-color:color-mix(in srgb,var(--ds-warning) 35%,var(--ds-border))}
+.chip.err{color:var(--ds-error-text);border-color:color-mix(in srgb,var(--ds-error) 35%,var(--ds-border))}
+.chip.run{color:var(--ds-accent-text);border-color:color-mix(in srgb,var(--ds-accent) 35%,var(--ds-border));background:var(--ds-accent-muted)}
+.crow{display:grid;grid-template-columns:16px 1fr auto;grid-template-areas:"n nm btn" "n ds btn" "n ob btn";column-gap:7px;row-gap:1px;align-items:start;padding:4px 0;
+  border-bottom:1px solid var(--ds-border);font-size:11px}
+.crow .n{grid-area:n}.crow .nm{grid-area:nm;font-weight:600}.crow .ds{grid-area:ds;font-family:var(--mono);font-size:11px;color:var(--ds-text-secondary)}
+.crow .ob{grid-area:ob;color:var(--ds-text-secondary)}.crow button{grid-area:btn;align-self:center}
+.check{display:grid;grid-template-columns:13px 1fr auto;gap:5px;align-items:start;padding:2px 0;border-bottom:1px solid var(--ds-border);font-size:11px}
+.check .ic{font-size:11px;line-height:1.5}
+.check.pass .ic{color:var(--ds-success-text)} .check.fail .ic{color:var(--ds-warning-text)}
+.check .lbl{font-weight:600}
+.check .d{color:var(--ds-text-secondary)}
+.check .res{font-size:11px;white-space:nowrap}
+.check.pass .res{color:var(--ds-success-text)} .check.fail .res{color:var(--ds-warning-text)}
+.hint-item{border:1px solid var(--ds-border);border-radius:var(--r-control);background:var(--ds-surface-muted);
+  padding:5px 6px;font-size:11px;margin-bottom:4px}
+.hint-item.locked{background:var(--ds-surface);color:var(--ds-text-secondary);display:flex;align-items:center;justify-content:space-between;gap:6px}
+.spinner{width:10px;height:10px;border-radius:50%;border:1.5px solid var(--ds-accent);border-right-color:transparent;display:inline-block;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion: reduce){.spinner{animation:none}}
+.gc-target{font-size:11px;color:var(--ds-text-secondary);margin:4px 0}
+.gc-target b{color:var(--ds-text-primary)}
+/* dialog */
+.dialog-wrap{position:absolute;inset:0;background:color-mix(in srgb,var(--ds-text-primary) 26%,transparent);
+  display:flex;align-items:center;justify-content:center;z-index:20}
+.dialog{width:360px;background:var(--ds-surface);border:1px solid var(--ds-border);border-radius:var(--r-panel);
+  box-shadow:var(--shadow);padding:14px}
+.dialog h4{margin:0 0 6px;font-size:13px}
+.dialog p{margin:0 0 10px;font-size:11px;color:var(--ds-text-secondary)}
+.dialog .da{display:flex;justify-content:flex-end;gap:6px}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.doc-foot{margin-top:14px;font-size:11px;color:var(--ds-text-secondary);display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="doc-head">
+    <div>
+      <h1>P5 Addendum — Interactive Prototype</h1>
+      <p>Two flows on the frozen Workspace shell: the Guided Challenges tray and the Right/Full join selector.
+      Static design data only; no engine call, no persistence. <b>Prototype controls are labelled and are not product UI.</b></p>
+      <div class="meta">TASK-P5-DESIGN-2 · <b>DRAFT — NOT FROZEN</b> · baseline <span class="mono">6698773</span> ·
+      tokens from <span class="mono">tokens.md</span>; Q1 node colors stay neutral.</div>
+    </div>
+    <div class="spacer"></div>
+    <div class="controls">
+      <button class="btn" id="themeBtn">Dark theme</button>
+      <button class="btn" id="widthBtn">1100 px</button>
+      <label>Prototype only
+        <select id="simSelect" aria-label="Prototype simulation outcome">
+          <option value="pass">Correct result</option>
+          <option value="fail">Incorrect result</option>
+          <option value="error">Dataset load error</option>
+        </select>
+      </label>
+      <button class="btn" id="resetDemoBtn">Reset demo</button>
+    </div>
+  </header>
+
+  <nav class="view-nav" aria-label="Prototype views">
+    <button class="btn sel" data-view="challenges" aria-current="page">Guided challenges</button>
+    <button class="btn" data-view="join">Join selector</button>
+    <span class="hint-doc">Keyboard: <span class="mono">⌘⇧G</span> toggles the challenge tray; <span class="mono">Esc</span> closes it when focus is inside.</span>
+  </nav>
+
+  <div id="challengeView">
+    <div class="app" id="challengeApp">
+      <div class="tb">
+        <span class="icon-btn on" title="Sidebar">▤</span><span class="icon-btn on" title="Inspector">▥</span><span class="div"></span>
+        <span class="title">Flow — Practice</span><span class="save">Practice · session only</span><span class="div"></span>
+        <span class="tb-btn primary">+ Add Data</span><span class="tb-btn">▸ Add Step</span><span class="div"></span>
+        <span class="tb-btn">▶ Run</span><span class="icon-btn">↶</span><span class="icon-btn">↷</span><span class="div"></span>
+        <span class="tb-btn">↥ Export</span><span class="grow"></span>
+        <span class="icon-btn on" title="Learner Mode">◕</span><span class="tb-status">⌘⇧G Guided challenges</span><span class="tb-btn">Appearance</span>
+      </div>
+      <div class="main">
+        <nav class="side" id="chSidebar" aria-label="Data sources and flow outline"></nav>
+        <div class="canv" id="chCanvas"></div>
+        <aside class="insp" id="chInspector" aria-label="Inspector"></aside>
+      </div>
+      <div id="chTray"></div>
+    </div>
+  </div>
+
+  <div id="joinView" hidden>
+    <div class="app" id="joinApp">
+      <div class="tb">
+        <span class="icon-btn on" title="Sidebar">▤</span><span class="icon-btn on" title="Inspector">▥</span><span class="div"></span>
+        <span class="title">Flow — Retail orders</span><span class="save">Saved</span><span class="div"></span>
+        <span class="tb-btn primary">+ Add Data</span><span class="tb-btn">▸ Add Step</span><span class="div"></span>
+        <span class="tb-btn">▶ Run</span><span class="icon-btn">↶</span><span class="icon-btn">↷</span><span class="div"></span>
+        <span class="tb-btn">↥ Export</span><span class="grow"></span>
+        <span class="icon-btn" title="Learner Mode">◕</span><span class="tb-status">Join · 2 inputs</span><span class="tb-btn">Appearance</span>
+      </div>
+      <div class="main">
+        <nav class="side" id="joinSidebar" aria-label="Data sources and flow outline"></nav>
+        <div class="canv" id="joinCanvas"></div>
+        <aside class="insp" id="joinInspector" aria-label="Inspector"></aside>
+      </div>
+    </div>
+  </div>
+
+  <div class="doc-foot">
+    <span>DRAFT — not FROZEN.</span><span>No network; no engine; no persistence.</span>
+    <span>Challenge 3 data is design data (Q-C1).</span><span>No proposal node colors.</span>
+  </div>
+</div>
+
+<div class="sr-only" id="announce" role="status" aria-live="polite" aria-atomic="true"></div>
+
+<div id="resetDialog" hidden></div>
+
+<script>
+(function(){
+  const $ = (s, r=document) => r.querySelector(s);
+  const $$ = (s, r=document) => Array.from(r.querySelectorAll(s));
+  const announce = (t) => { const a = $('#announce'); a.textContent = ''; setTimeout(()=>{ a.textContent = t; }, 20); };
+  const esc = (s) => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  const CH = {
+    c1: {
+      id:'c1', num:1, title:'Clean the retail orders',
+      short:'dirty.csv · 20,000 × 5',
+      dataset:'dirty.csv · 20,000 rows × 5 columns',
+      objective:'Turn the messy retail export into a clean table: trim and normalise category, remove duplicate ids, convert num and date, and keep missing values as NULL.',
+      expected:['19,024 rows × 5 columns','Only apple and banana','6,394 NULL dates · 1,938 NULL amounts'],
+      target:'Dedupe orders · 19,024 × 5', loading:'Loading dirty.csv…',
+      checks:[
+        ['Row count','19,024','19,024','20,000'],
+        ['Unique ids','19,024 distinct','19,024 distinct','19,512 distinct'],
+        ['Category values','apple 14,336 · banana 4,688','apple 14,336 · banana 4,688','Apple 14,336 · banana 4,688'],
+        ['Amounts','decimal · 1,938 NULL · 849,040.38','decimal · 1,938 NULL · 849,040.38','string · 0 NULL · 849,040.38'],
+        ['Dates','date · 6,394 NULL','date · 6,394 NULL','string · 0 NULL'],
+        ['Rows kept','all 19,024 first-occurrence ids','all 19,024 first-occurrence ids','19,024 ids, 12 unexpected']
+      ],
+      failAt:[4,5],
+      hints:[
+        'The same fruit is written three ways: APPLE, Apple, and "  apple  ". Trim the spaces, then lowercase.',
+        '976 ids appear more than once. Deduplicate on id and keep the first occurrence.',
+        'Leave the 6,394 empty dates and 1,938 "N/A" amounts as NULL. Do not fill them with today or 0.'
+      ]
+    },
+    c2: {
+      id:'c2', num:2, title:'Match orders to customers',
+      short:'orders_400 + customers · 400 × 12 · 180 × 8',
+      dataset:'orders_400.csv · 400 × 12 + customers.csv · 180 × 8',
+      objective:'Left-join every order to its customer. Keep all 400 orders, leave customer columns NULL when no customer matches, and keep customers with no orders out of the result.',
+      expected:['400 rows × 19 columns','153 matched orders','247 orders with NULL customer fields','27 customers with no orders excluded'],
+      target:'Join customers · 400 × 19', loading:'Loading orders_400.csv and customers.csv…',
+      checks:[
+        ['Row count','400','400','427'],
+        ['Output columns','19 · customer_id once','19 · customer_id once','20 · customer_id_right'],
+        ['Matched orders','153','153','153'],
+        ['Unmatched orders','247 · 7 columns NULL','247 · 7 columns NULL','180 · 7 columns NULL'],
+        ['Orders kept','all 400 order_id','all 400 order_id','all 400 order_id'],
+        ['Right-only','400 distinct customer_id','400 distinct customer_id','427 distinct customer_id']
+      ],
+      failAt:[1,2],
+      hints:[
+        'A left join keeps every row from the left input, even when no customer matches.',
+        'customer_id exists on both sides; the right copy is dropped on collision. Other name collisions would get _right.',
+        '247 orders have no customer. Those seven customer columns must be NULL, not empty strings. The 27 customers with no orders stay out.'
+      ]
+    },
+    c3: {
+      id:'c3', num:3, title:'Turn monthly expenses into a tidy table',
+      short:'monthly_expenses.csv · 12 × 14',
+      dataset:'monthly_expenses.csv · 12 × 14',
+      objective:'Unpivot the twelve month columns into month and amount, then aggregate the long table to one row per month with the total and the number of expenses.',
+      expected:['144 long rows → 12 rows × 3 columns','jan_2025 … dec_2025','12 expenses per month','sum_amount matches the fixture'],
+      target:'Aggregate by month · 12 × 3', loading:'Loading monthly_expenses.csv…', pending:true,
+      checks:[
+        ['Month rows','12','12','144'],
+        ['Output columns','month · sum_amount · count_amount','month · sum_amount · count_amount','month · amount'],
+        ['Months','jan_2025 … dec_2025','jan_2025 … dec_2025','alphabetical order'],
+        ['Expense count','12 every month','12 every month','12 / 11 / 12 …'],
+        ['Monthly totals','7,197.87 … 7,752.08','7,197.87 … 7,752.08','7,052.11 …'],
+        ['Grand total','76,458.22','76,458.22','76,201.40']
+      ],
+      failAt:[3,5],
+      hints:[
+        'Unpivot only the twelve month columns. Keep expense_id, team, and region as identifiers.',
+        'Name the new columns month and amount. All twelve columns are decimal, so the value column stays decimal — no type warning.',
+        'Aggregate the long table by month with sum(amount) and count(amount). Months keep first-appearance order, jan_2025 → dec_2025.'
+      ]
+    }
+  };
+
+  const state = { open:false, active:null, phase:'empty', hints:0, collapsed:false, lastResult:null, simulate:'pass', timer:null, focus:null };
+  const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function statusChip(phase){
+    const map = {
+      loading:['run','Loading','◌'], ready:['','Not checked',''], running:['run','Checking','◌'],
+      passed:['ok','Passed','✓'], fail:['warn','Not yet','!'], cancelled:['','Cancelled','■'],
+      changed:['warn','Check again','!'], error:['err','Could not load','×']
+    };
+    const v = map[phase]; if(!v || !v[1]) return '';
+    return `<span class="chip ${v[0]}"><span aria-hidden="true">${v[2]}</span> ${v[1]}</span>`;
+  }
+
+  function sources(ch){
+    if(!ch) return [['dirty.csv','20,000 × 5 · 4.1 MB']];
+    if(ch.id==='c2') return [['orders_400.csv','400 × 12 · 96 KB'],['customers.csv','180 × 8 · 42 KB']];
+    if(ch.id==='c3') return [['monthly_expenses.csv','12 × 14 · 9 KB']];
+    return [['dirty.csv','20,000 × 5 · 4.1 MB']];
+  }
+  function outline(ch){
+    if(!ch) return [['1','dirty.csv','20,000 × 5',''],['2','Dedupe orders','19,024 × 5','sel'],['3','Output','19,024 × 5','']];
+    if(ch.id==='c2') return [['1','orders_400.csv','400 × 12',''],['2','customers.csv','180 × 8',''],['3','Join customers','400 × 19','sel'],['4','Output','400 × 19','']];
+    if(ch.id==='c3') return [['1','monthly_expenses.csv','12 × 14',''],['2','Unpivot expenses','144 × 5',''],['3','Aggregate by month','12 × 3','sel'],['4','Output','12 × 3','']];
+    return [['1','dirty.csv','20,000 × 5',''],['2','Dedupe orders','19,024 × 5','sel'],['3','Output','19,024 × 5','']];
+  }
+  function node(title, sub, counts, color, {neutral=false, sel=false}={}){
+    return `<div class="node${sel?' sel':''}${neutral?' neutral':''}"><span class="bar" style="background:${color}"></span>
+      <div class="h"><span class="ico">${neutral?'◆':'▣'}</span><span class="t">${esc(title)}</span></div>
+      <div class="s">${esc(sub)}</div><div class="f">${esc(counts)}</div><span class="badge ok">ok</span></div>`;
+  }
+  function renderSidebar(ch){
+    const srcs = sources(ch).map(([n,m])=>`<div class="src"><div class="l1">${esc(n)}</div><div class="l2">${esc(m)}</div></div>`).join('');
+    const rows = outline(ch).map(([n,label,cnt,sel])=>`<div class="orow ${sel}"><span class="num">${n}</span><span class="og">${sel?'◆':'▸'}</span><span class="txt">${esc(label)}</span><span class="st ok">${esc(cnt)}</span></div>`).join('');
+    return `<div class="side-sec"><div class="side-head">Data Sources <span class="count">${sources(ch).length}</span></div>${srcs}</div>
+      <div class="side-sec outline"><div class="side-head">Flow Outline <span class="count">${outline(ch).length}</span>
+      <button class="flag ${state.active?'on':''}" id="chFlag" title="Guided challenges (⌘⇧G)" aria-label="Guided challenges" aria-expanded="${state.open}">${state.active?'<span class="dot"></span>':''}⚑</button></div>${rows}</div>
+      <div class="side-foot">Source files are never overwritten. Export writes a new file.</div>`;
+  }
+  function renderCanvas(ch){
+    let nodes;
+    if(!ch || ch.id==='c1'){
+      nodes = node('dirty.csv','Input · 20,000 rows','20,000 × 5','var(--node-input)') +
+        '<span class="edgeh"></span>' + node('Dedupe orders','Dedupe · keep first','19,024 × 5','var(--node-dedupe)',{sel:true}) +
+        '<span class="edgeh"></span>' + node('Output','clean_orders.csv','19,024 × 5','var(--node-output)');
+    } else if(ch.id==='c2'){
+      nodes = node('orders_400.csv','Input · 400 rows','400 × 12','var(--node-input)') +
+        '<span class="edgeh"></span>' + node('customers.csv','Input · 180 rows','180 × 8','var(--node-input)') +
+        '<span class="edgeh"></span>' + node('Join customers','Join · left','400 × 19','var(--node-join)',{sel:true}) +
+        '<span class="edgeh"></span>' + node('Output','joined.csv','400 × 19','var(--node-output)');
+    } else {
+      nodes = node('monthly_expenses.csv','Input · 12 rows','12 × 14','var(--node-input)') +
+        '<span class="edgeh"></span>' + node('Unpivot expenses','Unpivot · neutral','144 × 5','var(--ds-text-secondary)',{neutral:true}) +
+        '<span class="edgeh"></span>' + node('Aggregate by month','Aggregate · neutral','12 × 3','var(--ds-text-secondary)',{neutral:true,sel:true}) +
+        '<span class="edgeh"></span>' + node('Output','expenses_long.csv','12 × 3','var(--node-output)');
+    }
+    return `<div class="grid"></div><div class="chain">${nodes}</div>
+      <div class="canvas-note">Click a node to configure · drag from a port to connect</div><div class="zoom">100%</div>`;
+  }
+  function dedupeBody(){
+    return `<div class="banner info"><span>◌</span><div><b>Unapplied changes</b>Preview them on the input, or Apply. Nothing has run.</div></div>
+      <div class="sec">Deduplicate</div><div class="label">Key column</div><div class="input">id<span class="chev">⌄</span></div>
+      <div class="label">Keep</div><div class="input">First occurrence<span class="chev">⌄</span></div>
+      <div class="help">976 rows will be removed. The first row for each id is kept.</div>
+      <div class="sec">Result</div><div class="kpis"><div class="kpi"><span class="v">20,000 → 19,024</span><span class="l">rows</span></div><div class="kpi"><span class="v">5 → 5</span><span class="l">columns</span></div></div>
+      <div class="note">Preview only · nothing has run.</div>`;
+  }
+  function joinMiniBody(){
+    return `<div class="banner info"><span>◌</span><div><b>Unapplied changes</b>Preview them on the input, or Apply. Nothing has run.</div></div>
+      <div class="sec">Join</div><div class="label">Join type</div><div class="seg4"><button type="button">Inner</button><button type="button" class="on">Left</button><button type="button">Right</button><button type="button">Full</button></div>
+      <div class="keypair"><span>orders.customer_id</span><span class="eq">=</span><span>customers.customer_id</span></div>
+      <div class="hintline">Keep all 400 orders; 247 get NULL customer fields. 27 customers with no orders stay out.</div>
+      <div class="kpis"><div class="kpi"><span class="v">400 × 19</span><span class="l">rows × columns</span></div></div>`;
+  }
+  function aggregateBody(){
+    return `<div class="banner info"><span>◌</span><div><b>Unapplied changes</b>Preview them on the input, or Apply. Nothing has run.</div></div>
+      <div class="sec">Group by</div><div class="input">month<span class="chev">⌄</span></div>
+      <div class="sec">Measures</div><div class="input">sum(amount) → sum_amount</div><div class="input">count(amount) → count_amount</div>
+      <div class="sec">Output columns</div><div class="input">month · string</div><div class="input">sum_amount · decimal</div><div class="input">count_amount · integer</div>
+      <div class="help">NULL is its own group key. Months follow first appearance.</div>
+      <div class="kpis"><div class="kpi"><span class="v">144 → 12</span><span class="l">rows</span></div><div class="kpi"><span class="v">5 → 3</span><span class="l">columns</span></div></div>`;
+  }
+  function renderInspector(ch){
+    let title='No step selected', kind='Select a node to configure it', body='<div class="empty" style="border:1px dashed var(--ds-border);border-radius:var(--r-card);padding:12px;text-align:center;font-size:11px;color:var(--ds-text-secondary)"><b>Select a node to configure it.</b><br>The flow outline lists every step.</div>', foot=true;
+    if(ch && ch.id==='c1'){ title='Dedupe orders'; kind='Clean · dedupe · selected step'; body=dedupeBody(); }
+    else if(ch && ch.id==='c2'){ title='Join customers'; kind='Join · left · 2 inputs'; body=joinMiniBody(); }
+    else if(ch && ch.id==='c3'){ title='Aggregate by month'; kind='Reshape · aggregate · selected step'; body=aggregateBody(); }
+    const joinFoot = ch && ch.id==='c2';
+    return `<div class="ih"><div class="r"><h3>${esc(title)}</h3><span class="icon-btn" title="Learn">◕</span></div><div class="kind">${esc(kind)}</div></div>
+      <div class="tabs"><span class="tab sel">Config</span><span class="tab">Preview</span><span class="tab">Diagnostics</span></div>
+      <div class="body">${body}</div>
+      ${foot ? (joinFoot ? `<div class="foot"><button class="btn small">Preview join</button><span class="grow"></span><button class="btn small">Apply</button><button class="btn small primary">▶ Run</button></div>`
+        : `<div class="foot"><button class="btn small">Revert</button><span class="grow"></span><button class="btn small">Preview changes</button><button class="btn small primary">Apply</button></div>`) : ''}`;
+  }
+
+  function expectedBlock(ch, phase){
+    if(phase==='passed'||phase==='fail') return '';
+    if(phase==='loading'||phase==='error') return '';
+    return `<ul class="gc-list">${ch.expected.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><div class="gc-target">Checking: <b>${esc(ch.target)}</b></div>`;
+  }
+  function checksHTML(ch, fail){
+    return ch.checks.map((c,i)=>{
+      const isFail = fail && ch.failAt.includes(i+1);
+      return `<div class="check ${isFail?'fail':'pass'}"><span class="ic">${isFail?'✕':'✓'}</span><span><span class="lbl">${esc(c[0])}</span> <span class="d">expected ${esc(c[1])} · actual ${esc(isFail?c[3]:c[2])}</span></span><span class="res">${isFail?'Not met':'Passed'}</span></div>`;
+    }).join('');
+  }
+  function resultAction(ch, phase){
+    if(phase==='running') return `<div class="gc-actions"><span class="spinner"></span><span class="gc-text">Checking ${esc(ch.target)}…</span><button class="gc-btn" data-action="cancel-check">Cancel check</button></div>`;
+    if(phase==='passed') {
+      const nextPending = ch.num===2;
+      return `<div class="gc-actions"><button class="gc-btn primary" data-action="next"${nextPending?' disabled title="Challenge 3 needs a 12×14 fixture (Q-C1)"':''}>${ch.num===3?'Finish':'Next challenge'}</button><button class="gc-btn" data-action="check">Check again</button></div>`;
+    }
+    if(phase==='fail') {
+      const hintBtn = state.hints < 3 ? `<button class="gc-btn" data-action="hint">Show hint ${state.hints+1} of 3</button>` : '<span class="note">All hints shown.</span>';
+      return `<div class="gc-actions"><button class="gc-btn primary" data-action="check">Check result</button>${hintBtn}</div>`;
+    }
+    if(phase==='cancelled') return `<div class="banner warn"><span>■</span><div><b>Check cancelled.</b> Your flow was unchanged. Previous result kept.</div></div><div class="gc-actions"><button class="gc-btn primary" data-action="check">Check result</button></div>`;
+    if(phase==='changed') return `<div class="banner warn"><span>!</span><div><b>Result changed during the check.</b> Check again to validate the current result.</div></div><div class="gc-actions"><button class="gc-btn primary" data-action="check">Check result</button></div>`;
+    if(phase==='loading') return `<div class="gc-actions"><span class="spinner"></span><span class="gc-text">${esc(ch.loading)}</span><button class="gc-btn" data-action="cancel-load">Cancel</button></div><div class="note">The starting dataset is not connected yet.</div>`;
+    if(phase==='error') return `<div class="banner err"><span>×</span><div><b>Couldn't load the starting dataset.</b> The fixture could not be read. No flow was changed.</div></div><div class="gc-actions"><button class="gc-btn primary" data-action="retry">Retry</button><button class="gc-btn" data-action="choose">Choose another challenge</button></div>`;
+    if(phase==='ready') return `<div class="gc-actions"><button class="gc-btn primary" data-action="check">Check result</button></div>`;
+    return '';
+  }
+  function hintsHTML(ch, phase){
+    const blocked = phase==='loading' || phase==='running';
+    const items = ch.hints.map((h,i)=> i < state.hints
+      ? `<div class="hint-item"><b>Hint ${i+1}.</b> ${esc(h)}</div>`
+      : `<div class="hint-item locked"><span>Hint ${i+1} of 3</span><button class="gc-btn" data-action="hint"${blocked?' disabled':''}>Show hint ${i+1} of 3</button></div>`).join('');
+    return `<div class="gc-col gc-hints"><div class="gc-label">Hints</div>${items}<div class="note">${state.hints>=3?'All hints shown.':'Hints are progressive and stay available after a failed check.'}</div></div>`;
+  }
+  function emptyBody(){
+    return `<div class="gc-cols" style="grid-template-columns:1fr"><div class="gc-col"><div class="gc-title">Practise on a curated dataset</div>
+      <div class="gc-text">Challenges are optional. Starting one replaces the current flow after confirmation; the previous flow stays in undo history.</div>
+      <div class="crow"><span class="n">1</span><span class="nm">Clean the retail orders</span><span class="ds">dirty.csv · 20,000 × 5</span><span class="ob">19,024 rows × 5 columns</span><button class="gc-btn primary" data-action="start" data-ch="c1">Start</button></div>
+      <div class="crow"><span class="n">2</span><span class="nm">Match orders to customers</span><span class="ds">orders_400 + customers · 400 × 12 · 180 × 8</span><span class="ob">400 rows × 19 columns</span><button class="gc-btn primary" data-action="start" data-ch="c2">Start</button></div>
+      <div class="crow"><span class="n">3</span><span class="nm">Turn monthly expenses into a tidy table</span><span class="ds">monthly_expenses.csv · 12 × 14</span><span class="ob">144 long rows → 12 rows × 3 columns <span class="chip warn">Dataset pending</span></span><button class="gc-btn primary" data-action="start" data-ch="c3" disabled title="Needs a 12×14 fixture (Q-C1)">Start</button></div>
+    </div></div>`;
+  }
+  function activeBody(ch, phase){
+    const left = `<div class="gc-col"><div class="gc-label">Objective</div><div class="gc-title">${esc(ch.title)}</div><div class="gc-text">${esc(ch.objective)}</div>
+      <div class="gc-label">Starting dataset</div><div class="gc-mono">${esc(ch.dataset)}</div>
+      ${ch.pending?'<div class="gc-actions"><span class="chip warn">! Dataset pending</span></div>':''}</div>`;
+    let summary='';
+    if(phase==='passed') summary = `<div class="banner ok"><span>✓</span><div><b>All ${ch.checks.length} checks passed.</b> ${esc(ch.expected[0])}. This is the exact result.</div></div>`;
+    if(phase==='fail') summary = `<div class="banner warn"><span>!</span><div><b>${ch.checks.length-2} of ${ch.checks.length} checks not met.</b> Your flow is unchanged. Fix the highlighted values and check again.</div></div>`;
+    const mid = `<div class="gc-col"><div class="gc-label">Expected outcome</div>${expectedBlock(ch,phase)}${summary}${(phase==='passed'||phase==='fail')?checksHTML(ch,phase==='fail'):''}${resultAction(ch,phase)}</div>`;
+    return `<div class="gc-cols">${left}${mid}${hintsHTML(ch,phase)}</div>`;
+  }
+  function trayHeader(){
+    if(!state.active || state.phase==='empty') return `<div class="gc-head" tabindex="-1"><span class="flag2">⚑</span><b>Guided challenges</b><span class="p">3 curated challenges</span><span class="grow"></span><button class="gc-btn" data-action="close">Close</button></div>`;
+    const ch=state.active;
+    if(state.collapsed) return `<div class="gc-head" tabindex="-1"><span class="flag2">⚑</span><b>Guided challenges</b><span class="title">· ${esc(ch.title)}</span>${statusChip(state.phase)}<span class="grow"></span><button class="gc-btn" data-action="hint">Hints (${state.hints} of 3)</button><button class="gc-btn" data-action="change">Change</button><button class="gc-btn" data-action="expand">Expand</button><button class="gc-btn" data-action="close">Close</button></div>`;
+    const disabled = (state.phase==='loading'||state.phase==='running')?' disabled':'';
+    return `<div class="gc-head" tabindex="-1"><span class="flag2">⚑</span><b>Guided challenges</b><span class="p">Challenge ${ch.num} of 3</span>${statusChip(state.phase)}<span class="grow"></span>
+      <button class="gc-btn"${disabled} data-action="hint">Hints (${state.hints} of 3)</button>
+      <button class="gc-btn"${disabled} data-action="change">Change</button>
+      <button class="gc-btn"${disabled} data-action="reset">Reset</button>
+      <button class="gc-icon" title="Collapse" data-action="collapse">⌄</button><button class="gc-icon" title="Close" data-action="close">×</button></div>`;
+  }
+  function renderChallenges(){
+    $('#chSidebar').innerHTML = renderSidebar(state.active);
+    $('#chCanvas').innerHTML = renderCanvas(state.active);
+    $('#chInspector').innerHTML = renderInspector(state.active);
+    if(!state.open){ $('#chTray').innerHTML=''; }
+    else {
+      let cls = 'tray' + (state.collapsed?' collapsed':'') + ((state.phase==='passed'||state.phase==='fail')?' result':'') + ((!state.active||state.phase==='empty')?' empty':'');
+      $('#chTray').innerHTML = `<div class="${cls}">${trayHeader()}${state.collapsed?'':`<div class="gc-body">${(!state.active||state.phase==='empty')?emptyBody():activeBody(state.active,state.phase)}</div>`}</div>`;
+    }
+    const flag = $('#chFlag'); if(flag){ flag.setAttribute('aria-expanded', String(state.open)); }
+    if(state.focus){ const el=$(state.focus); if(el) el.focus(); state.focus=null; }
+  }
+  function openPanel(){
+    state.open=true;
+    if(!state.active) state.phase='empty';
+    renderChallenges();
+    state.focus='#chTray .gc-head'; renderChallenges();
+    announce(state.active?`Guided challenges opened. Challenge ${state.active.num} of 3.`:'Guided challenges opened. 3 challenges available.');
+  }
+  function closePanel(){ state.open=false; state.collapsed=false; renderChallenges(); state.focus='#chFlag'; renderChallenges(); announce('Guided challenges closed.'); }
+  function startChallenge(id){
+    if(state.timer) clearTimeout(state.timer);
+    state.active=CH[id]; state.phase='loading'; state.hints=0; state.lastResult=null; state.open=true; state.collapsed=false;
+    renderChallenges(); announce(`Starting challenge ${state.active.title}. ${state.active.loading}`);
+    state.timer=setTimeout(()=>{
+      if(state.phase!=='loading') return;
+      state.phase = state.simulate==='error' ? 'error' : 'ready';
+      renderChallenges();
+      announce(state.phase==='error'?"Couldn't load the starting dataset.":'Challenge ready. The starting dataset is loaded.');
+    }, reduced?100:700);
+  }
+  function cancelLoad(){ if(state.timer) clearTimeout(state.timer); state.active=null; state.phase='empty'; state.hints=0; renderChallenges(); announce('Loading cancelled. No flow was changed.'); }
+  function checkResult(){
+    if(!state.active || !['ready','fail','cancelled','changed'].includes(state.phase)) return;
+    state.phase='running'; renderChallenges(); announce('Checking your result.');
+    state.timer=setTimeout(()=>{
+      if(state.phase!=='running') return;
+      state.phase = state.simulate==='pass' ? 'passed' : 'fail'; state.lastResult=state.phase;
+      renderChallenges(); state.focus='[data-action="check"]'; renderChallenges();
+      announce(state.phase==='passed'?`Challenge passed. ${state.active.checks.length} of ${state.active.checks.length} checks passed.`:`${state.active.checks.length-2} of ${state.active.checks.length} checks not met. Your flow is unchanged.`);
+    }, reduced?100:1000);
+  }
+  function cancelCheck(){ if(state.timer) clearTimeout(state.timer); if(state.phase==='running'){ state.phase='cancelled'; renderChallenges(); announce('Check cancelled. Your flow was unchanged.'); } }
+  function showHint(){ if(!state.active) return; if(state.phase==='loading'||state.phase==='running') return; if(state.hints>=3) return; state.hints++; renderChallenges(); announce(`Hint ${state.hints} of 3. ${state.active.hints[state.hints-1]}`); }
+  function resetFlow(){
+    if(!state.active) return;
+    $('#resetDialog').hidden=false;
+    $('#resetDialog').innerHTML=`<div class="dialog-wrap"><div class="dialog" role="alertdialog" aria-label="Reset this challenge?">
+      <h4>Reset this challenge?</h4><p>This restores the starting dataset and clears your hints and check result. Your current flow can be undone with ⌘Z.</p>
+      <div class="da"><button class="btn small" data-action="cancel-reset">Cancel</button><button class="btn small" style="border-color:var(--ds-error-text);color:var(--ds-error-text)" data-action="confirm-reset">Reset challenge</button></div>
+    </div></div>`;
+    state.focus='[data-action="cancel-reset"]'; const el=$('#resetDialog [data-action="cancel-reset"]'); if(el) el.focus();
+  }
+  function closeReset(){ $('#resetDialog').hidden=true; $('#resetDialog').innerHTML=''; }
+  function confirmReset(){ closeReset(); if(!state.active) return; state.phase='ready'; state.hints=0; state.lastResult=null; renderChallenges(); state.focus='[data-action="reset"]'; renderChallenges(); announce('Challenge reset. The starting dataset is loaded.'); }
+  function nextChallenge(){ if(!state.active) return; if(state.active.num===2){ announce('Challenge 3 needs a 12×14 fixture (Q-C1); not available in this prototype.'); return; } if(state.active.num===3){ state.open=false; renderChallenges(); state.focus='#chFlag'; renderChallenges(); announce('Challenge finished. Your flow is unchanged.'); return; } startChallenge(state.active.num===1?'c2':'c3'); }
+  function chooseAnother(){ state.active=null; state.phase='empty'; state.hints=0; renderChallenges(); announce('Choose another challenge.'); }
+
+  $('#challengeApp').addEventListener('click',(e)=>{
+    const f=e.target.closest('#chFlag'); if(f){ state.open?closePanel():openPanel(); return; }
+    const b=e.target.closest('[data-action]'); if(!b) return;
+    const a=b.dataset.action;
+    if(a==='start') startChallenge(b.dataset.ch);
+    else if(a==='cancel-load') cancelLoad();
+    else if(a==='check') checkResult();
+    else if(a==='cancel-check') cancelCheck();
+    else if(a==='hint') showHint();
+    else if(a==='reset') resetFlow();
+    else if(a==='change'){ if(state.phase==='loading'||state.phase==='running') return; state.active=null; state.phase='empty'; state.hints=0; state.lastResult=null; renderChallenges(); announce('Choose another challenge. Current challenge progress is cleared.'); }
+    else if(a==='collapse'){ state.collapsed=true; renderChallenges(); state.focus='[data-action="expand"]'; renderChallenges(); }
+    else if(a==='expand'){ state.collapsed=false; renderChallenges(); }
+    else if(a==='close') closePanel();
+    else if(a==='retry') startChallenge(state.active.id);
+    else if(a==='choose') chooseAnother();
+    else if(a==='next') nextChallenge();
+  });
+  $('#resetDialog').addEventListener('click',(e)=>{
+    const b=e.target.closest('[data-action]'); if(!b) return;
+    if(b.dataset.action==='cancel-reset') closeReset();
+    if(b.dataset.action==='confirm-reset') confirmReset();
+  });
+
+  // ----- Join view -----
+  const joinState = { kind:'inner', dirty:false, status:'idle', many:false };
+  const JD = {
+    inner:{label:'Inner',kindLine:'Join · inner · 2 inputs',sub:'inner · customer_id',output:'153',matched:'single'},
+    left:{label:'Left',kindLine:'Join · left · 2 inputs',sub:'left · customer_id',output:'400',matched:'single'},
+    right:{label:'Right',kindLine:'Join · right · 2 inputs',sub:'right · customer_id',output:'180',matched:'both'},
+    full:{label:'Full',kindLine:'Join · full outer · 2 inputs',sub:'full · customer_id',output:'427',matched:'both'}
+  };
+  function joinStats(kind){
+    const d=JD[kind];
+    const outputLabel = kind==='right'?'Output rows (all right)':kind==='full'?'Output rows (both sides)':'Output rows (actual)';
+    let out = `<div class="jstats">
+      <div class="jstat"><span class="k">Left rows</span><span class="v">400</span></div>
+      <div class="jstat"><span class="k">Right rows</span><span class="v">180</span></div>`;
+    if(d.matched==='single') out += `<div class="jstat"><span class="k">Matched rows</span><span class="v">153</span></div>`;
+    else out += `<div class="jstat"><span class="k">Matched left</span><span class="v">153</span></div><div class="jstat"><span class="k">Matched right</span><span class="v">153</span></div>`;
+    out += `<div class="jstat"><span class="k">Unmatched left</span><span class="v">247</span></div>
+      <div class="jstat"><span class="k">Unmatched right</span><span class="v">27</span></div>
+      <div class="jstat"><span class="k">Duplicate key groups L / R</span><span class="v">${joinState.many?'12 / 4':'0 / 0'}</span></div>
+      <div class="jstat wide"><span class="k">${outputLabel}</span><span class="v">${d.output}</span></div></div>`;
+    return out;
+  }
+  function joinHelper(kind){
+    if(kind==='right') return `<div class="hintline"><b>Right join keeps every row from the right input.</b> 27 right-only rows get NULL left columns. Left columns become nullable.</div>`;
+    if(kind==='full') return `<div class="hintline"><b>Full outer join keeps every row from both inputs.</b> 153 matched + 247 left-only + 27 right-only = 427 rows. Every output column becomes nullable.</div>`;
+    return '';
+  }
+  function joinWarning(){
+    if(!joinState.many) return '';
+    return `<div class="banner warn"><span>!</span><div><b>Many-to-many warning · example state</b>At least one key matches multiple rows on both sides; output can expand beyond both inputs.${joinState.kind==='right'||joinState.kind==='full'?' Applies to right and full joins too.':''}</div></div>`;
+  }
+  function joinFormula(kind){
+    if(kind==='right') return `<div class="help">Output = matched pairs + unmatched right. Duplicate keys can make matched pairs exceed matched right rows.</div>`;
+    if(kind==='full') return `<div class="help">Output = matched pairs + unmatched left + unmatched right. Duplicate keys can make matched pairs exceed matched left or right rows.</div>`;
+    return '';
+  }
+  function joinBanner(){
+    if(joinState.dirty) return `<div class="banner info"><span>◌</span><div><b>Unapplied changes</b>Preview them on the input, or Apply. Nothing has run.</div></div>`;
+    if(joinState.status==='preview') return `<div class="banner info"><span>◌</span><div><b>Preview only · nothing has run.</b> Apply commits the configuration; Run produces the result.</div></div>`;
+    if(joinState.status==='applied') return `<div class="banner warn"><span>▲</span><div><b>Applied — run to update.</b> The step and downstream are stale.</div></div>`;
+    if(joinState.status==='run') return `<div class="banner ok"><span>✓</span><div><b>Run completed.</b> Exact diagnostics below.</div></div>`;
+    return `<div class="banner info"><span>◌</span><div><b>Last completed result shown.</b> Change the join type to stage a draft.</div></div>`;
+  }
+  function renderJoin(){
+    const kind=joinState.kind, d=JD[kind];
+    $('#joinSidebar').innerHTML = `<div class="side-sec"><div class="side-head">Data Sources <span class="count">2</span></div>
+      <div class="src"><div class="l1">orders_400.csv</div><div class="l2">400 × 12 · 96 KB</div></div>
+      <div class="src"><div class="l1">customers.csv</div><div class="l2">180 × 8 · 42 KB</div></div></div>
+      <div class="side-sec outline"><div class="side-head">Flow Outline <span class="count">4</span></div>
+      <div class="orow"><span class="num">1</span><span class="og">▸</span><span class="txt">orders_400.csv</span><span class="st ok">400 × 12</span></div>
+      <div class="orow"><span class="num">2</span><span class="og">▸</span><span class="txt">customers.csv</span><span class="st ok">180 × 8</span></div>
+      <div class="orow sel"><span class="num">3</span><span class="og">◆</span><span class="txt">Join customers</span><span class="st ok">${d.output} × 19</span></div>
+      <div class="orow"><span class="num">4</span><span class="og">▸</span><span class="txt">Output</span><span class="st ok">${d.output} × 19</span></div></div>
+      <div class="side-foot">Source files are never overwritten. Export writes a new file.</div>`;
+    $('#joinCanvas').innerHTML = `<div class="grid"></div><div class="chain">
+      ${node('orders_400.csv','Input · 400 rows','400 × 12','var(--node-input)')}<span class="edgeh"></span>
+      ${node('customers.csv','Input · 180 rows','180 × 8','var(--node-input)')}<span class="edgeh"></span>
+      ${node('Join customers','Join · '+kind,d.output+' × 19','var(--node-join)',{sel:true})}<span class="edgeh"></span>
+      ${node('Output','joined.csv',d.output+' × 19','var(--node-output)')}</div>
+      <div class="canvas-note">Click a node to configure · drag from a port to connect</div><div class="zoom">100%</div>`;
+    $('#joinInspector').innerHTML = `<div class="ih"><div class="r"><h3>Join customers</h3><span class="icon-btn" title="Learn">◕</span></div><div class="kind">${d.kindLine}</div></div>
+      <div class="tabs"><span class="tab sel">Config</span><span class="tab">Preview</span><span class="tab">Diagnostics</span></div>
+      <div class="body">${joinBanner()}<div class="sec">Inputs</div>
+        <div class="icards"><div class="icard"><div class="pl">Input 1 · left</div><div class="nm">orders_400.csv</div><div class="mt">400 × 12</div><div class="st"><span class="chip ok">succeeded</span></div></div>
+        <div class="icard" style="border-color:color-mix(in srgb,var(--ds-accent) 45%,transparent)"><div class="pl">Input 2 · right</div><div class="nm">customers.csv</div><div class="mt">180 × 8</div><div class="st"><span class="chip ok">succeeded</span></div></div></div>
+        <div class="label">Join type</div>
+        <div class="seg4" role="group" aria-label="Join type">${['inner','left','right','full'].map(k=>`<button type="button" class="${k===kind?'on':''}" aria-pressed="${k===kind}" data-kind="${k}">${JD[k].label}</button>`).join('')}</div>
+        ${joinHelper(kind)}
+        <div class="sec">Diagnostics</div>${joinStats(kind)}${joinWarning()}${joinFormula(kind)}
+        <label class="note" style="display:flex;gap:5px;align-items:center"><input type="checkbox" data-join="many" ${joinState.many?'checked':''}> Prototype only · duplicate keys example</label>
+        <div class="hintline">${kind==='right'||kind==='full'?'NULL keys never match. A NULL key row is kept as unmatched on its side.':'NULL keys never match. Rows with a NULL key count as unmatched on both sides.'}</div>
+      </div>
+      <div class="foot"><button class="btn small" data-join="preview">Preview join</button><span class="grow"></span><button class="btn small" data-join="apply">Apply</button><button class="btn small primary" data-join="run">▶ Run</button></div>`;
+  }
+  $('#joinApp').addEventListener('click',(e)=>{
+    const k=e.target.closest('[data-kind]');
+    if(k){
+      joinState.kind=k.dataset.kind; joinState.dirty=true;
+      renderJoin(); announce(`Join type ${JD[k.dataset.kind].label}${k.dataset.kind==='right'?' outer':k.dataset.kind==='full'?' outer':''}. ${k.dataset.kind==='right'?'Right join keeps every row from the right input.':k.dataset.kind==='full'?'Full outer join keeps every row from both inputs.':''}`.trim());
+      return;
+    }
+    const j=e.target.closest('[data-join]');
+    if(j && j.dataset.join!=='many'){
+      if(j.dataset.join==='preview'){ joinState.dirty=false; joinState.status='preview'; }
+      if(j.dataset.join==='apply'){ joinState.dirty=false; joinState.status='applied'; }
+      if(j.dataset.join==='run'){ joinState.dirty=false; joinState.status='run'; }
+      renderJoin();
+    }
+  });
+  $('#joinApp').addEventListener('change',(e)=>{
+    const c=e.target.closest('[data-join="many"]'); if(!c) return;
+    joinState.many=c.checked; renderJoin(); announce(joinState.many?'Duplicate key example enabled for the prototype.':'Duplicate key example disabled.');
+  });
+  $('#joinApp').addEventListener('keydown',(e)=>{
+    if(!['ArrowLeft','ArrowRight'].includes(e.key)) return;
+    const order=['inner','left','right','full']; let i=order.indexOf(joinState.kind);
+    i=(i+(e.key==='ArrowRight'?1:-1)+4)%4; e.preventDefault();
+    joinState.kind=order[i]; joinState.dirty=true; renderJoin();
+    const btn=$(`#joinInspector [data-kind="${order[i]}"]`); if(btn) btn.focus();
+  });
+
+  // ----- doc controls -----
+  const html=document.documentElement;
+  $('#themeBtn').addEventListener('click',()=>{
+    const dark=html.getAttribute('data-theme')==='dark'; html.setAttribute('data-theme',dark?'light':'dark');
+    $('#themeBtn').textContent=dark?'Dark theme':'Light theme';
+  });
+  $('#widthBtn').addEventListener('click',()=>{
+    const min=$('#challengeApp').classList.contains('min');
+    for(const id of ['#challengeApp','#joinApp']) $(id).classList.toggle('min',!min);
+    $('#widthBtn').textContent=min?'1100 px':'1280 px';
+  });
+  $('#simSelect').addEventListener('change',(e)=>{ state.simulate=e.target.value; });
+  $('#resetDemoBtn').addEventListener('click',()=>{
+    if(state.timer) clearTimeout(state.timer);
+    Object.assign(state,{open:false,active:null,phase:'empty',hints:0,collapsed:false,lastResult:null});
+    joinState.kind='inner'; joinState.dirty=false; joinState.status='idle'; joinState.many=false;
+    closeReset(); renderChallenges(); renderJoin();
+    announce('Prototype reset.');
+  });
+  $$('.view-nav [data-view]').forEach(b=>b.addEventListener('click',()=>{
+    $$('.view-nav [data-view]').forEach(x=>{x.classList.toggle('sel',x===b); if(x===b)x.setAttribute('aria-current','page'); else x.removeAttribute('aria-current');});
+    const v=b.dataset.view;
+    $('#challengeView').hidden=v!=='challenges'; $('#joinView').hidden=v!=='join';
+    if(v==='join'){ renderJoin(); announce('Join selector view.'); }
+  }));
+  document.addEventListener('keydown',(e)=>{
+    if((e.metaKey||e.ctrlKey)&&e.shiftKey&&e.key.toLowerCase()==='g'){ e.preventDefault(); state.open?closePanel():openPanel(); return; }
+    if(e.key!=='Escape') return;
+    if(!$('#resetDialog').hidden){ closeReset(); state.focus='[data-action="reset"]'; renderChallenges(); return; }
+    if(state.open && $('#chTray').contains(document.activeElement)){ closePanel(); }
+  });
+
+  renderChallenges(); renderJoin();
+})();
+</script>
+</body>
+</html>

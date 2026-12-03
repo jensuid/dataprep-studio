@@ -1,0 +1,2107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DataPrep Studio — P5 addendum wireframes (Guided Challenges + Right/Full join)</title>
+<style>
+:root{
+  --ds-background:#ECECEC; --ds-surface:#FFFFFF; --ds-surface-elevated:#FFFFFF;
+  --ds-surface-muted:#F5F5F5; --ds-border:#D9D9D9;
+  --ds-text-primary:#1D1D1F; --ds-text-secondary:#5F5F64; --ds-text-tertiary:#98989D;
+  --ds-accent:#007AFF; --ds-accent-text:#0062CC; --ds-accent-control:#0064D2; --ds-accent-contrast:#FFFFFF;
+  --ds-success:#34C759; --ds-warning:#FF9500; --ds-error:#FF3B30;
+  --ds-success-text:#1A6B2B; --ds-warning-text:#8F5200; --ds-error-text:#C21F14;
+  --ds-accent-muted:rgba(0,122,255,.12);
+  --node-input:#30B0C7; --node-filter:#FF9500; --node-select:#AF52DE; --node-string:#00C7BE;
+  --node-null:#FFCC00; --node-dedupe:#5E5CE6; --node-type:#FF2D55; --node-split:#A2845E;
+  --node-join:#32ADE6; --node-union:#41B7E8; --node-output:#34C759;
+  --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; --space-5:24px; --space-6:32px;
+  --r-control:4px; --r-card:6px; --r-panel:10px; --r-pill:999px;
+  --shadow:0 1px 3px rgba(0,0,0,.10);
+  --control-h:22px; --toolbar-h:52px; --sidebar-w:240px; --inspector-w:320px;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,monospace;
+}
+.frame[data-theme="dark"]{
+  --ds-background:#1E1E1E; --ds-surface:#262626; --ds-surface-elevated:#2C2C2C;
+  --ds-surface-muted:#333333; --ds-border:#3A3A3A;
+  --ds-text-primary:#F2F2F2; --ds-text-secondary:#A8A8AD; --ds-text-tertiary:#7C7C81;
+  --ds-accent:#0A84FF; --ds-accent-text:#5CB0FF; --ds-accent-control:#0069E0; --ds-accent-contrast:#FFFFFF;
+  --ds-success:#30D158; --ds-warning:#FF9F0A; --ds-error:#FF453A;
+  --ds-success-text:#7BE39A; --ds-warning-text:#FFC46E; --ds-error-text:#FF8F88;
+  --ds-accent-muted:rgba(10,132,255,.22);
+  --node-input:#6AC4DC; --node-filter:#FF9F0A; --node-select:#BF5AF2; --node-string:#66E0DA;
+  --node-null:#FFD60A; --node-dedupe:#7D7AFF; --node-type:#FF375F; --node-split:#AC8E68;
+  --node-join:#64D2FF; --node-union:#70D7FF; --node-output:#30D158;
+  --shadow:0 1px 3px rgba(0,0,0,.40);
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;padding:24px 24px 64px;background:var(--ds-background);color:var(--ds-text-primary);
+  font-family:var(--font);font-size:13px;line-height:1.35;-webkit-font-smoothing:antialiased}
+.mono{font-family:var(--mono);font-size:12px}
+.wrap{max-width:1360px;margin:0 auto}
+.doc-head{display:flex;gap:16px;align-items:flex-start;border-bottom:1px solid var(--ds-border);padding-bottom:16px}
+.doc-head h1{font-size:20px;margin:0 0 4px;letter-spacing:-.01em}
+.doc-head p{margin:0;color:var(--ds-text-secondary);max-width:920px}
+.meta{margin-top:6px;font-size:11px;color:var(--ds-text-secondary)}
+.spacer,.grow{flex:1}
+.pill{display:inline-flex;align-items:center;gap:6px;border:1px dashed var(--ds-warning-text);
+  color:var(--ds-warning-text);background:color-mix(in srgb,var(--ds-warning) 12%,transparent);
+  padding:5px 9px;border-radius:var(--r-pill);font-size:11px;font-weight:600;white-space:nowrap}
+.btn{font:inherit;font-size:13px;min-height:24px;padding:0 10px;border-radius:var(--r-control);
+  border:1px solid var(--ds-border);background:var(--ds-surface);color:var(--ds-text-primary);cursor:pointer}
+.btn.primary{background:var(--ds-accent-control);border-color:var(--ds-accent-control);color:var(--ds-accent-contrast);font-weight:600}
+.btn.small{min-height:24px;font-size:11px;padding:0 8px}
+.btn[disabled]{opacity:.55;cursor:not-allowed}
+:focus-visible{outline:2px solid var(--ds-accent);outline-offset:1px}
+h2.caption{font-size:12px;font-weight:600;letter-spacing:.02em;text-transform:uppercase;color:var(--ds-text-secondary);margin:28px 0 8px}
+.legend{display:flex;flex-wrap:wrap;gap:14px;align-items:center;font-size:11px;color:var(--ds-text-secondary);
+  border:1px solid var(--ds-border);border-radius:var(--r-card);padding:8px 10px;background:var(--ds-surface)}
+.sw{width:10px;height:10px;border-radius:2px;display:inline-block;margin-right:4px;vertical-align:-1px}
+.screen{margin:0 0 44px;scroll-margin-top:16px}
+.screen-head{display:flex;gap:12px;align-items:baseline;margin-bottom:8px;flex-wrap:wrap}
+.screen-num{font-family:var(--mono);font-size:12px;color:var(--ds-text-secondary);border:1px solid var(--ds-border);
+  border-radius:var(--r-pill);padding:2px 7px;background:var(--ds-surface);white-space:nowrap}
+.screen-head h2{font-size:16px;margin:0;letter-spacing:-.012em}
+.screen-head .purpose{color:var(--ds-text-secondary);font-size:11px;margin-left:4px;max-width:900px}
+.frame-wrap{overflow-x:auto;padding-bottom:6px}
+.frame{width:1280px;height:820px;display:flex;flex-direction:column;background:var(--ds-background);
+  border:1px solid var(--ds-border);border-radius:var(--r-panel);overflow:hidden;box-shadow:var(--shadow);position:relative}
+.frame.min{width:1100px;height:700px}
+figcaption{font-size:11px;color:var(--ds-text-secondary);margin-top:6px;max-width:1280px}
+figcaption b{color:var(--ds-text-primary)}
+figcaption .sep{color:var(--ds-text-tertiary);margin:0 4px}
+/* toolbar */
+.tb{height:var(--toolbar-h);flex:none;display:flex;align-items:center;gap:8px;padding:0 12px;
+  background:var(--ds-surface);border-bottom:1px solid var(--ds-border)}
+.tb .title{font-size:16px;font-weight:600;white-space:nowrap}
+.tb .save{font-size:11px;color:var(--ds-text-secondary);white-space:nowrap}
+.tb .div{width:1px;height:22px;background:var(--ds-border)}
+.tb-btn{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 9px;border:1px solid var(--ds-border);
+  border-radius:var(--r-control);background:var(--ds-surface);font-size:12px;white-space:nowrap}
+.tb-btn.primary{background:var(--ds-accent-control);border-color:var(--ds-accent-control);color:var(--ds-accent-contrast);font-weight:600}
+.icon-btn{width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;border:0;
+  background:transparent;border-radius:var(--r-control);color:var(--ds-text-secondary);cursor:pointer;font:inherit}
+.icon-btn.on{background:var(--ds-accent-muted);color:var(--ds-accent-text)}
+.tb-status{font-size:11px;padding:3px 7px;border:1px solid var(--ds-border);border-radius:var(--r-pill);color:var(--ds-text-secondary)}
+/* main regions */
+.main{flex:1;min-height:0;display:flex}
+.side{width:var(--sidebar-w);flex:none;background:var(--ds-surface);border-right:1px solid var(--ds-border);
+  display:flex;flex-direction:column;overflow:hidden}
+.frame.min .side{width:200px}
+.frame.min .tb-status,.frame.min .tb .save{display:none}
+.side-sec{padding:8px 8px 6px}
+.side-head{display:flex;align-items:center;gap:6px;padding:6px 4px 4px;font-size:13px;font-weight:600}
+.side-head .count{font-family:var(--mono);font-size:12px;color:var(--ds-text-secondary);font-weight:400}
+.flag{margin-left:auto;width:24px;height:24px;border:1px solid var(--ds-border);border-radius:var(--r-control);
+  background:var(--ds-surface);color:var(--ds-text-secondary);display:inline-flex;align-items:center;justify-content:center;
+  font-size:12px;position:relative;cursor:pointer;font-family:var(--font)}
+.flag.on{background:var(--ds-accent-muted);border-color:color-mix(in srgb,var(--ds-accent) 40%,var(--ds-border));color:var(--ds-accent-text)}
+.flag .dot{position:absolute;right:2px;top:2px;width:5px;height:5px;border-radius:50%;background:var(--ds-warning)}
+.src{display:flex;flex-direction:column;gap:2px;padding:5px 8px;border-radius:var(--r-control)}
+.src .l1{display:flex;align-items:center;gap:6px;font-size:13px}
+.src .l2{font-family:var(--mono);font-size:12px;color:var(--ds-text-secondary)}
+.outline{padding:0 8px 8px;overflow:auto}
+.orow{display:flex;align-items:center;gap:6px;padding:5px 8px;border-radius:var(--r-control);font-size:13px;
+  border:0;background:transparent;width:100%;text-align:left;color:var(--ds-text-primary);cursor:pointer}
+.orow.sel{background:var(--ds-accent-muted)}
+.orow .num{font-family:var(--mono);font-size:12px;color:var(--ds-text-secondary);width:12px}
+.orow .og{width:14px;flex:none;text-align:center;color:var(--ds-text-secondary)}
+.orow .txt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.orow .st{font-family:var(--mono);font-size:12px;color:var(--ds-text-secondary);white-space:nowrap}
+.orow .st.ok{color:var(--ds-success-text)} .orow .st.warn{color:var(--ds-warning-text)}
+.orow .st.err{color:var(--ds-error-text)}
+.side-foot{margin-top:auto;padding:8px;border-top:1px solid var(--ds-border);font-size:11px;color:var(--ds-text-secondary)}
+/* canvas */
+.canv{flex:1;min-width:0;position:relative;background:var(--ds-surface-muted);overflow:hidden}
+.grid{position:absolute;inset:0;background-image:radial-gradient(var(--ds-border) 1px,transparent 1px);
+  background-size:16px 16px;opacity:.45}
+.chain{position:absolute;left:8px;right:8px;top:50%;transform:translateY(-50%);display:flex;align-items:center;justify-content:center}
+.node{width:168px;height:72px;flex:0 0 168px;background:var(--ds-surface);border:1px solid var(--ds-border);
+  border-radius:var(--r-card);box-shadow:var(--shadow);padding:7px 8px 6px 12px;position:relative;overflow:hidden}
+.frame.min .node{width:140px;height:64px;flex-basis:140px;padding:6px 6px 5px 10px}
+.node .bar{position:absolute;left:0;top:0;bottom:0;width:3px;border-radius:var(--r-card) 0 0 var(--r-card)}
+.node .h{display:flex;align-items:center;gap:6px;padding-right:44px}
+.node .ico{font-size:12px;width:14px;text-align:center;flex:none;color:var(--ds-text-secondary)}
+.node .t{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.node .s{font-size:11px;color:var(--ds-text-secondary);margin:2px 0 0 20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.node .f{font-family:var(--mono);font-size:12px;color:var(--ds-text-secondary);margin:1px 0 0 20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.node .badge{position:absolute;right:5px;top:5px;display:inline-flex;align-items:center;gap:3px;font-size:11px;
+  color:var(--ds-text-secondary);background:var(--ds-surface);padding:1px 3px;border-radius:var(--r-control);white-space:nowrap}
+.node .badge.ok{color:var(--ds-success-text)} .node .badge.warn{color:var(--ds-warning-text)}
+.node .badge.err{color:var(--ds-error-text)}
+.node.sel{border:2px solid var(--ds-accent);background:var(--ds-accent-muted);box-shadow:none}
+.node.neutral .bar{background:var(--ds-text-secondary)}
+.node.neutral .ico{color:var(--ds-text-secondary)}
+.edgeh{width:14px;height:1px;background:var(--ds-text-secondary);opacity:.6;position:relative;flex:none}
+.edgeh:after{content:"";position:absolute;right:-1px;top:-2.5px;border-left:4px solid var(--ds-text-secondary);
+  border-top:3px solid transparent;border-bottom:3px solid transparent;opacity:.8}
+.frame.min .edgeh{width:9px}
+.canvas-note{position:absolute;left:12px;bottom:9px;font-size:11px;color:var(--ds-text-secondary)}
+.zoom{position:absolute;right:12px;bottom:9px;border:1px solid var(--ds-border);border-radius:var(--r-control);
+  background:var(--ds-surface);font-family:var(--mono);font-size:12px;color:var(--ds-text-secondary);padding:2px 7px}
+/* inspector */
+.insp{width:var(--inspector-w);flex:none;background:var(--ds-surface);border-left:1px solid var(--ds-border);
+  display:flex;flex-direction:column;overflow:hidden}
+.frame.min .insp{width:280px}
+.ih{padding:9px 12px 7px;border-bottom:1px solid var(--ds-border)}
+.ih .r{display:flex;align-items:center;gap:6px}
+.ih h3{font-size:16px;margin:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ih .kind{font-size:11px;color:var(--ds-text-secondary);margin-top:2px}
+.tabs{display:flex;gap:2px;padding:0 8px;border-bottom:1px solid var(--ds-border);align-items:center}
+.tab{font:inherit;font-size:13px;padding:6px 7px 5px;border:0;background:transparent;color:var(--ds-text-secondary);
+  cursor:pointer;border-bottom:2px solid transparent}
+.tab.sel{color:var(--ds-accent-text);border-bottom-color:var(--ds-accent);font-weight:600}
+.tab .n{font-family:var(--mono);font-size:11px;color:var(--ds-text-secondary);margin-left:3px}
+.body{flex:1;overflow:auto;padding:9px 12px}
+.foot{flex:none;border-top:1px solid var(--ds-border);padding:7px 12px;display:flex;align-items:center;gap:6px;background:var(--ds-surface)}
+.foot .grow{flex:1}
+.banner{display:flex;gap:7px;padding:6px 8px;border-radius:var(--r-card);border:1px solid transparent;font-size:11px;margin-bottom:7px}
+.banner.warn{background:color-mix(in srgb,var(--ds-warning) 12%,transparent);border-color:color-mix(in srgb,var(--ds-warning) 35%,transparent);color:var(--ds-warning-text)}
+.banner.info{background:var(--ds-accent-muted);border-color:color-mix(in srgb,var(--ds-accent) 30%,transparent);color:var(--ds-accent-text)}
+.banner.err{background:color-mix(in srgb,var(--ds-error) 12%,transparent);border-color:color-mix(in srgb,var(--ds-error) 35%,transparent);color:var(--ds-error-text)}
+.banner.ok{background:color-mix(in srgb,var(--ds-success) 12%,transparent);border-color:color-mix(in srgb,var(--ds-success) 35%,transparent);color:var(--ds-success-text)}
+.banner b{display:block;font-weight:600}
+.sec{font-size:12px;font-weight:600;margin:9px 0 4px}
+.sec:first-child{margin-top:0}
+.help{font-size:11px;color:var(--ds-text-secondary);margin:-1px 0 5px}
+.label{font-size:11px;color:var(--ds-text-secondary);margin-bottom:2px}
+.input{height:22px;border:1px solid var(--ds-border);border-radius:var(--r-control);background:var(--ds-surface);
+  display:flex;align-items:center;padding:0 7px;font-size:13px;gap:4px;margin-bottom:6px}
+.input .chev{margin-left:auto;color:var(--ds-text-secondary);font-size:11px}
+.input.focus{outline:2px solid var(--ds-accent);outline-offset:1px}
+.icards{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:7px}
+.icard{border:1px solid var(--ds-border);border-radius:var(--r-card);padding:6px;background:var(--ds-surface)}
+.icard .pl{font-size:11px;color:var(--ds-text-secondary)}
+.icard .nm{font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.icard .mt{font-family:var(--mono);font-size:12px;color:var(--ds-text-secondary)}
+.icard .st{margin-top:2px}
+.seg4{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--ds-border);border-radius:var(--r-control);overflow:hidden;margin-bottom:6px}
+.seg4 span{display:flex;align-items:center;justify-content:center;min-height:24px;font-size:11px;color:var(--ds-text-secondary);
+  border-right:1px solid var(--ds-border);background:var(--ds-surface)}
+.seg4 span:last-child{border-right:0}
+.seg4 span.on{background:var(--ds-accent-muted);color:var(--ds-accent-text);font-weight:600}
+.seg4 span.focus{outline:2px solid var(--ds-accent);outline-offset:-2px}
+.keypair{display:flex;align-items:center;gap:4px;padding:4px 6px;border:1px solid var(--ds-border);
+  border-radius:var(--r-control);font-family:var(--mono);font-size:12px;margin-bottom:6px;background:var(--ds-surface)}
+.keypair .eq{color:var(--ds-text-secondary)}
+.hintline{font-size:11px;color:var(--ds-text-secondary);border-left:2px solid var(--ds-border);padding-left:6px;margin:6px 0}
+.hintline b{color:var(--ds-text-primary)}
+.jstats{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:6px 0}
+.jstat{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:2px 5px;border:1px solid var(--ds-border);
+  border-radius:var(--r-control);background:var(--ds-surface);min-height:24px}
+.jstat .k{font-size:11px;color:var(--ds-text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jstat .v{font-family:var(--mono);font-size:12px;white-space:nowrap}
+.jstat.wide{grid-column:1/-1;background:color-mix(in srgb,var(--ds-accent) 7%,var(--ds-surface))}
+.kpis{display:flex;align-items:center;gap:8px;padding:6px 8px;background:var(--ds-surface-muted);
+  border:1px solid var(--ds-border);border-radius:var(--r-card);margin-bottom:7px}
+.kpi .v{font-family:var(--mono);font-size:12px;display:block}
+.kpi .l{font-size:11px;color:var(--ds-text-secondary)}
+.note{font-size:11px;color:var(--ds-text-secondary);margin-top:4px}
+/* tray */
+.tray{flex:none;background:var(--ds-surface);border-top:1px solid var(--ds-border);display:flex;flex-direction:column;min-height:0}
+.gc-head{height:32px;flex:none;display:flex;align-items:center;gap:7px;padding:0 10px;border-bottom:1px solid var(--ds-border)}
+.gc-head .flag2{width:18px;height:18px;display:inline-flex;align-items:center;justify-content:center;color:var(--ds-accent-text);font-size:12px}
+.gc-head b{font-size:12px;white-space:nowrap}
+.gc-head .p{font-family:var(--mono);font-size:12px;color:var(--ds-text-secondary);white-space:nowrap}
+.gc-head .title{font-size:11px;color:var(--ds-text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:280px}
+.gc-btn{height:24px;padding:0 7px;border:1px solid var(--ds-border);border-radius:var(--r-control);background:var(--ds-surface);
+  color:var(--ds-text-primary);font:inherit;font-size:11px;white-space:nowrap;display:inline-flex;align-items:center;gap:4px}
+.gc-btn.primary{background:var(--ds-accent-control);border-color:var(--ds-accent-control);color:var(--ds-accent-contrast);font-weight:600}
+.gc-btn[disabled]{opacity:.55}
+.gc-icon{width:24px;height:24px;border:0;background:transparent;color:var(--ds-text-secondary);border-radius:var(--r-control);
+  display:inline-flex;align-items:center;justify-content:center;font:inherit;font-size:12px}
+.gc-body{height:196px;overflow:auto;border-top:0}
+.tray.result .gc-body{height:290px}
+.tray.empty .gc-body{height:228px}
+.frame.min .gc-body{height:245px}
+.frame.collapsed .gc-body{display:none}
+.frame.collapsed .gc-head{border-bottom:0}
+.gc-cols{display:grid;grid-template-columns:1.02fr 1.18fr .8fr;gap:10px;padding:9px 12px}
+.frame.min .gc-cols{grid-template-columns:1fr 1fr}
+.frame.min .gc-hints{grid-column:1/-1;border-top:1px solid var(--ds-border);padding-top:5px}
+.gc-col{min-width:0}
+.gc-label{font-size:11px;font-weight:600;letter-spacing:.03em;text-transform:uppercase;color:var(--ds-text-secondary);margin:0 0 3px}
+.gc-title{font-size:12px;font-weight:600;margin:0 0 3px}
+.gc-text{font-size:13px;margin:0 0 3px}
+.gc-mono{font-family:var(--mono);font-size:12px;color:var(--ds-text-secondary);margin:0 0 3px}
+.gc-list{margin:0;padding-left:13px;font-size:13px}
+.gc-list li{margin:1px 0}
+.gc-actions{display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin-top:5px}
+.chip{display:inline-flex;align-items:center;gap:4px;height:18px;padding:0 6px;border-radius:var(--r-pill);
+  border:1px solid var(--ds-border);background:var(--ds-surface);font-size:11px;color:var(--ds-text-secondary);white-space:nowrap}
+.chip.ok{color:var(--ds-success-text);border-color:color-mix(in srgb,var(--ds-success) 35%,var(--ds-border))}
+.chip.warn{color:var(--ds-warning-text);border-color:color-mix(in srgb,var(--ds-warning) 35%,var(--ds-border))}
+.chip.err{color:var(--ds-error-text);border-color:color-mix(in srgb,var(--ds-error) 35%,var(--ds-border))}
+.chip.run{color:var(--ds-accent-text);border-color:color-mix(in srgb,var(--ds-accent) 35%,var(--ds-border));background:var(--ds-accent-muted)}
+.crow{display:grid;grid-template-columns:16px 1fr auto;grid-template-areas:"n nm btn" "n ds btn" "n ob btn";column-gap:7px;row-gap:1px;align-items:start;padding:4px 0;
+  border-bottom:1px solid var(--ds-border);font-size:11px}
+.crow .n{grid-area:n}.crow .nm{grid-area:nm}.crow .ds{grid-area:ds}.crow .ob{grid-area:ob}.crow button{grid-area:btn;align-self:center}
+.crow .n{font-family:var(--mono);color:var(--ds-text-secondary)}
+.crow .nm{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.crow .ds{font-family:var(--mono);font-size:11px;color:var(--ds-text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.crow .ob{color:var(--ds-text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.check{display:grid;grid-template-columns:13px 1fr auto;gap:5px;align-items:start;padding:2px 0;border-bottom:1px solid var(--ds-border);font-size:11px}
+.check .ic{font-size:11px;line-height:1.5}
+.check.pass .ic{color:var(--ds-success-text)} .check.fail .ic{color:var(--ds-warning-text)}
+.check .lbl{font-weight:600}
+.check .d{color:var(--ds-text-secondary)}
+.check .res{font-size:11px;white-space:nowrap}
+.check.pass .res{color:var(--ds-success-text)} .check.fail .res{color:var(--ds-warning-text)}
+.hint-item{border:1px solid var(--ds-border);border-radius:var(--r-control);background:var(--ds-surface-muted);
+  padding:5px 6px;font-size:11px;margin-bottom:4px}
+.hint-item.locked{background:var(--ds-surface);color:var(--ds-text-secondary);display:flex;align-items:center;justify-content:space-between;gap:6px}
+.spinner{width:10px;height:10px;border-radius:50%;border:1.5px solid var(--ds-accent);border-right-color:transparent;display:inline-block}
+.gc-target{font-size:11px;color:var(--ds-text-secondary);margin:4px 0}
+.gc-target b{color:var(--ds-text-primary);font-weight:600}
+/* dialog */
+.dialog-wrap{position:absolute;inset:0;background:color-mix(in srgb,var(--ds-text-primary) 26%,transparent);
+  display:flex;align-items:center;justify-content:center;z-index:20}
+.dialog{width:360px;background:var(--ds-surface);border:1px solid var(--ds-border);border-radius:var(--r-panel);
+  box-shadow:var(--shadow);padding:14px}
+.dialog h4{margin:0 0 6px;font-size:13px}
+.dialog p{margin:0 0 10px;font-size:11px;color:var(--ds-text-secondary)}
+.dialog .da{display:flex;justify-content:flex-end;gap:6px}
+/* crops */
+.crop-wrap{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start}
+.crop{width:620px;border:1px solid var(--ds-border);border-radius:var(--r-panel);overflow:hidden;background:var(--ds-surface);box-shadow:var(--shadow)}
+.crop .ch{padding:6px 10px;border-bottom:1px solid var(--ds-border);font-size:11px;font-weight:600;display:flex;justify-content:space-between;align-items:center}
+.crop .cb{padding:10px}
+.crop.small{width:460px}
+.crop .gc-cols{grid-template-columns:1fr 1fr}
+.crop .gc-head{flex-wrap:wrap;height:auto;min-height:32px;padding:4px 8px;row-gap:4px}
+.crop .gc-hints{grid-column:1/-1;border-top:1px solid var(--ds-border);padding-top:5px}
+table.legend{border-collapse:collapse;display:table;width:100%}
+table.legend th{background:var(--ds-surface-muted);font-size:11px;text-transform:uppercase;letter-spacing:.03em;color:var(--ds-text-secondary);border-bottom:1px solid var(--ds-border)}
+table.legend td{border-bottom:1px solid var(--ds-border);font-size:11px}
+.doc-foot{margin-top:16px;font-size:11px;color:var(--ds-text-secondary);display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="doc-head">
+  <div>
+    <h1>P5 Addendum — Wireframes</h1>
+    <p>Guided Challenges panel (P5-006) and Right/Full join selector (P5-007) on the frozen Workspace shell.
+    Every frame uses FROZEN tokens only; Aggregate/Unpivot nodes stay <b>neutral</b> (Q1). This is a static design
+    artifact — no engine call, no screenshot claim.</p>
+    <div class="meta">TASK-P5-DESIGN-2 · <b>DRAFT — NOT FROZEN</b> · baseline <span class="mono">6698773</span> ·
+    companion files: <span class="mono">challenge-content.md</span>, <span class="mono">join-selector.md</span>,
+    <span class="mono">state-inventory.md</span>, <span class="mono">a11y-keyboard.md</span>.</div>
+  </div>
+  <div class="spacer"></div>
+  <span class="pill">DRAFT · not FROZEN</span>
+</header>
+
+<div class="legend" style="margin-top:14px">
+  <span><span class="sw" style="background:var(--node-join)"></span>Join (FROZEN)</span>
+  <span><span class="sw" style="background:var(--node-input)"></span>Input (FROZEN)</span>
+  <span><span class="sw" style="background:var(--node-output)"></span>Output (FROZEN)</span>
+  <span><span class="sw" style="background:var(--ds-text-secondary)"></span>Aggregate/Unpivot neutral (Q1)</span>
+  <span><span class="sw" style="background:color-mix(in srgb,var(--ds-success) 12%,var(--ds-surface));border:1px solid var(--ds-border)"></span>Passed</span>
+  <span><span class="sw" style="background:color-mix(in srgb,var(--ds-warning) 12%,var(--ds-surface));border:1px solid var(--ds-border)"></span>Not yet</span>
+  <span>No proposal color, no new token.</span>
+</div>
+
+<h2 class="caption">Guided Challenges — frames</h2>
+<table class="legend" style="display:table;width:100%;border-collapse:collapse">
+<tr><th style="text-align:left;padding:4px 6px">Frame</th><th style="text-align:left;padding:4px 6px">State</th><th style="text-align:left;padding:4px 6px">What it proves</th></tr>
+<tr><td class="mono" style="padding:4px 6px"><a href="#gc-01">GC-01</a></td><td style="padding:4px 6px">Empty</td><td style="padding:4px 6px">Three curated choices; optional, non-blocking; pending dataset marked.</td></tr>
+<tr><td class="mono" style="padding:4px 6px"><a href="#gc-02">GC-02</a></td><td style="padding:4px 6px">Loading</td><td style="padding:4px 6px">Dataset load; Cancel; workspace still visible.</td></tr>
+<tr><td class="mono" style="padding:4px 6px"><a href="#gc-03">GC-03</a></td><td style="padding:4px 6px">Ready / Not checked</td><td style="padding:4px 6px">Objective, dataset, expected outcome, target, Check; hints 0/3.</td></tr>
+<tr><td class="mono" style="padding:4px 6px"><a href="#gc-04">GC-04</a></td><td style="padding:4px 6px">Running</td><td style="padding:4px 6px">Check in progress; Cancel; no focus steal.</td></tr>
+<tr><td class="mono" style="padding:4px 6px"><a href="#gc-05">GC-05</a></td><td style="padding:4px 6px">Passed</td><td style="padding:4px 6px">Expected→actual check list; Next; Check again.</td></tr>
+<tr><td class="mono" style="padding:4px 6px"><a href="#gc-06">GC-06</a></td><td style="padding:4px 6px">Not yet</td><td style="padding:4px 6px">Failed checks; hint CTA; flow unchanged.</td></tr>
+<tr><td class="mono" style="padding:4px 6px"><a href="#gc-07">GC-07</a></td><td style="padding:4px 6px">Cancelled</td><td style="padding:4px 6px">Cancel outcome; previous result kept.</td></tr>
+<tr><td class="mono" style="padding:4px 6px"><a href="#gc-08">GC-08</a></td><td style="padding:4px 6px">Hints progressive</td><td style="padding:4px 6px">Two hints revealed, third locked; no timer.</td></tr>
+<tr><td class="mono" style="padding:4px 6px"><a href="#gc-09">GC-09</a></td><td style="padding:4px 6px">Reset confirmation</td><td style="padding:4px 6px">User-invoked alert; Cancel default; undo copy.</td></tr>
+<tr><td class="mono" style="padding:4px 6px"><a href="#gc-10">GC-10</a></td><td style="padding:4px 6px">Collapsed</td><td style="padding:4px 6px">32 px header only; canvas height restored.</td></tr>
+<tr><td class="mono" style="padding:4px 6px"><a href="#gc-11">GC-11</a></td><td style="padding:4px 6px">1100×700</td><td style="padding:4px 6px">Two columns + hints full-width; no clipping.</td></tr>
+<tr><td class="mono" style="padding:4px 6px"><a href="#gc-12">GC-12</a></td><td style="padding:4px 6px">Dark, passed</td><td style="padding:4px 6px">Dark tokens; status text+icon; no raw color as text.</td></tr>
+<tr><td class="mono" style="padding:4px 6px"><a href="#gc-13">GC-13</a></td><td style="padding:4px 6px">Challenge 2</td><td style="padding:4px 6px">Join challenge; two inputs; expected 400×19.</td></tr>
+<tr><td class="mono" style="padding:4px 6px"><a href="#gc-14">GC-14</a></td><td style="padding:4px 6px">Challenge 3</td><td style="padding:4px 6px">Unpivot+aggregate challenge; neutral nodes (Q1).</td></tr>
+</table>
+
+<h2 class="caption">Join selector — frames</h2>
+<table class="legend" style="display:table;width:100%;border-collapse:collapse">
+<tr><th style="text-align:left;padding:4px 6px">Frame</th><th style="text-align:left;padding:4px 6px">State</th><th style="text-align:left;padding:4px 6px">What it proves</th></tr>
+<tr><td class="mono" style="padding:4px 6px"><a href="#j-01">J-01</a></td><td style="padding:4px 6px">Inner baseline</td><td style="padding:4px 6px">Inner copy/stats unchanged; only two options added.</td></tr>
+<tr><td class="mono" style="padding:4px 6px"><a href="#j-02">J-02</a></td><td style="padding:4px 6px">Left baseline</td><td style="padding:4px 6px">Left copy/stats unchanged.</td></tr>
+<tr><td class="mono" style="padding:4px 6px"><a href="#j-03">J-03</a></td><td style="padding:4px 6px">Right</td><td style="padding:4px 6px">Right helper, nullability, 8 stats, output 180.</td></tr>
+<tr><td class="mono" style="padding:4px 6px"><a href="#j-04">J-04</a></td><td style="padding:4px 6px">Full</td><td style="padding:4px 6px">Full outer helper, both sides, output 427.</td></tr>
+<tr><td class="mono" style="padding:4px 6px"><a href="#j-05">J-05</a></td><td style="padding:4px 6px">Many-to-many</td><td style="padding:4px 6px">Unchanged warning + right/full note; example labelled.</td></tr>
+<tr><td class="mono" style="padding:4px 6px"><a href="#j-06">J-06</a></td><td style="padding:4px 6px">Right, empty left</td><td style="padding:4px 6px">All right rows kept; NULL left columns.</td></tr>
+<tr><td class="mono" style="padding:4px 6px"><a href="#j-07">J-07</a></td><td style="padding:4px 6px">1100×700 Full</td><td style="padding:4px 6px">4 options + 8 stats fit; footer visible.</td></tr>
+<tr><td class="mono" style="padding:4px 6px"><a href="#j-08">J-08</a></td><td style="padding:4px 6px">Dark Right</td><td style="padding:4px 6px">Dark tokens; NULL/empty distinguished.</td></tr>
+</table>
+
+<h2 class="caption">Edge-state crops</h2>
+<p class="purpose">Crops are evidence for states that do not need a full 1280 frame; all use the same tokens.</p>
+
+
+<section class="screen" id="gc-01">
+  <div class="screen-head"><span class="screen-num">GC-01</span><h2>Empty — three curated challenges</h2><span class="purpose">Panel opened, no challenge active. Three rows, not large cards. The workspace is untouched.</span></div>
+  <div class="frame-wrap"><figure style="margin:0"><div class="frame" role="img" aria-label="Empty — three curated challenges. Panel opened, no challenge active. Three rows, not large cards. The workspace is untouched.">
+<div class="tb">
+  <span class="icon-btn on" title="Sidebar" aria-label="Sidebar">▤</span>
+  <span class="icon-btn on" title="Inspector" aria-label="Inspector">▥</span>
+  <span class="div"></span>
+  <span class="title">Flow — Practice</span>
+  <span class="save">Practice · session only</span>
+  <span class="div"></span>
+  <span class="tb-btn primary">+ Add Data</span>
+  <span class="tb-btn">▸ Add Step</span>
+  <span class="div"></span>
+  <span class="tb-btn">▶ Run</span>
+  <span class="icon-btn" title="Undo" aria-label="Undo">↶</span>
+  <span class="icon-btn" title="Redo" aria-label="Redo">↷</span>
+  <span class="div"></span>
+  <span class="tb-btn">↥ Export</span>
+  <span class="grow"></span>
+  <span class="icon-btn on" title="Learner Mode" aria-label="Learner Mode">◕</span>
+  <span class="tb-status">⌘⇧G Guided challenges</span>
+  <span class="tb-btn">Appearance</span>
+</div><div class="main">
+<nav class="side" aria-label="Data sources and flow outline">
+  <div class="side-sec"><div class="side-head">Data Sources <span class="count">1</span></div><div class="src"><div class="l1">dirty.csv</div><div class="l2">20,000 × 5 · 4.1 MB</div></div></div>
+  <div class="side-sec outline">
+    <div class="side-head">Flow Outline <span class="count">4</span>
+      <button class="flag on" title="Guided challenges" aria-label="Guided challenges"><span class="dot"></span>⚑</button>
+    </div>
+    <div class="orow "><span class="num">1</span><span class="og">▸</span><span class="txt">dirty.csv</span><span class="st ok">20,000 × 5</span></div><div class="orow sel"><span class="num">2</span><span class="og">◆</span><span class="txt">Dedupe orders</span><span class="st ok">19,024 × 5</span></div><div class="orow "><span class="num">3</span><span class="og">▸</span><span class="txt">Clean text</span><span class="st ok">19,024 × 5</span></div><div class="orow "><span class="num">4</span><span class="og">▸</span><span class="txt">Output</span><span class="st ok">19,024 × 5</span></div>
+  </div>
+  <div class="side-foot">Source files are never overwritten. Export writes a new file.</div>
+</nav><div class="canv"><div class="grid"></div><div class="chain"><div class="node">
+  <span class="bar" style="background:var(--node-input)"></span>
+  <div class="h"><span class="ico">▣</span><span class="t">dirty.csv</span></div>
+  <div class="s">Input · 20,000 rows</div>
+  <div class="f">20,000 × 5</div>
+  <span class="badge ok">ok</span>
+</div></div>
+  <div class="canvas-note">Click a node to configure · drag from a port to connect</div><div class="zoom">100%</div></div>
+<aside class="insp" aria-label="Inspector">
+  <div class="ih"><div class="r"><h3>No step selected</h3><span class="icon-btn" title="Learn">◕</span></div>
+    <div class="kind">Select a node to configure it</div></div>
+  <div class="tabs"><span class="tab sel">Config</span><span class="tab">Preview</span><span class="tab">Diagnostics</span></div>
+  <div class="body"><div class="empty" style="border:1px dashed var(--ds-border);border-radius:var(--r-card);padding:12px;text-align:center;font-size:11px;color:var(--ds-text-secondary)"><b>Select a node to configure it.</b><br>The flow outline lists every step.</div></div><div class="foot"><span class="btn small">Revert</span><span class="grow"></span><span class="btn small">Preview changes</span><span class="btn small primary">Apply</span></div>
+</aside></div><div class="tray empty"><div class="gc-head"><span class="flag2">⚑</span><b>Guided challenges</b><span class="p">3 curated challenges</span><span class="grow"></span><button class="gc-btn">Close</button></div><div class="gc-body"><div class="gc-cols" style="grid-template-columns:1fr"><div class="gc-col"><div class="gc-title">Practise on a curated dataset</div>
+<div class="gc-text">Challenges are optional. Starting one replaces the current flow after confirmation; the previous flow stays in undo history.</div><div class="crow"><span class="n">1</span><span class="nm">Clean the retail orders</span><span class="ds">dirty.csv · 20,000 × 5</span><span class="ob">19,024 rows × 5 columns</span><button class="gc-btn primary">Start</button></div><div class="crow"><span class="n">2</span><span class="nm">Match orders to customers</span><span class="ds">orders_400 + customers · 400 × 12 · 180 × 8</span><span class="ob">400 rows × 19 columns</span><button class="gc-btn primary">Start</button></div><div class="crow"><span class="n">3</span><span class="nm">Turn monthly expenses into a tidy table</span><span class="ds">monthly_expenses.csv · 12 × 14</span><span class="ob">144 long rows → 12 rows × 3 columns <span class="chip warn"><span aria-hidden="true">!</span> Dataset pending</span></span><button class="gc-btn primary" disabled title="Needs a 12×14 fixture (Q-C1)">Start</button></div>
+</div></div></div></div></div><figcaption><b>Empty state.</b> Entry flag is active; panel is in-flow; helper explains replacement + undo; C3 dataset is marked pending. The canvas still shows the current input and the inspector still has its footer — nothing is blocked.</figcaption></figure></div>
+</section>
+
+<section class="screen" id="gc-02">
+  <div class="screen-head"><span class="screen-num">GC-02</span><h2>Loading the starting dataset</h2><span class="purpose">Start triggers an asynchronous fixture load; Cancel returns to empty; no flow is replaced until the load succeeds.</span></div>
+  <div class="frame-wrap"><figure style="margin:0"><div class="frame" role="img" aria-label="Loading the starting dataset. Start triggers an asynchronous fixture load; Cancel returns to empty; no flow is replaced until the load succeeds.">
+<div class="tb">
+  <span class="icon-btn on" title="Sidebar" aria-label="Sidebar">▤</span>
+  <span class="icon-btn on" title="Inspector" aria-label="Inspector">▥</span>
+  <span class="div"></span>
+  <span class="title">Flow — Practice</span>
+  <span class="save">Practice · session only</span>
+  <span class="div"></span>
+  <span class="tb-btn primary">+ Add Data</span>
+  <span class="tb-btn">▸ Add Step</span>
+  <span class="div"></span>
+  <span class="tb-btn">▶ Run</span>
+  <span class="icon-btn" title="Undo" aria-label="Undo">↶</span>
+  <span class="icon-btn" title="Redo" aria-label="Redo">↷</span>
+  <span class="div"></span>
+  <span class="tb-btn">↥ Export</span>
+  <span class="grow"></span>
+  <span class="icon-btn on" title="Learner Mode" aria-label="Learner Mode">◕</span>
+  <span class="tb-status">⌘⇧G Guided challenges</span>
+  <span class="tb-btn">Appearance</span>
+</div><div class="main">
+<nav class="side" aria-label="Data sources and flow outline">
+  <div class="side-sec"><div class="side-head">Data Sources <span class="count">1</span></div><div class="src"><div class="l1">dirty.csv</div><div class="l2">20,000 × 5 · 4.1 MB</div></div></div>
+  <div class="side-sec outline">
+    <div class="side-head">Flow Outline <span class="count">4</span>
+      <button class="flag on" title="Guided challenges" aria-label="Guided challenges"><span class="dot"></span>⚑</button>
+    </div>
+    <div class="orow "><span class="num">1</span><span class="og">▸</span><span class="txt">dirty.csv</span><span class="st ok">20,000 × 5</span></div><div class="orow sel"><span class="num">2</span><span class="og">◆</span><span class="txt">Dedupe orders</span><span class="st ok">19,024 × 5</span></div><div class="orow "><span class="num">3</span><span class="og">▸</span><span class="txt">Clean text</span><span class="st ok">19,024 × 5</span></div><div class="orow "><span class="num">4</span><span class="og">▸</span><span class="txt">Output</span><span class="st ok">19,024 × 5</span></div>
+  </div>
+  <div class="side-foot">Source files are never overwritten. Export writes a new file.</div>
+</nav><div class="canv"><div class="grid"></div><div class="chain"><div class="node">
+  <span class="bar" style="background:var(--node-input)"></span>
+  <div class="h"><span class="ico">▣</span><span class="t">dirty.csv</span></div>
+  <div class="s">Input · 20,000 rows</div>
+  <div class="f">20,000 × 5</div>
+  <span class="badge ok">ok</span>
+</div><span class="edgeh"></span><div class="node sel">
+  <span class="bar" style="background:var(--node-dedupe)"></span>
+  <div class="h"><span class="ico">▣</span><span class="t">Dedupe orders</span></div>
+  <div class="s">Dedupe · keep first</div>
+  <div class="f">19,024 × 5</div>
+  <span class="badge ok">ok</span>
+</div><span class="edgeh"></span><div class="node">
+  <span class="bar" style="background:var(--node-output)"></span>
+  <div class="h"><span class="ico">▣</span><span class="t">Output</span></div>
+  <div class="s">orders_clean.csv</div>
+  <div class="f">19,024 × 5</div>
+  <span class="badge ok">ok</span>
+</div></div>
+  <div class="canvas-note">Click a node to configure · drag from a port to connect</div><div class="zoom">100%</div></div>
+<aside class="insp" aria-label="Inspector">
+  <div class="ih"><div class="r"><h3>Dedupe orders</h3><span class="icon-btn" title="Learn">◕</span></div>
+    <div class="kind">Clean · dedupe · selected step</div></div>
+  <div class="tabs"><span class="tab sel">Config</span><span class="tab">Preview</span><span class="tab">Diagnostics</span></div>
+  <div class="body">
+<div class="banner info"><span>◌</span><div><b>Unapplied changes</b>Preview them on the input, or Apply. Nothing has run.</div></div>
+<div class="sec">Deduplicate</div>
+<div class="label">Key column</div><div class="input">id<span class="chev">⌄</span></div>
+<div class="label">Keep</div><div class="input">First occurrence<span class="chev">⌄</span></div>
+<div class="help">976 rows will be removed. The first row for each id is kept.</div>
+<div class="sec">Result</div>
+<div class="kpis"><div class="kpi"><span class="v">20,000 → 19,024</span><span class="l">rows</span></div><div class="kpi"><span class="v">5 → 5</span><span class="l">columns</span></div></div>
+<div class="note">Preview only · nothing has run.</div>
+</div><div class="foot"><span class="btn small">Revert</span><span class="grow"></span><span class="btn small">Preview changes</span><span class="btn small primary">Apply</span></div>
+</aside></div><div class="tray"><div class="gc-head"><span class="flag2">⚑</span><b>Guided challenges</b><span class="p">Challenge 1 of 3</span><span class="chip run"><span aria-hidden="true">◌</span> Loading</span><span class="grow"></span><button class="gc-btn" disabled>Hints (0 of 3)</button><button class="gc-btn" disabled>Change</button><button class="gc-btn" disabled>Reset</button><button class="gc-icon" title="Collapse" aria-label="Collapse">⌄</button><button class="gc-icon" title="Close" aria-label="Close">×</button></div><div class="gc-body"><div class="gc-cols"><div class="gc-col"><div class="gc-label">Objective</div><div class="gc-title">Clean the retail orders</div>
+<div class="gc-text">Turn the messy retail export into a clean table: trim and normalise category, remove duplicate ids, convert num and date, and keep missing values as NULL.</div><div class="gc-label">Starting dataset</div><div class="gc-mono">dirty.csv · 20,000 rows × 5 columns</div>
+</div><div class="gc-col"><div class="gc-label">Expected outcome</div><div class="gc-actions"><span class="spinner"></span><span class="gc-text">Loading dirty.csv…</span><button class="gc-btn">Cancel</button></div><div class="note">The starting dataset is not connected yet.</div></div><div class="gc-col gc-hints"><div class="gc-label">Hints</div><div class="hint-item locked"><span>Hint 1 of 3</span><button class="gc-btn">Show hint 1 of 3</button></div><div class="hint-item locked"><span>Hint 2 of 3</span><button class="gc-btn">Show hint 2 of 3</button></div><div class="hint-item locked"><span>Hint 3 of 3</span><button class="gc-btn">Show hint 3 of 3</button></div><div class="note">Hints are progressive and stay available after a failed check.</div></div></div></div></div></div><figcaption><b>Loading.</b> The panel reports the file being loaded and keeps a Cancel path. The workspace is visible behind the tray; no modal, no spinner over the canvas.</figcaption></figure></div>
+</section>
+
+<section class="screen" id="gc-03">
+  <div class="screen-head"><span class="screen-num">GC-03</span><h2>Ready — objective, dataset, expected outcome</h2><span class="purpose">The default active state: no check yet, hints 0/3, target clearly named.</span></div>
+  <div class="frame-wrap"><figure style="margin:0"><div class="frame" role="img" aria-label="Ready — objective, dataset, expected outcome. The default active state: no check yet, hints 0/3, target clearly named.">
+<div class="tb">
+  <span class="icon-btn on" title="Sidebar" aria-label="Sidebar">▤</span>
+  <span class="icon-btn on" title="Inspector" aria-label="Inspector">▥</span>
+  <span class="div"></span>
+  <span class="title">Flow — Practice</span>
+  <span class="save">Practice · session only</span>
+  <span class="div"></span>
+  <span class="tb-btn primary">+ Add Data</span>
+  <span class="tb-btn">▸ Add Step</span>
+  <span class="div"></span>
+  <span class="tb-btn">▶ Run</span>
+  <span class="icon-btn" title="Undo" aria-label="Undo">↶</span>
+  <span class="icon-btn" title="Redo" aria-label="Redo">↷</span>
+  <span class="div"></span>
+  <span class="tb-btn">↥ Export</span>
+  <span class="grow"></span>
+  <span class="icon-btn on" title="Learner Mode" aria-label="Learner Mode">◕</span>
+  <span class="tb-status">⌘⇧G Guided challenges</span>
+  <span class="tb-btn">Appearance</span>
+</div><div class="main">
+<nav class="side" aria-label="Data sources and flow outline">
+  <div class="side-sec"><div class="side-head">Data Sources <span class="count">1</span></div><div class="src"><div class="l1">dirty.csv</div><div class="l2">20,000 × 5 · 4.1 MB</div></div></div>
+  <div class="side-sec outline">
+    <div class="side-head">Flow Outline <span class="count">4</span>
+      <button class="flag on" title="Guided challenges" aria-label="Guided challenges"><span class="dot"></span>⚑</button>
+    </div>
+    <div class="orow "><span class="num">1</span><span class="og">▸</span><span class="txt">dirty.csv</span><span class="st ok">20,000 × 5</span></div><div class="orow sel"><span class="num">2</span><span class="og">◆</span><span class="txt">Dedupe orders</span><span class="st ok">19,024 × 5</span></div><div class="orow "><span class="num">3</span><span class="og">▸</span><span class="txt">Clean text</span><span class="st ok">19,024 × 5</span></div><div class="orow "><span class="num">4</span><span class="og">▸</span><span class="txt">Output</span><span class="st ok">19,024 × 5</span></div>
+  </div>
+  <div class="side-foot">Source files are never overwritten. Export writes a new file.</div>
+</nav><div class="canv"><div class="grid"></div><div class="chain"><div class="node">
+  <span class="bar" style="background:var(--node-input)"></span>
+  <div class="h"><span class="ico">▣</span><span class="t">dirty.csv</span></div>
+  <div class="s">Input · 20,000 rows</div>
+  <div class="f">20,000 × 5</div>
+  <span class="badge ok">ok</span>
+</div><span class="edgeh"></span><div class="node sel">
+  <span class="bar" style="background:var(--node-dedupe)"></span>
+  <div class="h"><span class="ico">▣</span><span class="t">Dedupe orders</span></div>
+  <div class="s">Dedupe · keep first</div>
+  <div class="f">19,024 × 5</div>
+  <span class="badge ok">ok</span>
+</div><span class="edgeh"></span><div class="node">
+  <span class="bar" style="background:var(--node-output)"></span>
+  <div class="h"><span class="ico">▣</span><span class="t">Output</span></div>
+  <div class="s">orders_clean.csv</div>
+  <div class="f">19,024 × 5</div>
+  <span class="badge ok">ok</span>
+</div></div>
+  <div class="canvas-note">Click a node to configure · drag from a port to connect</div><div class="zoom">100%</div></div>
+<aside class="insp" aria-label="Inspector">
+  <div class="ih"><div class="r"><h3>Dedupe orders</h3><span class="icon-btn" title="Learn">◕</span></div>
+    <div class="kind">Clean · dedupe · selected step</div></div>
+  <div class="tabs"><span class="tab sel">Config</span><span class="tab">Preview</span><span class="tab">Diagnostics</span></div>
+  <div class="body">
+<div class="banner info"><span>◌</span><div><b>Unapplied changes</b>Preview them on the input, or Apply. Nothing has run.</div></div>
+<div class="sec">Deduplicate</div>
+<div class="label">Key column</div><div class="input">id<span class="chev">⌄</span></div>
+<div class="label">Keep</div><div class="input">First occurrence<span class="chev">⌄</span></div>
+<div class="help">976 rows will be removed. The first row for each id is kept.</div>
+<div class="sec">Result</div>
+<div class="kpis"><div class="kpi"><span class="v">20,000 → 19,024</span><span class="l">rows</span></div><div class="kpi"><span class="v">5 → 5</span><span class="l">columns</span></div></div>
+<div class="note">Preview only · nothing has run.</div>
+</div><div class="foot"><span class="btn small">Revert</span><span class="grow"></span><span class="btn small">Preview changes</span><span class="btn small primary">Apply</span></div>
+</aside></div><div class="tray"><div class="gc-head"><span class="flag2">⚑</span><b>Guided challenges</b><span class="p">Challenge 1 of 3</span><span class="chip ">Not checked</span><span class="grow"></span><button class="gc-btn">Hints (0 of 3)</button><button class="gc-btn">Change</button><button class="gc-btn">Reset</button><button class="gc-icon" title="Collapse" aria-label="Collapse">⌄</button><button class="gc-icon" title="Close" aria-label="Close">×</button></div><div class="gc-body"><div class="gc-cols"><div class="gc-col"><div class="gc-label">Objective</div><div class="gc-title">Clean the retail orders</div>
+<div class="gc-text">Turn the messy retail export into a clean table: trim and normalise category, remove duplicate ids, convert num and date, and keep missing values as NULL.</div><div class="gc-label">Starting dataset</div><div class="gc-mono">dirty.csv · 20,000 rows × 5 columns</div>
+</div><div class="gc-col"><div class="gc-label">Expected outcome</div><ul class="gc-list"><li>19,024 rows × 5 columns</li><li>Only apple and banana</li><li>6,394 NULL dates · 1,938 NULL amounts</li></ul><div class="gc-target">Checking: <b>Dedupe orders · 19,024 × 5</b></div><div class="gc-actions"><button class="gc-btn primary">Check result</button></div></div><div class="gc-col gc-hints"><div class="gc-label">Hints</div><div class="hint-item locked"><span>Hint 1 of 3</span><button class="gc-btn">Show hint 1 of 3</button></div><div class="hint-item locked"><span>Hint 2 of 3</span><button class="gc-btn">Show hint 2 of 3</button></div><div class="hint-item locked"><span>Hint 3 of 3</span><button class="gc-btn">Show hint 3 of 3</button></div><div class="note">Hints are progressive and stay available after a failed check.</div></div></div></div></div></div><figcaption><b>Ready.</b> Objective/dataset on the left, expected outcome/check in the middle, hints on the right. The target is <span class='mono'>Dedupe orders · 19,024 × 5</span> so the user knows which result is checked. <b>Check result</b> does not run/apply anything.</figcaption></figure></div>
+</section>
+
+<section class="screen" id="gc-04">
+  <div class="screen-head"><span class="screen-num">GC-04</span><h2>Running the validator</h2><span class="purpose">Check is in progress on a captured result; the workspace can still be configured.</span></div>
+  <div class="frame-wrap"><figure style="margin:0"><div class="frame" role="img" aria-label="Running the validator. Check is in progress on a captured result; the workspace can still be configured.">
+<div class="tb">
+  <span class="icon-btn on" title="Sidebar" aria-label="Sidebar">▤</span>
+  <span class="icon-btn on" title="Inspector" aria-label="Inspector">▥</span>
+  <span class="div"></span>
+  <span class="title">Flow — Practice</span>
+  <span class="save">Practice · session only</span>
+  <span class="div"></span>
+  <span class="tb-btn primary">+ Add Data</span>
+  <span class="tb-btn">▸ Add Step</span>
+  <span class="div"></span>
+  <span class="tb-btn">▶ Run</span>
+  <span class="icon-btn" title="Undo" aria-label="Undo">↶</span>
+  <span class="icon-btn" title="Redo" aria-label="Redo">↷</span>
+  <span class="div"></span>
+  <span class="tb-btn">↥ Export</span>
+  <span class="grow"></span>
+  <span class="icon-btn on" title="Learner Mode" aria-label="Learner Mode">◕</span>
+  <span class="tb-status">⌘⇧G Guided challenges</span>
+  <span class="tb-btn">Appearance</span>
+</div><div class="main">
+<nav class="side" aria-label="Data sources and flow outline">
+  <div class="side-sec"><div class="side-head">Data Sources <span class="count">1</span></div><div class="src"><div class="l1">dirty.csv</div><div class="l2">20,000 × 5 · 4.1 MB</div></div></div>
+  <div class="side-sec outline">
+    <div class="side-head">Flow Outline <span class="count">4</span>
+      <button class="flag on" title="Guided challenges" aria-label="Guided challenges"><span class="dot"></span>⚑</button>
+    </div>
+    <div class="orow "><span class="num">1</span><span class="og">▸</span><span class="txt">dirty.csv</span><span class="st ok">20,000 × 5</span></div><div class="orow sel"><span class="num">2</span><span class="og">◆</span><span class="txt">Dedupe orders</span><span class="st ok">19,024 × 5</span></div><div class="orow "><span class="num">3</span><span class="og">▸</span><span class="txt">Clean text</span><span class="st ok">19,024 × 5</span></div><div class="orow "><span class="num">4</span><span class="og">▸</span><span class="txt">Output</span><span class="st ok">19,024 × 5</span></div>
+  </div>
+  <div class="side-foot">Source files are never overwritten. Export writes a new file.</div>
+</nav><div class="canv"><div class="grid"></div><div class="chain"><div class="node">
+  <span class="bar" style="background:var(--node-input)"></span>
+  <div class="h"><span class="ico">▣</span><span class="t">dirty.csv</span></div>
+  <div class="s">Input · 20,000 rows</div>
+  <div class="f">20,000 × 5</div>
+  <span class="badge ok">ok</span>
+</div><span class="edgeh"></span><div class="node sel">
+  <span class="bar" style="background:var(--node-dedupe)"></span>
+  <div class="h"><span class="ico">▣</span><span class="t">Dedupe orders</span></div>
+  <div class="s">Dedupe · keep first</div>
+  <div class="f">19,024 × 5</div>
+  <span class="badge ok">ok</span>
+</div><span class="edgeh"></span><div class="node">
+  <span class="bar" style="background:var(--node-output)"></span>
+  <div class="h"><span class="ico">▣</span><span class="t">Output</span></div>
+  <div class="s">orders_clean.csv</div>
+  <div class="f">19,024 × 5</div>
+  <span class="badge ok">ok</span>
+</div></div>
+  <div class="canvas-note">Click a node to configure · drag from a port to connect</div><div class="zoom">100%</div></div>
+<aside class="insp" aria-label="Inspector">
+  <div class="ih"><div class="r"><h3>Dedupe orders</h3><span class="icon-btn" title="Learn">◕</span></div>
+    <div class="kind">Clean · dedupe · selected step</div></div>
+  <div class="tabs"><span class="tab sel">Config</span><span class="tab">Preview</span><span class="tab">Diagnostics</span></div>
+  <div class="body">
+<div class="banner info"><span>◌</span><div><b>Unapplied changes</b>Preview them on the input, or Apply. Nothing has run.</div></div>
+<div class="sec">Deduplicate</div>
+<div class="label">Key column</div><div class="input">id<span class="chev">⌄</span></div>
+<div class="label">Keep</div><div class="input">First occurrence<span class="chev">⌄</span></div>
+<div class="help">976 rows will be removed. The first row for each id is kept.</div>
+<div class="sec">Result</div>
+<div class="kpis"><div class="kpi"><span class="v">20,000 → 19,024</span><span class="l">rows</span></div><div class="kpi"><span class="v">5 → 5</span><span class="l">columns</span></div></div>
+<div class="note">Preview only · nothing has run.</div>
+</div><div class="foot"><span class="btn small">Revert</span><span class="grow"></span><span class="btn small">Preview changes</span><span class="btn small primary">Apply</span></div>
+</aside></div><div class="tray"><div class="gc-head"><span class="flag2">⚑</span><b>Guided challenges</b><span class="p">Challenge 1 of 3</span><span class="chip run"><span aria-hidden="true">◌</span> Checking</span><span class="grow"></span><button class="gc-btn" disabled>Hints (0 of 3)</button><button class="gc-btn" disabled>Change</button><button class="gc-btn" disabled>Reset</button><button class="gc-icon" title="Collapse" aria-label="Collapse">⌄</button><button class="gc-icon" title="Close" aria-label="Close">×</button></div><div class="gc-body"><div class="gc-cols"><div class="gc-col"><div class="gc-label">Objective</div><div class="gc-title">Clean the retail orders</div>
+<div class="gc-text">Turn the messy retail export into a clean table: trim and normalise category, remove duplicate ids, convert num and date, and keep missing values as NULL.</div><div class="gc-label">Starting dataset</div><div class="gc-mono">dirty.csv · 20,000 rows × 5 columns</div>
+</div><div class="gc-col"><div class="gc-label">Expected outcome</div><ul class="gc-list"><li>19,024 rows × 5 columns</li><li>Only apple and banana</li><li>6,394 NULL dates · 1,938 NULL amounts</li></ul><div class="gc-target">Checking: <b>Dedupe orders · 19,024 × 5</b></div><div class="gc-actions"><span class="spinner"></span><span class="gc-text">Checking 19,024 rows…</span><button class="gc-btn">Cancel check</button></div></div><div class="gc-col gc-hints"><div class="gc-label">Hints</div><div class="hint-item locked"><span>Hint 1 of 3</span><button class="gc-btn">Show hint 1 of 3</button></div><div class="hint-item locked"><span>Hint 2 of 3</span><button class="gc-btn">Show hint 2 of 3</button></div><div class="hint-item locked"><span>Hint 3 of 3</span><button class="gc-btn">Show hint 3 of 3</button></div><div class="note">Hints are progressive and stay available after a failed check.</div></div></div></div></div></div><figcaption><b>Running.</b> Only the Check area is busy; Cancel is explicit. The panel does not steal focus or block inspector edits. If the result changes mid-check, the outcome becomes <span class='mono'>Check again</span> (CROP-GC16).</figcaption></figure></div>
+</section>
+
+<section class="screen" id="gc-05">
+  <div class="screen-head"><span class="screen-num">GC-05</span><h2>Passed — output checks, not clicks</h2><span class="purpose">All six checks show expected and actual values; the pass is based on the result table.</span></div>
+  <div class="frame-wrap"><figure style="margin:0"><div class="frame" role="img" aria-label="Passed — output checks, not clicks. All six checks show expected and actual values; the pass is based on the result table.">
+<div class="tb">
+  <span class="icon-btn on" title="Sidebar" aria-label="Sidebar">▤</span>
+  <span class="icon-btn on" title="Inspector" aria-label="Inspector">▥</span>
+  <span class="div"></span>
+  <span class="title">Flow — Practice</span>
+  <span class="save">Practice · session only</span>
+  <span class="div"></span>
+  <span class="tb-btn primary">+ Add Data</span>
+  <span class="tb-btn">▸ Add Step</span>
+  <span class="div"></span>
+  <span class="tb-btn">▶ Run</span>
+  <span class="icon-btn" title="Undo" aria-label="Undo">↶</span>
+  <span class="icon-btn" title="Redo" aria-label="Redo">↷</span>
+  <span class="div"></span>
+  <span class="tb-btn">↥ Export</span>
+  <span class="grow"></span>
+  <span class="icon-btn on" title="Learner Mode" aria-label="Learner Mode">◕</span>
+  <span class="tb-status">⌘⇧G Guided challenges</span>
+  <span class="tb-btn">Appearance</span>
+</div><div class="main">
+<nav class="side" aria-label="Data sources and flow outline">
+  <div class="side-sec"><div class="side-head">Data Sources <span class="count">1</span></div><div class="src"><div class="l1">dirty.csv</div><div class="l2">20,000 × 5 · 4.1 MB</div></div></div>
+  <div class="side-sec outline">
+    <div class="side-head">Flow Outline <span class="count">4</span>
+      <button class="flag on" title="Guided challenges" aria-label="Guided challenges"><span class="dot"></span>⚑</button>
+    </div>
+    <div class="orow "><span class="num">1</span><span class="og">▸</span><span class="txt">dirty.csv</span><span class="st ok">20,000 × 5</span></div><div class="orow sel"><span class="num">2</span><span class="og">◆</span><span class="txt">Dedupe orders</span><span class="st ok">19,024 × 5</span></div><div class="orow "><span class="num">3</span><span class="og">▸</span><span class="txt">Clean text</span><span class="st ok">19,024 × 5</span></div><div class="orow "><span class="num">4</span><span class="og">▸</span><span class="txt">Output</span><span class="st ok">19,024 × 5</span></div>
+  </div>
+  <div class="side-foot">Source files are never overwritten. Export writes a new file.</div>
+</nav><div class="canv"><div class="grid"></div><div class="chain"><div class="node">
+  <span class="bar" style="background:var(--node-input)"></span>
+  <div class="h"><span class="ico">▣</span><span class="t">dirty.csv</span></div>
+  <div class="s">Input · 20,000 rows</div>
+  <div class="f">20,000 × 5</div>
+  <span class="badge ok">ok</span>
+</div><span class="edgeh"></span><div class="node sel">
+  <span class="bar" style="background:var(--node-dedupe)"></span>
+  <div class="h"><span class="ico">▣</span><span class="t">Dedupe orders</span></div>
+  <div class="s">Dedupe · keep first</div>
+  <div class="f">19,024 × 5</div>
+  <span class="badge ok">ok</span>
+</div><span class="edgeh"></span><div class="node">
+  <span class="bar" style="background:var(--node-output)"></span>
+  <div class="h"><span class="ico">▣</span><span class="t">Output</span></div>
+  <div class="s">orders_clean.csv</div>
+  <div class="f">19,024 × 5</div>
+  <span class="badge ok">ok</span>
+</div></div>
+  <div class="canvas-note">Click a node to configure · drag from a port to connect</div><div class="zoom">100%</div></div>
+<aside class="insp" aria-label="Inspector">
+  <div class="ih"><div class="r"><h3>Dedupe orders</h3><span class="icon-btn" title="Learn">◕</span></div>
+    <div class="kind">Clean · dedupe · selected step</div></div>
+  <div class="tabs"><span class="tab sel">Config</span><span class="tab">Preview</span><span class="tab">Diagnostics</span></div>
+  <div class="body">
+<div class="banner info"><span>◌</span><div><b>Unapplied changes</b>Preview them on the input, or Apply. Nothing has run.</div></div>
+<div class="sec">Deduplicate</div>
+<div class="label">Key column</div><div class="input">id<span class="chev">⌄</span></div>
+<div class="label">Keep</div><div class="input">First occurrence<span class="chev">⌄</span></div>
+<div class="help">976 rows will be removed. The first row for each id is kept.</div>
+<div class="sec">Result</div>
+<div class="kpis"><div class="kpi"><span class="v">20,000 → 19,024</span><span class="l">rows</span></div><div class="kpi"><span class="v">5 → 5</span><span class="l">columns</span></div></div>
+<div class="note">Preview only · nothing has run.</div>
+</div><div class="foot"><span class="btn small">Revert</span><span class="grow"></span><span class="btn small">Preview changes</span><span class="btn small primary">Apply</span></div>
+</aside></div><div class="tray result"><div class="gc-head"><span class="flag2">⚑</span><b>Guided challenges</b><span class="p">Challenge 1 of 3</span><span class="chip ok"><span aria-hidden="true">✓</span> Passed</span><span class="grow"></span><button class="gc-btn">Hints (0 of 3)</button><button class="gc-btn">Change</button><button class="gc-btn">Reset</button><button class="gc-icon" title="Collapse" aria-label="Collapse">⌄</button><button class="gc-icon" title="Close" aria-label="Close">×</button></div><div class="gc-body"><div class="gc-cols"><div class="gc-col"><div class="gc-label">Objective</div><div class="gc-title">Clean the retail orders</div>
+<div class="gc-text">Turn the messy retail export into a clean table: trim and normalise category, remove duplicate ids, convert num and date, and keep missing values as NULL.</div><div class="gc-label">Starting dataset</div><div class="gc-mono">dirty.csv · 20,000 rows × 5 columns</div>
+</div><div class="gc-col"><div class="gc-label">Expected outcome</div><div class="banner ok"><span>✓</span><div><b>All 6 checks passed.</b> 19,024 rows · 5 columns. This is the exact result.</div></div><div class="check pass"><span class="ic">✓</span><span><span class="lbl">Row count</span> <span class="d">expected 19,024 · actual 19,024</span></span><span class="res">Passed</span></div><div class="check pass"><span class="ic">✓</span><span><span class="lbl">Unique ids</span> <span class="d">expected 19,024 distinct · actual 19,024 distinct</span></span><span class="res">Passed</span></div><div class="check pass"><span class="ic">✓</span><span><span class="lbl">Category values</span> <span class="d">expected apple 14,336 · banana 4,688 · actual apple 14,336 · banana 4,688</span></span><span class="res">Passed</span></div><div class="check pass"><span class="ic">✓</span><span><span class="lbl">Amounts</span> <span class="d">expected decimal · 1,938 NULL · 849,040.38 · actual decimal · 1,938 NULL · 849,040.38</span></span><span class="res">Passed</span></div><div class="check pass"><span class="ic">✓</span><span><span class="lbl">Dates</span> <span class="d">expected date · 6,394 NULL · actual date · 6,394 NULL</span></span><span class="res">Passed</span></div><div class="check pass"><span class="ic">✓</span><span><span class="lbl">Rows kept</span> <span class="d">expected all 19,024 first-occurrence ids · actual all 19,024 first-occurrence ids</span></span><span class="res">Passed</span></div><div class="gc-actions"><button class="gc-btn primary">Next challenge</button><button class="gc-btn">Check again</button></div></div><div class="gc-col gc-hints"><div class="gc-label">Hints</div><div class="hint-item locked"><span>Hint 1 of 3</span><button class="gc-btn">Show hint 1 of 3</button></div><div class="hint-item locked"><span>Hint 2 of 3</span><button class="gc-btn">Show hint 2 of 3</button></div><div class="hint-item locked"><span>Hint 3 of 3</span><button class="gc-btn">Show hint 3 of 3</button></div><div class="note">Hints are progressive and stay available after a failed check.</div></div></div></div></div></div><figcaption><b>Passed.</b> The list is evidence: row count, unique ids, category values, amounts, dates, kept rows. No confetti, no score. <b>Next challenge</b> and <b>Check again</b> are both available.</figcaption></figure></div>
+</section>
+
+<section class="screen" id="gc-06">
+  <div class="screen-head"><span class="screen-num">GC-06</span><h2>Not yet — failed checks, no auto-hint</h2><span class="purpose">A failed check is a warning, not an error; the flow is unchanged and hints stay behind a button.</span></div>
+  <div class="frame-wrap"><figure style="margin:0"><div class="frame" role="img" aria-label="Not yet — failed checks, no auto-hint. A failed check is a warning, not an error; the flow is unchanged and hints stay behind a button.">
+<div class="tb">
+  <span class="icon-btn on" title="Sidebar" aria-label="Sidebar">▤</span>
+  <span class="icon-btn on" title="Inspector" aria-label="Inspector">▥</span>
+  <span class="div"></span>
+  <span class="title">Flow — Practice</span>
+  <span class="save">Practice · session only</span>
+  <span class="div"></span>
+  <span class="tb-btn primary">+ Add Data</span>
+  <span class="tb-btn">▸ Add Step</span>
+  <span class="div"></span>
+  <span class="tb-btn">▶ Run</span>
+  <span class="icon-btn" title="Undo" aria-label="Undo">↶</span>
+  <span class="icon-btn" title="Redo" aria-label="Redo">↷</span>
+  <span class="div"></span>
+  <span class="tb-btn">↥ Export</span>
+  <span class="grow"></span>
+  <span class="icon-btn on" title="Learner Mode" aria-label="Learner Mode">◕</span>
+  <span class="tb-status">⌘⇧G Guided challenges</span>
+  <span class="tb-btn">Appearance</span>
+</div><div class="main">
+<nav class="side" aria-label="Data sources and flow outline">
+  <div class="side-sec"><div class="side-head">Data Sources <span class="count">1</span></div><div class="src"><div class="l1">dirty.csv</div><div class="l2">20,000 × 5 · 4.1 MB</div></div></div>
+  <div class="side-sec outline">
+    <div class="side-head">Flow Outline <span class="count">4</span>
+      <button class="flag on" title="Guided challenges" aria-label="Guided challenges"><span class="dot"></span>⚑</button>
+    </div>
+    <div class="orow "><span class="num">1</span><span class="og">▸</span><span class="txt">dirty.csv</span><span class="st ok">20,000 × 5</span></div><div class="orow sel"><span class="num">2</span><span class="og">◆</span><span class="txt">Dedupe orders</span><span class="st ok">19,024 × 5</span></div><div class="orow "><span class="num">3</span><span class="og">▸</span><span class="txt">Clean text</span><span class="st ok">19,024 × 5</span></div><div class="orow "><span class="num">4</span><span class="og">▸</span><span class="txt">Output</span><span class="st ok">19,024 × 5</span></div>
+  </div>
+  <div class="side-foot">Source files are never overwritten. Export writes a new file.</div>
+</nav><div class="canv"><div class="grid"></div><div class="chain"><div class="node">
+  <span class="bar" style="background:var(--node-input)"></span>
+  <div class="h"><span class="ico">▣</span><span class="t">dirty.csv</span></div>
+  <div class="s">Input · 20,000 rows</div>
+  <div class="f">20,000 × 5</div>
+  <span class="badge ok">ok</span>
+</div><span class="edgeh"></span><div class="node sel">
+  <span class="bar" style="background:var(--node-dedupe)"></span>
+  <div class="h"><span class="ico">▣</span><span class="t">Dedupe orders</span></div>
+  <div class="s">Dedupe · keep first</div>
+  <div class="f">19,024 × 5</div>
+  <span class="badge ok">ok</span>
+</div><span class="edgeh"></span><div class="node">
+  <span class="bar" style="background:var(--node-output)"></span>
+  <div class="h"><span class="ico">▣</span><span class="t">Output</span></div>
+  <div class="s">orders_clean.csv</div>
+  <div class="f">19,024 × 5</div>
+  <span class="badge ok">ok</span>
+</div></div>
+  <div class="canvas-note">Click a node to configure · drag from a port to connect</div><div class="zoom">100%</div></div>
+<aside class="insp" aria-label="Inspector">
+  <div class="ih"><div class="r"><h3>Dedupe orders</h3><span class="icon-btn" title="Learn">◕</span></div>
+    <div class="kind">Clean · dedupe · selected step</div></div>
+  <div class="tabs"><span class="tab sel">Config</span><span class="tab">Preview</span><span class="tab">Diagnostics</span></div>
+  <div class="body">
+<div class="banner info"><span>◌</span><div><b>Unapplied changes</b>Preview them on the input, or Apply. Nothing has run.</div></div>
+<div class="sec">Deduplicate</div>
+<div class="label">Key column</div><div class="input">id<span class="chev">⌄</span></div>
+<div class="label">Keep</div><div class="input">First occurrence<span class="chev">⌄</span></div>
+<div class="help">976 rows will be removed. The first row for each id is kept.</div>
+<div class="sec">Result</div>
+<div class="kpis"><div class="kpi"><span class="v">20,000 → 19,024</span><span class="l">rows</span></div><div class="kpi"><span class="v">5 → 5</span><span class="l">columns</span></div></div>
+<div class="note">Preview only · nothing has run.</div>
+</div><div class="foot"><span class="btn small">Revert</span><span class="grow"></span><span class="btn small">Preview changes</span><span class="btn small primary">Apply</span></div>
+</aside></div><div class="tray result"><div class="gc-head"><span class="flag2">⚑</span><b>Guided challenges</b><span class="p">Challenge 1 of 3</span><span class="chip warn"><span aria-hidden="true">!</span> Not yet</span><span class="grow"></span><button class="gc-btn">Hints (1 of 3)</button><button class="gc-btn">Change</button><button class="gc-btn">Reset</button><button class="gc-icon" title="Collapse" aria-label="Collapse">⌄</button><button class="gc-icon" title="Close" aria-label="Close">×</button></div><div class="gc-body"><div class="gc-cols"><div class="gc-col"><div class="gc-label">Objective</div><div class="gc-title">Clean the retail orders</div>
+<div class="gc-text">Turn the messy retail export into a clean table: trim and normalise category, remove duplicate ids, convert num and date, and keep missing values as NULL.</div><div class="gc-label">Starting dataset</div><div class="gc-mono">dirty.csv · 20,000 rows × 5 columns</div>
+</div><div class="gc-col"><div class="gc-label">Expected outcome</div><div class="banner warn"><span>!</span><div><b>2 of 6 checks not met.</b> Your flow is unchanged. Fix the highlighted values and check again.</div></div><div class="check pass"><span class="ic">✓</span><span><span class="lbl">Row count</span> <span class="d">expected 19,024 · actual 19,024</span></span><span class="res">Passed</span></div><div class="check pass"><span class="ic">✓</span><span><span class="lbl">Unique ids</span> <span class="d">expected 19,024 distinct · actual 19,024 distinct</span></span><span class="res">Passed</span></div><div class="check pass"><span class="ic">✓</span><span><span class="lbl">Category values</span> <span class="d">expected apple 14,336 · banana 4,688 · actual apple 14,336 · banana 4,688</span></span><span class="res">Passed</span></div><div class="check fail"><span class="ic">✕</span><span><span class="lbl">Amounts</span> <span class="d">expected decimal · 1,938 NULL · 849,040.38 · actual string · 0 NULL · 849,040.38</span></span><span class="res">Not met</span></div><div class="check fail"><span class="ic">✕</span><span><span class="lbl">Dates</span> <span class="d">expected date · 6,394 NULL · actual string · 0 NULL</span></span><span class="res">Not met</span></div><div class="check pass"><span class="ic">✓</span><span><span class="lbl">Rows kept</span> <span class="d">expected all 19,024 first-occurrence ids · actual all 19,024 first-occurrence ids</span></span><span class="res">Passed</span></div><div class="gc-actions"><button class="gc-btn primary">Check result</button><button class="gc-btn">Show hint 2 of 3</button></div></div><div class="gc-col gc-hints"><div class="gc-label">Hints</div><div class="hint-item"><b>Hint 1.</b> The same fruit is written three ways: APPLE, Apple, and &quot;  apple  &quot;. Trim the spaces, then lowercase.</div><div class="hint-item locked"><span>Hint 2 of 3</span><button class="gc-btn">Show hint 2 of 3</button></div><div class="hint-item locked"><span>Hint 3 of 3</span><button class="gc-btn">Show hint 3 of 3</button></div><div class="note">Hints are progressive and stay available after a failed check.</div></div></div></div></div></div><figcaption><b>Not yet.</b> Two checks show expected vs actual; the copy says the flow is unchanged. Hint 1 is visible because the user asked for it; the failure alone did not reveal a hint.</figcaption></figure></div>
+</section>
+
+<section class="screen" id="gc-07">
+  <div class="screen-head"><span class="screen-num">GC-07</span><h2>Cancelled check</h2><span class="purpose">Cancelling leaves the previous result visible and re-enables Check.</span></div>
+  <div class="frame-wrap"><figure style="margin:0"><div class="frame" role="img" aria-label="Cancelled check. Cancelling leaves the previous result visible and re-enables Check.">
+<div class="tb">
+  <span class="icon-btn on" title="Sidebar" aria-label="Sidebar">▤</span>
+  <span class="icon-btn on" title="Inspector" aria-label="Inspector">▥</span>
+  <span class="div"></span>
+  <span class="title">Flow — Practice</span>
+  <span class="save">Practice · session only</span>
+  <span class="div"></span>
+  <span class="tb-btn primary">+ Add Data</span>
+  <span class="tb-btn">▸ Add Step</span>
+  <span class="div"></span>
+  <span class="tb-btn">▶ Run</span>
+  <span class="icon-btn" title="Undo" aria-label="Undo">↶</span>
+  <span class="icon-btn" title="Redo" aria-label="Redo">↷</span>
+  <span class="div"></span>
+  <span class="tb-btn">↥ Export</span>
+  <span class="grow"></span>
+  <span class="icon-btn on" title="Learner Mode" aria-label="Learner Mode">◕</span>
+  <span class="tb-status">⌘⇧G Guided challenges</span>
+  <span class="tb-btn">Appearance</span>
+</div><div class="main">
+<nav class="side" aria-label="Data sources and flow outline">
+  <div class="side-sec"><div class="side-head">Data Sources <span class="count">1</span></div><div class="src"><div class="l1">dirty.csv</div><div class="l2">20,000 × 5 · 4.1 MB</div></div></div>
+  <div class="side-sec outline">
+    <div class="side-head">Flow Outline <span class="count">4</span>
+      <button class="flag on" title="Guided challenges" aria-label="Guided challenges"><span class="dot"></span>⚑</button>
+    </div>
+    <div class="orow "><span class="num">1</span><span class="og">▸</span><span class="txt">dirty.csv</span><span class="st ok">20,000 × 5</span></div><div class="orow sel"><span class="num">2</span><span class="og">◆</span><span class="txt">Dedupe orders</span><span class="st ok">19,024 × 5</span></div><div class="orow "><span class="num">3</span><span class="og">▸</span><span class="txt">Clean text</span><span class="st ok">19,024 × 5</span></div><div class="orow "><span class="num">4</span><span class="og">▸</span><span class="txt">Output</span><span class="st ok">19,024 × 5</span></div>
+  </div>
+  <div class="side-foot">Source files are never overwritten. Export writes a new file.</div>
+</nav><div class="canv"><div class="grid"></div><div class="chain"><div class="node">
+  <span class="bar" style="background:var(--node-input)"></span>
+  <div class="h"><span class="ico">▣</span><span class="t">dirty.csv</span></div>
+  <div class="s">Input · 20,000 rows</div>
+  <div class="f">20,000 × 5</div>
+  <span class="badge ok">ok</span>
+</div><span class="edgeh"></span><div class="node sel">
+  <span class="bar" style="background:var(--node-dedupe)"></span>
+  <div class="h"><span class="ico">▣</span><span class="t">Dedupe orders</span></div>
+  <div class="s">Dedupe · keep first</div>
+  <div class="f">19,024 × 5</div>
+  <span class="badge ok">ok</span>
+</div><span class="edgeh"></span><div class="node">
+  <span class="bar" style="background:var(--node-output)"></span>
+  <div class="h"><span class="ico">▣</span><span class="t">Output</span></div>
+  <div class="s">orders_clean.csv</div>
+  <div class="f">19,024 × 5</div>
+  <span class="badge ok">ok</span>
+</div></div>
+  <div class="canvas-note">Click a node to configure · drag from a port to connect</div><div class="zoom">100%</div></div>
+<aside class="insp" aria-label="Inspector">
+  <div class="ih"><div class="r"><h3>Dedupe orders</h3><span class="icon-btn" title="Learn">◕</span></div>
+    <div class="kind">Clean · dedupe · selected step</div></div>
+  <div class="tabs"><span class="tab sel">Config</span><span class="tab">Preview</span><span class="tab">Diagnostics</span></div>
+  <div class="body">
+<div class="banner info"><span>◌</span><div><b>Unapplied changes</b>Preview them on the input, or Apply. Nothing has run.</div></div>
+<div class="sec">Deduplicate</div>
+<div class="label">Key column</div><div class="input">id<span class="chev">⌄</span></div>
+<div class="label">Keep</div><div class="input">First occurrence<span class="chev">⌄</span></div>
+<div class="help">976 rows will be removed. The first row for each id is kept.</div>
+<div class="sec">Result</div>
+<div class="kpis"><div class="kpi"><span class="v">20,000 → 19,024</span><span class="l">rows</span></div><div class="kpi"><span class="v">5 → 5</span><span class="l">columns</span></div></div>
+<div class="note">Preview only · nothing has run.</div>
+</div><div class="foot"><span class="btn small">Revert</span><span class="grow"></span><span class="btn small">Preview changes</span><span class="btn small primary">Apply</span></div>
+</aside></div><div class="tray"><div class="gc-head"><span class="flag2">⚑</span><b>Guided challenges</b><span class="p">Challenge 1 of 3</span><span class="chip "><span aria-hidden="true">■</span> Cancelled</span><span class="grow"></span><button class="gc-btn">Hints (1 of 3)</button><button class="gc-btn">Change</button><button class="gc-btn">Reset</button><button class="gc-icon" title="Collapse" aria-label="Collapse">⌄</button><button class="gc-icon" title="Close" aria-label="Close">×</button></div><div class="gc-body"><div class="gc-cols"><div class="gc-col"><div class="gc-label">Objective</div><div class="gc-title">Clean the retail orders</div>
+<div class="gc-text">Turn the messy retail export into a clean table: trim and normalise category, remove duplicate ids, convert num and date, and keep missing values as NULL.</div><div class="gc-label">Starting dataset</div><div class="gc-mono">dirty.csv · 20,000 rows × 5 columns</div>
+</div><div class="gc-col"><div class="gc-label">Expected outcome</div><ul class="gc-list"><li>19,024 rows × 5 columns</li><li>Only apple and banana</li><li>6,394 NULL dates · 1,938 NULL amounts</li></ul><div class="gc-target">Checking: <b>Dedupe orders · 19,024 × 5</b></div><div class="banner warn"><span>■</span><div><b>Check cancelled.</b> Your flow was unchanged. Previous result kept.</div></div><div class="gc-actions"><button class="gc-btn primary">Check result</button></div></div><div class="gc-col gc-hints"><div class="gc-label">Hints</div><div class="hint-item"><b>Hint 1.</b> The same fruit is written three ways: APPLE, Apple, and &quot;  apple  &quot;. Trim the spaces, then lowercase.</div><div class="hint-item locked"><span>Hint 2 of 3</span><button class="gc-btn">Show hint 2 of 3</button></div><div class="hint-item locked"><span>Hint 3 of 3</span><button class="gc-btn">Show hint 3 of 3</button></div><div class="note">Hints are progressive and stay available after a failed check.</div></div></div></div></div></div><figcaption><b>Cancelled.</b> The previous result is kept and labelled; no pass/fail claim is made. The panel remains in place; the flow is untouched.</figcaption></figure></div>
+</section>
+
+<section class="screen" id="gc-08">
+  <div class="screen-head"><span class="screen-num">GC-08</span><h2>Hints — progressive disclosure</h2><span class="purpose">Two of three hints revealed; the third is still locked; reset is the only way to clear hints.</span></div>
+  <div class="frame-wrap"><figure style="margin:0"><div class="frame" role="img" aria-label="Hints — progressive disclosure. Two of three hints revealed; the third is still locked; reset is the only way to clear hints.">
+<div class="tb">
+  <span class="icon-btn on" title="Sidebar" aria-label="Sidebar">▤</span>
+  <span class="icon-btn on" title="Inspector" aria-label="Inspector">▥</span>
+  <span class="div"></span>
+  <span class="title">Flow — Practice</span>
+  <span class="save">Practice · session only</span>
+  <span class="div"></span>
+  <span class="tb-btn primary">+ Add Data</span>
+  <span class="tb-btn">▸ Add Step</span>
+  <span class="div"></span>
+  <span class="tb-btn">▶ Run</span>
+  <span class="icon-btn" title="Undo" aria-label="Undo">↶</span>
+  <span class="icon-btn" title="Redo" aria-label="Redo">↷</span>
+  <span class="div"></span>
+  <span class="tb-btn">↥ Export</span>
+  <span class="grow"></span>
+  <span class="icon-btn on" title="Learner Mode" aria-label="Learner Mode">◕</span>
+  <span class="tb-status">⌘⇧G Guided challenges</span>
+  <span class="tb-btn">Appearance</span>
+</div><div class="main">
+<nav class="side" aria-label="Data sources and flow outline">
+  <div class="side-sec"><div class="side-head">Data Sources <span class="count">1</span></div><div class="src"><div class="l1">dirty.csv</div><div class="l2">20,000 × 5 · 4.1 MB</div></div></div>
+  <div class="side-sec outline">
+    <div class="side-head">Flow Outline <span class="count">4</span>
+      <button class="flag on" title="Guided challenges" aria-label="Guided challenges"><span class="dot"></span>⚑</button>
+    </div>
+    <div class="orow "><span class="num">1</span><span class="og">▸</span><span class="txt">dirty.csv</span><span class="st ok">20,000 × 5</span></div><div class="orow sel"><span class="num">2</span><span class="og">◆</span><span class="txt">Dedupe orders</span><span class="st ok">19,024 × 5</span></div><div class="orow "><span class="num">3</span><span class="og">▸</span><span class="txt">Clean text</span><span class="st ok">19,024 × 5</span></div><div class="orow "><span class="num">4</span><span class="og">▸</span><span class="txt">Output</span><span class="st ok">19,024 × 5</span></div>
+  </div>
+  <div class="side-foot">Source files are never overwritten. Export writes a new file.</div>
+</nav><div class="canv"><div class="grid"></div><div class="chain"><div class="node">
+  <span class="bar" style="background:var(--node-input)"></span>
+  <div class="h"><span class="ico">▣</span><span class="t">dirty.csv</span></div>
+  <div class="s">Input · 20,000 rows</div>
+  <div class="f">20,000 × 5</div>
+  <span class="badge ok">ok</span>
+</div><span class="edgeh"></span><div class="node sel">
+  <span class="bar" style="background:var(--node-dedupe)"></span>
+  <div class="h"><span class="ico">▣</span><span class="t">Dedupe orders</span></div>
+  <div class="s">Dedupe · keep first</div>
+  <div class="f">19,024 × 5</div>
+  <span class="badge ok">ok</span>
+</div><span class="edgeh"></span><div class="node">
+  <span class="bar" style="background:var(--node-output)"></span>
+  <div class="h"><span class="ico">▣</span><span class="t">Output</span></div>
+  <div class="s">orders_clean.csv</div>
+  <div class="f">19,024 × 5</div>
+  <span class="badge ok">ok</span>
+</div></div>
+  <div class="canvas-note">Click a node to configure · drag from a port to connect</div><div class="zoom">100%</div></div>
+<aside class="insp" aria-label="Inspector">
+  <div class="ih"><div class="r"><h3>Dedupe orders</h3><span class="icon-btn" title="Learn">◕</span></div>
+    <div class="kind">Clean · dedupe · selected step</div></div>
+  <div class="tabs"><span class="tab sel">Config</span><span class="tab">Preview</span><span class="tab">Diagnostics</span></div>
+  <div class="body">
+<div class="banner info"><span>◌</span><div><b>Unapplied changes</b>Preview them on the input, or Apply. Nothing has run.</div></div>
+<div class="sec">Deduplicate</div>
+<div class="label">Key column</div><div class="input">id<span class="chev">⌄</span></div>
+<div class="label">Keep</div><div class="input">First occurrence<span class="chev">⌄</span></div>
+<div class="help">976 rows will be removed. The first row for each id is kept.</div>
+<div class="sec">Result</div>
+<div class="kpis"><div class="kpi"><span class="v">20,000 → 19,024</span><span class="l">rows</span></div><div class="kpi"><span class="v">5 → 5</span><span class="l">columns</span></div></div>
+<div class="note">Preview only · nothing has run.</div>
+</div><div class="foot"><span class="btn small">Revert</span><span class="grow"></span><span class="btn small">Preview changes</span><span class="btn small primary">Apply</span></div>
+</aside></div><div class="tray"><div class="gc-head"><span class="flag2">⚑</span><b>Guided challenges</b><span class="p">Challenge 1 of 3</span><span class="chip ">Not checked</span><span class="grow"></span><button class="gc-btn">Hints (2 of 3)</button><button class="gc-btn">Change</button><button class="gc-btn">Reset</button><button class="gc-icon" title="Collapse" aria-label="Collapse">⌄</button><button class="gc-icon" title="Close" aria-label="Close">×</button></div><div class="gc-body"><div class="gc-cols"><div class="gc-col"><div class="gc-label">Objective</div><div class="gc-title">Clean the retail orders</div>
+<div class="gc-text">Turn the messy retail export into a clean table: trim and normalise category, remove duplicate ids, convert num and date, and keep missing values as NULL.</div><div class="gc-label">Starting dataset</div><div class="gc-mono">dirty.csv · 20,000 rows × 5 columns</div>
+</div><div class="gc-col"><div class="gc-label">Expected outcome</div><ul class="gc-list"><li>19,024 rows × 5 columns</li><li>Only apple and banana</li><li>6,394 NULL dates · 1,938 NULL amounts</li></ul><div class="gc-target">Checking: <b>Dedupe orders · 19,024 × 5</b></div><div class="gc-actions"><button class="gc-btn primary">Check result</button></div></div><div class="gc-col gc-hints"><div class="gc-label">Hints</div><div class="hint-item"><b>Hint 1.</b> The same fruit is written three ways: APPLE, Apple, and &quot;  apple  &quot;. Trim the spaces, then lowercase.</div><div class="hint-item"><b>Hint 2.</b> 976 ids appear more than once. Deduplicate on id and keep the first occurrence.</div><div class="hint-item locked"><span>Hint 3 of 3</span><button class="gc-btn">Show hint 3 of 3</button></div><div class="note">Hints are progressive and stay available after a failed check.</div></div></div></div></div></div><figcaption><b>Hints.</b> Hints are in-flow, one per action, no timer. Hint 3 names the operations; hints 1–2 do not. The panel body scrolls if the text grows.</figcaption></figure></div>
+</section>
+
+<section class="screen" id="gc-09">
+  <div class="screen-head"><span class="screen-num">GC-09</span><h2>Reset — user-invoked confirmation</h2><span class="purpose">Reset replaces the flow; the alert explains undo and defaults to Cancel.</span></div>
+  <div class="frame-wrap"><figure style="margin:0"><div class="frame" role="img" aria-label="Reset — user-invoked confirmation. Reset replaces the flow; the alert explains undo and defaults to Cancel.">
+<div class="tb">
+  <span class="icon-btn on" title="Sidebar" aria-label="Sidebar">▤</span>
+  <span class="icon-btn on" title="Inspector" aria-label="Inspector">▥</span>
+  <span class="div"></span>
+  <span class="title">Flow — Practice</span>
+  <span class="save">Practice · session only</span>
+  <span class="div"></span>
+  <span class="tb-btn primary">+ Add Data</span>
+  <span class="tb-btn">▸ Add Step</span>
+  <span class="div"></span>
+  <span class="tb-btn">▶ Run</span>
+  <span class="icon-btn" title="Undo" aria-label="Undo">↶</span>
+  <span class="icon-btn" title="Redo" aria-label="Redo">↷</span>
+  <span class="div"></span>
+  <span class="tb-btn">↥ Export</span>
+  <span class="grow"></span>
+  <span class="icon-btn on" title="Learner Mode" aria-label="Learner Mode">◕</span>
+  <span class="tb-status">⌘⇧G Guided challenges</span>
+  <span class="tb-btn">Appearance</span>
+</div><div class="main">
+<nav class="side" aria-label="Data sources and flow outline">
+  <div class="side-sec"><div class="side-head">Data Sources <span class="count">1</span></div><div class="src"><div class="l1">dirty.csv</div><div class="l2">20,000 × 5 · 4.1 MB</div></div></div>
+  <div class="side-sec outline">
+    <div class="side-head">Flow Outline <span class="count">4</span>
+      <button class="flag on" title="Guided challenges" aria-label="Guided challenges"><span class="dot"></span>⚑</button>
+    </div>
+    <div class="orow "><span class="num">1</span><span class="og">▸</span><span class="txt">dirty.csv</span><span class="st ok">20,000 × 5</span></div><div class="orow sel"><span class="num">2</span><span class="og">◆</span><span class="txt">Dedupe orders</span><span class="st ok">19,024 × 5</span></div><div class="orow "><span class="num">3</span><span class="og">▸</span><span class="txt">Clean text</span><span class="st ok">19,024 × 5</span></div><div class="orow "><span class="num">4</span><span class="og">▸</span><span class="txt">Output</span><span class="st ok">19,024 × 5</span></div>
+  </div>
+  <div class="side-foot">Source files are never overwritten. Export writes a new file.</div>
+</nav><div class="canv"><div class="grid"></div><div class="chain"><div class="node">
+  <span class="bar" style="background:var(--node-input)"></span>
+  <div class="h"><span class="ico">▣</span><span class="t">dirty.csv</span></div>
+  <div class="s">Input · 20,000 rows</div>
+  <div class="f">20,000 × 5</div>
+  <span class="badge ok">ok</span>
+</div><span class="edgeh"></span><div class="node sel">
+  <span class="bar" style="background:var(--node-dedupe)"></span>
+  <div class="h"><span class="ico">▣</span><span class="t">Dedupe orders</span></div>
+  <div class="s">Dedupe · keep first</div>
+  <div class="f">19,024 × 5</div>
+  <span class="badge ok">ok</span>
+</div><span class="edgeh"></span><div class="node">
+  <span class="bar" style="background:var(--node-output)"></span>
+  <div class="h"><span class="ico">▣</span><span class="t">Output</span></div>
+  <div class="s">orders_clean.csv</div>
+  <div class="f">19,024 × 5</div>
+  <span class="badge ok">ok</span>
+</div></div>
+  <div class="canvas-note">Click a node to configure · drag from a port to connect</div><div class="zoom">100%</div></div>
+<aside class="insp" aria-label="Inspector">
+  <div class="ih"><div class="r"><h3>Dedupe orders</h3><span class="icon-btn" title="Learn">◕</span></div>
+    <div class="kind">Clean · dedupe · selected step</div></div>
+  <div class="tabs"><span class="tab sel">Config</span><span class="tab">Preview</span><span class="tab">Diagnostics</span></div>
+  <div class="body">
+<div class="banner info"><span>◌</span><div><b>Unapplied changes</b>Preview them on the input, or Apply. Nothing has run.</div></div>
+<div class="sec">Deduplicate</div>
+<div class="label">Key column</div><div class="input">id<span class="chev">⌄</span></div>
+<div class="label">Keep</div><div class="input">First occurrence<span class="chev">⌄</span></div>
+<div class="help">976 rows will be removed. The first row for each id is kept.</div>
+<div class="sec">Result</div>
+<div class="kpis"><div class="kpi"><span class="v">20,000 → 19,024</span><span class="l">rows</span></div><div class="kpi"><span class="v">5 → 5</span><span class="l">columns</span></div></div>
+<div class="note">Preview only · nothing has run.</div>
+</div><div class="foot"><span class="btn small">Revert</span><span class="grow"></span><span class="btn small">Preview changes</span><span class="btn small primary">Apply</span></div>
+</aside></div><div class="tray result"><div class="gc-head"><span class="flag2">⚑</span><b>Guided challenges</b><span class="p">Challenge 1 of 3</span><span class="chip ok"><span aria-hidden="true">✓</span> Passed</span><span class="grow"></span><button class="gc-btn">Hints (1 of 3)</button><button class="gc-btn">Change</button><button class="gc-btn">Reset</button><button class="gc-icon" title="Collapse" aria-label="Collapse">⌄</button><button class="gc-icon" title="Close" aria-label="Close">×</button></div><div class="gc-body"><div class="gc-cols"><div class="gc-col"><div class="gc-label">Objective</div><div class="gc-title">Clean the retail orders</div>
+<div class="gc-text">Turn the messy retail export into a clean table: trim and normalise category, remove duplicate ids, convert num and date, and keep missing values as NULL.</div><div class="gc-label">Starting dataset</div><div class="gc-mono">dirty.csv · 20,000 rows × 5 columns</div>
+</div><div class="gc-col"><div class="gc-label">Expected outcome</div><div class="banner ok"><span>✓</span><div><b>All 6 checks passed.</b> 19,024 rows · 5 columns. This is the exact result.</div></div><div class="check pass"><span class="ic">✓</span><span><span class="lbl">Row count</span> <span class="d">expected 19,024 · actual 19,024</span></span><span class="res">Passed</span></div><div class="check pass"><span class="ic">✓</span><span><span class="lbl">Unique ids</span> <span class="d">expected 19,024 distinct · actual 19,024 distinct</span></span><span class="res">Passed</span></div><div class="check pass"><span class="ic">✓</span><span><span class="lbl">Category values</span> <span class="d">expected apple 14,336 · banana 4,688 · actual apple 14,336 · banana 4,688</span></span><span class="res">Passed</span></div><div class="check pass"><span class="ic">✓</span><span><span class="lbl">Amounts</span> <span class="d">expected decimal · 1,938 NULL · 849,040.38 · actual decimal · 1,938 NULL · 849,040.38</span></span><span class="res">Passed</span></div><div class="check pass"><span class="ic">✓</span><span><span class="lbl">Dates</span> <span class="d">expected date · 6,394 NULL · actual date · 6,394 NULL</span></span><span class="res">Passed</span></div><div class="check pass"><span class="ic">✓</span><span><span class="lbl">Rows kept</span> <span class="d">expected all 19,024 first-occurrence ids · actual all 19,024 first-occurrence ids</span></span><span class="res">Passed</span></div><div class="gc-actions"><button class="gc-btn primary">Next challenge</button><button class="gc-btn">Check again</button></div></div><div class="gc-col gc-hints"><div class="gc-label">Hints</div><div class="hint-item"><b>Hint 1.</b> The same fruit is written three ways: APPLE, Apple, and &quot;  apple  &quot;. Trim the spaces, then lowercase.</div><div class="hint-item locked"><span>Hint 2 of 3</span><button class="gc-btn">Show hint 2 of 3</button></div><div class="hint-item locked"><span>Hint 3 of 3</span><button class="gc-btn">Show hint 3 of 3</button></div><div class="note">Hints are progressive and stay available after a failed check.</div></div></div></div></div><div class="dialog-wrap"><div class="dialog" role="alertdialog" aria-label="Reset this challenge?">
+<div class="dialog-title" style="font-size:13px;font-weight:600;margin-bottom:5px">Reset this challenge?</div>
+<p>This restores the starting dataset and clears your hints and check result. Your current flow can be undone with ⌘Z.</p>
+<div class="da"><button class="btn small">Cancel</button><button class="btn small" style="border-color:var(--ds-error-text);color:var(--ds-error-text)">Reset challenge</button></div>
+</div></div></div><figcaption><b>Reset alert.</b> A native confirmation (not an overlay panel) for a destructive action. The alert is user-invoked; Cancel is the safe default. The panel remains non-modal.</figcaption></figure></div>
+</section>
+
+<section class="screen" id="gc-10">
+  <div class="screen-head"><span class="screen-num">GC-10</span><h2>Collapsed — 32 px header only</h2><span class="purpose">Collapse keeps challenge/hints/result but returns the canvas height.</span></div>
+  <div class="frame-wrap"><figure style="margin:0"><div class="frame collapsed" role="img" aria-label="Collapsed — 32 px header only. Collapse keeps challenge/hints/result but returns the canvas height.">
+<div class="tb">
+  <span class="icon-btn on" title="Sidebar" aria-label="Sidebar">▤</span>
+  <span class="icon-btn on" title="Inspector" aria-label="Inspector">▥</span>
+  <span class="div"></span>
+  <span class="title">Flow — Practice</span>
+  <span class="save">Practice · session only</span>
+  <span class="div"></span>
+  <span class="tb-btn primary">+ Add Data</span>
+  <span class="tb-btn">▸ Add Step</span>
+  <span class="div"></span>
+  <span class="tb-btn">▶ Run</span>
+  <span class="icon-btn" title="Undo" aria-label="Undo">↶</span>
+  <span class="icon-btn" title="Redo" aria-label="Redo">↷</span>
+  <span class="div"></span>
+  <span class="tb-btn">↥ Export</span>
+  <span class="grow"></span>
+  <span class="icon-btn on" title="Learner Mode" aria-label="Learner Mode">◕</span>
+  <span class="tb-status">⌘⇧G Guided challenges</span>
+  <span class="tb-btn">Appearance</span>
+</div><div class="main">
+<nav class="side" aria-label="Data sources and flow outline">
+  <div class="side-sec"><div class="side-head">Data Sources <span class="count">1</span></div><div class="src"><div class="l1">dirty.csv</div><div class="l2">20,000 × 5 · 4.1 MB</div></div></div>
+  <div class="side-sec outline">
+    <div class="side-head">Flow Outline <span class="count">4</span>
+      <button class="flag on" title="Guided challenges" aria-label="Guided challenges"><span class="dot"></span>⚑</button>
+    </div>
+    <div class="orow "><span class="num">1</span><span class="og">▸</span><span class="txt">dirty.csv</span><span class="st ok">20,000 × 5</span></div><div class="orow sel"><span class="num">2</span><span class="og">◆</span><span class="txt">Dedupe orders</span><span class="st ok">19,024 × 5</span></div><div class="orow "><span class="num">3</span><span class="og">▸</span><span class="txt">Clean text</span><span class="st ok">19,024 × 5</span></div><div class="orow "><span class="num">4</span><span class="og">▸</span><span class="txt">Output</span><span class="st ok">19,024 × 5</span></div>
+  </div>
+  <div class="side-foot">Source files are never overwritten. Export writes a new file.</div>
+</nav><div class="canv"><div class="grid"></div><div class="chain"><div class="node">
+  <span class="bar" style="background:var(--node-input)"></span>
+  <div class="h"><span class="ico">▣</span><span class="t">dirty.csv</span></div>
+  <div class="s">Input · 20,000 rows</div>
+  <div class="f">20,000 × 5</div>
+  <span class="badge ok">ok</span>
+</div><span class="edgeh"></span><div class="node sel">
+  <span class="bar" style="background:var(--node-dedupe)"></span>
+  <div class="h"><span class="ico">▣</span><span class="t">Dedupe orders</span></div>
+  <div class="s">Dedupe · keep first</div>
+  <div class="f">19,024 × 5</div>
+  <span class="badge ok">ok</span>
+</div><span class="edgeh"></span><div class="node">
+  <span class="bar" style="background:var(--node-output)"></span>
+  <div class="h"><span class="ico">▣</span><span class="t">Output</span></div>
+  <div class="s">orders_clean.csv</div>
+  <div class="f">19,024 × 5</div>
+  <span class="badge ok">ok</span>
+</div></div>
+  <div class="canvas-note">Click a node to configure · drag from a port to connect</div><div class="zoom">100%</div></div>
+<aside class="insp" aria-label="Inspector">
+  <div class="ih"><div class="r"><h3>Dedupe orders</h3><span class="icon-btn" title="Learn">◕</span></div>
+    <div class="kind">Clean · dedupe · selected step</div></div>
+  <div class="tabs"><span class="tab sel">Config</span><span class="tab">Preview</span><span class="tab">Diagnostics</span></div>
+  <div class="body">
+<div class="banner info"><span>◌</span><div><b>Unapplied changes</b>Preview them on the input, or Apply. Nothing has run.</div></div>
+<div class="sec">Deduplicate</div>
+<div class="label">Key column</div><div class="input">id<span class="chev">⌄</span></div>
+<div class="label">Keep</div><div class="input">First occurrence<span class="chev">⌄</span></div>
+<div class="help">976 rows will be removed. The first row for each id is kept.</div>
+<div class="sec">Result</div>
+<div class="kpis"><div class="kpi"><span class="v">20,000 → 19,024</span><span class="l">rows</span></div><div class="kpi"><span class="v">5 → 5</span><span class="l">columns</span></div></div>
+<div class="note">Preview only · nothing has run.</div>
+</div><div class="foot"><span class="btn small">Revert</span><span class="grow"></span><span class="btn small">Preview changes</span><span class="btn small primary">Apply</span></div>
+</aside></div><div class="tray collapsed result"><div class="gc-head"><span class="flag2">⚑</span><b>Guided challenges</b><span class="title">· Clean the retail orders</span><span class="chip ok"><span aria-hidden="true">✓</span> Passed</span><span class="grow"></span><button class="gc-btn">Hints (1 of 3)</button><button class="gc-btn">Change</button><button class="gc-btn">Expand</button><button class="gc-btn">Close</button></div></div></div><figcaption><b>Collapsed.</b> Header only: flag, title, status, hints, expand, close. Nothing is reset; the entry flag still shows the active challenge.</figcaption></figure></div>
+</section>
+
+<section class="screen" id="gc-11">
+  <div class="screen-head"><span class="screen-num">GC-11</span><h2>1100×700 — stacked layout</h2><span class="purpose">Two columns plus hints full-width; header actions and inspector footer remain visible.</span></div>
+  <div class="frame-wrap"><figure style="margin:0"><div class="frame min" role="img" aria-label="1100×700 — stacked layout. Two columns plus hints full-width; header actions and inspector footer remain visible.">
+<div class="tb">
+  <span class="icon-btn on" title="Sidebar" aria-label="Sidebar">▤</span>
+  <span class="icon-btn on" title="Inspector" aria-label="Inspector">▥</span>
+  <span class="div"></span>
+  <span class="title">Flow — Practice</span>
+  <span class="save">Practice · session only</span>
+  <span class="div"></span>
+  <span class="tb-btn primary">+ Add Data</span>
+  <span class="tb-btn">▸ Add Step</span>
+  <span class="div"></span>
+  <span class="tb-btn">▶ Run</span>
+  <span class="icon-btn" title="Undo" aria-label="Undo">↶</span>
+  <span class="icon-btn" title="Redo" aria-label="Redo">↷</span>
+  <span class="div"></span>
+  <span class="tb-btn">↥ Export</span>
+  <span class="grow"></span>
+  <span class="icon-btn on" title="Learner Mode" aria-label="Learner Mode">◕</span>
+  <span class="tb-status">⌘⇧G Guided challenges</span>
+  <span class="tb-btn">Appearance</span>
+</div><div class="main">
+<nav class="side" aria-label="Data sources and flow outline">
+  <div class="side-sec"><div class="side-head">Data Sources <span class="count">1</span></div><div class="src"><div class="l1">dirty.csv</div><div class="l2">20,000 × 5 · 4.1 MB</div></div></div>
+  <div class="side-sec outline">
+    <div class="side-head">Flow Outline <span class="count">4</span>
+      <button class="flag on" title="Guided challenges" aria-label="Guided challenges"><span class="dot"></span>⚑</button>
+    </div>
+    <div class="orow "><span class="num">1</span><span class="og">▸</span><span class="txt">dirty.csv</span><span class="st ok">20,000 × 5</span></div><div class="orow sel"><span class="num">2</span><span class="og">◆</span><span class="txt">Dedupe orders</span><span class="st ok">19,024 × 5</span></div><div class="orow "><span class="num">3</span><span class="og">▸</span><span class="txt">Clean text</span><span class="st ok">19,024 × 5</span></div><div class="orow "><span class="num">4</span><span class="og">▸</span><span class="txt">Output</span><span class="st ok">19,024 × 5</span></div>
+  </div>
+  <div class="side-foot">Source files are never overwritten. Export writes a new file.</div>
+</nav><div class="canv"><div class="grid"></div><div class="chain"><div class="node">
+  <span class="bar" style="background:var(--node-input)"></span>
+  <div class="h"><span class="ico">▣</span><span class="t">dirty.csv</span></div>
+  <div class="s">Input · 20,000 rows</div>
+  <div class="f">20,000 × 5</div>
+  <span class="badge ok">ok</span>
+</div><span class="edgeh"></span><div class="node sel">
+  <span class="bar" style="background:var(--node-dedupe)"></span>
+  <div class="h"><span class="ico">▣</span><span class="t">Dedupe orders</span></div>
+  <div class="s">Dedupe · keep first</div>
+  <div class="f">19,024 × 5</div>
+  <span class="badge ok">ok</span>
+</div><span class="edgeh"></span><div class="node">
+  <span class="bar" style="background:var(--node-output)"></span>
+  <div class="h"><span class="ico">▣</span><span class="t">Output</span></div>
+  <div class="s">orders_clean.csv</div>
+  <div class="f">19,024 × 5</div>
+  <span class="badge ok">ok</span>
+</div></div>
+  <div class="canvas-note">Click a node to configure · drag from a port to connect</div><div class="zoom">100%</div></div>
+<aside class="insp" aria-label="Inspector">
+  <div class="ih"><div class="r"><h3>Dedupe orders</h3><span class="icon-btn" title="Learn">◕</span></div>
+    <div class="kind">Clean · dedupe · selected step</div></div>
+  <div class="tabs"><span class="tab sel">Config</span><span class="tab">Preview</span><span class="tab">Diagnostics</span></div>
+  <div class="body">
+<div class="banner info"><span>◌</span><div><b>Unapplied changes</b>Preview them on the input, or Apply. Nothing has run.</div></div>
+<div class="sec">Deduplicate</div>
+<div class="label">Key column</div><div class="input">id<span class="chev">⌄</span></div>
+<div class="label">Keep</div><div class="input">First occurrence<span class="chev">⌄</span></div>
+<div class="help">976 rows will be removed. The first row for each id is kept.</div>
+<div class="sec">Result</div>
+<div class="kpis"><div class="kpi"><span class="v">20,000 → 19,024</span><span class="l">rows</span></div><div class="kpi"><span class="v">5 → 5</span><span class="l">columns</span></div></div>
+<div class="note">Preview only · nothing has run.</div>
+</div><div class="foot"><span class="btn small">Revert</span><span class="grow"></span><span class="btn small">Preview changes</span><span class="btn small primary">Apply</span></div>
+</aside></div><div class="tray"><div class="gc-head"><span class="flag2">⚑</span><b>Guided challenges</b><span class="p">Challenge 1 of 3</span><span class="chip ">Not checked</span><span class="grow"></span><button class="gc-btn">Hints (0 of 3)</button><button class="gc-btn">Change</button><button class="gc-btn">Reset</button><button class="gc-icon" title="Collapse" aria-label="Collapse">⌄</button><button class="gc-icon" title="Close" aria-label="Close">×</button></div><div class="gc-body"><div class="gc-cols"><div class="gc-col"><div class="gc-label">Objective</div><div class="gc-title">Clean the retail orders</div>
+<div class="gc-text">Turn the messy retail export into a clean table: trim and normalise category, remove duplicate ids, convert num and date, and keep missing values as NULL.</div><div class="gc-label">Starting dataset</div><div class="gc-mono">dirty.csv · 20,000 rows × 5 columns</div>
+</div><div class="gc-col"><div class="gc-label">Expected outcome</div><ul class="gc-list"><li>19,024 rows × 5 columns</li><li>Only apple and banana</li><li>6,394 NULL dates · 1,938 NULL amounts</li></ul><div class="gc-target">Checking: <b>Dedupe orders · 19,024 × 5</b></div><div class="gc-actions"><button class="gc-btn primary">Check result</button></div></div><div class="gc-col gc-hints"><div class="gc-label">Hints</div><div class="hint-item locked"><span>Hint 1 of 3</span><button class="gc-btn">Show hint 1 of 3</button></div><div class="hint-item locked"><span>Hint 2 of 3</span><button class="gc-btn">Show hint 2 of 3</button></div><div class="hint-item locked"><span>Hint 3 of 3</span><button class="gc-btn">Show hint 3 of 3</button></div><div class="note">Hints are progressive and stay available after a failed check.</div></div></div></div></div></div><figcaption><b>1100×700.</b> Sidebar 200, inspector 280, panel body 245 with internal scroll. The inspector footer (Revert/Preview/Apply) is still visible; toolbar is unchanged.</figcaption></figure></div>
+</section>
+
+<section class="screen" id="gc-12">
+  <div class="screen-head"><span class="screen-num">GC-12</span><h2>Dark theme — passed state</h2><span class="purpose">All tokens dark; status uses success-text + icon on surface, not raw green text.</span></div>
+  <div class="frame-wrap"><figure style="margin:0"><div class="frame" data-theme="dark" role="img" aria-label="Dark theme — passed state. All tokens dark; status uses success-text + icon on surface, not raw green text.">
+<div class="tb">
+  <span class="icon-btn on" title="Sidebar" aria-label="Sidebar">▤</span>
+  <span class="icon-btn on" title="Inspector" aria-label="Inspector">▥</span>
+  <span class="div"></span>
+  <span class="title">Flow — Practice</span>
+  <span class="save">Practice · session only</span>
+  <span class="div"></span>
+  <span class="tb-btn primary">+ Add Data</span>
+  <span class="tb-btn">▸ Add Step</span>
+  <span class="div"></span>
+  <span class="tb-btn">▶ Run</span>
+  <span class="icon-btn" title="Undo" aria-label="Undo">↶</span>
+  <span class="icon-btn" title="Redo" aria-label="Redo">↷</span>
+  <span class="div"></span>
+  <span class="tb-btn">↥ Export</span>
+  <span class="grow"></span>
+  <span class="icon-btn on" title="Learner Mode" aria-label="Learner Mode">◕</span>
+  <span class="tb-status">⌘⇧G Guided challenges</span>
+  <span class="tb-btn">Appearance</span>
+</div><div class="main">
+<nav class="side" aria-label="Data sources and flow outline">
+  <div class="side-sec"><div class="side-head">Data Sources <span class="count">1</span></div><div class="src"><div class="l1">dirty.csv</div><div class="l2">20,000 × 5 · 4.1 MB</div></div></div>
+  <div class="side-sec outline">
+    <div class="side-head">Flow Outline <span class="count">4</span>
+      <button class="flag on" title="Guided challenges" aria-label="Guided challenges"><span class="dot"></span>⚑</button>
+    </div>
+    <div class="orow "><span class="num">1</span><span class="og">▸</span><span class="txt">dirty.csv</span><span class="st ok">20,000 × 5</span></div><div class="orow sel"><span class="num">2</span><span class="og">◆</span><span class="txt">Dedupe orders</span><span class="st ok">19,024 × 5</span></div><div class="orow "><span class="num">3</span><span class="og">▸</span><span class="txt">Clean text</span><span class="st ok">19,024 × 5</span></div><div class="orow "><span class="num">4</span><span class="og">▸</span><span class="txt">Output</span><span class="st ok">19,024 × 5</span></div>
+  </div>
+  <div class="side-foot">Source files are never overwritten. Export writes a new file.</div>
+</nav><div class="canv"><div class="grid"></div><div class="chain"><div class="node">
+  <span class="bar" style="background:var(--node-input)"></span>
+  <div class="h"><span class="ico">▣</span><span class="t">dirty.csv</span></div>
+  <div class="s">Input · 20,000 rows</div>
+  <div class="f">20,000 × 5</div>
+  <span class="badge ok">ok</span>
+</div><span class="edgeh"></span><div class="node sel">
+  <span class="bar" style="background:var(--node-dedupe)"></span>
+  <div class="h"><span class="ico">▣</span><span class="t">Dedupe orders</span></div>
+  <div class="s">Dedupe · keep first</div>
+  <div class="f">19,024 × 5</div>
+  <span class="badge ok">ok</span>
+</div><span class="edgeh"></span><div class="node">
+  <span class="bar" style="background:var(--node-output)"></span>
+  <div class="h"><span class="ico">▣</span><span class="t">Output</span></div>
+  <div class="s">orders_clean.csv</div>
+  <div class="f">19,024 × 5</div>
+  <span class="badge ok">ok</span>
+</div></div>
+  <div class="canvas-note">Click a node to configure · drag from a port to connect</div><div class="zoom">100%</div></div>
+<aside class="insp" aria-label="Inspector">
+  <div class="ih"><div class="r"><h3>Dedupe orders</h3><span class="icon-btn" title="Learn">◕</span></div>
+    <div class="kind">Clean · dedupe · selected step</div></div>
+  <div class="tabs"><span class="tab sel">Config</span><span class="tab">Preview</span><span class="tab">Diagnostics</span></div>
+  <div class="body">
+<div class="banner info"><span>◌</span><div><b>Unapplied changes</b>Preview them on the input, or Apply. Nothing has run.</div></div>
+<div class="sec">Deduplicate</div>
+<div class="label">Key column</div><div class="input">id<span class="chev">⌄</span></div>
+<div class="label">Keep</div><div class="input">First occurrence<span class="chev">⌄</span></div>
+<div class="help">976 rows will be removed. The first row for each id is kept.</div>
+<div class="sec">Result</div>
+<div class="kpis"><div class="kpi"><span class="v">20,000 → 19,024</span><span class="l">rows</span></div><div class="kpi"><span class="v">5 → 5</span><span class="l">columns</span></div></div>
+<div class="note">Preview only · nothing has run.</div>
+</div><div class="foot"><span class="btn small">Revert</span><span class="grow"></span><span class="btn small">Preview changes</span><span class="btn small primary">Apply</span></div>
+</aside></div><div class="tray result"><div class="gc-head"><span class="flag2">⚑</span><b>Guided challenges</b><span class="p">Challenge 1 of 3</span><span class="chip ok"><span aria-hidden="true">✓</span> Passed</span><span class="grow"></span><button class="gc-btn">Hints (0 of 3)</button><button class="gc-btn">Change</button><button class="gc-btn">Reset</button><button class="gc-icon" title="Collapse" aria-label="Collapse">⌄</button><button class="gc-icon" title="Close" aria-label="Close">×</button></div><div class="gc-body"><div class="gc-cols"><div class="gc-col"><div class="gc-label">Objective</div><div class="gc-title">Clean the retail orders</div>
+<div class="gc-text">Turn the messy retail export into a clean table: trim and normalise category, remove duplicate ids, convert num and date, and keep missing values as NULL.</div><div class="gc-label">Starting dataset</div><div class="gc-mono">dirty.csv · 20,000 rows × 5 columns</div>
+</div><div class="gc-col"><div class="gc-label">Expected outcome</div><div class="banner ok"><span>✓</span><div><b>All 6 checks passed.</b> 19,024 rows · 5 columns. This is the exact result.</div></div><div class="check pass"><span class="ic">✓</span><span><span class="lbl">Row count</span> <span class="d">expected 19,024 · actual 19,024</span></span><span class="res">Passed</span></div><div class="check pass"><span class="ic">✓</span><span><span class="lbl">Unique ids</span> <span class="d">expected 19,024 distinct · actual 19,024 distinct</span></span><span class="res">Passed</span></div><div class="check pass"><span class="ic">✓</span><span><span class="lbl">Category values</span> <span class="d">expected apple 14,336 · banana 4,688 · actual apple 14,336 · banana 4,688</span></span><span class="res">Passed</span></div><div class="check pass"><span class="ic">✓</span><span><span class="lbl">Amounts</span> <span class="d">expected decimal · 1,938 NULL · 849,040.38 · actual decimal · 1,938 NULL · 849,040.38</span></span><span class="res">Passed</span></div><div class="check pass"><span class="ic">✓</span><span><span class="lbl">Dates</span> <span class="d">expected date · 6,394 NULL · actual date · 6,394 NULL</span></span><span class="res">Passed</span></div><div class="check pass"><span class="ic">✓</span><span><span class="lbl">Rows kept</span> <span class="d">expected all 19,024 first-occurrence ids · actual all 19,024 first-occurrence ids</span></span><span class="res">Passed</span></div><div class="gc-actions"><button class="gc-btn primary">Next challenge</button><button class="gc-btn">Check again</button></div></div><div class="gc-col gc-hints"><div class="gc-label">Hints</div><div class="hint-item locked"><span>Hint 1 of 3</span><button class="gc-btn">Show hint 1 of 3</button></div><div class="hint-item locked"><span>Hint 2 of 3</span><button class="gc-btn">Show hint 2 of 3</button></div><div class="hint-item locked"><span>Hint 3 of 3</span><button class="gc-btn">Show hint 3 of 3</button></div><div class="note">Hints are progressive and stay available after a failed check.</div></div></div></div></div></div><figcaption><b>Dark.</b> Status chip, check icons, hint boxes and panel surface use dark tokens. <span class='mono'>NULL</span>/<span class='mono'>""</span> distinction is not relevant here but follows the same token rule.</figcaption></figure></div>
+</section>
+
+<section class="screen" id="gc-13">
+  <div class="screen-head"><span class="screen-num">GC-13</span><h2>Challenge 2 — left join</h2><span class="purpose">Two inputs, join challenge: expected 400×19, 153 matched, 247 NULL right, 27 excluded.</span></div>
+  <div class="frame-wrap"><figure style="margin:0"><div class="frame" role="img" aria-label="Challenge 2 — left join. Two inputs, join challenge: expected 400×19, 153 matched, 247 NULL right, 27 excluded.">
+<div class="tb">
+  <span class="icon-btn on" title="Sidebar" aria-label="Sidebar">▤</span>
+  <span class="icon-btn on" title="Inspector" aria-label="Inspector">▥</span>
+  <span class="div"></span>
+  <span class="title">Flow — Practice</span>
+  <span class="save">Practice · session only</span>
+  <span class="div"></span>
+  <span class="tb-btn primary">+ Add Data</span>
+  <span class="tb-btn">▸ Add Step</span>
+  <span class="div"></span>
+  <span class="tb-btn">▶ Run</span>
+  <span class="icon-btn" title="Undo" aria-label="Undo">↶</span>
+  <span class="icon-btn" title="Redo" aria-label="Redo">↷</span>
+  <span class="div"></span>
+  <span class="tb-btn">↥ Export</span>
+  <span class="grow"></span>
+  <span class="icon-btn on" title="Learner Mode" aria-label="Learner Mode">◕</span>
+  <span class="tb-status">⌘⇧G Guided challenges</span>
+  <span class="tb-btn">Appearance</span>
+</div><div class="main">
+<nav class="side" aria-label="Data sources and flow outline">
+  <div class="side-sec"><div class="side-head">Data Sources <span class="count">2</span></div><div class="src"><div class="l1">orders_400.csv</div><div class="l2">400 × 12 · 96 KB</div></div><div class="src"><div class="l1">customers.csv</div><div class="l2">180 × 8 · 42 KB</div></div></div>
+  <div class="side-sec outline">
+    <div class="side-head">Flow Outline <span class="count">4</span>
+      <button class="flag on" title="Guided challenges" aria-label="Guided challenges"><span class="dot"></span>⚑</button>
+    </div>
+    <div class="orow "><span class="num">1</span><span class="og">▸</span><span class="txt">orders_400.csv</span><span class="st ok">400 × 12</span></div><div class="orow "><span class="num">2</span><span class="og">▸</span><span class="txt">customers.csv</span><span class="st ok">180 × 8</span></div><div class="orow sel"><span class="num">3</span><span class="og">◆</span><span class="txt">Join customers</span><span class="st ok">400 × 19</span></div><div class="orow "><span class="num">4</span><span class="og">▸</span><span class="txt">Output</span><span class="st ok">400 × 19</span></div>
+  </div>
+  <div class="side-foot">Source files are never overwritten. Export writes a new file.</div>
+</nav><div class="canv"><div class="grid"></div><div class="chain"><div class="node">
+  <span class="bar" style="background:var(--node-input)"></span>
+  <div class="h"><span class="ico">▣</span><span class="t">orders_400.csv</span></div>
+  <div class="s">Input · 400 rows</div>
+  <div class="f">400 × 12</div>
+  <span class="badge ok">ok</span>
+</div><span class="edgeh"></span><div class="node">
+  <span class="bar" style="background:var(--node-input)"></span>
+  <div class="h"><span class="ico">▣</span><span class="t">customers.csv</span></div>
+  <div class="s">Input · 180 rows</div>
+  <div class="f">180 × 8</div>
+  <span class="badge ok">ok</span>
+</div><span class="edgeh"></span><div class="node sel">
+  <span class="bar" style="background:var(--node-join)"></span>
+  <div class="h"><span class="ico">▣</span><span class="t">Join customers</span></div>
+  <div class="s">Join · left</div>
+  <div class="f">400 × 19</div>
+  <span class="badge ok">ok</span>
+</div><span class="edgeh"></span><div class="node">
+  <span class="bar" style="background:var(--node-output)"></span>
+  <div class="h"><span class="ico">▣</span><span class="t">Output</span></div>
+  <div class="s">orders_joined.csv</div>
+  <div class="f">400 × 19</div>
+  <span class="badge ok">ok</span>
+</div></div>
+  <div class="canvas-note">Click a node to configure · drag from a port to connect</div><div class="zoom">100%</div></div>
+<aside class="insp" aria-label="Inspector">
+  <div class="ih"><div class="r"><h3>Join customers</h3><span class="icon-btn" title="Learn">◕</span></div>
+    <div class="kind">Join · left · 2 inputs</div></div>
+  <div class="tabs"><span class="tab sel">Config</span><span class="tab">Preview</span><span class="tab">Diagnostics</span></div>
+  <div class="body">
+
+<div class="sec">Inputs</div>
+<div class="icards">
+  <div class="icard"><div class="pl">Input 1 · left</div><div class="nm">orders_400.csv</div><div class="mt">400 × 12</div><div class="st"><span class="chip ok">succeeded</span></div></div>
+  <div class="icard" style="border-color:color-mix(in srgb,var(--ds-accent) 45%,transparent)"><div class="pl">Input 2 · right</div><div class="nm">customers.csv</div><div class="mt">180 × 8</div><div class="st"><span class="chip ok">succeeded</span></div></div>
+</div>
+<div class="label">Join type</div>
+<div class="seg4"><span class="">Inner</span><span class="on">Left</span><span class="">Right</span><span class="">Full</span></div>
+
+<div class="sec">Diagnostics</div>
+
+      <div class="jstats">
+        <div class="jstat"><span class="k">Left rows</span><span class="v">400</span></div>
+        <div class="jstat"><span class="k">Right rows</span><span class="v">180</span></div>
+        <div class="jstat"><span class="k">Matched rows</span><span class="v">153</span></div>
+        <div class="jstat"><span class="k">Unmatched left</span><span class="v">247</span></div>
+        <div class="jstat"><span class="k">Unmatched right</span><span class="v">27</span></div>
+        <div class="jstat"><span class="k">Duplicate key groups L / R</span><span class="v">0 / 0</span></div>
+        <div class="jstat wide"><span class="k">Output rows (actual)</span><span class="v">400</span></div>
+      </div>
+<div class="hintline">Null keys never match. Rows with a NULL key count as unmatched on both sides.</div>
+</div><div class="foot"><span class="btn small">Preview join</span><span class="grow"></span><span class="btn small">Apply</span><span class="btn small primary">▶ Run</span></div>
+</aside></div><div class="tray"><div class="gc-head"><span class="flag2">⚑</span><b>Guided challenges</b><span class="p">Challenge 2 of 3</span><span class="chip ">Not checked</span><span class="grow"></span><button class="gc-btn">Hints (0 of 3)</button><button class="gc-btn">Change</button><button class="gc-btn">Reset</button><button class="gc-icon" title="Collapse" aria-label="Collapse">⌄</button><button class="gc-icon" title="Close" aria-label="Close">×</button></div><div class="gc-body"><div class="gc-cols"><div class="gc-col"><div class="gc-label">Objective</div><div class="gc-title">Match orders to customers</div>
+<div class="gc-text">Left-join every order to its customer. Keep all 400 orders, leave customer columns NULL when no customer matches, and keep customers with no orders out of the result.</div><div class="gc-label">Starting dataset</div><div class="gc-mono">orders_400.csv · 400 × 12 + customers.csv · 180 × 8</div>
+</div><div class="gc-col"><div class="gc-label">Expected outcome</div><ul class="gc-list"><li>400 rows × 19 columns</li><li>153 matched orders</li><li>247 orders with NULL customer fields</li><li>27 customers with no orders excluded</li></ul><div class="gc-target">Checking: <b>Join customers · 400 × 19</b></div><div class="gc-actions"><button class="gc-btn primary">Check result</button></div></div><div class="gc-col gc-hints"><div class="gc-label">Hints</div><div class="hint-item locked"><span>Hint 1 of 3</span><button class="gc-btn">Show hint 1 of 3</button></div><div class="hint-item locked"><span>Hint 2 of 3</span><button class="gc-btn">Show hint 2 of 3</button></div><div class="hint-item locked"><span>Hint 3 of 3</span><button class="gc-btn">Show hint 3 of 3</button></div><div class="note">Hints are progressive and stay available after a failed check.</div></div></div></div></div></div><figcaption><b>Challenge 2.</b> The challenge panel is identical in structure; the flow and inspector change to the join task. The validator would check the join result, not the fact that Join was chosen.</figcaption></figure></div>
+</section>
+
+<section class="screen" id="gc-14">
+  <div class="screen-head"><span class="screen-num">GC-14</span><h2>Challenge 3 — unpivot + aggregate (neutral Q1)</h2><span class="purpose">Aggregate/Unpivot nodes use neutral bars and labels; no proposal color is used.</span></div>
+  <div class="frame-wrap"><figure style="margin:0"><div class="frame" role="img" aria-label="Challenge 3 — unpivot + aggregate (neutral Q1). Aggregate/Unpivot nodes use neutral bars and labels; no proposal color is used.">
+<div class="tb">
+  <span class="icon-btn on" title="Sidebar" aria-label="Sidebar">▤</span>
+  <span class="icon-btn on" title="Inspector" aria-label="Inspector">▥</span>
+  <span class="div"></span>
+  <span class="title">Flow — Practice</span>
+  <span class="save">Practice · session only</span>
+  <span class="div"></span>
+  <span class="tb-btn primary">+ Add Data</span>
+  <span class="tb-btn">▸ Add Step</span>
+  <span class="div"></span>
+  <span class="tb-btn">▶ Run</span>
+  <span class="icon-btn" title="Undo" aria-label="Undo">↶</span>
+  <span class="icon-btn" title="Redo" aria-label="Redo">↷</span>
+  <span class="div"></span>
+  <span class="tb-btn">↥ Export</span>
+  <span class="grow"></span>
+  <span class="icon-btn on" title="Learner Mode" aria-label="Learner Mode">◕</span>
+  <span class="tb-status">⌘⇧G Guided challenges</span>
+  <span class="tb-btn">Appearance</span>
+</div><div class="main">
+<nav class="side" aria-label="Data sources and flow outline">
+  <div class="side-sec"><div class="side-head">Data Sources <span class="count">1</span></div><div class="src"><div class="l1">monthly_expenses.csv</div><div class="l2">12 × 14 · 9 KB</div></div></div>
+  <div class="side-sec outline">
+    <div class="side-head">Flow Outline <span class="count">4</span>
+      <button class="flag on" title="Guided challenges" aria-label="Guided challenges"><span class="dot"></span>⚑</button>
+    </div>
+    <div class="orow "><span class="num">1</span><span class="og">▸</span><span class="txt">monthly_expenses.csv</span><span class="st ok">12 × 14</span></div><div class="orow "><span class="num">2</span><span class="og">▸</span><span class="txt">Unpivot expenses</span><span class="st ok">144 × 5</span></div><div class="orow sel"><span class="num">3</span><span class="og">◆</span><span class="txt">Aggregate by month</span><span class="st ok">12 × 3</span></div><div class="orow "><span class="num">4</span><span class="og">▸</span><span class="txt">Output</span><span class="st ok">12 × 3</span></div>
+  </div>
+  <div class="side-foot">Source files are never overwritten. Export writes a new file.</div>
+</nav><div class="canv"><div class="grid"></div><div class="chain"><div class="node">
+  <span class="bar" style="background:var(--node-input)"></span>
+  <div class="h"><span class="ico">▣</span><span class="t">monthly_expenses.csv</span></div>
+  <div class="s">Input · 12 rows</div>
+  <div class="f">12 × 14</div>
+  <span class="badge ok">ok</span>
+</div><span class="edgeh"></span><div class="node neutral">
+  <span class="bar" style="background:var(--ds-text-secondary)"></span>
+  <div class="h"><span class="ico">◆</span><span class="t">Unpivot expenses</span></div>
+  <div class="s">Unpivot · neutral</div>
+  <div class="f">144 × 5</div>
+  <span class="badge ok">ok</span>
+</div><span class="edgeh"></span><div class="node sel neutral">
+  <span class="bar" style="background:var(--ds-text-secondary)"></span>
+  <div class="h"><span class="ico">◆</span><span class="t">Aggregate by month</span></div>
+  <div class="s">Aggregate · neutral</div>
+  <div class="f">12 × 3</div>
+  <span class="badge ok">ok</span>
+</div><span class="edgeh"></span><div class="node">
+  <span class="bar" style="background:var(--node-output)"></span>
+  <div class="h"><span class="ico">▣</span><span class="t">Output</span></div>
+  <div class="s">expenses_long.csv</div>
+  <div class="f">12 × 3</div>
+  <span class="badge ok">ok</span>
+</div></div>
+  <div class="canvas-note">Click a node to configure · drag from a port to connect</div><div class="zoom">100%</div></div>
+<aside class="insp" aria-label="Inspector">
+  <div class="ih"><div class="r"><h3>Aggregate by month</h3><span class="icon-btn" title="Learn">◕</span></div>
+    <div class="kind">Reshape · aggregate · selected step</div></div>
+  <div class="tabs"><span class="tab sel">Config</span><span class="tab">Preview</span><span class="tab">Diagnostics</span></div>
+  <div class="body">
+<div class="banner info"><span>◌</span><div><b>Unapplied changes</b>Preview them on the input, or Apply. Nothing has run.</div></div>
+<div class="sec">Group by</div>
+<div class="input">month<span class="chev">⌄</span></div>
+<div class="sec">Measures</div>
+<div class="input">sum(amount) → sum_amount</div>
+<div class="input">count(amount) → count_amount</div>
+<div class="sec">Output columns</div>
+<div class="input">month · string<span class="chev">⌄</span></div>
+<div class="input">sum_amount · decimal<span class="chev">⌄</span></div>
+<div class="input">count_amount · integer<span class="chev">⌄</span></div>
+<div class="help">NULL is its own group key. Months follow first appearance, not alphabetical order.</div>
+<div class="sec">Result</div>
+<div class="kpis"><div class="kpi"><span class="v">144 → 12</span><span class="l">rows</span></div><div class="kpi"><span class="v">5 → 3</span><span class="l">columns</span></div></div>
+</div><div class="foot"><span class="btn small">Revert</span><span class="grow"></span><span class="btn small">Preview changes</span><span class="btn small primary">Apply</span></div>
+</aside></div><div class="tray"><div class="gc-head"><span class="flag2">⚑</span><b>Guided challenges</b><span class="p">Challenge 3 of 3</span><span class="chip ">Not checked</span><span class="grow"></span><button class="gc-btn">Hints (0 of 3)</button><button class="gc-btn">Change</button><button class="gc-btn">Reset</button><button class="gc-icon" title="Collapse" aria-label="Collapse">⌄</button><button class="gc-icon" title="Close" aria-label="Close">×</button></div><div class="gc-body"><div class="gc-cols"><div class="gc-col"><div class="gc-label">Objective</div><div class="gc-title">Turn monthly expenses into a tidy table</div>
+<div class="gc-text">Unpivot the twelve month columns into month and amount, then aggregate the long table to one row per month with the total and the number of expenses.</div><div class="gc-label">Starting dataset</div><div class="gc-mono">monthly_expenses.csv · 12 × 14</div>
+<div class="gc-actions"><span class="chip warn"><span aria-hidden="true">!</span> Dataset pending</span><span class="note">Needs a 12×14 fixture; see Q-C1</span></div></div><div class="gc-col"><div class="gc-label">Expected outcome</div><ul class="gc-list"><li>144 long rows → 12 rows × 3 columns</li><li>jan_2025 … dec_2025</li><li>12 expenses per month</li><li>sum_amount matches the fixture</li></ul><div class="gc-target">Checking: <b>Aggregate by month · 12 × 3</b></div><div class="gc-actions"><button class="gc-btn primary">Check result</button></div></div><div class="gc-col gc-hints"><div class="gc-label">Hints</div><div class="hint-item locked"><span>Hint 1 of 3</span><button class="gc-btn">Show hint 1 of 3</button></div><div class="hint-item locked"><span>Hint 2 of 3</span><button class="gc-btn">Show hint 2 of 3</button></div><div class="hint-item locked"><span>Hint 3 of 3</span><button class="gc-btn">Show hint 3 of 3</button></div><div class="note">Hints are progressive and stay available after a failed check.</div></div></div></div></div></div><figcaption><b>Challenge 3.</b> Both reshape nodes are neutral (<span class='mono'>text-secondary</span> bar + label), consistent with FROZEN P5-D3/Q1. Dataset pending is visible; the flow is design data, not an engine run.</figcaption></figure></div>
+</section>
+
+<section class="screen" id="j-01">
+  <div class="screen-head"><span class="screen-num">J-01</span><h2>Inner — baseline unchanged</h2><span class="purpose">Four options now exist; Inner keeps FROZEN copy, 7 stats, footer.</span></div>
+  <div class="frame-wrap"><figure style="margin:0"><div class="frame" role="img" aria-label="Inner — baseline unchanged. Four options now exist; Inner keeps FROZEN copy, 7 stats, footer.">
+<div class="tb">
+  <span class="icon-btn on" title="Sidebar" aria-label="Sidebar">▤</span>
+  <span class="icon-btn on" title="Inspector" aria-label="Inspector">▥</span>
+  <span class="div"></span>
+  <span class="title">Flow — Retail orders</span>
+  <span class="save">Saved</span>
+  <span class="div"></span>
+  <span class="tb-btn primary">+ Add Data</span>
+  <span class="tb-btn">▸ Add Step</span>
+  <span class="div"></span>
+  <span class="tb-btn">▶ Run</span>
+  <span class="icon-btn" title="Undo" aria-label="Undo">↶</span>
+  <span class="icon-btn" title="Redo" aria-label="Redo">↷</span>
+  <span class="div"></span>
+  <span class="tb-btn">↥ Export</span>
+  <span class="grow"></span>
+  <span class="icon-btn on" title="Learner Mode" aria-label="Learner Mode">◕</span>
+  <span class="tb-status">⌘⇧G Guided challenges</span>
+  <span class="tb-btn">Appearance</span>
+</div><div class="main">
+<nav class="side" aria-label="Data sources and flow outline">
+  <div class="side-sec"><div class="side-head">Data Sources <span class="count">2</span></div><div class="src"><div class="l1">orders_400.csv</div><div class="l2">400 × 12 · 96 KB</div></div><div class="src"><div class="l1">customers.csv</div><div class="l2">180 × 8 · 42 KB</div></div></div>
+  <div class="side-sec outline">
+    <div class="side-head">Flow Outline <span class="count">4</span>
+      <button class="flag" title="Guided challenges" aria-label="Guided challenges">⚑</button>
+    </div>
+    <div class="orow "><span class="num">1</span><span class="og">▸</span><span class="txt">orders_400.csv</span><span class="st ok">400 × 12</span></div><div class="orow "><span class="num">2</span><span class="og">▸</span><span class="txt">customers.csv</span><span class="st ok">180 × 8</span></div><div class="orow sel"><span class="num">3</span><span class="og">◆</span><span class="txt">Join customers</span><span class="st ok">153 × 19</span></div><div class="orow "><span class="num">4</span><span class="og">▸</span><span class="txt">Output</span><span class="st ok">153 × 19</span></div>
+  </div>
+  <div class="side-foot">Source files are never overwritten. Export writes a new file.</div>
+</nav><div class="canv"><div class="grid"></div><div class="chain"><div class="node">
+  <span class="bar" style="background:var(--node-input)"></span>
+  <div class="h"><span class="ico">▣</span><span class="t">orders_400.csv</span></div>
+  <div class="s">Input · 400 rows</div>
+  <div class="f">400 × 12</div>
+  <span class="badge ok">ok</span>
+</div><span class="edgeh"></span><div class="node">
+  <span class="bar" style="background:var(--node-input)"></span>
+  <div class="h"><span class="ico">▣</span><span class="t">customers.csv</span></div>
+  <div class="s">Input · 180 rows</div>
+  <div class="f">180 × 8</div>
+  <span class="badge ok">ok</span>
+</div><span class="edgeh"></span><div class="node sel">
+  <span class="bar" style="background:var(--node-join)"></span>
+  <div class="h"><span class="ico">▣</span><span class="t">Join customers</span></div>
+  <div class="s">Join · inner</div>
+  <div class="f">153 × 19</div>
+  <span class="badge ok">ok</span>
+</div><span class="edgeh"></span><div class="node">
+  <span class="bar" style="background:var(--node-output)"></span>
+  <div class="h"><span class="ico">▣</span><span class="t">Output</span></div>
+  <div class="s">orders_joined.csv</div>
+  <div class="f">153 × 19</div>
+  <span class="badge ok">ok</span>
+</div></div>
+  <div class="canvas-note">Click a node to configure · drag from a port to connect</div><div class="zoom">100%</div></div>
+<aside class="insp" aria-label="Inspector">
+  <div class="ih"><div class="r"><h3>Join customers</h3><span class="icon-btn" title="Learn">◕</span></div>
+    <div class="kind">Join · inner · 2 inputs</div></div>
+  <div class="tabs"><span class="tab sel">Config</span><span class="tab">Preview</span><span class="tab">Diagnostics</span></div>
+  <div class="body">
+
+<div class="sec">Inputs</div>
+<div class="icards">
+  <div class="icard"><div class="pl">Input 1 · left</div><div class="nm">orders_400.csv</div><div class="mt">400 × 12</div><div class="st"><span class="chip ok">succeeded</span></div></div>
+  <div class="icard" style="border-color:color-mix(in srgb,var(--ds-accent) 45%,transparent)"><div class="pl">Input 2 · right</div><div class="nm">customers.csv</div><div class="mt">180 × 8</div><div class="st"><span class="chip ok">succeeded</span></div></div>
+</div>
+<div class="label">Join type</div>
+<div class="seg4"><span class="on">Inner</span><span class="">Left</span><span class="">Right</span><span class="">Full</span></div>
+
+<div class="sec">Diagnostics</div>
+
+      <div class="jstats">
+        <div class="jstat"><span class="k">Left rows</span><span class="v">400</span></div>
+        <div class="jstat"><span class="k">Right rows</span><span class="v">180</span></div>
+        <div class="jstat"><span class="k">Matched rows</span><span class="v">153</span></div>
+        <div class="jstat"><span class="k">Unmatched left</span><span class="v">247</span></div>
+        <div class="jstat"><span class="k">Unmatched right</span><span class="v">27</span></div>
+        <div class="jstat"><span class="k">Duplicate key groups L / R</span><span class="v">0 / 0</span></div>
+        <div class="jstat wide"><span class="k">Output rows (actual)</span><span class="v">153</span></div>
+      </div>
+<div class="hintline">Null keys never match. Rows with a NULL key count as unmatched on both sides.</div>
+</div><div class="foot"><span class="btn small">Preview join</span><span class="grow"></span><span class="btn small">Apply</span><span class="btn small primary">▶ Run</span></div>
+</aside></div></div><figcaption><b>J-01 Inner.</b> Same inspector anatomy as FROZEN WF-04: two inputs, <span class='mono'>Join type</span>, key pair, null-key line, 7 stats, footer. The only addition is the <span class='mono'>Right</span>/<span class='mono'>Full</span> options on the right of the segmented control; inner copy/stats are untouched.</figcaption></figure></div>
+</section>
+
+<section class="screen" id="j-02">
+  <div class="screen-head"><span class="screen-num">J-02</span><h2>Left — baseline unchanged</h2><span class="purpose">Left keeps FROZEN copy and counters; output 400.</span></div>
+  <div class="frame-wrap"><figure style="margin:0"><div class="frame" role="img" aria-label="Left — baseline unchanged. Left keeps FROZEN copy and counters; output 400.">
+<div class="tb">
+  <span class="icon-btn on" title="Sidebar" aria-label="Sidebar">▤</span>
+  <span class="icon-btn on" title="Inspector" aria-label="Inspector">▥</span>
+  <span class="div"></span>
+  <span class="title">Flow — Retail orders</span>
+  <span class="save">Saved</span>
+  <span class="div"></span>
+  <span class="tb-btn primary">+ Add Data</span>
+  <span class="tb-btn">▸ Add Step</span>
+  <span class="div"></span>
+  <span class="tb-btn">▶ Run</span>
+  <span class="icon-btn" title="Undo" aria-label="Undo">↶</span>
+  <span class="icon-btn" title="Redo" aria-label="Redo">↷</span>
+  <span class="div"></span>
+  <span class="tb-btn">↥ Export</span>
+  <span class="grow"></span>
+  <span class="icon-btn on" title="Learner Mode" aria-label="Learner Mode">◕</span>
+  <span class="tb-status">⌘⇧G Guided challenges</span>
+  <span class="tb-btn">Appearance</span>
+</div><div class="main">
+<nav class="side" aria-label="Data sources and flow outline">
+  <div class="side-sec"><div class="side-head">Data Sources <span class="count">2</span></div><div class="src"><div class="l1">orders_400.csv</div><div class="l2">400 × 12 · 96 KB</div></div><div class="src"><div class="l1">customers.csv</div><div class="l2">180 × 8 · 42 KB</div></div></div>
+  <div class="side-sec outline">
+    <div class="side-head">Flow Outline <span class="count">4</span>
+      <button class="flag" title="Guided challenges" aria-label="Guided challenges">⚑</button>
+    </div>
+    <div class="orow "><span class="num">1</span><span class="og">▸</span><span class="txt">orders_400.csv</span><span class="st ok">400 × 12</span></div><div class="orow "><span class="num">2</span><span class="og">▸</span><span class="txt">customers.csv</span><span class="st ok">180 × 8</span></div><div class="orow sel"><span class="num">3</span><span class="og">◆</span><span class="txt">Join customers</span><span class="st ok">400 × 19</span></div><div class="orow "><span class="num">4</span><span class="og">▸</span><span class="txt">Output</span><span class="st ok">400 × 19</span></div>
+  </div>
+  <div class="side-foot">Source files are never overwritten. Export writes a new file.</div>
+</nav><div class="canv"><div class="grid"></div><div class="chain"><div class="node">
+  <span class="bar" style="background:var(--node-input)"></span>
+  <div class="h"><span class="ico">▣</span><span class="t">orders_400.csv</span></div>
+  <div class="s">Input · 400 rows</div>
+  <div class="f">400 × 12</div>
+  <span class="badge ok">ok</span>
+</div><span class="edgeh"></span><div class="node">
+  <span class="bar" style="background:var(--node-input)"></span>
+  <div class="h"><span class="ico">▣</span><span class="t">customers.csv</span></div>
+  <div class="s">Input · 180 rows</div>
+  <div class="f">180 × 8</div>
+  <span class="badge ok">ok</span>
+</div><span class="edgeh"></span><div class="node sel">
+  <span class="bar" style="background:var(--node-join)"></span>
+  <div class="h"><span class="ico">▣</span><span class="t">Join customers</span></div>
+  <div class="s">Join · left</div>
+  <div class="f">400 × 19</div>
+  <span class="badge ok">ok</span>
+</div><span class="edgeh"></span><div class="node">
+  <span class="bar" style="background:var(--node-output)"></span>
+  <div class="h"><span class="ico">▣</span><span class="t">Output</span></div>
+  <div class="s">orders_joined.csv</div>
+  <div class="f">400 × 19</div>
+  <span class="badge ok">ok</span>
+</div></div>
+  <div class="canvas-note">Click a node to configure · drag from a port to connect</div><div class="zoom">100%</div></div>
+<aside class="insp" aria-label="Inspector">
+  <div class="ih"><div class="r"><h3>Join customers</h3><span class="icon-btn" title="Learn">◕</span></div>
+    <div class="kind">Join · left · 2 inputs</div></div>
+  <div class="tabs"><span class="tab sel">Config</span><span class="tab">Preview</span><span class="tab">Diagnostics</span></div>
+  <div class="body">
+
+<div class="sec">Inputs</div>
+<div class="icards">
+  <div class="icard"><div class="pl">Input 1 · left</div><div class="nm">orders_400.csv</div><div class="mt">400 × 12</div><div class="st"><span class="chip ok">succeeded</span></div></div>
+  <div class="icard" style="border-color:color-mix(in srgb,var(--ds-accent) 45%,transparent)"><div class="pl">Input 2 · right</div><div class="nm">customers.csv</div><div class="mt">180 × 8</div><div class="st"><span class="chip ok">succeeded</span></div></div>
+</div>
+<div class="label">Join type</div>
+<div class="seg4"><span class="">Inner</span><span class="on">Left</span><span class="">Right</span><span class="">Full</span></div>
+
+<div class="sec">Diagnostics</div>
+
+      <div class="jstats">
+        <div class="jstat"><span class="k">Left rows</span><span class="v">400</span></div>
+        <div class="jstat"><span class="k">Right rows</span><span class="v">180</span></div>
+        <div class="jstat"><span class="k">Matched rows</span><span class="v">153</span></div>
+        <div class="jstat"><span class="k">Unmatched left</span><span class="v">247</span></div>
+        <div class="jstat"><span class="k">Unmatched right</span><span class="v">27</span></div>
+        <div class="jstat"><span class="k">Duplicate key groups L / R</span><span class="v">0 / 0</span></div>
+        <div class="jstat wide"><span class="k">Output rows (actual)</span><span class="v">400</span></div>
+      </div>
+<div class="hintline">Null keys never match. Rows with a NULL key count as unmatched on both sides.</div>
+</div><div class="foot"><span class="btn small">Preview join</span><span class="grow"></span><span class="btn small">Apply</span><span class="btn small primary">▶ Run</span></div>
+</aside></div></div><figcaption><b>J-02 Left.</b> No new helper line, no new stat, no nullability note — exactly FROZEN. The left join output is 400 (all left rows), which the existing <span class='mono'>Output rows (actual)</span> already reports.</figcaption></figure></div>
+</section>
+
+<section class="screen" id="j-03">
+  <div class="screen-head"><span class="screen-num">J-03</span><h2>Right — keep all right rows</h2><span class="purpose">New helper + nullability; 8 stats show matched left/right; output 180.</span></div>
+  <div class="frame-wrap"><figure style="margin:0"><div class="frame" role="img" aria-label="Right — keep all right rows. New helper + nullability; 8 stats show matched left/right; output 180.">
+<div class="tb">
+  <span class="icon-btn on" title="Sidebar" aria-label="Sidebar">▤</span>
+  <span class="icon-btn on" title="Inspector" aria-label="Inspector">▥</span>
+  <span class="div"></span>
+  <span class="title">Flow — Retail orders</span>
+  <span class="save">Saved</span>
+  <span class="div"></span>
+  <span class="tb-btn primary">+ Add Data</span>
+  <span class="tb-btn">▸ Add Step</span>
+  <span class="div"></span>
+  <span class="tb-btn">▶ Run</span>
+  <span class="icon-btn" title="Undo" aria-label="Undo">↶</span>
+  <span class="icon-btn" title="Redo" aria-label="Redo">↷</span>
+  <span class="div"></span>
+  <span class="tb-btn">↥ Export</span>
+  <span class="grow"></span>
+  <span class="icon-btn on" title="Learner Mode" aria-label="Learner Mode">◕</span>
+  <span class="tb-status">⌘⇧G Guided challenges</span>
+  <span class="tb-btn">Appearance</span>
+</div><div class="main">
+<nav class="side" aria-label="Data sources and flow outline">
+  <div class="side-sec"><div class="side-head">Data Sources <span class="count">2</span></div><div class="src"><div class="l1">orders_400.csv</div><div class="l2">400 × 12 · 96 KB</div></div><div class="src"><div class="l1">customers.csv</div><div class="l2">180 × 8 · 42 KB</div></div></div>
+  <div class="side-sec outline">
+    <div class="side-head">Flow Outline <span class="count">4</span>
+      <button class="flag" title="Guided challenges" aria-label="Guided challenges">⚑</button>
+    </div>
+    <div class="orow "><span class="num">1</span><span class="og">▸</span><span class="txt">orders_400.csv</span><span class="st ok">400 × 12</span></div><div class="orow "><span class="num">2</span><span class="og">▸</span><span class="txt">customers.csv</span><span class="st ok">180 × 8</span></div><div class="orow sel"><span class="num">3</span><span class="og">◆</span><span class="txt">Join customers</span><span class="st ok">180 × 19</span></div><div class="orow "><span class="num">4</span><span class="og">▸</span><span class="txt">Output</span><span class="st ok">180 × 19</span></div>
+  </div>
+  <div class="side-foot">Source files are never overwritten. Export writes a new file.</div>
+</nav><div class="canv"><div class="grid"></div><div class="chain"><div class="node">
+  <span class="bar" style="background:var(--node-input)"></span>
+  <div class="h"><span class="ico">▣</span><span class="t">orders_400.csv</span></div>
+  <div class="s">Input · 400 rows</div>
+  <div class="f">400 × 12</div>
+  <span class="badge ok">ok</span>
+</div><span class="edgeh"></span><div class="node">
+  <span class="bar" style="background:var(--node-input)"></span>
+  <div class="h"><span class="ico">▣</span><span class="t">customers.csv</span></div>
+  <div class="s">Input · 180 rows</div>
+  <div class="f">180 × 8</div>
+  <span class="badge ok">ok</span>
+</div><span class="edgeh"></span><div class="node sel">
+  <span class="bar" style="background:var(--node-join)"></span>
+  <div class="h"><span class="ico">▣</span><span class="t">Join customers</span></div>
+  <div class="s">Join · right</div>
+  <div class="f">180 × 19</div>
+  <span class="badge ok">ok</span>
+</div><span class="edgeh"></span><div class="node">
+  <span class="bar" style="background:var(--node-output)"></span>
+  <div class="h"><span class="ico">▣</span><span class="t">Output</span></div>
+  <div class="s">orders_joined.csv</div>
+  <div class="f">180 × 19</div>
+  <span class="badge ok">ok</span>
+</div></div>
+  <div class="canvas-note">Click a node to configure · drag from a port to connect</div><div class="zoom">100%</div></div>
+<aside class="insp" aria-label="Inspector">
+  <div class="ih"><div class="r"><h3>Join customers</h3><span class="icon-btn" title="Learn">◕</span></div>
+    <div class="kind">Join · right · 2 inputs</div></div>
+  <div class="tabs"><span class="tab sel">Config</span><span class="tab">Preview</span><span class="tab">Diagnostics</span></div>
+  <div class="body">
+<div class="banner info"><span>◌</span><div><b>Unapplied changes</b>Preview them on the input, or Apply. Nothing has run.</div></div>
+<div class="sec">Inputs</div>
+<div class="icards">
+  <div class="icard"><div class="pl">Input 1 · left</div><div class="nm">orders_400.csv</div><div class="mt">400 × 12</div><div class="st"><span class="chip ok">succeeded</span></div></div>
+  <div class="icard" style="border-color:color-mix(in srgb,var(--ds-accent) 45%,transparent)"><div class="pl">Input 2 · right</div><div class="nm">customers.csv</div><div class="mt">180 × 8</div><div class="st"><span class="chip ok">succeeded</span></div></div>
+</div>
+<div class="label">Join type</div>
+<div class="seg4"><span class="">Inner</span><span class="">Left</span><span class="on">Right</span><span class="">Full</span></div>
+<div class="hintline"><b>Right join keeps every row from the right input.</b> 27 right-only rows get NULL left columns. Left columns become nullable.</div>
+<div class="sec">Diagnostics</div>
+
+      <div class="jstats">
+        <div class="jstat"><span class="k">Left rows</span><span class="v">400</span></div>
+        <div class="jstat"><span class="k">Right rows</span><span class="v">180</span></div>
+        <div class="jstat"><span class="k">Matched left</span><span class="v">153</span></div><div class="jstat"><span class="k">Matched right</span><span class="v">153</span></div>
+        <div class="jstat"><span class="k">Unmatched left</span><span class="v">247</span></div>
+        <div class="jstat"><span class="k">Unmatched right</span><span class="v">27</span></div>
+        <div class="jstat"><span class="k">Duplicate key groups L / R</span><span class="v">0 / 0</span></div>
+        <div class="jstat wide"><span class="k">Output rows (all right)</span><span class="v">180</span></div>
+      </div><div class="help">Output = matched pairs + unmatched right. Duplicate keys can make matched pairs exceed matched right rows.</div>
+<div class="hintline">Null keys never match. A NULL key row is kept as unmatched on its side.</div>
+</div><div class="foot"><span class="btn small">Preview join</span><span class="grow"></span><span class="btn small">Apply</span><span class="btn small primary">▶ Run</span></div>
+</aside></div></div><figcaption><b>J-03 Right.</b> The helper explains that 27 right-only rows are kept with NULL left columns and that left columns become nullable. Counters are exact: 400 left, 180 right, 153 matched left/right, 247 unmatched left, 27 unmatched right, output 180. No Venn diagram.</figcaption></figure></div>
+</section>
+
+<section class="screen" id="j-04">
+  <div class="screen-head"><span class="screen-num">J-04</span><h2>Full outer — both sides</h2><span class="purpose">Full helper; output = 153 matched + 247 left-only + 27 right-only = 427.</span></div>
+  <div class="frame-wrap"><figure style="margin:0"><div class="frame" role="img" aria-label="Full outer — both sides. Full helper; output = 153 matched + 247 left-only + 27 right-only = 427.">
+<div class="tb">
+  <span class="icon-btn on" title="Sidebar" aria-label="Sidebar">▤</span>
+  <span class="icon-btn on" title="Inspector" aria-label="Inspector">▥</span>
+  <span class="div"></span>
+  <span class="title">Flow — Retail orders</span>
+  <span class="save">Saved</span>
+  <span class="div"></span>
+  <span class="tb-btn primary">+ Add Data</span>
+  <span class="tb-btn">▸ Add Step</span>
+  <span class="div"></span>
+  <span class="tb-btn">▶ Run</span>
+  <span class="icon-btn" title="Undo" aria-label="Undo">↶</span>
+  <span class="icon-btn" title="Redo" aria-label="Redo">↷</span>
+  <span class="div"></span>
+  <span class="tb-btn">↥ Export</span>
+  <span class="grow"></span>
+  <span class="icon-btn on" title="Learner Mode" aria-label="Learner Mode">◕</span>
+  <span class="tb-status">⌘⇧G Guided challenges</span>
+  <span class="tb-btn">Appearance</span>
+</div><div class="main">
+<nav class="side" aria-label="Data sources and flow outline">
+  <div class="side-sec"><div class="side-head">Data Sources <span class="count">2</span></div><div class="src"><div class="l1">orders_400.csv</div><div class="l2">400 × 12 · 96 KB</div></div><div class="src"><div class="l1">customers.csv</div><div class="l2">180 × 8 · 42 KB</div></div></div>
+  <div class="side-sec outline">
+    <div class="side-head">Flow Outline <span class="count">4</span>
+      <button class="flag" title="Guided challenges" aria-label="Guided challenges">⚑</button>
+    </div>
+    <div class="orow "><span class="num">1</span><span class="og">▸</span><span class="txt">orders_400.csv</span><span class="st ok">400 × 12</span></div><div class="orow "><span class="num">2</span><span class="og">▸</span><span class="txt">customers.csv</span><span class="st ok">180 × 8</span></div><div class="orow sel"><span class="num">3</span><span class="og">◆</span><span class="txt">Join customers</span><span class="st ok">427 × 19</span></div><div class="orow "><span class="num">4</span><span class="og">▸</span><span class="txt">Output</span><span class="st ok">427 × 19</span></div>
+  </div>
+  <div class="side-foot">Source files are never overwritten. Export writes a new file.</div>
+</nav><div class="canv"><div class="grid"></div><div class="chain"><div class="node">
+  <span class="bar" style="background:var(--node-input)"></span>
+  <div class="h"><span class="ico">▣</span><span class="t">orders_400.csv</span></div>
+  <div class="s">Input · 400 rows</div>
+  <div class="f">400 × 12</div>
+  <span class="badge ok">ok</span>
+</div><span class="edgeh"></span><div class="node">
+  <span class="bar" style="background:var(--node-input)"></span>
+  <div class="h"><span class="ico">▣</span><span class="t">customers.csv</span></div>
+  <div class="s">Input · 180 rows</div>
+  <div class="f">180 × 8</div>
+  <span class="badge ok">ok</span>
+</div><span class="edgeh"></span><div class="node sel">
+  <span class="bar" style="background:var(--node-join)"></span>
+  <div class="h"><span class="ico">▣</span><span class="t">Join customers</span></div>
+  <div class="s">Join · full</div>
+  <div class="f">427 × 19</div>
+  <span class="badge ok">ok</span>
+</div><span class="edgeh"></span><div class="node">
+  <span class="bar" style="background:var(--node-output)"></span>
+  <div class="h"><span class="ico">▣</span><span class="t">Output</span></div>
+  <div class="s">orders_joined.csv</div>
+  <div class="f">427 × 19</div>
+  <span class="badge ok">ok</span>
+</div></div>
+  <div class="canvas-note">Click a node to configure · drag from a port to connect</div><div class="zoom">100%</div></div>
+<aside class="insp" aria-label="Inspector">
+  <div class="ih"><div class="r"><h3>Join customers</h3><span class="icon-btn" title="Learn">◕</span></div>
+    <div class="kind">Join · full outer · 2 inputs</div></div>
+  <div class="tabs"><span class="tab sel">Config</span><span class="tab">Preview</span><span class="tab">Diagnostics</span></div>
+  <div class="body">
+<div class="banner info"><span>◌</span><div><b>Unapplied changes</b>Preview them on the input, or Apply. Nothing has run.</div></div>
+<div class="sec">Inputs</div>
+<div class="icards">
+  <div class="icard"><div class="pl">Input 1 · left</div><div class="nm">orders_400.csv</div><div class="mt">400 × 12</div><div class="st"><span class="chip ok">succeeded</span></div></div>
+  <div class="icard" style="border-color:color-mix(in srgb,var(--ds-accent) 45%,transparent)"><div class="pl">Input 2 · right</div><div class="nm">customers.csv</div><div class="mt">180 × 8</div><div class="st"><span class="chip ok">succeeded</span></div></div>
+</div>
+<div class="label">Join type</div>
+<div class="seg4"><span class="">Inner</span><span class="">Left</span><span class="">Right</span><span class="on">Full</span></div>
+<div class="hintline"><b>Full outer join keeps every row from both inputs.</b> 153 matched + 247 left-only + 27 right-only = 427 rows. Every output column becomes nullable.</div>
+<div class="sec">Diagnostics</div>
+
+      <div class="jstats">
+        <div class="jstat"><span class="k">Left rows</span><span class="v">400</span></div>
+        <div class="jstat"><span class="k">Right rows</span><span class="v">180</span></div>
+        <div class="jstat"><span class="k">Matched left</span><span class="v">153</span></div><div class="jstat"><span class="k">Matched right</span><span class="v">153</span></div>
+        <div class="jstat"><span class="k">Unmatched left</span><span class="v">247</span></div>
+        <div class="jstat"><span class="k">Unmatched right</span><span class="v">27</span></div>
+        <div class="jstat"><span class="k">Duplicate key groups L / R</span><span class="v">0 / 0</span></div>
+        <div class="jstat wide"><span class="k">Output rows (both sides)</span><span class="v">427</span></div>
+      </div><div class="help">Output = matched pairs + unmatched left + unmatched right. Duplicate keys can make matched pairs exceed matched left or right rows.</div>
+<div class="hintline">Null keys never match. A NULL key row is kept as unmatched on its side.</div>
+</div><div class="foot"><span class="btn small">Preview join</span><span class="grow"></span><span class="btn small">Apply</span><span class="btn small primary">▶ Run</span></div>
+</aside></div></div><figcaption><b>J-04 Full.</b> Output is 427; the helper spells out the composition and that every output column becomes nullable. The field label in the inspector says <span class='mono'>Full</span>, while the kind line and AX value say <span class='mono'>full outer</span>.</figcaption></figure></div>
+</section>
+
+<section class="screen" id="j-05">
+  <div class="screen-head"><span class="screen-num">J-05</span><h2>Many-to-many warning — right/full note</h2><span class="purpose">The warning mechanism is FROZEN; right/full only add a scope note and a labelled example.</span></div>
+  <div class="frame-wrap"><figure style="margin:0"><div class="frame" role="img" aria-label="Many-to-many warning — right/full note. The warning mechanism is FROZEN; right/full only add a scope note and a labelled example.">
+<div class="tb">
+  <span class="icon-btn on" title="Sidebar" aria-label="Sidebar">▤</span>
+  <span class="icon-btn on" title="Inspector" aria-label="Inspector">▥</span>
+  <span class="div"></span>
+  <span class="title">Flow — Retail orders</span>
+  <span class="save">Saved</span>
+  <span class="div"></span>
+  <span class="tb-btn primary">+ Add Data</span>
+  <span class="tb-btn">▸ Add Step</span>
+  <span class="div"></span>
+  <span class="tb-btn">▶ Run</span>
+  <span class="icon-btn" title="Undo" aria-label="Undo">↶</span>
+  <span class="icon-btn" title="Redo" aria-label="Redo">↷</span>
+  <span class="div"></span>
+  <span class="tb-btn">↥ Export</span>
+  <span class="grow"></span>
+  <span class="icon-btn on" title="Learner Mode" aria-label="Learner Mode">◕</span>
+  <span class="tb-status">⌘⇧G Guided challenges</span>
+  <span class="tb-btn">Appearance</span>
+</div><div class="main">
+<nav class="side" aria-label="Data sources and flow outline">
+  <div class="side-sec"><div class="side-head">Data Sources <span class="count">2</span></div><div class="src"><div class="l1">orders_400.csv</div><div class="l2">400 × 12 · 96 KB</div></div><div class="src"><div class="l1">customers.csv</div><div class="l2">180 × 8 · 42 KB</div></div></div>
+  <div class="side-sec outline">
+    <div class="side-head">Flow Outline <span class="count">4</span>
+      <button class="flag" title="Guided challenges" aria-label="Guided challenges">⚑</button>
+    </div>
+    <div class="orow "><span class="num">1</span><span class="og">▸</span><span class="txt">orders_400.csv</span><span class="st ok">400 × 12</span></div><div class="orow "><span class="num">2</span><span class="og">▸</span><span class="txt">customers.csv</span><span class="st ok">180 × 8</span></div><div class="orow sel"><span class="num">3</span><span class="og">◆</span><span class="txt">Join customers</span><span class="st ok">427 × 19</span></div><div class="orow "><span class="num">4</span><span class="og">▸</span><span class="txt">Output</span><span class="st ok">427 × 19</span></div>
+  </div>
+  <div class="side-foot">Source files are never overwritten. Export writes a new file.</div>
+</nav><div class="canv"><div class="grid"></div><div class="chain"><div class="node">
+  <span class="bar" style="background:var(--node-input)"></span>
+  <div class="h"><span class="ico">▣</span><span class="t">orders_400.csv</span></div>
+  <div class="s">Input · 400 rows</div>
+  <div class="f">400 × 12</div>
+  <span class="badge ok">ok</span>
+</div><span class="edgeh"></span><div class="node">
+  <span class="bar" style="background:var(--node-input)"></span>
+  <div class="h"><span class="ico">▣</span><span class="t">customers.csv</span></div>
+  <div class="s">Input · 180 rows</div>
+  <div class="f">180 × 8</div>
+  <span class="badge ok">ok</span>
+</div><span class="edgeh"></span><div class="node sel">
+  <span class="bar" style="background:var(--node-join)"></span>
+  <div class="h"><span class="ico">▣</span><span class="t">Join customers</span></div>
+  <div class="s">Join · full</div>
+  <div class="f">427 × 19</div>
+  <span class="badge warn">! m2m</span>
+</div><span class="edgeh"></span><div class="node">
+  <span class="bar" style="background:var(--node-output)"></span>
+  <div class="h"><span class="ico">▣</span><span class="t">Output</span></div>
+  <div class="s">orders_joined.csv</div>
+  <div class="f">427 × 19</div>
+  <span class="badge warn">stale</span>
+</div></div>
+  <div class="canvas-note">Click a node to configure · drag from a port to connect</div><div class="zoom">100%</div></div>
+<aside class="insp" aria-label="Inspector">
+  <div class="ih"><div class="r"><h3>Join customers</h3><span class="icon-btn" title="Learn">◕</span></div>
+    <div class="kind">Join · full outer · 2 inputs</div></div>
+  <div class="tabs"><span class="tab sel">Config</span><span class="tab">Preview</span><span class="tab">Diagnostics</span></div>
+  <div class="body">
+<div class="banner info"><span>◌</span><div><b>Unapplied changes</b>Preview them on the input, or Apply. Nothing has run.</div></div>
+<div class="sec">Inputs</div>
+<div class="icards">
+  <div class="icard"><div class="pl">Input 1 · left</div><div class="nm">orders_400.csv</div><div class="mt">400 × 12</div><div class="st"><span class="chip ok">succeeded</span></div></div>
+  <div class="icard" style="border-color:color-mix(in srgb,var(--ds-accent) 45%,transparent)"><div class="pl">Input 2 · right</div><div class="nm">customers.csv</div><div class="mt">180 × 8</div><div class="st"><span class="chip ok">succeeded</span></div></div>
+</div>
+<div class="label">Join type</div>
+<div class="seg4"><span class="">Inner</span><span class="">Left</span><span class="">Right</span><span class="on">Full</span></div>
+<div class="hintline"><b>Full outer join keeps every row from both inputs.</b> 153 matched + 247 left-only + 27 right-only = 427 rows. Every output column becomes nullable.</div>
+<div class="sec">Diagnostics</div>
+
+      <div class="jstats">
+        <div class="jstat"><span class="k">Left rows</span><span class="v">400</span></div>
+        <div class="jstat"><span class="k">Right rows</span><span class="v">180</span></div>
+        <div class="jstat"><span class="k">Matched left</span><span class="v">153</span></div><div class="jstat"><span class="k">Matched right</span><span class="v">153</span></div>
+        <div class="jstat"><span class="k">Unmatched left</span><span class="v">247</span></div>
+        <div class="jstat"><span class="k">Unmatched right</span><span class="v">27</span></div>
+        <div class="jstat"><span class="k">Duplicate key groups L / R</span><span class="v">0 / 0</span></div>
+        <div class="jstat wide"><span class="k">Output rows (both sides)</span><span class="v">427</span></div>
+      </div><div class="banner warn"><span>!</span><div><b>Many-to-many warning · example state</b>At least one key matches multiple rows on both sides; output can expand beyond both inputs. Applies to right and full joins too.</div></div><div class="help">Output = matched pairs + unmatched left + unmatched right. Duplicate keys can make matched pairs exceed matched left or right rows.</div>
+<div class="hintline">Null keys never match. A NULL key row is kept as unmatched on its side.</div>
+</div><div class="foot"><span class="btn small">Preview join</span><span class="grow"></span><span class="btn small">Apply</span><span class="btn small primary">▶ Run</span></div>
+</aside></div></div><figcaption><b>J-05 Many-to-many.</b> The banner text is the engine/FROZEN warning; the only addition for right/full is <span class='mono'>Applies to right and full joins too.</span> The banner is <b>labelled example state</b> and the C2 fixture has 0/0 duplicate groups, so no triggered warning is claimed here.</figcaption></figure></div>
+</section>
+
+<section class="screen" id="j-06">
+  <div class="screen-head"><span class="screen-num">J-06</span><h2>Right join with empty left input</h2><span class="purpose">All 180 right rows kept; output 180; NULL left columns; no new diagnostic.</span></div>
+  <div class="frame-wrap"><figure style="margin:0"><div class="frame" role="img" aria-label="Right join with empty left input. All 180 right rows kept; output 180; NULL left columns; no new diagnostic.">
+<div class="tb">
+  <span class="icon-btn on" title="Sidebar" aria-label="Sidebar">▤</span>
+  <span class="icon-btn on" title="Inspector" aria-label="Inspector">▥</span>
+  <span class="div"></span>
+  <span class="title">Flow — Retail orders</span>
+  <span class="save">Saved</span>
+  <span class="div"></span>
+  <span class="tb-btn primary">+ Add Data</span>
+  <span class="tb-btn">▸ Add Step</span>
+  <span class="div"></span>
+  <span class="tb-btn">▶ Run</span>
+  <span class="icon-btn" title="Undo" aria-label="Undo">↶</span>
+  <span class="icon-btn" title="Redo" aria-label="Redo">↷</span>
+  <span class="div"></span>
+  <span class="tb-btn">↥ Export</span>
+  <span class="grow"></span>
+  <span class="icon-btn on" title="Learner Mode" aria-label="Learner Mode">◕</span>
+  <span class="tb-status">⌘⇧G Guided challenges</span>
+  <span class="tb-btn">Appearance</span>
+</div><div class="main">
+<nav class="side" aria-label="Data sources and flow outline">
+  <div class="side-sec"><div class="side-head">Data Sources <span class="count">2</span></div><div class="src"><div class="l1">orders_400.csv</div><div class="l2">0 × 12 · 0 KB</div></div><div class="src"><div class="l1">customers.csv</div><div class="l2">180 × 8 · 42 KB</div></div></div>
+  <div class="side-sec outline">
+    <div class="side-head">Flow Outline <span class="count">4</span>
+      <button class="flag" title="Guided challenges" aria-label="Guided challenges">⚑</button>
+    </div>
+    <div class="orow "><span class="num">1</span><span class="og">▸</span><span class="txt">orders_400.csv</span><span class="st ok">0 × 12</span></div><div class="orow "><span class="num">2</span><span class="og">▸</span><span class="txt">customers.csv</span><span class="st ok">180 × 8</span></div><div class="orow sel"><span class="num">3</span><span class="og">◆</span><span class="txt">Join customers</span><span class="st ok">180 × 19</span></div><div class="orow "><span class="num">4</span><span class="og">▸</span><span class="txt">Output</span><span class="st ok">180 × 19</span></div>
+  </div>
+  <div class="side-foot">Source files are never overwritten. Export writes a new file.</div>
+</nav><div class="canv"><div class="grid"></div><div class="chain"><div class="node">
+  <span class="bar" style="background:var(--node-input)"></span>
+  <div class="h"><span class="ico">▣</span><span class="t">orders_400.csv</span></div>
+  <div class="s">Input · 0 rows</div>
+  <div class="f">0 × 12</div>
+  <span class="badge ok">ok</span>
+</div><span class="edgeh"></span><div class="node">
+  <span class="bar" style="background:var(--node-input)"></span>
+  <div class="h"><span class="ico">▣</span><span class="t">customers.csv</span></div>
+  <div class="s">Input · 180 rows</div>
+  <div class="f">180 × 8</div>
+  <span class="badge ok">ok</span>
+</div><span class="edgeh"></span><div class="node sel">
+  <span class="bar" style="background:var(--node-join)"></span>
+  <div class="h"><span class="ico">▣</span><span class="t">Join customers</span></div>
+  <div class="s">Join · right</div>
+  <div class="f">180 × 19</div>
+  <span class="badge ok">ok</span>
+</div><span class="edgeh"></span><div class="node">
+  <span class="bar" style="background:var(--node-output)"></span>
+  <div class="h"><span class="ico">▣</span><span class="t">Output</span></div>
+  <div class="s">orders_joined.csv</div>
+  <div class="f">180 × 19</div>
+  <span class="badge ok">ok</span>
+</div></div>
+  <div class="canvas-note">Click a node to configure · drag from a port to connect</div><div class="zoom">100%</div></div>
+<aside class="insp" aria-label="Inspector">
+  <div class="ih"><div class="r"><h3>Join customers</h3><span class="icon-btn" title="Learn">◕</span></div>
+    <div class="kind">Join · right · 2 inputs</div></div>
+  <div class="tabs"><span class="tab sel">Config</span><span class="tab">Preview</span><span class="tab">Diagnostics</span></div>
+  <div class="body">
+<div class="banner info"><span>◌</span><div><b>Unapplied changes</b>Preview them on the input, or Apply. Nothing has run.</div></div>
+<div class="sec">Inputs</div>
+<div class="icards">
+  <div class="icard"><div class="pl">Input 1 · left</div><div class="nm">orders_400.csv</div><div class="mt">400 × 12</div><div class="st"><span class="chip ok">succeeded</span></div></div>
+  <div class="icard" style="border-color:color-mix(in srgb,var(--ds-accent) 45%,transparent)"><div class="pl">Input 2 · right</div><div class="nm">customers.csv</div><div class="mt">180 × 8</div><div class="st"><span class="chip ok">succeeded</span></div></div>
+</div>
+<div class="label">Join type</div>
+<div class="seg4"><span class="">Inner</span><span class="">Left</span><span class="on">Right</span><span class="">Full</span></div>
+<div class="hintline"><b>Left input is empty.</b> Every right row is kept with NULL left columns.</div>
+<div class="sec">Diagnostics</div>
+
+      <div class="jstats">
+        <div class="jstat"><span class="k">Left rows</span><span class="v">0</span></div>
+        <div class="jstat"><span class="k">Right rows</span><span class="v">180</span></div>
+        <div class="jstat"><span class="k">Matched left</span><span class="v">0</span></div><div class="jstat"><span class="k">Matched right</span><span class="v">0</span></div>
+        <div class="jstat"><span class="k">Unmatched left</span><span class="v">0</span></div>
+        <div class="jstat"><span class="k">Unmatched right</span><span class="v">180</span></div>
+        <div class="jstat"><span class="k">Duplicate key groups L / R</span><span class="v">0 / 0</span></div>
+        <div class="jstat wide"><span class="k">Output rows (all right)</span><span class="v">180</span></div>
+      </div><div class="help">Output = matched pairs + unmatched right. Duplicate keys can make matched pairs exceed matched right rows.</div>
+<div class="hintline">Null keys never match. A NULL key row is kept as unmatched on its side.</div>
+</div><div class="foot"><span class="btn small">Preview join</span><span class="grow"></span><span class="btn small">Apply</span><span class="btn small primary">▶ Run</span></div>
+</aside></div></div><figcaption><b>J-06 Empty left.</b> Right join with a connected-but-empty left input: output 180, every left column NULL. This is an edge case, not an error; no new diagnostic code is introduced.</figcaption></figure></div>
+</section>
+
+<section class="screen" id="j-07">
+  <div class="screen-head"><span class="screen-num">J-07</span><h2>1100×700 — Full</h2><span class="purpose">Four options and 8 stats fit at 280 px; footer still visible.</span></div>
+  <div class="frame-wrap"><figure style="margin:0"><div class="frame min" role="img" aria-label="1100×700 — Full. Four options and 8 stats fit at 280 px; footer still visible.">
+<div class="tb">
+  <span class="icon-btn on" title="Sidebar" aria-label="Sidebar">▤</span>
+  <span class="icon-btn on" title="Inspector" aria-label="Inspector">▥</span>
+  <span class="div"></span>
+  <span class="title">Flow — Retail orders</span>
+  <span class="save">Saved</span>
+  <span class="div"></span>
+  <span class="tb-btn primary">+ Add Data</span>
+  <span class="tb-btn">▸ Add Step</span>
+  <span class="div"></span>
+  <span class="tb-btn">▶ Run</span>
+  <span class="icon-btn" title="Undo" aria-label="Undo">↶</span>
+  <span class="icon-btn" title="Redo" aria-label="Redo">↷</span>
+  <span class="div"></span>
+  <span class="tb-btn">↥ Export</span>
+  <span class="grow"></span>
+  <span class="icon-btn on" title="Learner Mode" aria-label="Learner Mode">◕</span>
+  <span class="tb-status">⌘⇧G Guided challenges</span>
+  <span class="tb-btn">Appearance</span>
+</div><div class="main">
+<nav class="side" aria-label="Data sources and flow outline">
+  <div class="side-sec"><div class="side-head">Data Sources <span class="count">2</span></div><div class="src"><div class="l1">orders_400.csv</div><div class="l2">400 × 12 · 96 KB</div></div><div class="src"><div class="l1">customers.csv</div><div class="l2">180 × 8 · 42 KB</div></div></div>
+  <div class="side-sec outline">
+    <div class="side-head">Flow Outline <span class="count">4</span>
+      <button class="flag" title="Guided challenges" aria-label="Guided challenges">⚑</button>
+    </div>
+    <div class="orow "><span class="num">1</span><span class="og">▸</span><span class="txt">orders_400.csv</span><span class="st ok">400 × 12</span></div><div class="orow "><span class="num">2</span><span class="og">▸</span><span class="txt">customers.csv</span><span class="st ok">180 × 8</span></div><div class="orow sel"><span class="num">3</span><span class="og">◆</span><span class="txt">Join customers</span><span class="st ok">427 × 19</span></div><div class="orow "><span class="num">4</span><span class="og">▸</span><span class="txt">Output</span><span class="st ok">427 × 19</span></div>
+  </div>
+  <div class="side-foot">Source files are never overwritten. Export writes a new file.</div>
+</nav><div class="canv"><div class="grid"></div><div class="chain"><div class="node">
+  <span class="bar" style="background:var(--node-input)"></span>
+  <div class="h"><span class="ico">▣</span><span class="t">orders_400.csv</span></div>
+  <div class="s">Input · 400 rows</div>
+  <div class="f">400 × 12</div>
+  <span class="badge ok">ok</span>
+</div><span class="edgeh"></span><div class="node">
+  <span class="bar" style="background:var(--node-input)"></span>
+  <div class="h"><span class="ico">▣</span><span class="t">customers.csv</span></div>
+  <div class="s">Input · 180 rows</div>
+  <div class="f">180 × 8</div>
+  <span class="badge ok">ok</span>
+</div><span class="edgeh"></span><div class="node sel">
+  <span class="bar" style="background:var(--node-join)"></span>
+  <div class="h"><span class="ico">▣</span><span class="t">Join customers</span></div>
+  <div class="s">Join · full</div>
+  <div class="f">427 × 19</div>
+  <span class="badge ok">ok</span>
+</div><span class="edgeh"></span><div class="node">
+  <span class="bar" style="background:var(--node-output)"></span>
+  <div class="h"><span class="ico">▣</span><span class="t">Output</span></div>
+  <div class="s">orders_joined.csv</div>
+  <div class="f">427 × 19</div>
+  <span class="badge ok">ok</span>
+</div></div>
+  <div class="canvas-note">Click a node to configure · drag from a port to connect</div><div class="zoom">100%</div></div>
+<aside class="insp" aria-label="Inspector">
+  <div class="ih"><div class="r"><h3>Join customers</h3><span class="icon-btn" title="Learn">◕</span></div>
+    <div class="kind">Join · full outer · 2 inputs</div></div>
+  <div class="tabs"><span class="tab sel">Config</span><span class="tab">Preview</span><span class="tab">Diagnostics</span></div>
+  <div class="body">
+<div class="banner info"><span>◌</span><div><b>Unapplied changes</b>Preview them on the input, or Apply. Nothing has run.</div></div>
+<div class="sec">Inputs</div>
+<div class="icards">
+  <div class="icard"><div class="pl">Input 1 · left</div><div class="nm">orders_400.csv</div><div class="mt">400 × 12</div><div class="st"><span class="chip ok">succeeded</span></div></div>
+  <div class="icard" style="border-color:color-mix(in srgb,var(--ds-accent) 45%,transparent)"><div class="pl">Input 2 · right</div><div class="nm">customers.csv</div><div class="mt">180 × 8</div><div class="st"><span class="chip ok">succeeded</span></div></div>
+</div>
+<div class="label">Join type</div>
+<div class="seg4"><span class="">Inner</span><span class="">Left</span><span class="">Right</span><span class="on">Full</span></div>
+<div class="hintline"><b>Full outer join keeps every row from both inputs.</b> 153 matched + 247 left-only + 27 right-only = 427 rows. Every output column becomes nullable.</div>
+<div class="sec">Diagnostics</div>
+
+      <div class="jstats">
+        <div class="jstat"><span class="k">Left rows</span><span class="v">400</span></div>
+        <div class="jstat"><span class="k">Right rows</span><span class="v">180</span></div>
+        <div class="jstat"><span class="k">Matched left</span><span class="v">153</span></div><div class="jstat"><span class="k">Matched right</span><span class="v">153</span></div>
+        <div class="jstat"><span class="k">Unmatched left</span><span class="v">247</span></div>
+        <div class="jstat"><span class="k">Unmatched right</span><span class="v">27</span></div>
+        <div class="jstat"><span class="k">Duplicate key groups L / R</span><span class="v">0 / 0</span></div>
+        <div class="jstat wide"><span class="k">Output rows (both sides)</span><span class="v">427</span></div>
+      </div><div class="help">Output = matched pairs + unmatched left + unmatched right. Duplicate keys can make matched pairs exceed matched left or right rows.</div>
+<div class="hintline">Null keys never match. A NULL key row is kept as unmatched on its side.</div>
+</div><div class="foot"><span class="btn small">Preview join</span><span class="grow"></span><span class="btn small">Apply</span><span class="btn small primary">▶ Run</span></div>
+</aside></div></div><figcaption><b>J-07 1100×700.</b> The inspector is 280 px; the segmented control stays on one row, stats use two columns, the helper wraps, and the footer remains visible. No horizontal scroll in the inspector.</figcaption></figure></div>
+</section>
+
+<section class="screen" id="j-08">
+  <div class="screen-head"><span class="screen-num">J-08</span><h2>Dark theme — Right</h2><span class="purpose">Dark tokens; NULL/empty distinction and status chips remain readable.</span></div>
+  <div class="frame-wrap"><figure style="margin:0"><div class="frame" data-theme="dark" role="img" aria-label="Dark theme — Right. Dark tokens; NULL/empty distinction and status chips remain readable.">
+<div class="tb">
+  <span class="icon-btn on" title="Sidebar" aria-label="Sidebar">▤</span>
+  <span class="icon-btn on" title="Inspector" aria-label="Inspector">▥</span>
+  <span class="div"></span>
+  <span class="title">Flow — Retail orders</span>
+  <span class="save">Saved</span>
+  <span class="div"></span>
+  <span class="tb-btn primary">+ Add Data</span>
+  <span class="tb-btn">▸ Add Step</span>
+  <span class="div"></span>
+  <span class="tb-btn">▶ Run</span>
+  <span class="icon-btn" title="Undo" aria-label="Undo">↶</span>
+  <span class="icon-btn" title="Redo" aria-label="Redo">↷</span>
+  <span class="div"></span>
+  <span class="tb-btn">↥ Export</span>
+  <span class="grow"></span>
+  <span class="icon-btn on" title="Learner Mode" aria-label="Learner Mode">◕</span>
+  <span class="tb-status">⌘⇧G Guided challenges</span>
+  <span class="tb-btn">Appearance</span>
+</div><div class="main">
+<nav class="side" aria-label="Data sources and flow outline">
+  <div class="side-sec"><div class="side-head">Data Sources <span class="count">2</span></div><div class="src"><div class="l1">orders_400.csv</div><div class="l2">400 × 12 · 96 KB</div></div><div class="src"><div class="l1">customers.csv</div><div class="l2">180 × 8 · 42 KB</div></div></div>
+  <div class="side-sec outline">
+    <div class="side-head">Flow Outline <span class="count">4</span>
+      <button class="flag" title="Guided challenges" aria-label="Guided challenges">⚑</button>
+    </div>
+    <div class="orow "><span class="num">1</span><span class="og">▸</span><span class="txt">orders_400.csv</span><span class="st ok">400 × 12</span></div><div class="orow "><span class="num">2</span><span class="og">▸</span><span class="txt">customers.csv</span><span class="st ok">180 × 8</span></div><div class="orow sel"><span class="num">3</span><span class="og">◆</span><span class="txt">Join customers</span><span class="st ok">180 × 19</span></div><div class="orow "><span class="num">4</span><span class="og">▸</span><span class="txt">Output</span><span class="st ok">180 × 19</span></div>
+  </div>
+  <div class="side-foot">Source files are never overwritten. Export writes a new file.</div>
+</nav><div class="canv"><div class="grid"></div><div class="chain"><div class="node">
+  <span class="bar" style="background:var(--node-input)"></span>
+  <div class="h"><span class="ico">▣</span><span class="t">orders_400.csv</span></div>
+  <div class="s">Input · 400 rows</div>
+  <div class="f">400 × 12</div>
+  <span class="badge ok">ok</span>
+</div><span class="edgeh"></span><div class="node">
+  <span class="bar" style="background:var(--node-input)"></span>
+  <div class="h"><span class="ico">▣</span><span class="t">customers.csv</span></div>
+  <div class="s">Input · 180 rows</div>
+  <div class="f">180 × 8</div>
+  <span class="badge ok">ok</span>
+</div><span class="edgeh"></span><div class="node sel">
+  <span class="bar" style="background:var(--node-join)"></span>
+  <div class="h"><span class="ico">▣</span><span class="t">Join customers</span></div>
+  <div class="s">Join · right</div>
+  <div class="f">180 × 19</div>
+  <span class="badge ok">ok</span>
+</div><span class="edgeh"></span><div class="node">
+  <span class="bar" style="background:var(--node-output)"></span>
+  <div class="h"><span class="ico">▣</span><span class="t">Output</span></div>
+  <div class="s">orders_joined.csv</div>
+  <div class="f">180 × 19</div>
+  <span class="badge ok">ok</span>
+</div></div>
+  <div class="canvas-note">Click a node to configure · drag from a port to connect</div><div class="zoom">100%</div></div>
+<aside class="insp" aria-label="Inspector">
+  <div class="ih"><div class="r"><h3>Join customers</h3><span class="icon-btn" title="Learn">◕</span></div>
+    <div class="kind">Join · right · 2 inputs</div></div>
+  <div class="tabs"><span class="tab sel">Config</span><span class="tab">Preview</span><span class="tab">Diagnostics</span></div>
+  <div class="body">
+<div class="banner info"><span>◌</span><div><b>Unapplied changes</b>Preview them on the input, or Apply. Nothing has run.</div></div>
+<div class="sec">Inputs</div>
+<div class="icards">
+  <div class="icard"><div class="pl">Input 1 · left</div><div class="nm">orders_400.csv</div><div class="mt">400 × 12</div><div class="st"><span class="chip ok">succeeded</span></div></div>
+  <div class="icard" style="border-color:color-mix(in srgb,var(--ds-accent) 45%,transparent)"><div class="pl">Input 2 · right</div><div class="nm">customers.csv</div><div class="mt">180 × 8</div><div class="st"><span class="chip ok">succeeded</span></div></div>
+</div>
+<div class="label">Join type</div>
+<div class="seg4"><span class="">Inner</span><span class="">Left</span><span class="on">Right</span><span class="">Full</span></div>
+<div class="hintline"><b>Right join keeps every row from the right input.</b> 27 right-only rows get NULL left columns. Left columns become nullable.</div>
+<div class="sec">Diagnostics</div>
+
+      <div class="jstats">
+        <div class="jstat"><span class="k">Left rows</span><span class="v">400</span></div>
+        <div class="jstat"><span class="k">Right rows</span><span class="v">180</span></div>
+        <div class="jstat"><span class="k">Matched left</span><span class="v">153</span></div><div class="jstat"><span class="k">Matched right</span><span class="v">153</span></div>
+        <div class="jstat"><span class="k">Unmatched left</span><span class="v">247</span></div>
+        <div class="jstat"><span class="k">Unmatched right</span><span class="v">27</span></div>
+        <div class="jstat"><span class="k">Duplicate key groups L / R</span><span class="v">0 / 0</span></div>
+        <div class="jstat wide"><span class="k">Output rows (all right)</span><span class="v">180</span></div>
+      </div><div class="help">Output = matched pairs + unmatched right. Duplicate keys can make matched pairs exceed matched right rows.</div>
+<div class="hintline">Null keys never match. A NULL key row is kept as unmatched on its side.</div>
+</div><div class="foot"><span class="btn small">Preview join</span><span class="grow"></span><span class="btn small">Apply</span><span class="btn small primary">▶ Run</span></div>
+</aside></div></div><figcaption><b>J-08 Dark.</b> All surfaces/borders/text use dark tokens. The right helper and nullability copy remain <span class='mono'>text-secondary</span>, not raw cyan or gray. No new token.</figcaption></figure></div>
+</section>
+<h2 class="caption">Edge-state crops — Guided Challenges</h2><div class="crop-wrap">
+<div class="crop small" id="crop-gc01"><div class="ch"><span>CROP-GC01 · panel closed</span><span class="mono">entry flag</span></div><div class="cb">
+<div class="side-head" style="padding:0">Flow Outline <span class="count">3</span><button class="flag on" title="Guided challenges" aria-label="Guided challenges"><span class="dot"></span>⚑</button></div>
+<div class="orow"><span class="num">1</span><span class="txt">dirty.csv</span><span class="st ok">OK</span></div>
+<div class="orow sel"><span class="num">2</span><span class="txt">Dedupe orders</span><span class="st ok">OK</span></div>
+<div class="note">Panel closed. The flag keeps a status dot; `⌘⇧G` or the menu reopens the last state. No layout is reserved.</div>
+</div></div>
+<div class="crop" id="crop-gc15"><div class="ch"><span>CROP-GC15 · load error</span><span class="mono">no flow change</span></div><div class="cb">
+<div class="gc-head"><span class="flag2">⚑</span><b>Guided challenges</b><span class="p">Challenge 1 of 3</span><span class="chip err"><span aria-hidden="true">×</span> Could not load</span><span class="grow"></span><button class="gc-btn">Hints (0 of 3)</button><button class="gc-btn">Change</button><button class="gc-btn">Reset</button><button class="gc-icon" title="Collapse" aria-label="Collapse">⌄</button><button class="gc-icon" title="Close" aria-label="Close">×</button></div>
+<div class="gc-cols"><div class="gc-col"><div class="gc-label">Objective</div><div class="gc-title">Clean the retail orders</div>
+<div class="gc-text">Turn the messy retail export into a clean table: trim and normalise category, remove duplicate ids, convert num and date, and keep missing values as NULL.</div><div class="gc-label">Starting dataset</div><div class="gc-mono">dirty.csv · 20,000 rows × 5 columns</div>
+</div><div class="gc-col"><div class="gc-label">Expected outcome</div><div class="banner err"><span>×</span><div><b>Couldn't load the starting dataset.</b> The fixture could not be read. No flow was changed.</div></div><div class="gc-actions"><button class="gc-btn primary">Retry</button><button class="gc-btn">Choose another challenge</button></div></div><div class="gc-col gc-hints"><div class="gc-label">Hints</div><div class="hint-item locked"><span>Hint 1 of 3</span><button class="gc-btn">Show hint 1 of 3</button></div><div class="hint-item locked"><span>Hint 2 of 3</span><button class="gc-btn">Show hint 2 of 3</button></div><div class="hint-item locked"><span>Hint 3 of 3</span><button class="gc-btn">Show hint 3 of 3</button></div><div class="note">Hints are progressive and stay available after a failed check.</div></div></div>
+<div class="note">The dataset error is an error (red) because no flow can be prepared; it is not "Not yet". Retry/choose another; the previous flow is untouched.</div>
+</div></div>
+<div class="crop" id="crop-gc16"><div class="ch"><span>CROP-GC16 · result changed</span><span class="mono">epoch mismatch</span></div><div class="cb">
+<div class="gc-head"><span class="flag2">⚑</span><b>Guided challenges</b><span class="p">Challenge 1 of 3</span><span class="chip warn"><span aria-hidden="true">!</span> Check again</span><span class="grow"></span><button class="gc-btn">Hints (1 of 3)</button><button class="gc-btn">Change</button><button class="gc-btn">Reset</button><button class="gc-icon" title="Collapse" aria-label="Collapse">⌄</button><button class="gc-icon" title="Close" aria-label="Close">×</button></div>
+<div class="gc-cols"><div class="gc-col"><div class="gc-label">Objective</div><div class="gc-title">Clean the retail orders</div>
+<div class="gc-text">Turn the messy retail export into a clean table: trim and normalise category, remove duplicate ids, convert num and date, and keep missing values as NULL.</div><div class="gc-label">Starting dataset</div><div class="gc-mono">dirty.csv · 20,000 rows × 5 columns</div>
+</div><div class="gc-col"><div class="gc-label">Expected outcome</div><ul class="gc-list"><li>19,024 rows × 5 columns</li><li>Only apple and banana</li><li>6,394 NULL dates · 1,938 NULL amounts</li></ul><div class="gc-target">Checking: <b>Dedupe orders · 19,024 × 5</b></div><div class="banner warn"><span>!</span><div><b>Result changed during the check.</b> Check again to validate the current result.</div></div><div class="gc-actions"><button class="gc-btn primary">Check result</button></div></div><div class="gc-col gc-hints"><div class="gc-label">Hints</div><div class="hint-item"><b>Hint 1.</b> The same fruit is written three ways: APPLE, Apple, and &quot;  apple  &quot;. Trim the spaces, then lowercase.</div><div class="hint-item locked"><span>Hint 2 of 3</span><button class="gc-btn">Show hint 2 of 3</button></div><div class="hint-item locked"><span>Hint 3 of 3</span><button class="gc-btn">Show hint 3 of 3</button></div><div class="note">Hints are progressive and stay available after a failed check.</div></div></div>
+<div class="note">The captured result changed during the check. No pass/fail is claimed; previous check output is discarded.</div>
+</div></div>
+<div class="crop" id="crop-gc18"><div class="ch"><span>CROP-GC18 · keyboard focus</span><span class="mono">no trap</span></div><div class="cb">
+<div class="gc-head" style="padding:0;border-bottom:0">
+<span class="flag2">⚑</span><b>Guided challenges</b><span class="p">Challenge 1 of 3</span><span class="chip ">Not checked</span><span class="grow"></span>
+<button class="gc-btn" style="outline:2px solid var(--ds-accent);outline-offset:1px">Hints (0 of 3)</button>
+<button class="gc-btn">Reset</button><button class="gc-icon">⌄</button><button class="gc-icon">×</button></div>
+<div class="note">Focus ring on the first header action; Tab moves through Hints → Reset → Collapse → Close → Objective (read-only skipped) → dataset → expected → Check → hints. Tab from the last hint leaves the panel (no loop).</div>
+</div></div>
+</div>
+<h2 class="caption">Edge-state crops — Join</h2><div class="crop-wrap">
+<div class="crop" id="crop-j09"><div class="ch"><span>CROP-J09 · draft dirty after kind change</span><span class="mono">no auto-run</span></div><div class="cb">
+<div class="banner info"><span>◌</span><div><b>Unapplied changes</b>Preview them without changing the flow, or Apply. Nothing has run.</div></div>
+<div class="label">Join type</div><div class="seg4"><span>Inner</span><span>Left</span><span class="on">Right</span><span>Full</span></div>
+<div class="hintline"><b>Right join keeps every row from the right input.</b> 27 right-only rows get NULL left columns. Left columns become nullable.</div>
+<div class="note">The node still holds the previous inner/left result until Apply + Run; no preview/run is triggered by the selection itself.</div>
+</div></div>
+<div class="crop" id="crop-j10"><div class="ch"><span>CROP-J10 · all keys NULL</span><span class="mono">unmatched on both sides</span></div><div class="cb">
+<div class="label">Join type</div><div class="seg4"><span>Inner</span><span>Left</span><span>Right</span><span class="on">Full</span></div>
+<div class="hintline"><b>All keys are NULL.</b> NULL keys never match, so every row is unmatched on its side.</div>
+<div class="jstats"><div class="jstat"><span class="k">Left rows</span><span class="v">400</span></div><div class="jstat"><span class="k">Right rows</span><span class="v">180</span></div><div class="jstat"><span class="k">Matched left</span><span class="v">0</span></div><div class="jstat"><span class="k">Matched right</span><span class="v">0</span></div><div class="jstat"><span class="k">Unmatched left</span><span class="v">400</span></div><div class="jstat"><span class="k">Unmatched right</span><span class="v">180</span></div><div class="jstat wide"><span class="k">Output rows (both sides)</span><span class="v">580</span></div></div>
+<div class="note">Full join keeps both sides; right join would output 180, inner 0. Copy is explicit that NULL never matches.</div>
+</div></div>
+<div class="crop small" id="crop-j11"><div class="ch"><span>CROP-J11 · Full, right input empty</span><span class="mono">left kept</span></div><div class="cb">
+<div class="label">Join type</div><div class="seg4"><span>Inner</span><span>Left</span><span>Right</span><span class="on">Full</span></div>
+<div class="hintline"><b>One input is empty.</b> Every row from the other side is kept; missing columns are NULL.</div>
+<div class="note">Output = 400 (all left); right columns NULL. No diagnostic; this is a valid empty input.</div>
+</div></div>
+<div class="crop small" id="crop-j12"><div class="ch"><span>CROP-J12 · selector focus</span><span class="mono">AX value</span></div><div class="cb">
+<div class="label">Join type</div><div class="seg4"><span>Inner</span><span>Left</span><span>Right</span><span class="on focus">Full</span></div>
+<div class="note">Native segmented control: ←/→ changes kind; AX label "Join type", value "Full outer join". Focus stays on the selected option; announcement once. 4 × ≥24×24.</div>
+</div></div>
+</div>
+<div class="doc-foot"><span>DRAFT — not FROZEN.</span><span>No external assets.</span><span>Angka C1/C2 dari fixture Phase 0; C3 design data (Q-C1).</span></div>
+</div>
+</body>
+</html>
