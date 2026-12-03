@@ -7,7 +7,7 @@
 
 | Item | Nilai |
 |---|---|
-| Milestone aktif | **P4 — CLOSED 2026-12-03 (tag `p4-gate`)** — P4-001..010 + P4-REM DONE; verify **356/356**; a11y 82/22 PASS; packaging + GUI smoke PASS; gate r2 0 blocking/0 major + semua minor ditutup/diterima; owner ratifies. **Next: P5 breakdown.** |
+| Milestone aktif | **P5 — Learning & Extended Transformations (breakdown 2026-12-03)** — card P5-DESIGN/P5-001..008 + gate di `TASKS.md`; belum ada yang IN-PROGRESS. **P4 CLOSED** (tag `p4-gate`, verify 356/356). |
 | Spek acuan | `DataPrep_Studio_Improved_Software_Specification_v2.md` + `docs/plan/01-implementation-plan.md` |
 | Phase 0 | SELESAI — Conditional Go; laporan `docs/phase-0/`; spike `spikes/` |
 | Protokol eksekusi | **NORMATIF** — `docs/EXECUTION_PROTOCOL.md` (diratifikasi owner) |
@@ -69,7 +69,7 @@
 
 ## Sedang di Tengah
 
-**P4 CLOSED 2026-12-03 (tag `p4-gate`)** — P4-001..010 + P4-REM DONE; verify **356/356** (`/tmp/verify-p4-rem2.log`); packaging `dist/DataPrep Studio.app` PASS; a11y **82/22**. Baseline pra-P4: 330/330. Gate r1 0B/3M/11m → remediasi → r2 0B/0M → P4-REM menutup 4 minor + G4R2-04; owner ratifies. **Next: P5 breakdown.** P3 CLOSED (DEC-BRIEF-20, tag `p3-gate`).
+**P5 breakdown selesai 2026-12-03** — `TASK-P5-DESIGN`, P5-001..008, P5-GATE tercatat; belum ada card IN-PROGRESS. Rekomendasi buka **P5-DESIGN + P5-001 (aggregate) + P5-002 (unpivot)** paralel; P5-003 learning model menyusul; card `[UI]` P5-004/005 menunggu FROZEN (C1). **P4 CLOSED** (tag `p4-gate`, 356/356, a11y 82/22, packaging PASS); P3 CLOSED (`p3-gate`).
 
 ## Keputusan Tertunda (DEC-BRIEF)
 
@@ -167,6 +167,7 @@ r4 findings: 0 blocking/0 major/4 minor. N-19/N-20 dikoreksi; **N-21/N-22 ditutu
 | Gate UI r3 C-03: minor UI/polish | Invalid cell menampilkan original (bukan `⚠ n/a`), `page.limit` tidak dipakai, late import-preview guard, sidebar Reload tombstone, announcement evict/import, cancel focus, reload `isActive` race, test M-04/error-focus. Backlog P4. |
 | UI residual: angka sel desimal dari engine | `PreviewPageGenerator` memakai `String(Double)` (`1999.85`, `0.1`) sehingga pemisah ribuan/dua desimal tidak konsisten dengan copy desain. Reformat di UI akan mengubah nilai tampilan — perlu keputusan kontrak/P4, bukan hard-code di view. |
 
+| DEC-BRIEF-22 — JSON scope (P5-008) | Belum diputuskan: array-of-objects vs JSON Lines, nested policy (flatten ke string vs tolak), dan format export. Menunggu owner sebelum implementasi P5-008. Acuan Spek §2.1/§13 Phase 5. **Status: MENUNGGU OWNER.** |
 | Gate P4 r2 minor G4R2-04 | Open proyek yang sama saat recovery pending membersihkan file recovery tanpa dialog Recover/Discard eksplisit. Skenario Recover/dirty sudah aman (G4-02); ini caveat UX/data-recovery. `docs/phase-4/gate-report-round2.md`. |
 | Gate P4 r1 minor G4-04/G4-09/G4-11/G4-12 | Deferred test-strength/coverage: coalescing write-counter, AX audit coverage (recovery banner + all inspector controls, Tab traversal), shortcut UI-test/undo-text behavior, `renamex_np(RENAME_EXCL)` race branch. `docs/phase-4/gate-report-round1-response.md`. |
 | P4 residual: unified Explore↔Prepare shell | N5 still needs a contract (FROZEN W10 defers it); Explore remains `--explore`. Not implemented in P4. |
@@ -177,5 +178,5 @@ r4 findings: 0 blocking/0 major/4 minor. N-19/N-20 dikoreksi; **N-21/N-22 ditutu
 
 ## Card Berikutnya
 
-1. **P5 breakdown** — pecah learning/aggregate/unpivot + join/JSON ke card; mulai design spike P5 (C1) + engine aggregate/unpivot (domain) secara paralel.
-2. Sisa polish C-03 non-risiko dan backlog P6 (benchmark 1M/performance) tetap tercatat.
+1. **P5-DESIGN + P5-001/P5-002** — buka tiga card ini (design + dua engine) secara paralel; P5-003 learning model menyusul.
+2. **DEC-BRIEF-22** (JSON scope) dan sisa polish C-03/P6 tetap backlog sampai owner memutuskan.
