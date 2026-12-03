@@ -154,29 +154,29 @@ r4 findings: 0 blocking/0 major/4 minor. N-19/N-20 dikoreksi; **N-21/N-22 ditutu
 | P2-002 residual: default profiling thresholds | Default 100k/10k diwarisi scaffold; belum divalidasi benchmark. Configurable, tetapi angka final menunggu pengukuran P6. |
 | P2-002 residual: UI wiring | Preview/profiling/metadata contract belum dikonsumsi UI; menunggu Design Spike Explore FROZEN + card `[UI]`. |
 
-| P3 residual: native VoiceOver/key-window focus | A1/A2/A10 diimplementasi + label diuji; sesi headless tidak dapat merekam ucapan VoiceOver atau window key. Bukti native → P4 (preseden F-21). |
-| P3 residual: undo/redo + save/open + unified shell | Tombol Undo/Redo disabled (P4); Workspace session-only; Explore via `--explore`; panel sizes belum dipersist. |
+| P3 residual: native VoiceOver/key-window focus | **FIXED P4-005** — `--a11y-audit` membaca AX tree native + key-window focus; bukti `docs/phase-4/a11y-evidence/`. |
+| P3 residual: undo/redo + save/open + unified shell | **FIXED (undo/redo + save/open) P4-001/002/004**; sisa unified shell + panel-size persistence tetap backlog (butuh kontrak desain). |
 | P3 deviasi C2 (dicatat) | Node card memakai label status kompak (`ok/warn/fail/stale/run/queue/cancel/off`) agar judul tidak tertimpa badge pada kartu 168 pt; teks lengkap ada di outline/inspector/a11y/help. `Shift+F10` tidak diimplementasi; keyboard path = inspector Step actions menu. Perlu review owner pada sentuhan desain berikutnya. |
-| P3 residual: deterministic mid-run cancel test | Gate G3C-02: kode cancel sudah benar (mid-run tetap `cancelled`), tetapi test lama menerima partial-run; tambah test deterministik/queue hook → P4. |
-| P3 residual: preview ABA race | G3C-07: select-away-select-back saat preview in-flight masih bisa menyimpan outcome lama; handle dilepas. Token generasi → P4. |
-| P3 residual: source path hardening | G3C-08: case-insensitive APFS path / hardlink belum dibandingkan; deny-list path kanonik sudah menutup kasus normal. → P4/P6. |
+| P3 residual: deterministic mid-run cancel test | **FIXED P4-008** — `setBeforeNodeHookForTesting` + test deterministik. |
+| P3 residual: preview ABA race | **FIXED P4-008** — `previewEpoch` + guard success/error. |
+| P3 residual: source path hardening | **FIXED P4-009** — `SourcePathSafety` case-insensitive + file identity (hardlink) + directory guard. |
 | P3 residual: large-graph perf | Canvas fit/pan dan join/union dieksekusi di fixture kecil; belum ada benchmark graph besar/1M row. → P6. |
-| P3 residual: export context for pipeline nodes | Gate round 1 G1C-01: pipeline export dulu bisa menimpa source (`ExportContext.sourceURL` nil). **Fixed di REM-1**: engine deny-list semua source + `protectedSourceURLs` di `ExportContext`; regression test UI+engine. Metadata pipeline lengkap → P4. |
-| UI residual: live VoiceOver + native key-window focus | A4/A5 telah diimplementasi + label diuji, tetapi sesi headless tidak dapat merekam ucapan VoiceOver atau window key. F-21 mengizinkan bukti native itu di P4; lihat `a11y-checklist.md` §4. |
-| Gate UI r3 C-02: `CSVExport` direct + TOCTOU | `DataEngine.exportCSV` sudah menolak direktori, tetapi pemakai `CSVExport` level rendah tidak; check→`replaceItemAt` masih dapat digantikan file/folder yang muncul di antaranya (pre-existing). Engine backlog P4/P6. |
-| Gate UI r3 C-03: minor UI/polish | Invalid cell menampilkan original (bukan `⚠ n/a`), `page.limit` tidak dipakai, late import-preview guard, sidebar Reload tombstone, announcement evict/import, cancel focus, reload `isActive` race, test M-04/error-focus. Backlog P4. |
-| UI residual: angka sel desimal dari engine | `PreviewPageGenerator` memakai `String(Double)` (`1999.85`, `0.1`) sehingga pemisah ribuan/dua desimal tidak konsisten dengan copy desain. Reformat di UI akan mengubah nilai tampilan — perlu keputusan kontrak/P4, bukan hard-code di view. |
+| P3 residual: export context for pipeline nodes | **FIXED P4-010** — `originSourceNames` hanya ancestor pipeline + protected URLs; test provenance. |
+| UI residual: live VoiceOver + native key-window focus | **FIXED P4-005** — AX native + fokus key-window; audio VoiceOver tetap non-goal headless. |
+| Gate UI r3 C-02: `CSVExport` direct + TOCTOU | **FIXED P4-009** — direct writer guard + atomic `renamex_np`/`rename`; adversarial same-UID TOCTOU tetap out of scope C-2. |
+| Gate UI r3 C-03: minor UI/polish | **FIXED sebagian P4-010/P4-REM** — announcement evict/import, decimal display, reload `isActive` race; `page.limit` dinilai bukan defect UI. Sisa test focus/error → backlog P4-REM/P6. |
+| UI residual: angka sel desimal dari engine | **FIXED P4-010** — `PreviewPage.columnTypes` + `Formatters.decimalNumber` di UI; nilai engine tidak diubah. |
 
 | DEC-BRIEF-22 — JSON scope (P5-008) | Belum diputuskan: array-of-objects vs JSON Lines, nested policy (flatten ke string vs tolak), dan format export. Menunggu owner sebelum implementasi P5-008. Acuan Spek §2.1/§13 Phase 5. **Status: MENUNGGU OWNER.** |
-| Gate P4 r2 minor G4R2-04 | Open proyek yang sama saat recovery pending membersihkan file recovery tanpa dialog Recover/Discard eksplisit. Skenario Recover/dirty sudah aman (G4-02); ini caveat UX/data-recovery. `docs/phase-4/gate-report-round2.md`. |
-| Gate P4 r1 minor G4-04/G4-09/G4-11/G4-12 | Deferred test-strength/coverage: coalescing write-counter, AX audit coverage (recovery banner + all inspector controls, Tab traversal), shortcut UI-test/undo-text behavior, `renamex_np(RENAME_EXCL)` race branch. `docs/phase-4/gate-report-round1-response.md`. |
+| Gate P4 r2 minor G4R2-04 | **FIXED P4-REM** — konfirmasi eksplisit Open Saved/Discard Recovery + test. |
+| Gate P4 r1 minor G4-04/G4-09/G4-11/G4-12 | **FIXED P4-REM** — write counter + negative control, AX 82/22 + recovery actions, text-aware undo routing, `beforeCommit` RENAME_EXCL test. |
 | P4 residual: unified Explore↔Prepare shell | N5 still needs a contract (FROZEN W10 defers it); Explore remains `--explore`. Not implemented in P4. |
-| P4 residual: C-03 Explore polish | `page.limit` footer, late import-preview guard, sidebar Reload tombstone, cancel-focus, reload `isActive` race, test M-04/error-focus. P4-010 implemented provenance/decimal/announcements; these remain backlog. |
+| P4 residual: C-03 Explore polish | Reload race + announcements + decimal sudah FIXED; sisa test focus/error/`page.limit` copy adalah backlog non-risiko. |
 | P4 residual: panel sizes/session UI prefs | Workspace panel sizes, zoom, appearance are session-only (W10); project UI preferences not persisted. |
 | P4 residual: adversarial TOCTOU | Source path preflight + atomic rename blocks accidental overwrite (hardlink/case/dir). A hostile same-UID process swapping the destination between preflight and rename is documented as out of scope for C-2/local distribution. |
 | P4 residual: release universal binary | `build-app.sh` builds the host arch only (currently x86_64); universal/notarized distribution remains future release engineering. |
 
 ## Card Berikutnya
 
-1. **P5-DESIGN + P5-001/P5-002** — buka tiga card ini (design + dua engine) secara paralel; P5-003 learning model menyusul.
-2. **DEC-BRIEF-22** (JSON scope) dan sisa polish C-03/P6 tetap backlog sampai owner memutuskan.
+1. **Sesi baru — lihat `docs/handoff/P5-start.md`.** Rekomendasi mode coding: **TASK-P5-001 Aggregate engine** (satu card), lalu P5-002 Unpivot. Mode desain: **TASK-P5-DESIGN**; UI menunggu FROZEN.
+2. **DEC-BRIEF-22** (JSON scope), sisa polish non-risiko, dan P6 (benchmark 1M) tetap backlog sampai owner memutuskan.
