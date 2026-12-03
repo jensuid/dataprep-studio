@@ -1,0 +1,1806 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DataPrep Studio — P5 Wireframes (Learning, Aggregate, Unpivot)</title>
+<style>
+:root{
+  --ds-background:#ECECEC; --ds-surface:#FFFFFF; --ds-surface-elevated:#FFFFFF;
+  --ds-surface-muted:#F5F5F5; --ds-border:#D9D9D9;
+  --ds-text-primary:#1D1D1F; --ds-text-secondary:#5F5F64; --ds-text-tertiary:#98989D;
+  --ds-accent:#007AFF; --ds-accent-text:#0062CC; --ds-accent-control:#0064D2; --ds-accent-contrast:#FFFFFF;
+  --ds-success:#34C759; --ds-warning:#FF9500; --ds-error:#FF3B30;
+  --ds-success-text:#1A6B2B; --ds-warning-text:#8F5200; --ds-error-text:#C21F14;
+  --ds-accent-muted:rgba(0,122,255,.12);
+  --node-input:#30B0C7; --node-filter:#FF9500; --node-select:#AF52DE; --node-string:#00C7BE;
+  --node-null:#FFCC00; --node-dedupe:#5E5CE6; --node-type:#FF2D55; --node-split:#A2845E;
+  --node-join:#32ADE6; --node-union:#41B7E8; --node-output:#34C759;
+  /* PROPOSAL ONLY — pending owner / FROZEN. Not node tokens. */
+  --prop-agg:#4F6D8C; --prop-unp:#9A4D8F;
+  --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; --space-5:24px; --space-6:32px;
+  --r-control:4px; --r-card:6px; --r-panel:10px; --r-pill:999px;
+  --shadow:0 1px 3px rgba(0,0,0,.10);
+  --control-h:22px; --toolbar-h:52px; --sidebar-w:240px; --inspector-w:320px;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,monospace;
+}
+html[data-theme="dark"], .frame[data-theme="dark"]{
+  --ds-background:#1E1E1E; --ds-surface:#262626; --ds-surface-elevated:#2C2C2C;
+  --ds-surface-muted:#333333; --ds-border:#3A3A3A;
+  --ds-text-primary:#F2F2F2; --ds-text-secondary:#A8A8AD; --ds-text-tertiary:#7C7C81;
+  --ds-accent:#0A84FF; --ds-accent-text:#5CB0FF; --ds-accent-control:#0069E0; --ds-accent-contrast:#FFFFFF;
+  --ds-success:#30D158; --ds-warning:#FF9F0A; --ds-error:#FF453A;
+  --ds-success-text:#7BE39A; --ds-warning-text:#FFC46E; --ds-error-text:#FF8F88;
+  --ds-accent-muted:rgba(10,132,255,.22);
+  --node-input:#6AC4DC; --node-filter:#FF9F0A; --node-select:#BF5AF2; --node-string:#66E0DA;
+  --node-null:#FFD60A; --node-dedupe:#7D7AFF; --node-type:#FF375F; --node-split:#AC8E68;
+  --node-join:#64D2FF; --node-union:#70D7FF; --node-output:#30D158;
+  --prop-agg:#8FB0CC; --prop-unp:#C98BBF;
+  --shadow:0 1px 3px rgba(0,0,0,.40);
+}
+*{box-sizing:border-box}
+body{margin:0;padding:24px 24px 64px;background:var(--ds-background);color:var(--ds-text-primary);
+  font-family:var(--font);font-size:13px;line-height:1.35;-webkit-font-smoothing:antialiased}
+.mono{font-family:var(--mono);font-size:12px}
+.wrap{max-width:1360px;margin:0 auto}
+.doc-head{display:flex;gap:16px;align-items:flex-start;border-bottom:1px solid var(--ds-border);padding-bottom:16px}
+.doc-head h1{font-size:20px;margin:0 0 4px;letter-spacing:-.01em}
+.doc-head p{margin:0;color:var(--ds-text-secondary);max-width:900px}
+.meta{margin-top:6px;font-size:11px;color:var(--ds-text-secondary)}
+.spacer{flex:1}
+.pill{display:inline-flex;align-items:center;gap:6px;border:1px dashed var(--ds-warning-text);
+  color:var(--ds-warning-text);background:color-mix(in srgb,var(--ds-warning) 12%,transparent);
+  padding:5px 9px;border-radius:var(--r-pill);font-size:11px;font-weight:600;white-space:nowrap}
+.btn{font:inherit;font-size:12px;height:28px;padding:0 10px;border-radius:var(--r-control);
+  border:1px solid var(--ds-border);background:var(--ds-surface);color:var(--ds-text-primary);cursor:pointer}
+.btn.primary{background:var(--ds-accent-control);border-color:var(--ds-accent-control);color:var(--ds-accent-contrast);font-weight:600}
+.btn.small{height:22px;font-size:11px;padding:0 8px}
+.btn[disabled]{opacity:.55;cursor:not-allowed}
+:focus-visible{outline:2px solid var(--ds-accent);outline-offset:1px}
+.doc-section{margin:24px 0 8px}
+h2.caption{font-size:12px;font-weight:600;letter-spacing:.02em;text-transform:uppercase;color:var(--ds-text-secondary);margin:28px 0 8px}
+.legend{display:flex;flex-wrap:wrap;gap:14px;align-items:center;font-size:11px;color:var(--ds-text-secondary);
+  border:1px solid var(--ds-border);border-radius:var(--r-card);padding:8px 10px;background:var(--ds-surface)}
+.sw{width:10px;height:10px;border-radius:2px;display:inline-block;margin-right:4px;vertical-align:-1px}
+/* screen sections */
+.screen{margin:0 0 48px;scroll-margin-top:16px}
+.screen-head{display:flex;gap:12px;align-items:baseline;margin-bottom:8px}
+.screen-num{font-family:var(--mono);font-size:11px;color:var(--ds-text-secondary);border:1px solid var(--ds-border);
+  border-radius:var(--r-pill);padding:2px 7px;background:var(--ds-surface);white-space:nowrap}
+.screen-head h2{font-size:17px;margin:0;letter-spacing:-.012em}
+.screen-head .purpose{color:var(--ds-text-secondary);font-size:12px;margin-left:4px}
+.frame-wrap{overflow-x:auto;padding-bottom:6px}
+.frame{width:1280px;height:820px;display:flex;flex-direction:column;background:var(--ds-background);
+  border:1px solid var(--ds-border);border-radius:var(--r-panel);overflow:hidden;box-shadow:var(--shadow)}
+.frame.min{width:1100px;height:700px}
+/* toolbar */
+.tb{height:var(--toolbar-h);flex:none;display:flex;align-items:center;gap:8px;padding:0 12px;
+  background:var(--ds-surface);border-bottom:1px solid var(--ds-border)}
+.tb .title{font-size:16px;font-weight:600;white-space:nowrap}
+.tb .save{font-size:11px;color:var(--ds-text-secondary);white-space:nowrap}
+.tb .grow{flex:1}
+.tb .group{display:flex;align-items:center;gap:6px}
+.tb .div{width:1px;height:22px;background:var(--ds-border)}
+.icon-btn{width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;border:0;
+  background:transparent;border-radius:var(--r-control);color:var(--ds-text-secondary);cursor:pointer;font:inherit}
+.icon-btn:hover{background:var(--ds-surface-muted);color:var(--ds-text-primary)}
+.icon-btn.on{background:var(--ds-accent-muted);color:var(--ds-accent-text)}
+.main{flex:1;min-height:0;display:flex}
+/* sidebar */
+.side{width:var(--sidebar-w);flex:none;background:var(--ds-surface);border-right:1px solid var(--ds-border);
+  display:flex;flex-direction:column;overflow:hidden}
+.frame.min .side{width:200px}
+.ph{display:flex;align-items:center;gap:6px;padding:12px 12px 6px;font-size:13px;font-weight:600}
+.ph .count{font-family:var(--mono);font-size:11px;color:var(--ds-text-secondary);font-weight:400}
+.side-sec{padding:0 8px 8px}
+.src{display:flex;flex-direction:column;gap:2px;padding:6px 8px;border-radius:var(--r-control)}
+.src.sel{background:var(--ds-accent-muted)}
+.src .l1{display:flex;align-items:center;gap:6px;font-size:12px}
+.src .l2{font-family:var(--mono);font-size:11px;color:var(--ds-text-secondary)}
+.dot{width:8px;height:8px;border-radius:50%;flex:none;background:var(--ds-text-tertiary)}
+.dot.ok{background:var(--ds-success)} .dot.warn{background:var(--ds-warning)} .dot.err{background:var(--ds-error)}
+.outline{padding:0 8px 12px;overflow:auto}
+.orow{display:flex;align-items:center;gap:6px;padding:5px 8px;border-radius:var(--r-control);font-size:12px;
+  border:0;background:transparent;width:100%;text-align:left;color:var(--ds-text-primary);cursor:pointer}
+.orow:hover{background:var(--ds-surface-muted)}
+.orow.sel{background:var(--ds-accent-muted)}
+.orow .kind{width:14px;flex:none;text-align:center}
+.orow .txt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.orow .st{font-family:var(--mono);font-size:10px;color:var(--ds-text-secondary);white-space:nowrap}
+.orow .st.ok{color:var(--ds-success-text)} .orow .st.warn{color:var(--ds-warning-text)}
+.orow .st.err{color:var(--ds-error-text)}
+.orow .lv{width:10px;flex:none}
+/* canvas */
+.canv{flex:1;min-width:0;position:relative;background:var(--ds-surface-muted);overflow:hidden}
+.grid{position:absolute;inset:0;background-image:radial-gradient(var(--ds-border) 1px,transparent 1px);
+  background-size:16px 16px;opacity:.45}
+.chain{position:absolute;inset:0}
+.node{position:absolute;width:168px;height:72px;background:var(--ds-surface);border:1px solid var(--ds-border);
+  border-radius:var(--r-card);box-shadow:var(--shadow);padding:8px 8px 6px 12px;overflow:hidden}
+.node .bar{position:absolute;left:0;top:0;bottom:0;width:3px;border-radius:var(--r-card) 0 0 var(--r-card)}
+.node .h{display:flex;align-items:center;gap:7px;padding-right:58px}
+.node .ico{font-size:13px;width:18px;text-align:center;flex:none}
+.node .t{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.node .s{font-size:11px;color:var(--ds-text-secondary);margin:3px 0 0 25px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.node .f{font-family:var(--mono);font-size:11px;color:var(--ds-text-secondary);margin:3px 0 0 25px}
+.node .badge{position:absolute;right:6px;top:6px;display:inline-flex;align-items:center;gap:3px;font-size:10px;
+  color:var(--ds-text-secondary);background:var(--ds-surface);padding:1px 3px;border-radius:var(--r-control)}
+.node .badge.ok{color:var(--ds-success-text)} .node .badge.warn{color:var(--ds-warning-text)}
+.node .badge.err{color:var(--ds-error-text)}
+.node.sel{border:2px solid var(--ds-accent);background:var(--ds-accent-muted);box-shadow:none}
+.node.dim{opacity:.55}
+.node .port{position:absolute;width:10px;height:10px;border-radius:50%;background:var(--ds-surface);
+  border:1.5px solid var(--ds-text-secondary);top:50%;margin-top:-5px}
+.node .port.in{left:-6px} .node .port.out{right:-6px}
+.edge{position:absolute;inset:0;pointer-events:none}
+.edge path{fill:none;stroke:var(--ds-text-secondary);stroke-width:1.5;opacity:.7}
+.canvas-note{position:absolute;left:12px;bottom:10px;font-size:11px;color:var(--ds-text-secondary)}
+.zoom{position:absolute;right:12px;bottom:10px;border:1px solid var(--ds-border);border-radius:var(--r-control);
+  background:var(--ds-surface);font-family:var(--mono);font-size:11px;color:var(--ds-text-secondary);padding:2px 7px}
+/* inspector */
+.insp{width:var(--inspector-w);flex:none;background:var(--ds-surface);border-left:1px solid var(--ds-border);
+  display:flex;flex-direction:column;overflow:hidden}
+.frame.min .insp{width:280px}
+.ih{padding:10px 12px 8px;border-bottom:1px solid var(--ds-border)}
+.ih .r{display:flex;align-items:center;gap:6px}
+.ih h3{font-size:16px;margin:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ih .kind{font-size:11px;color:var(--ds-text-secondary);margin-top:2px}
+.tabs{display:flex;gap:2px;padding:0 8px;border-bottom:1px solid var(--ds-border);align-items:center}
+.tab{font:inherit;font-size:12px;padding:7px 8px 6px;border:0;background:transparent;color:var(--ds-text-secondary);
+  cursor:pointer;border-bottom:2px solid transparent}
+.tab.sel{color:var(--ds-accent-text);border-bottom-color:var(--ds-accent);font-weight:600}
+.tab .n{font-family:var(--mono);font-size:10px;color:var(--ds-text-secondary);margin-left:3px}
+.body{flex:1;overflow:auto;padding:10px 12px}
+.foot{flex:none;border-top:1px solid var(--ds-border);padding:8px 12px;display:flex;align-items:center;gap:6px;background:var(--ds-surface)}
+.foot .grow{flex:1}
+.banner{display:flex;gap:7px;padding:7px 8px;border-radius:var(--r-card);border:1px solid transparent;font-size:11px;margin-bottom:8px}
+.banner.warn{background:color-mix(in srgb,var(--ds-warning) 12%,transparent);border-color:color-mix(in srgb,var(--ds-warning) 35%,transparent);color:var(--ds-warning-text)}
+.banner.info{background:var(--ds-accent-muted);border-color:color-mix(in srgb,var(--ds-accent) 30%,transparent);color:var(--ds-accent-text)}
+.banner.err{background:color-mix(in srgb,var(--ds-error) 12%,transparent);border-color:color-mix(in srgb,var(--ds-error) 35%,transparent);color:var(--ds-error-text)}
+.banner b{display:block;font-weight:600}
+.sec{font-size:12px;font-weight:600;margin:10px 0 5px}
+.sec:first-child{margin-top:0}
+.help{font-size:10.5px;color:var(--ds-text-secondary);margin:-2px 0 5px}
+.field{margin-bottom:7px}
+.label{font-size:11px;color:var(--ds-text-secondary);margin-bottom:3px}
+.input{height:22px;border:1px solid var(--ds-border);border-radius:var(--r-control);background:var(--ds-surface);
+  display:flex;align-items:center;padding:0 7px;font-size:12px;gap:4px}
+.input .chev{margin-left:auto;color:var(--ds-text-secondary);font-size:9px}
+.input.focus{outline:2px solid var(--ds-accent);outline-offset:1px}
+.input.err{border-color:var(--ds-error)}
+.row2{display:flex;gap:6px}.row2>.field{flex:1}
+.chiprow{display:flex;flex-wrap:wrap;gap:4px}
+.chip{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--ds-border);border-radius:var(--r-pill);
+  background:var(--ds-surface-muted);padding:2px 7px;font-size:11px;color:var(--ds-text-primary)}
+.chip .x{color:var(--ds-text-secondary);font-size:10px}
+.rowline{display:flex;align-items:center;gap:5px;padding:4px 6px;border:1px solid var(--ds-border);
+  border-radius:var(--r-control);margin-bottom:4px;background:var(--ds-surface);font-size:11px}
+.rowline .hnd{color:var(--ds-text-tertiary);font-size:10px}
+.rowline .f{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rowline .name{font-family:var(--mono);font-size:10.5px;color:var(--ds-text-secondary)}
+.rowline .rm{color:var(--ds-text-secondary);font-size:11px}
+.emptybox{border:1px dashed var(--ds-border);border-radius:var(--r-card);padding:10px;text-align:center;
+  font-size:11px;color:var(--ds-text-secondary);margin-bottom:6px}
+.tbl{width:100%;border-collapse:collapse;font-size:10.5px}
+.tbl th{background:var(--ds-surface-muted);text-align:left;font-weight:600;font-size:10px;color:var(--ds-text-secondary);
+  padding:4px 5px;border-bottom:1px solid var(--ds-border);white-space:nowrap}
+.tbl td{padding:4px 5px;border-bottom:1px solid var(--ds-border);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tbl td.num{font-family:var(--mono);text-align:right}
+.tbl td.null{color:var(--ds-text-tertiary);font-family:var(--mono)}
+.tbl td.empty{color:var(--ds-text-secondary);font-family:var(--mono)}
+.tbl .selrow{background:var(--ds-accent-muted)}
+.note{font-size:10.5px;color:var(--ds-text-secondary);margin-top:4px}
+.kpis{display:flex;align-items:center;gap:8px;padding:7px 8px;background:var(--ds-surface-muted);
+  border:1px solid var(--ds-border);border-radius:var(--r-card);margin-bottom:8px}
+.kpi .v{font-family:var(--mono);font-size:12px;display:block}
+.kpi .l{font-size:10px;color:var(--ds-text-secondary)}
+.arrow{color:var(--ds-text-secondary);font-size:11px}
+.spinner{width:10px;height:10px;border-radius:50%;border:1.5px solid var(--ds-accent);border-right-color:transparent;display:inline-block}
+/* learning */
+.hint{display:flex;gap:6px;align-items:flex-start;padding:6px 8px;border-bottom:1px solid var(--ds-border);
+  background:color-mix(in srgb,var(--ds-warning) 12%,transparent);color:var(--ds-warning-text);font-size:11px}
+.hint .hx{flex:1}.hint .hx b{display:block;font-weight:600}
+.hint .ha{color:var(--ds-warning-text);font-size:10.5px;text-decoration:underline;white-space:nowrap}
+.hint.info{background:var(--ds-accent-muted);color:var(--ds-accent-text)}
+.hint.err{background:color-mix(in srgb,var(--ds-error) 12%,transparent);color:var(--ds-error-text)}
+.reopen{display:flex;align-items:center;gap:6px;padding:5px 12px;border-bottom:1px solid var(--ds-border);
+  font-size:11px;color:var(--ds-text-secondary);background:var(--ds-surface-muted)}
+.card{border:1px solid var(--ds-border);border-radius:var(--r-card);background:var(--ds-surface-muted);margin-bottom:8px;overflow:hidden}
+.card .ch{display:flex;align-items:center;gap:6px;padding:6px 8px;font-size:11.5px;color:var(--ds-text-primary)}
+.card .ch .ic{color:var(--ds-accent-text)}
+.card .ch .meta{color:var(--ds-text-secondary);font-size:10px;margin-left:auto;white-space:nowrap}
+.card .cb{padding:8px;border-top:1px solid var(--ds-border);font-size:10.5px;color:var(--ds-text-primary);line-height:1.45}
+.card .cb h4{font-size:10px;text-transform:uppercase;letter-spacing:.03em;color:var(--ds-text-secondary);margin:6px 0 2px}
+.card .cb p{margin:0 0 4px}
+.card .ba{display:flex;gap:6px;align-items:center;background:var(--ds-surface);border:1px solid var(--ds-border);
+  border-radius:var(--r-control);padding:5px 6px;margin:5px 0;font-family:var(--mono);font-size:10px}
+.card .caution{color:var(--ds-warning-text);background:color-mix(in srgb,var(--ds-warning) 12%,transparent);
+  border-radius:var(--r-control);padding:5px 6px;margin:5px 0}
+.card .caution b{font-weight:600}
+.card .actions{display:flex;gap:6px;margin-top:6px;align-items:center}
+.link{color:var(--ds-accent-text);font-size:10.5px;text-decoration:underline;background:none;border:0;padding:0;cursor:pointer;font:inherit}
+/* annotations */
+.an{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;
+  background:var(--ds-text-primary);color:var(--ds-background);font-size:9px;font-weight:700;vertical-align:1px;margin-left:3px}
+.proofs{margin:6px 0 0;padding-left:0;list-style:none;font-size:11px;color:var(--ds-text-secondary);max-width:1100px}
+.proofs li{display:flex;gap:6px;margin:3px 0}
+.proofs .pn{flex:none;width:15px;height:15px;border-radius:50%;background:var(--ds-border);color:var(--ds-text-primary);
+  display:inline-flex;align-items:center;justify-content:center;font-size:9px;font-weight:700}
+.state-tag{font-family:var(--mono);font-size:10px;color:var(--ds-text-secondary);margin-left:6px;white-space:nowrap}
+.frame-caption{font-size:11px;color:var(--ds-text-secondary);margin-top:6px;max-width:1100px}
+.frame-caption b{color:var(--ds-text-primary)}
+@media print{.frame-wrap{overflow:visible}.screen{break-inside:avoid}.frame{box-shadow:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="doc-head">
+    <div>
+      <h1>DataPrep Studio — P5 Wireframes <span style="font-weight:400;color:var(--ds-text-secondary)">(Learning, Aggregate, Unpivot)</span></h1>
+      <p>Low-fidelity, token-true states for the P5 design spike. Fifteen frames: aggregate configuration,
+      preview, warning/error/empty/stale/disabled; unpivot empty/long list/configured/type conflict/errors;
+      learning dismissed/reopen; minimum window; dark appearance. All frames use FROZEN tokens. The two new
+      node colours are <b>proposals, not FROZEN</b> (dashed note in the legend).</p>
+      <div class="meta">TASK-P5-DESIGN · baseline <span class="mono">7bb0af9</span> · 1280×820 (WF-14: 1100×700) · static wireframes, not production code</div>
+    </div>
+    <div class="spacer"></div>
+    <span class="pill">DRAFT · NOT FROZEN</span>
+    <button class="btn" id="theme" type="button">Dark mode</button>
+  </header>
+
+  <h2 class="caption">Legend &amp; state index</h2>
+  <div class="legend">
+    <span><span class="sw" style="background:var(--node-input)"></span>input (FROZEN)</span>
+    <span><span class="sw" style="background:var(--prop-agg)"></span>Aggregate — proposal PENDING</span>
+    <span><span class="sw" style="background:var(--prop-unp)"></span>Unpivot — proposal PENDING</span>
+    <span><span class="sw" style="background:var(--node-output)"></span>output (FROZEN)</span>
+    <span><span class="dot ok"></span>succeeded</span>
+    <span><span class="dot warn"></span>warning/stale</span>
+    <span><span class="dot err"></span>failed</span>
+    <span>ⓘ concept card / Learn</span>
+    <span>▲ warning hint</span>
+    <span><span class="an">n</span> annotation — lihat “What it proves” di bawah frame</span>
+  </div>
+
+  <h2 class="caption">State index</h2>
+  <table class="tbl" style="max-width:1100px;background:var(--ds-surface);border:1px solid var(--ds-border)">
+    <thead><tr><th>Frame</th><th>State</th><th>ST</th><th>Frame</th><th>State</th><th>ST</th></tr></thead>
+    <tbody>
+      <tr><td>WF-01</td><td>Aggregate empty</td><td class="mono">ST-01</td><td>WF-09</td><td>Unpivot empty + long list</td><td class="mono">ST-20/29</td></tr>
+      <tr><td>WF-02</td><td>Aggregate configured</td><td class="mono">ST-04/17</td><td>WF-10</td><td>Unpivot configured</td><td class="mono">ST-23/24</td></tr>
+      <tr><td>WF-03</td><td>Card expanded + hint</td><td class="mono">ST-35/38</td><td>WF-11</td><td>Type conflict → string</td><td class="mono">ST-26</td></tr>
+      <tr><td>WF-04</td><td>Preview loading</td><td class="mono">ST-03</td><td>WF-12</td><td>Missing column + collision</td><td class="mono">ST-27/28</td></tr>
+      <tr><td>WF-05</td><td>NULL groups + NULL measure</td><td class="mono">ST-08/09</td><td>WF-13</td><td>Dismissed card + hint</td><td class="mono">ST-36/39</td></tr>
+      <tr><td>WF-06</td><td>Group by column missing</td><td class="mono">ST-12</td><td>WF-14</td><td>1100×700</td><td class="mono">ST-42</td></tr>
+      <tr><td>WF-07</td><td>Empty input</td><td class="mono">ST-15</td><td>WF-15</td><td>Dark</td><td class="mono">ST-43</td></tr>
+      <tr><td>WF-08</td><td>Disabled + stale</td><td class="mono">ST-16</td><td></td><td></td><td></td></tr>
+    </tbody>
+  </table>
+
+  <section class="screen" id="wf-01">
+  <div class="screen-head"><span class="screen-num">WF-01</span><h2>Aggregate — empty configuration</h2>
+    <span class="purpose">Node baru; belum ada Group by/measure.</span><span class="state-tag">ST-01</span></div>
+  <div class="frame-wrap"><div class="frame" role="img" aria-label="Wireframe Aggregate at 1280 by 820">
+  <div class="tb">
+    <span class="title">Flow — Untitled</span><span class="save">Session only · not saved</span>
+    <span class="grow"></span>
+    <span class="group"><button class="btn">Add Data</button><button class="btn">Add Step</button>
+      <button class="btn">Run</button><button class="btn" disabled>Undo</button><button class="btn" disabled>Redo</button>
+      <button class="btn">Export</button><span class="div"></span><button class="icon-btn on" title="Learner Mode">▤ Learner</button>
+      <button class="icon-btn" title="Appearance">◐</button><button class="icon-btn" title="Collapse sidebar">◧</button>
+      <button class="icon-btn" title="Collapse inspector">◨</button></span>
+  </div>
+  <div class="main">
+    <aside class="side">
+  <div class="ph">Data Sources <span class="count">2</span></div>
+  <div class="side-sec">
+    <div class="src"><div class="l1"><span class="dot ok"></span>orders.csv</div><div class="l2">7,992 × 12 · succeeded</div></div>
+    <div class="src"><div class="l1"><span class="dot ok"></span>customers.csv</div><div class="l2">180 × 8 · succeeded</div></div>
+  </div>
+  <div class="ph" style="padding-top:8px">Flow Outline <span class="count">4</span></div>
+  <div class="outline">
+    <button class="orow"><span class="lv"></span><span class="kind" style="color:var(--node-input)">▣</span><span class="txt">orders.csv</span><span class="st ok">✓</span></button>
+    <button class="orow sel"><span class="lv" style="width:12px"></span><span class="kind" style="color:var(--prop-agg)">Σ</span><span class="txt">Aggregate</span><span class="st idle">idle</span></button>
+    <button class="orow "><span class="lv" style="width:12px"></span><span class="kind" style="color:var(--prop-unp)">⇄</span><span class="txt">Unpivot</span><span class="st idle">idle</span></button>
+    <button class="orow"><span class="lv" style="width:24px"></span><span class="kind" style="color:var(--node-output)">▣</span><span class="txt">Output</span><span class="st">idle</span></button>
+    <div class="note" style="padding:6px 8px 0">Learning: every row still exposes the FROZEN actions.</div>
+  </div>
+</aside>
+    <div class="canv">
+  <div class="grid"></div>
+  <svg class="edge" width="720" height="768" viewBox="0 0 720 768" aria-hidden="true">
+    <path d="M188 86 L 240 86"/>
+    <path d="M408 86 C 460 86, 460 266, 408 266"/>
+    <path d="M408 266 L 436 266"/>
+  </svg>
+  <div class="node" style="left:20px;top:50px">
+  <span class="bar" style="background:var(--node-input)"></span>
+  <div class="h"><span class="ico" style="color:var(--node-input)">▣</span><span class="t">orders.csv</span></div>
+  <div class="s">CSV · comma · header</div>
+  <div class="f">7,992 × 12</div>
+  <span class="badge ok"><span class="dot ok"></span>succeeded</span>
+  <span class="port in"></span><span class="port out"></span>
+</div><div class="node sel" style="left:240px;top:50px">
+  <span class="bar" style="background:var(--prop-agg)"></span>
+  <div class="h"><span class="ico" style="color:var(--prop-agg)">Σ</span><span class="t">Aggregate</span></div>
+  <div class="s">Group by channel, status</div>
+  <div class="f">9 × 5</div>
+  <span class="badge "><span class="dot "></span>idle</span>
+  <span class="port in"></span><span class="port out"></span>
+</div><div class="node" style="left:240px;top:230px">
+  <span class="bar" style="background:var(--prop-unp)"></span>
+  <div class="h"><span class="ico" style="color:var(--prop-unp)">⇄</span><span class="t">Unpivot</span></div>
+  <div class="s">2 columns → metric / value</div>
+  <div class="f">18 × 5</div>
+  <span class="badge "><span class="dot "></span>idle</span>
+  <span class="port in"></span><span class="port out"></span>
+</div><div class="node" style="left:436px;top:230px">
+  <span class="bar" style="background:var(--node-output)"></span>
+  <div class="h"><span class="ico" style="color:var(--node-output)">▣</span><span class="t">Output</span></div>
+  <div class="s">Final result</div>
+  <div class="f">18 × 5</div>
+  <span class="badge "><span class="dot "></span>idle</span>
+  <span class="port in"></span><span class="port out"></span>
+</div>
+  <div class="canvas-note">Aggregate selected but not configured.</div>
+  <div class="zoom">90%</div>
+</div>
+    <aside class="insp">
+  <div class="ih">
+    <div class="r"><h3>Aggregate</h3>
+      <button class="icon-btn on" title="Learn">ⓘ<span class="an">1</span></button>
+      <button class="icon-btn" title="Collapse inspector">×</button></div>
+    <div class="kind">Reshape · aggregate · selected step</div>
+  </div>
+  
+  <div class="tabs" role="tablist"><button class="tab sel">Config</button><button class="tab">Preview</button><button class="tab">Diagnostics</button></div>
+  <div class="body">
+<div class="sec">Group by</div>
+<div class="help">One row per unique combination. NULL is its own group.</div>
+<div class="emptybox">Choose at least one column to group by.<br><button class="btn small" style="margin-top:6px">+ Add column</button> <span class="an">3</span></div>
+<div class="sec">Measures</div>
+<div class="emptybox">No measures yet. <button class="btn small">+ Add measure</button></div>
+<div class="sec">Output columns</div>
+<div class="note">Nothing to output yet.</div>
+<div class="banner info" style="margin-top:8px"><span>ⓘ</span><div><b>Start here</b>Pick a Group by column, then add at least one measure.</div></div>
+</div>
+  <div class="foot"><button class="btn" disabled>Revert</button><span class="grow"></span><button class="btn">Preview changes</button><button class="btn primary" disabled>Apply</button></div>
+</aside>
+  </div>
+</div></div>
+  <div class="frame-caption"></div>
+  <ul class="proofs"><li><span class="pn">1</span><span>`Learn` di header adalah reopen path permanen; card collapsed (bukan modal).</span></li><li><span class="pn">2</span><span>Group by kosong menjelaskan langkah pertama, bukan form kosong tanpa arah.</span></li><li><span class="pn">3</span><span>Footer menunjukkan Apply disabled dan Revert disabled — tidak ada tombol yang berpura-pura.</span></li><li><span class="pn">4</span><span>Node Aggregate idle, belum punya counts; studi kasus tidak mengarang hasil.</span></li></ul>
+</section><section class="screen" id="wf-02">
+  <div class="screen-head"><span class="screen-num">WF-02</span><h2>Aggregate — configured (golden path start)</h2>
+    <span class="purpose">Group by channel+status; 3 measures; staged dirty.</span><span class="state-tag">ST-04/ST-05/ST-17</span></div>
+  <div class="frame-wrap"><div class="frame" role="img" aria-label="Wireframe Aggregate at 1280 by 820">
+  <div class="tb">
+    <span class="title">Flow — Untitled</span><span class="save">Session only · not saved</span>
+    <span class="grow"></span>
+    <span class="group"><button class="btn">Add Data</button><button class="btn">Add Step</button>
+      <button class="btn">Run</button><button class="btn" disabled>Undo</button><button class="btn" disabled>Redo</button>
+      <button class="btn">Export</button><span class="div"></span><button class="icon-btn on" title="Learner Mode">▤ Learner</button>
+      <button class="icon-btn" title="Appearance">◐</button><button class="icon-btn" title="Collapse sidebar">◧</button>
+      <button class="icon-btn" title="Collapse inspector">◨</button></span>
+  </div>
+  <div class="main">
+    <aside class="side">
+  <div class="ph">Data Sources <span class="count">2</span></div>
+  <div class="side-sec">
+    <div class="src"><div class="l1"><span class="dot ok"></span>orders.csv</div><div class="l2">7,992 × 12 · succeeded</div></div>
+    <div class="src"><div class="l1"><span class="dot ok"></span>customers.csv</div><div class="l2">180 × 8 · succeeded</div></div>
+  </div>
+  <div class="ph" style="padding-top:8px">Flow Outline <span class="count">4</span></div>
+  <div class="outline">
+    <button class="orow"><span class="lv"></span><span class="kind" style="color:var(--node-input)">▣</span><span class="txt">orders.csv</span><span class="st ok">✓</span></button>
+    <button class="orow sel"><span class="lv" style="width:12px"></span><span class="kind" style="color:var(--prop-agg)">Σ</span><span class="txt">Aggregate</span><span class="st warn">stale</span></button>
+    <button class="orow "><span class="lv" style="width:12px"></span><span class="kind" style="color:var(--prop-unp)">⇄</span><span class="txt">Unpivot</span><span class="st idle">idle</span></button>
+    <button class="orow"><span class="lv" style="width:24px"></span><span class="kind" style="color:var(--node-output)">▣</span><span class="txt">Output</span><span class="st">idle</span></button>
+    <div class="note" style="padding:6px 8px 0">Learning: every row still exposes the FROZEN actions.</div>
+  </div>
+</aside>
+    <div class="canv">
+  <div class="grid"></div>
+  <svg class="edge" width="720" height="768" viewBox="0 0 720 768" aria-hidden="true">
+    <path d="M188 86 L 240 86"/>
+    <path d="M408 86 C 460 86, 460 266, 408 266"/>
+    <path d="M408 266 L 436 266"/>
+  </svg>
+  <div class="node" style="left:20px;top:50px">
+  <span class="bar" style="background:var(--node-input)"></span>
+  <div class="h"><span class="ico" style="color:var(--node-input)">▣</span><span class="t">orders.csv</span></div>
+  <div class="s">CSV · comma · header</div>
+  <div class="f">7,992 × 12</div>
+  <span class="badge ok"><span class="dot ok"></span>succeeded</span>
+  <span class="port in"></span><span class="port out"></span>
+</div><div class="node sel" style="left:240px;top:50px">
+  <span class="bar" style="background:var(--prop-agg)"></span>
+  <div class="h"><span class="ico" style="color:var(--prop-agg)">Σ</span><span class="t">Aggregate</span></div>
+  <div class="s">Group by channel, status</div>
+  <div class="f">9 × 5</div>
+  <span class="badge warn"><span class="dot warn"></span>stale</span>
+  <span class="port in"></span><span class="port out"></span>
+</div><div class="node" style="left:240px;top:230px">
+  <span class="bar" style="background:var(--prop-unp)"></span>
+  <div class="h"><span class="ico" style="color:var(--prop-unp)">⇄</span><span class="t">Unpivot</span></div>
+  <div class="s">2 columns → metric / value</div>
+  <div class="f">18 × 5</div>
+  <span class="badge "><span class="dot "></span>idle</span>
+  <span class="port in"></span><span class="port out"></span>
+</div><div class="node" style="left:436px;top:230px">
+  <span class="bar" style="background:var(--node-output)"></span>
+  <div class="h"><span class="ico" style="color:var(--node-output)">▣</span><span class="t">Output</span></div>
+  <div class="s">Final result</div>
+  <div class="f">18 × 5</div>
+  <span class="badge "><span class="dot "></span>idle</span>
+  <span class="port in"></span><span class="port out"></span>
+</div>
+  <div class="canvas-note">Aggregate selected; draft differs from the applied step.</div>
+  <div class="zoom">90%</div>
+</div>
+    <aside class="insp">
+  <div class="ih">
+    <div class="r"><h3>Aggregate</h3>
+      <button class="icon-btn on" title="Learn">ⓘ<span class="an">1</span></button>
+      <button class="icon-btn" title="Collapse inspector">×</button></div>
+    <div class="kind">Reshape · aggregate · selected step</div>
+  </div>
+  
+  <div class="tabs" role="tablist"><button class="tab sel">Config</button><button class="tab">Preview</button><button class="tab">Diagnostics</button></div>
+  <div class="body">
+<div class="banner warn"><span>▲</span><div><b>Unapplied changes</b>Preview them on the input, or Apply to update the flow. Nothing has run.</div></div>
+<div class="card"><div class="ch"><span class="ic">ⓘ</span><span>What Aggregate does · 40 sec</span><span class="an">3</span><span class="meta">⌄</span></div></div>
+<div class="sec">Group by <span class="an">4</span></div>
+<div class="help">One row per unique combination. NULL is its own group.</div>
+<div class="chiprow" style="margin-bottom:6px">
+  <span class="chip">⠿ channel <span class="x">×</span></span>
+  <span class="chip">⠿ status <span class="x">×</span></span>
+  <button class="btn small">+ Add column</button>
+</div>
+<div class="sec">Measures <span class="an">5</span></div>
+<div class="rowline"><span class="hnd">⠿</span><span class="f">Count rows (count(*))</span><span class="name">All rows → count</span><span class="rm">×</span></div>
+<div class="rowline"><span class="hnd">⠿</span><span class="f">Sum · total</span><span class="name">sum_total</span><span class="rm">×</span></div>
+<div class="rowline"><span class="hnd">⠿</span><span class="f">Average · total</span><span class="name">avg_total</span><span class="rm">×</span></div>
+<button class="btn small" style="margin-bottom:6px">+ Add measure</button>
+<div class="sec">Output columns</div>
+<table class="tbl"><thead><tr><th>Name</th><th>Type</th></tr></thead><tbody>
+<tr><td class="null">channel</td><td>string</td></tr>
+<tr><td class="null">status</td><td>string</td></tr>
+<tr><td class="null">count</td><td>integer</td></tr>
+<tr><td class="null">sum_total</td><td>decimal</td></tr>
+<tr><td class="null">avg_total</td><td>decimal</td></tr>
+</tbody></table>
+<details style="margin-top:6px"><summary class="note" style="cursor:pointer">How NULLs are counted</summary>
+<div class="note">count(*) counts every row; count(column) only non-NULL; sum/avg/min/max ignore NULL and return NULL, not 0.</div></details>
+<div class="banner info" style="margin-top:8px"><span>✓</span><div><b>Ready</b>Group by "channel", "status" and 3 measures are valid.</div></div>
+</div>
+  <div class="foot"><button class="btn" disabled>Revert</button><span class="grow"></span><button class="btn">Preview changes</button><button class="btn primary">Apply</button></div>
+</aside>
+  </div>
+</div></div>
+  <div class="frame-caption"></div>
+  <ul class="proofs"><li><span class="pn">1</span><span>Group by = chip berurutan; urutan adalah urutan konfigurasi (bukan sort).</span></li><li><span class="pn">2</span><span>Measure menampilkan function + kolom + nama output final (`count`, `sum_total`, `avg_total`) sebelum Apply.</span></li><li><span class="pn">3</span><span>Output columns menampilkan tipe; suffix tabrakan akan muncul di sini.</span></li><li><span class="pn">4</span><span>Null semantics ada sebagai disclosure — bukan paragraf yang menenggelamkan form.</span></li><li><span class="pn">5</span><span>Footer: Preview / Apply / Revert; tidak run per keystroke.</span></li></ul>
+</section><section class="screen" id="wf-03">
+  <div class="screen-head"><span class="screen-num">WF-03</span><h2>Aggregate — concept card expanded + quality hint</h2>
+    <span class="purpose">Hint inline; card 5 bagian; config tetap dapat dicapai.</span><span class="state-tag">ST-35/ST-38</span></div>
+  <div class="frame-wrap"><div class="frame" role="img" aria-label="Wireframe Aggregate at 1280 by 820">
+  <div class="tb">
+    <span class="title">Flow — Untitled</span><span class="save">Session only · not saved</span>
+    <span class="grow"></span>
+    <span class="group"><button class="btn">Add Data</button><button class="btn">Add Step</button>
+      <button class="btn">Run</button><button class="btn" disabled>Undo</button><button class="btn" disabled>Redo</button>
+      <button class="btn">Export</button><span class="div"></span><button class="icon-btn on" title="Learner Mode">▤ Learner</button>
+      <button class="icon-btn" title="Appearance">◐</button><button class="icon-btn" title="Collapse sidebar">◧</button>
+      <button class="icon-btn" title="Collapse inspector">◨</button></span>
+  </div>
+  <div class="main">
+    <aside class="side">
+  <div class="ph">Data Sources <span class="count">2</span></div>
+  <div class="side-sec">
+    <div class="src"><div class="l1"><span class="dot ok"></span>orders.csv</div><div class="l2">7,992 × 12 · succeeded</div></div>
+    <div class="src"><div class="l1"><span class="dot ok"></span>customers.csv</div><div class="l2">180 × 8 · succeeded</div></div>
+  </div>
+  <div class="ph" style="padding-top:8px">Flow Outline <span class="count">4</span></div>
+  <div class="outline">
+    <button class="orow"><span class="lv"></span><span class="kind" style="color:var(--node-input)">▣</span><span class="txt">orders.csv</span><span class="st ok">✓</span></button>
+    <button class="orow sel"><span class="lv" style="width:12px"></span><span class="kind" style="color:var(--prop-agg)">Σ</span><span class="txt">Aggregate</span><span class="st warn">succeeded with warnings</span></button>
+    <button class="orow "><span class="lv" style="width:12px"></span><span class="kind" style="color:var(--prop-unp)">⇄</span><span class="txt">Unpivot</span><span class="st idle">idle</span></button>
+    <button class="orow"><span class="lv" style="width:24px"></span><span class="kind" style="color:var(--node-output)">▣</span><span class="txt">Output</span><span class="st">idle</span></button>
+    <div class="note" style="padding:6px 8px 0">Learning: every row still exposes the FROZEN actions.</div>
+  </div>
+</aside>
+    <div class="canv">
+  <div class="grid"></div>
+  <svg class="edge" width="720" height="768" viewBox="0 0 720 768" aria-hidden="true">
+    <path d="M188 86 L 240 86"/>
+    <path d="M408 86 C 460 86, 460 266, 408 266"/>
+    <path d="M408 266 L 436 266"/>
+  </svg>
+  <div class="node" style="left:20px;top:50px">
+  <span class="bar" style="background:var(--node-input)"></span>
+  <div class="h"><span class="ico" style="color:var(--node-input)">▣</span><span class="t">orders.csv</span></div>
+  <div class="s">CSV · comma · header</div>
+  <div class="f">7,992 × 12</div>
+  <span class="badge ok"><span class="dot ok"></span>succeeded</span>
+  <span class="port in"></span><span class="port out"></span>
+</div><div class="node sel" style="left:240px;top:50px">
+  <span class="bar" style="background:var(--prop-agg)"></span>
+  <div class="h"><span class="ico" style="color:var(--prop-agg)">Σ</span><span class="t">Aggregate</span></div>
+  <div class="s">Group by channel, status</div>
+  <div class="f">9 × 5</div>
+  <span class="badge warn"><span class="dot warn"></span>succeeded with warnings</span>
+  <span class="port in"></span><span class="port out"></span>
+</div><div class="node" style="left:240px;top:230px">
+  <span class="bar" style="background:var(--prop-unp)"></span>
+  <div class="h"><span class="ico" style="color:var(--prop-unp)">⇄</span><span class="t">Unpivot</span></div>
+  <div class="s">2 columns → metric / value</div>
+  <div class="f">18 × 5</div>
+  <span class="badge "><span class="dot "></span>idle</span>
+  <span class="port in"></span><span class="port out"></span>
+</div><div class="node" style="left:436px;top:230px">
+  <span class="bar" style="background:var(--node-output)"></span>
+  <div class="h"><span class="ico" style="color:var(--node-output)">▣</span><span class="t">Output</span></div>
+  <div class="s">Final result</div>
+  <div class="f">18 × 5</div>
+  <span class="badge "><span class="dot "></span>idle</span>
+  <span class="port in"></span><span class="port out"></span>
+</div>
+  <div class="canvas-note">Vertical flow for readability; production canvas is horizontal (FROZEN).</div>
+  <div class="zoom">90%</div>
+</div>
+    <aside class="insp">
+  <div class="ih">
+    <div class="r"><h3>Aggregate</h3>
+      <button class="icon-btn on" title="Learn">ⓘ<span class="an">1</span></button>
+      <button class="icon-btn" title="Collapse inspector">×</button></div>
+    <div class="kind">Reshape · aggregate · selected step</div>
+  </div>
+  <div class="hint warn"><span>▲</span><div class="hx"><b>3 groups have a NULL key</b>They are kept as their own groups (discount is NULL for those rows).
+          <span class="an">2</span></div><span class="ha">Show details</span><span class="ha">Dismiss</span></div>
+  <div class="tabs" role="tablist"><button class="tab sel">Config</button><button class="tab">Preview</button><button class="tab">Diagnostics</button></div>
+  <div class="body">
+<div class="banner warn"><span>▲</span><div><b>Unapplied changes</b>Preview them on the input, or Apply to update the flow. Nothing has run.</div></div>
+<div class="card">
+  <div class="ch"><span class="ic">ⓘ</span><span>What Aggregate does</span><span class="an">3</span><span class="meta">⌃</span></div>
+  <div class="cb">
+    <h4>What it does</h4><p>Aggregate collapses rows into one row per group. You choose the Group by columns and the measures computed for each group.</p>
+    <h4>Why analysts use it</h4><p>Use it for totals, counts and averages, or to shrink a large table before joining, charting or exporting.</p>
+    <div class="ba"><span>7,992 rows × 12</span><span>→</span><span>9 rows × 5</span></div>
+    <div class="caution"><b>Caution</b> NULL is its own group. count(*) counts every row; count(column) counts only non-NULL values. sum/avg/min/max return NULL when a group has no values — not 0.</div>
+    <div class="actions"><button class="link">Learn more about Aggregate</button><span class="spacer" style="flex:1"></span><button class="btn small">Dismiss</button></div>
+  </div>
+</div>
+<div class="sec">Group by <span class="an">4</span></div>
+<div class="help">One row per unique combination. NULL is its own group.</div>
+<div class="chiprow" style="margin-bottom:6px">
+  <span class="chip">⠿ channel <span class="x">×</span></span>
+  <span class="chip">⠿ status <span class="x">×</span></span>
+  <button class="btn small">+ Add column</button>
+</div>
+<div class="sec">Measures <span class="an">5</span></div>
+<div class="rowline"><span class="hnd">⠿</span><span class="f">Count rows (count(*))</span><span class="name">All rows → count</span><span class="rm">×</span></div>
+<div class="rowline"><span class="hnd">⠿</span><span class="f">Sum · total</span><span class="name">sum_total</span><span class="rm">×</span></div>
+<div class="rowline"><span class="hnd">⠿</span><span class="f">Average · total</span><span class="name">avg_total</span><span class="rm">×</span></div>
+<button class="btn small" style="margin-bottom:6px">+ Add measure</button>
+<div class="sec">Output columns</div>
+<table class="tbl"><thead><tr><th>Name</th><th>Type</th></tr></thead><tbody>
+<tr><td class="null">channel</td><td>string</td></tr>
+<tr><td class="null">status</td><td>string</td></tr>
+<tr><td class="null">count</td><td>integer</td></tr>
+<tr><td class="null">sum_total</td><td>decimal</td></tr>
+<tr><td class="null">avg_total</td><td>decimal</td></tr>
+</tbody></table>
+<details style="margin-top:6px"><summary class="note" style="cursor:pointer">How NULLs are counted</summary>
+<div class="note">count(*) counts every row; count(column) only non-NULL; sum/avg/min/max ignore NULL and return NULL, not 0.</div></details>
+<div class="banner info" style="margin-top:8px"><span>✓</span><div><b>Ready</b>Group by "channel", "status" and 3 measures are valid.</div></div>
+</div>
+  <div class="foot"><button class="btn" disabled>Revert</button><span class="grow"></span><button class="btn">Preview changes</button><button class="btn primary">Apply</button></div>
+</aside>
+  </div>
+</div></div>
+  <div class="frame-caption"></div>
+  <ul class="proofs"><li><span class="pn">1</span><span>Hint berada di slot header, tidak menutupi tombol/field, dan punya Show details + Dismiss.</span></li><li><span class="pn">2</span><span>Concept card in-flow (bukan overlay/popover); expanded maks. 40% tinggi lalu scroll internal.</span></li><li><span class="pn">3</span><span>Form di bawah card tetap dapat dicapai dengan Tab; footer tetap terlihat.</span></li><li><span class="pn">4</span><span>`Learn more` membuka sheet referensi; `Dismiss`/Esc menutup card dan mengembalikan fokus ke Learn.</span></li></ul>
+</section><section class="screen" id="wf-04">
+  <div class="screen-head"><span class="screen-num">WF-04</span><h2>Aggregate — preview loading</h2>
+    <span class="purpose">Preview changes berjalan; belum commit.</span><span class="state-tag">ST-03/ST-06</span></div>
+  <div class="frame-wrap"><div class="frame" role="img" aria-label="Wireframe Aggregate at 1280 by 820">
+  <div class="tb">
+    <span class="title">Flow — Untitled</span><span class="save">Session only · not saved</span>
+    <span class="grow"></span>
+    <span class="group"><button class="btn">Add Data</button><button class="btn">Add Step</button>
+      <button class="btn">Run</button><button class="btn" disabled>Undo</button><button class="btn" disabled>Redo</button>
+      <button class="btn">Export</button><span class="div"></span><button class="icon-btn on" title="Learner Mode">▤ Learner</button>
+      <button class="icon-btn" title="Appearance">◐</button><button class="icon-btn" title="Collapse sidebar">◧</button>
+      <button class="icon-btn" title="Collapse inspector">◨</button></span>
+  </div>
+  <div class="main">
+    <aside class="side">
+  <div class="ph">Data Sources <span class="count">2</span></div>
+  <div class="side-sec">
+    <div class="src"><div class="l1"><span class="dot ok"></span>orders.csv</div><div class="l2">7,992 × 12 · succeeded</div></div>
+    <div class="src"><div class="l1"><span class="dot ok"></span>customers.csv</div><div class="l2">180 × 8 · succeeded</div></div>
+  </div>
+  <div class="ph" style="padding-top:8px">Flow Outline <span class="count">4</span></div>
+  <div class="outline">
+    <button class="orow"><span class="lv"></span><span class="kind" style="color:var(--node-input)">▣</span><span class="txt">orders.csv</span><span class="st ok">✓</span></button>
+    <button class="orow sel"><span class="lv" style="width:12px"></span><span class="kind" style="color:var(--prop-agg)">Σ</span><span class="txt">Aggregate</span><span class="st warn">stale</span></button>
+    <button class="orow "><span class="lv" style="width:12px"></span><span class="kind" style="color:var(--prop-unp)">⇄</span><span class="txt">Unpivot</span><span class="st idle">idle</span></button>
+    <button class="orow"><span class="lv" style="width:24px"></span><span class="kind" style="color:var(--node-output)">▣</span><span class="txt">Output</span><span class="st">idle</span></button>
+    <div class="note" style="padding:6px 8px 0">Learning: every row still exposes the FROZEN actions.</div>
+  </div>
+</aside>
+    <div class="canv">
+  <div class="grid"></div>
+  <svg class="edge" width="720" height="768" viewBox="0 0 720 768" aria-hidden="true">
+    <path d="M188 86 L 240 86"/>
+    <path d="M408 86 C 460 86, 460 266, 408 266"/>
+    <path d="M408 266 L 436 266"/>
+  </svg>
+  <div class="node" style="left:20px;top:50px">
+  <span class="bar" style="background:var(--node-input)"></span>
+  <div class="h"><span class="ico" style="color:var(--node-input)">▣</span><span class="t">orders.csv</span></div>
+  <div class="s">CSV · comma · header</div>
+  <div class="f">7,992 × 12</div>
+  <span class="badge ok"><span class="dot ok"></span>succeeded</span>
+  <span class="port in"></span><span class="port out"></span>
+</div><div class="node sel" style="left:240px;top:50px">
+  <span class="bar" style="background:var(--prop-agg)"></span>
+  <div class="h"><span class="ico" style="color:var(--prop-agg)">Σ</span><span class="t">Aggregate</span></div>
+  <div class="s">Group by channel, status</div>
+  <div class="f">9 × 5</div>
+  <span class="badge warn"><span class="dot warn"></span>stale</span>
+  <span class="port in"></span><span class="port out"></span>
+</div><div class="node" style="left:240px;top:230px">
+  <span class="bar" style="background:var(--prop-unp)"></span>
+  <div class="h"><span class="ico" style="color:var(--prop-unp)">⇄</span><span class="t">Unpivot</span></div>
+  <div class="s">2 columns → metric / value</div>
+  <div class="f">18 × 5</div>
+  <span class="badge "><span class="dot "></span>idle</span>
+  <span class="port in"></span><span class="port out"></span>
+</div><div class="node" style="left:436px;top:230px">
+  <span class="bar" style="background:var(--node-output)"></span>
+  <div class="h"><span class="ico" style="color:var(--node-output)">▣</span><span class="t">Output</span></div>
+  <div class="s">Final result</div>
+  <div class="f">18 × 5</div>
+  <span class="badge "><span class="dot "></span>idle</span>
+  <span class="port in"></span><span class="port out"></span>
+</div>
+  <div class="canvas-note">Vertical flow for readability; production canvas is horizontal (FROZEN).</div>
+  <div class="zoom">90%</div>
+</div>
+    <aside class="insp">
+  <div class="ih">
+    <div class="r"><h3>Aggregate</h3>
+      <button class="icon-btn on" title="Learn">ⓘ<span class="an">1</span></button>
+      <button class="icon-btn" title="Collapse inspector">×</button></div>
+    <div class="kind">Reshape · aggregate · selected step</div>
+  </div>
+  
+  <div class="tabs" role="tablist"><button class="tab">Config</button><button class="tab sel">Preview</button><button class="tab">Diagnostics</button></div>
+  <div class="body">
+<div class="kpis"><div class="kpi"><span class="v">7,992</span><span class="l">input rows</span></div><span class="arrow">→</span>
+<div class="kpi"><span class="v">—</span><span class="l">output rows</span></div><span class="arrow">·</span>
+<div class="kpi"><span class="v">12 → —</span><span class="l">columns</span></div></div>
+<div class="banner info"><span><span class="spinner"></span></span><div><b>Running preview on the input…</b>Nothing has been committed. You can keep editing or press Esc to cancel.</div></div>
+<div class="emptybox" style="height:110px;display:flex;align-items:center;justify-content:center">Computing groups…</div>
+<div class="note">Skeleton rows only. No spinner spam; announcement is polite and once.</div>
+</div>
+  <div class="foot"><button class="btn" disabled>Revert</button><span class="grow"></span><button class="btn" disabled>Preview changes</button><button class="btn primary">Apply</button></div>
+</aside>
+  </div>
+</div></div>
+  <div class="frame-caption"></div>
+  <ul class="proofs"><li><span class="pn">1</span><span>Spinner di tombol Preview + banner; bukan modal, form tidak dikunci.</span></li><li><span class="pn">2</span><span>Angka output `—` sampai hasil nyata ada; tidak ada estimasi yang diklaim.</span></li><li><span class="pn">3</span><span>Announcement sopan sekali (`Running preview on the input.`), bukan per tick.</span></li><li><span class="pn">4</span><span>Esc membatalkan preview tanpa mengubah konfigurasi.</span></li></ul>
+</section><section class="screen" id="wf-05">
+  <div class="screen-head"><span class="screen-num">WF-05</span><h2>Aggregate — warning result (NULL groups + NULL measure)</h2>
+    <span class="purpose">Group by channel+discount; 15 grup, 3 NULL key.</span><span class="state-tag">ST-08/ST-09/ST-18</span></div>
+  <div class="frame-wrap"><div class="frame" role="img" aria-label="Wireframe Aggregate at 1280 by 820">
+  <div class="tb">
+    <span class="title">Flow — Untitled</span><span class="save">Session only · not saved</span>
+    <span class="grow"></span>
+    <span class="group"><button class="btn">Add Data</button><button class="btn">Add Step</button>
+      <button class="btn">Run</button><button class="btn" disabled>Undo</button><button class="btn" disabled>Redo</button>
+      <button class="btn">Export</button><span class="div"></span><button class="icon-btn on" title="Learner Mode">▤ Learner</button>
+      <button class="icon-btn" title="Appearance">◐</button><button class="icon-btn" title="Collapse sidebar">◧</button>
+      <button class="icon-btn" title="Collapse inspector">◨</button></span>
+  </div>
+  <div class="main">
+    <aside class="side">
+  <div class="ph">Data Sources <span class="count">2</span></div>
+  <div class="side-sec">
+    <div class="src"><div class="l1"><span class="dot ok"></span>orders.csv</div><div class="l2">7,992 × 12 · succeeded</div></div>
+    <div class="src"><div class="l1"><span class="dot ok"></span>customers.csv</div><div class="l2">180 × 8 · succeeded</div></div>
+  </div>
+  <div class="ph" style="padding-top:8px">Flow Outline <span class="count">4</span></div>
+  <div class="outline">
+    <button class="orow"><span class="lv"></span><span class="kind" style="color:var(--node-input)">▣</span><span class="txt">orders.csv</span><span class="st ok">✓</span></button>
+    <button class="orow sel"><span class="lv" style="width:12px"></span><span class="kind" style="color:var(--prop-agg)">Σ</span><span class="txt">Aggregate</span><span class="st warn">warn</span></button>
+    <button class="orow "><span class="lv" style="width:12px"></span><span class="kind" style="color:var(--prop-unp)">⇄</span><span class="txt">Unpivot</span><span class="st idle">idle</span></button>
+    <button class="orow"><span class="lv" style="width:24px"></span><span class="kind" style="color:var(--node-output)">▣</span><span class="txt">Output</span><span class="st">idle</span></button>
+    <div class="note" style="padding:6px 8px 0">Learning: every row still exposes the FROZEN actions.</div>
+  </div>
+</aside>
+    <div class="canv">
+  <div class="grid"></div>
+  <svg class="edge" width="720" height="768" viewBox="0 0 720 768" aria-hidden="true">
+    <path d="M188 86 L 240 86"/>
+    <path d="M408 86 C 460 86, 460 266, 408 266"/>
+    <path d="M408 266 L 436 266"/>
+  </svg>
+  <div class="node" style="left:20px;top:50px">
+  <span class="bar" style="background:var(--node-input)"></span>
+  <div class="h"><span class="ico" style="color:var(--node-input)">▣</span><span class="t">orders.csv</span></div>
+  <div class="s">CSV · comma · header</div>
+  <div class="f">7,992 × 12</div>
+  <span class="badge ok"><span class="dot ok"></span>succeeded</span>
+  <span class="port in"></span><span class="port out"></span>
+</div><div class="node sel" style="left:240px;top:50px">
+  <span class="bar" style="background:var(--prop-agg)"></span>
+  <div class="h"><span class="ico" style="color:var(--prop-agg)">Σ</span><span class="t">Aggregate</span></div>
+  <div class="s">Group by channel, status</div>
+  <div class="f">9 × 5</div>
+  <span class="badge warn"><span class="dot warn"></span>warn</span>
+  <span class="port in"></span><span class="port out"></span>
+</div><div class="node" style="left:240px;top:230px">
+  <span class="bar" style="background:var(--prop-unp)"></span>
+  <div class="h"><span class="ico" style="color:var(--prop-unp)">⇄</span><span class="t">Unpivot</span></div>
+  <div class="s">2 columns → metric / value</div>
+  <div class="f">18 × 5</div>
+  <span class="badge "><span class="dot "></span>idle</span>
+  <span class="port in"></span><span class="port out"></span>
+</div><div class="node" style="left:436px;top:230px">
+  <span class="bar" style="background:var(--node-output)"></span>
+  <div class="h"><span class="ico" style="color:var(--node-output)">▣</span><span class="t">Output</span></div>
+  <div class="s">Final result</div>
+  <div class="f">18 × 5</div>
+  <span class="badge warn"><span class="dot warn"></span>warn</span>
+  <span class="port in"></span><span class="port out"></span>
+</div>
+  <div class="canvas-note">Vertical flow for readability; production canvas is horizontal (FROZEN).</div>
+  <div class="zoom">90%</div>
+</div>
+    <aside class="insp">
+  <div class="ih">
+    <div class="r"><h3>Aggregate</h3>
+      <button class="icon-btn on" title="Learn">ⓘ<span class="an">1</span></button>
+      <button class="icon-btn" title="Collapse inspector">×</button></div>
+    <div class="kind">Reshape · aggregate · selected step</div>
+  </div>
+  <div class="hint warn"><span>▲</span><div class="hx"><b>3 groups have a NULL key</b>They are kept as their own groups (discount is NULL for those rows).
+          <span class="an">2</span></div><span class="ha">Show details</span><span class="ha">Dismiss</span></div>
+  <div class="tabs" role="tablist"><button class="tab">Config</button><button class="tab sel">Preview</button><button class="tab">Diagnostics</button></div>
+  <div class="body">
+<div class="sec">Group by</div>
+<div class="chiprow" style="margin-bottom:6px"><span class="chip">⠿ channel <span class="x">×</span></span><span class="chip">⠿ discount <span class="x">×</span></span></div>
+<div class="sec">Measures</div>
+<div class="rowline"><span class="hnd">⠿</span><span class="f">Count rows (count(*))</span><span class="name">count</span><span class="rm">×</span></div>
+<div class="rowline"><span class="hnd">⠿</span><span class="f">Sum · total</span><span class="name">sum_total</span><span class="rm">×</span></div>
+<div class="banner warn" style="margin-top:8px"><span>▲</span><div><b>3 groups have a NULL key</b>They are kept as their own groups. discount is NULL for those rows.</div></div>
+<div class="banner info"><span>ⓘ</span><div><b>avg_total is NULL in 2 groups</b>No non-NULL totals for those groups.</div></div>
+<div class="kpis"><div class="kpi"><span class="v">7,992</span><span class="l">input rows</span></div><span class="arrow">→</span>
+<div class="kpi"><span class="v">15</span><span class="l">groups</span></div><span class="arrow">·</span>
+<div class="kpi"><span class="v">12 → 4</span><span class="l">columns</span></div></div>
+<table class="tbl"><thead><tr><th>channel</th><th>discount</th><th>count</th><th>sum_total</th></tr></thead><tbody>
+<tr><td>store</td><td>0.05</td><td class="num">520</td><td class="num">432,014.61</td></tr>
+<tr><td>partner</td><td>0.10</td><td class="num">518</td><td class="num">430,671.28</td></tr>
+<tr><td>web</td><td>0.15</td><td class="num">520</td><td class="num">431,253.89</td></tr>
+<tr class="selrow"><td>store</td><td class="null">NULL</td><td class="num">588</td><td class="num">491,016.45</td></tr>
+<tr class="selrow"><td>partner</td><td class="null">NULL</td><td class="num">589</td><td class="num">488,593.64</td></tr>
+</tbody></table>
+<div class="note">Sample 5 of 15 groups. NULL is a group, not an error.</div>
+</div>
+  <div class="foot"><button class="btn" disabled>Revert</button><span class="grow"></span><button class="btn">Preview changes</button><button class="btn primary">Apply</button></div>
+</aside>
+  </div>
+</div></div>
+  <div class="frame-caption"></div>
+  <ul class="proofs"><li><span class="pn">1</span><span>Badge node + hint + Diagnostics membawa makna yang sama; warna bukan satu-satunya penanda.</span></li><li><span class="pn">2</span><span>Baris NULL ditandai teks `NULL` (mono) — bukan sel kosong.</span></li><li><span class="pn">3</span><span>Warning (Apply enabled) dibedakan dari error (Apply disabled): ini warning.</span></li><li><span class="pn">4</span><span>Angka 15 grup/3 NULL key cocok dengan contoh Group by channel+discount pada fixture.</span></li></ul>
+</section><section class="screen" id="wf-06">
+  <div class="screen-head"><span class="screen-num">WF-06</span><h2>Aggregate — error: Group by column missing</h2>
+    <span class="purpose">Upstream schema berubah; Apply disabled.</span><span class="state-tag">ST-12/ST-14</span></div>
+  <div class="frame-wrap"><div class="frame" role="img" aria-label="Wireframe Aggregate at 1280 by 820">
+  <div class="tb">
+    <span class="title">Flow — Untitled</span><span class="save">Session only · not saved</span>
+    <span class="grow"></span>
+    <span class="group"><button class="btn">Add Data</button><button class="btn">Add Step</button>
+      <button class="btn">Run</button><button class="btn" disabled>Undo</button><button class="btn" disabled>Redo</button>
+      <button class="btn">Export</button><span class="div"></span><button class="icon-btn on" title="Learner Mode">▤ Learner</button>
+      <button class="icon-btn" title="Appearance">◐</button><button class="icon-btn" title="Collapse sidebar">◧</button>
+      <button class="icon-btn" title="Collapse inspector">◨</button></span>
+  </div>
+  <div class="main">
+    <aside class="side">
+  <div class="ph">Data Sources <span class="count">2</span></div>
+  <div class="side-sec">
+    <div class="src"><div class="l1"><span class="dot ok"></span>orders.csv</div><div class="l2">7,992 × 12 · succeeded</div></div>
+    <div class="src"><div class="l1"><span class="dot ok"></span>customers.csv</div><div class="l2">180 × 8 · succeeded</div></div>
+  </div>
+  <div class="ph" style="padding-top:8px">Flow Outline <span class="count">4</span></div>
+  <div class="outline">
+    <button class="orow"><span class="lv"></span><span class="kind" style="color:var(--node-input)">▣</span><span class="txt">orders.csv</span><span class="st ok">✓</span></button>
+    <button class="orow sel"><span class="lv" style="width:12px"></span><span class="kind" style="color:var(--prop-agg)">Σ</span><span class="txt">Aggregate</span><span class="st err">failed</span></button>
+    <button class="orow "><span class="lv" style="width:12px"></span><span class="kind" style="color:var(--prop-unp)">⇄</span><span class="txt">Unpivot</span><span class="st idle">idle</span></button>
+    <button class="orow"><span class="lv" style="width:24px"></span><span class="kind" style="color:var(--node-output)">▣</span><span class="txt">Output</span><span class="st">idle</span></button>
+    <div class="note" style="padding:6px 8px 0">Learning: every row still exposes the FROZEN actions.</div>
+  </div>
+</aside>
+    <div class="canv">
+  <div class="grid"></div>
+  <svg class="edge" width="720" height="768" viewBox="0 0 720 768" aria-hidden="true">
+    <path d="M188 86 L 240 86"/>
+    <path d="M408 86 C 460 86, 460 266, 408 266"/>
+    <path d="M408 266 L 436 266"/>
+  </svg>
+  <div class="node" style="left:20px;top:50px">
+  <span class="bar" style="background:var(--node-input)"></span>
+  <div class="h"><span class="ico" style="color:var(--node-input)">▣</span><span class="t">orders.csv</span></div>
+  <div class="s">CSV · comma · header</div>
+  <div class="f">7,992 × 12</div>
+  <span class="badge ok"><span class="dot ok"></span>succeeded</span>
+  <span class="port in"></span><span class="port out"></span>
+</div><div class="node sel" style="left:240px;top:50px">
+  <span class="bar" style="background:var(--prop-agg)"></span>
+  <div class="h"><span class="ico" style="color:var(--prop-agg)">Σ</span><span class="t">Aggregate</span></div>
+  <div class="s">Group by channel, status</div>
+  <div class="f">9 × 5</div>
+  <span class="badge err"><span class="dot err"></span>failed</span>
+  <span class="port in"></span><span class="port out"></span>
+</div><div class="node" style="left:240px;top:230px">
+  <span class="bar" style="background:var(--prop-unp)"></span>
+  <div class="h"><span class="ico" style="color:var(--prop-unp)">⇄</span><span class="t">Unpivot</span></div>
+  <div class="s">2 columns → metric / value</div>
+  <div class="f">18 × 5</div>
+  <span class="badge "><span class="dot "></span>idle</span>
+  <span class="port in"></span><span class="port out"></span>
+</div><div class="node" style="left:436px;top:230px">
+  <span class="bar" style="background:var(--node-output)"></span>
+  <div class="h"><span class="ico" style="color:var(--node-output)">▣</span><span class="t">Output</span></div>
+  <div class="s">Final result</div>
+  <div class="f">18 × 5</div>
+  <span class="badge "><span class="dot "></span>idle</span>
+  <span class="port in"></span><span class="port out"></span>
+</div>
+  <div class="canvas-note">Vertical flow for readability; production canvas is horizontal (FROZEN).</div>
+  <div class="zoom">90%</div>
+</div>
+    <aside class="insp">
+  <div class="ih">
+    <div class="r"><h3>Aggregate</h3>
+      <button class="icon-btn on" title="Learn">ⓘ<span class="an">1</span></button>
+      <button class="icon-btn" title="Collapse inspector">×</button></div>
+    <div class="kind">Reshape · aggregate · selected step</div>
+  </div>
+  <div class="hint err"><span>▲</span><div class="hx"><b>Configuration invalid</b>Group by "status" no longer exists.
+          <span class="an">2</span></div><span class="ha">Show details</span><span class="ha">Dismiss</span></div>
+  <div class="tabs" role="tablist"><button class="tab sel">Config</button><button class="tab">Preview</button><button class="tab">Diagnostics</button></div>
+  <div class="body">
+<div class="banner err"><span>×</span><div><b>Fix the highlighted fields before applying.</b></div></div>
+<div class="sec">Group by <span class="an">3</span></div>
+<div class="chiprow" style="margin-bottom:6px">
+  <span class="chip" style="border-color:var(--ds-error)">⠿ channel <span class="x">×</span></span>
+  <span class="chip" style="border-color:var(--ds-error);color:var(--ds-error-text)">⚠ status <span class="x">×</span></span>
+</div>
+<div class="banner err"><span>×</span><div><b>Column "status" is not in the input schema.</b>It was removed by the upstream step.<br><span class="mono">aggregate.unknownColumn</span></div></div>
+<div class="sec">Measures</div>
+<div class="rowline"><span class="hnd">⠿</span><span class="f">Count rows (count(*))</span><span class="name">count</span><span class="rm">×</span></div>
+<div class="banner warn"><span>▲</span><div><b>Restore the column or pick another</b>The saved configuration is kept; nothing was lost.</div></div>
+<div class="note">Apply disabled. Preview changes disabled until the schema matches.</div>
+</div>
+  <div class="foot"><button class="btn" disabled>Revert</button><span class="grow"></span><button class="btn" disabled>Preview changes</button><button class="btn primary" disabled>Apply</button></div>
+</aside>
+  </div>
+</div></div>
+  <div class="frame-caption"></div>
+  <ul class="proofs"><li><span class="pn">1</span><span>Error menyebut kolom + asal perubahan, bukan hanya "invalid".</span></li><li><span class="pn">2</span><span>Apply dan Preview disabled; konfigurasi tersimpan tidak hilang.</span></li><li><span class="pn">3</span><span>Chip kolom bermasalah ditandai border/teks error + ikon, bukan warna saja.</span></li><li><span class="pn">4</span><span>Kode diagnostic ditampilkan (mono) untuk dukungan.</span></li></ul>
+</section><section class="screen" id="wf-07">
+  <div class="screen-head"><span class="screen-num">WF-07</span><h2>Aggregate — empty input</h2>
+    <span class="purpose">Input 0 baris; output 0 baris.</span><span class="state-tag">ST-15</span></div>
+  <div class="frame-wrap"><div class="frame" role="img" aria-label="Wireframe Aggregate at 1280 by 820">
+  <div class="tb">
+    <span class="title">Flow — Untitled</span><span class="save">Session only · not saved</span>
+    <span class="grow"></span>
+    <span class="group"><button class="btn">Add Data</button><button class="btn">Add Step</button>
+      <button class="btn">Run</button><button class="btn" disabled>Undo</button><button class="btn" disabled>Redo</button>
+      <button class="btn">Export</button><span class="div"></span><button class="icon-btn on" title="Learner Mode">▤ Learner</button>
+      <button class="icon-btn" title="Appearance">◐</button><button class="icon-btn" title="Collapse sidebar">◧</button>
+      <button class="icon-btn" title="Collapse inspector">◨</button></span>
+  </div>
+  <div class="main">
+    <aside class="side">
+  <div class="ph">Data Sources <span class="count">2</span></div>
+  <div class="side-sec">
+    <div class="src"><div class="l1"><span class="dot ok"></span>orders.csv</div><div class="l2">7,992 × 12 · succeeded</div></div>
+    <div class="src"><div class="l1"><span class="dot ok"></span>customers.csv</div><div class="l2">180 × 8 · succeeded</div></div>
+  </div>
+  <div class="ph" style="padding-top:8px">Flow Outline <span class="count">4</span></div>
+  <div class="outline">
+    <button class="orow"><span class="lv"></span><span class="kind" style="color:var(--node-input)">▣</span><span class="txt">orders.csv</span><span class="st ok">✓</span></button>
+    <button class="orow sel"><span class="lv" style="width:12px"></span><span class="kind" style="color:var(--prop-agg)">Σ</span><span class="txt">Aggregate</span><span class="st ok">succeeded</span></button>
+    <button class="orow "><span class="lv" style="width:12px"></span><span class="kind" style="color:var(--prop-unp)">⇄</span><span class="txt">Unpivot</span><span class="st idle">idle</span></button>
+    <button class="orow"><span class="lv" style="width:24px"></span><span class="kind" style="color:var(--node-output)">▣</span><span class="txt">Output</span><span class="st">idle</span></button>
+    <div class="note" style="padding:6px 8px 0">Learning: every row still exposes the FROZEN actions.</div>
+  </div>
+</aside>
+    <div class="canv">
+  <div class="grid"></div>
+  <svg class="edge" width="720" height="768" viewBox="0 0 720 768" aria-hidden="true">
+    <path d="M188 86 L 240 86"/>
+    <path d="M408 86 C 460 86, 460 266, 408 266"/>
+    <path d="M408 266 L 436 266"/>
+  </svg>
+  <div class="node" style="left:20px;top:50px">
+  <span class="bar" style="background:var(--node-input)"></span>
+  <div class="h"><span class="ico" style="color:var(--node-input)">▣</span><span class="t">orders.csv</span></div>
+  <div class="s">CSV · comma · header</div>
+  <div class="f">7,992 × 12</div>
+  <span class="badge ok"><span class="dot ok"></span>succeeded</span>
+  <span class="port in"></span><span class="port out"></span>
+</div><div class="node sel" style="left:240px;top:50px">
+  <span class="bar" style="background:var(--prop-agg)"></span>
+  <div class="h"><span class="ico" style="color:var(--prop-agg)">Σ</span><span class="t">Aggregate</span></div>
+  <div class="s">Group by channel, status</div>
+  <div class="f">9 × 5</div>
+  <span class="badge ok"><span class="dot ok"></span>succeeded</span>
+  <span class="port in"></span><span class="port out"></span>
+</div><div class="node" style="left:240px;top:230px">
+  <span class="bar" style="background:var(--prop-unp)"></span>
+  <div class="h"><span class="ico" style="color:var(--prop-unp)">⇄</span><span class="t">Unpivot</span></div>
+  <div class="s">2 columns → metric / value</div>
+  <div class="f">18 × 5</div>
+  <span class="badge "><span class="dot "></span>idle</span>
+  <span class="port in"></span><span class="port out"></span>
+</div><div class="node" style="left:436px;top:230px">
+  <span class="bar" style="background:var(--node-output)"></span>
+  <div class="h"><span class="ico" style="color:var(--node-output)">▣</span><span class="t">Output</span></div>
+  <div class="s">Final result</div>
+  <div class="f">18 × 5</div>
+  <span class="badge "><span class="dot "></span>idle</span>
+  <span class="port in"></span><span class="port out"></span>
+</div>
+  <div class="canvas-note">Vertical flow for readability; production canvas is horizontal (FROZEN).</div>
+  <div class="zoom">90%</div>
+</div>
+    <aside class="insp">
+  <div class="ih">
+    <div class="r"><h3>Aggregate</h3>
+      <button class="icon-btn on" title="Learn">ⓘ<span class="an">1</span></button>
+      <button class="icon-btn" title="Collapse inspector">×</button></div>
+    <div class="kind">Reshape · aggregate · selected step</div>
+  </div>
+  
+  <div class="tabs" role="tablist"><button class="tab">Config</button><button class="tab sel">Preview</button><button class="tab">Diagnostics</button></div>
+  <div class="body">
+<div class="kpis"><div class="kpi"><span class="v">0</span><span class="l">input rows</span></div><span class="arrow">→</span>
+<div class="kpi"><span class="v">0</span><span class="l">output rows</span></div><span class="arrow">·</span>
+<div class="kpi"><span class="v">12 → 5</span><span class="l">columns</span></div></div>
+<div class="banner info"><span>ⓘ</span><div><b>Input has 0 rows</b>Aggregate does not invent a global row. Output schema is known, output rows are 0.</div></div>
+<table class="tbl"><thead><tr><th>channel</th><th>status</th><th>count</th><th>sum_total</th><th>avg_total</th></tr></thead>
+<tbody><tr><td colspan="5" class="note" style="text-align:center;padding:14px">No rows. Nothing to group.</td></tr></tbody></table>
+<div class="note">Basis: exact scan of 0 rows. Not a global aggregate.</div>
+</div>
+  <div class="foot"><button class="btn" disabled>Revert</button><span class="grow"></span><button class="btn">Preview changes</button><button class="btn primary">Apply</button></div>
+</aside>
+  </div>
+</div></div>
+  <div class="frame-caption"></div>
+  <ul class="proofs"><li><span class="pn">1</span><span>0 baris masuk = 0 baris keluar; tidak ada baris global sintetis.</span></li><li><span class="pn">2</span><span>Skema output tetap diketahui (5 kolom).</span></li><li><span class="pn">3</span><span>Info, bukan error; Apply/Run berikutnya tetap boleh.</span></li><li><span class="pn">4</span><span>Tidak ada angka sample yang diklaim.</span></li></ul>
+</section><section class="screen" id="wf-08">
+  <div class="screen-head"><span class="screen-num">WF-08</span><h2>Aggregate disabled (bypass) + downstream stale</h2>
+    <span class="purpose">Disabled = bypass (W8).</span><span class="state-tag">ST-16</span></div>
+  <div class="frame-wrap"><div class="frame" role="img" aria-label="Wireframe Aggregate at 1280 by 820">
+  <div class="tb">
+    <span class="title">Flow — Untitled</span><span class="save">Session only · not saved</span>
+    <span class="grow"></span>
+    <span class="group"><button class="btn">Add Data</button><button class="btn">Add Step</button>
+      <button class="btn">Run</button><button class="btn" disabled>Undo</button><button class="btn" disabled>Redo</button>
+      <button class="btn">Export</button><span class="div"></span><button class="icon-btn on" title="Learner Mode">▤ Learner</button>
+      <button class="icon-btn" title="Appearance">◐</button><button class="icon-btn" title="Collapse sidebar">◧</button>
+      <button class="icon-btn" title="Collapse inspector">◨</button></span>
+  </div>
+  <div class="main">
+    <aside class="side">
+  <div class="ph">Data Sources <span class="count">2</span></div>
+  <div class="side-sec">
+    <div class="src"><div class="l1"><span class="dot ok"></span>orders.csv</div><div class="l2">7,992 × 12 · succeeded</div></div>
+    <div class="src"><div class="l1"><span class="dot ok"></span>customers.csv</div><div class="l2">180 × 8 · succeeded</div></div>
+  </div>
+  <div class="ph" style="padding-top:8px">Flow Outline <span class="count">4</span></div>
+  <div class="outline">
+    <button class="orow"><span class="lv"></span><span class="kind" style="color:var(--node-input)">▣</span><span class="txt">orders.csv</span><span class="st ok">✓</span></button>
+    <button class="orow sel"><span class="lv" style="width:12px"></span><span class="kind" style="color:var(--prop-agg)">Σ</span><span class="txt">Aggregate</span><span class="st idle">disabled · bypass</span></button>
+    <button class="orow "><span class="lv" style="width:12px"></span><span class="kind" style="color:var(--prop-unp)">⇄</span><span class="txt">Unpivot</span><span class="st warn">stale</span></button>
+    <button class="orow"><span class="lv" style="width:24px"></span><span class="kind" style="color:var(--node-output)">▣</span><span class="txt">Output</span><span class="st">idle</span></button>
+    <div class="note" style="padding:6px 8px 0">Learning: every row still exposes the FROZEN actions.</div>
+  </div>
+</aside>
+    <div class="canv">
+  <div class="grid"></div>
+  <svg class="edge" width="720" height="768" viewBox="0 0 720 768" aria-hidden="true">
+    <path d="M188 86 L 240 86"/>
+    <path d="M408 86 C 460 86, 460 266, 408 266"/>
+    <path d="M408 266 L 436 266"/>
+  </svg>
+  <div class="node" style="left:20px;top:50px">
+  <span class="bar" style="background:var(--node-input)"></span>
+  <div class="h"><span class="ico" style="color:var(--node-input)">▣</span><span class="t">orders.csv</span></div>
+  <div class="s">CSV · comma · header</div>
+  <div class="f">7,992 × 12</div>
+  <span class="badge ok"><span class="dot ok"></span>succeeded</span>
+  <span class="port in"></span><span class="port out"></span>
+</div><div class="node sel dim" style="left:240px;top:50px">
+  <span class="bar" style="background:var(--prop-agg)"></span>
+  <div class="h"><span class="ico" style="color:var(--prop-agg)">Σ</span><span class="t">Aggregate</span></div>
+  <div class="s">Group by channel, status</div>
+  <div class="f">9 × 5</div>
+  <span class="badge "><span class="dot "></span>disabled · bypass</span>
+  <span class="port in"></span><span class="port out"></span>
+</div><div class="node" style="left:240px;top:230px">
+  <span class="bar" style="background:var(--prop-unp)"></span>
+  <div class="h"><span class="ico" style="color:var(--prop-unp)">⇄</span><span class="t">Unpivot</span></div>
+  <div class="s">2 columns → metric / value</div>
+  <div class="f">18 × 5</div>
+  <span class="badge warn"><span class="dot warn"></span>stale</span>
+  <span class="port in"></span><span class="port out"></span>
+</div><div class="node" style="left:436px;top:230px">
+  <span class="bar" style="background:var(--node-output)"></span>
+  <div class="h"><span class="ico" style="color:var(--node-output)">▣</span><span class="t">Output</span></div>
+  <div class="s">Final result</div>
+  <div class="f">18 × 5</div>
+  <span class="badge "><span class="dot "></span>idle</span>
+  <span class="port in"></span><span class="port out"></span>
+</div>
+  <div class="canvas-note">Vertical flow for readability; production canvas is horizontal (FROZEN).</div>
+  <div class="zoom">90%</div>
+</div>
+    <aside class="insp">
+  <div class="ih">
+    <div class="r"><h3>Aggregate</h3>
+      <button class="icon-btn on" title="Learn">ⓘ<span class="an">1</span></button>
+      <button class="icon-btn" title="Collapse inspector">×</button></div>
+    <div class="kind">Reshape · aggregate · selected step</div>
+  </div>
+  
+  <div class="tabs" role="tablist"><button class="tab sel">Config</button><button class="tab">Preview</button><button class="tab">Diagnostics</button></div>
+  <div class="body">
+<div class="banner info"><span>ⓘ</span><div><b>Disabled — bypass</b>Output is the input unchanged. Configuration is read-only until enabled.</div></div>
+<div class="banner warn"><span>↻</span><div><b>Downstream stale</b>Unpivot needs a run after this step is enabled or changed.</div></div>
+<div class="sec">Group by</div>
+<div class="chiprow" style="margin-bottom:6px"><span class="chip" style="opacity:.6">⠿ channel</span><span class="chip" style="opacity:.6">⠿ status</span></div>
+<div class="sec">Measures</div>
+<div class="rowline" style="opacity:.55"><span class="hnd">⠿</span><span class="f">Count rows (count(*))</span><span class="name">count</span></div>
+<div class="sec">Output</div>
+<div class="kpis"><div class="kpi"><span class="v">7,992 × 12</span><span class="l">input</span></div><span class="arrow">=</span>
+<div class="kpi"><span class="v">7,992 × 12</span><span class="l">output (bypass)</span></div></div>
+<div class="note">No aggregation runs while disabled. Enable to configure and run.</div>
+</div>
+  <div class="foot"><span class="note" style="margin:0">Read-only while disabled. Output passes through unchanged.</span><span class="grow"></span><button class="btn small">Enable</button></div>
+</aside>
+  </div>
+</div></div>
+  <div class="frame-caption"></div>
+  <ul class="proofs"><li><span class="pn">1</span><span>Node disabled dim + label `disabled · bypass`, bukan hilang.</span></li><li><span class="pn">2</span><span>Inspector read-only dengan tombol Enable — bukan form yang diam-diam bisa diedit.</span></li><li><span class="pn">3</span><span>Output = input (tidak ada perubahan baris/kolom) dan downstream menjadi stale.</span></li><li><span class="pn">4</span><span>Tidak ada diagnostic palsu; bypass adalah perilaku kontrak W8.</span></li></ul>
+</section><section class="screen" id="wf-09">
+  <div class="screen-head"><span class="screen-num">WF-09</span><h2>Unpivot — empty selection + long column list</h2>
+    <span class="purpose">12 kolom, search, select all/clear.</span><span class="state-tag">ST-20/ST-29</span></div>
+  <div class="frame-wrap"><div class="frame" role="img" aria-label="Wireframe Unpivot at 1280 by 820">
+  <div class="tb">
+    <span class="title">Flow — Untitled</span><span class="save">Session only · not saved</span>
+    <span class="grow"></span>
+    <span class="group"><button class="btn">Add Data</button><button class="btn">Add Step</button>
+      <button class="btn">Run</button><button class="btn" disabled>Undo</button><button class="btn" disabled>Redo</button>
+      <button class="btn">Export</button><span class="div"></span><button class="icon-btn on" title="Learner Mode">▤ Learner</button>
+      <button class="icon-btn" title="Appearance">◐</button><button class="icon-btn" title="Collapse sidebar">◧</button>
+      <button class="icon-btn" title="Collapse inspector">◨</button></span>
+  </div>
+  <div class="main">
+    <aside class="side">
+  <div class="ph">Data Sources <span class="count">2</span></div>
+  <div class="side-sec">
+    <div class="src"><div class="l1"><span class="dot ok"></span>orders.csv</div><div class="l2">7,992 × 12 · succeeded</div></div>
+    <div class="src"><div class="l1"><span class="dot ok"></span>customers.csv</div><div class="l2">180 × 8 · succeeded</div></div>
+  </div>
+  <div class="ph" style="padding-top:8px">Flow Outline <span class="count">4</span></div>
+  <div class="outline">
+    <button class="orow"><span class="lv"></span><span class="kind" style="color:var(--node-input)">▣</span><span class="txt">orders.csv</span><span class="st ok">✓</span></button>
+    <button class="orow "><span class="lv" style="width:12px"></span><span class="kind" style="color:var(--prop-agg)">Σ</span><span class="txt">Aggregate</span><span class="st ok">succeeded</span></button>
+    <button class="orow sel"><span class="lv" style="width:12px"></span><span class="kind" style="color:var(--prop-unp)">⇄</span><span class="txt">Unpivot</span><span class="st idle">idle</span></button>
+    <button class="orow"><span class="lv" style="width:24px"></span><span class="kind" style="color:var(--node-output)">▣</span><span class="txt">Output</span><span class="st">idle</span></button>
+    <div class="note" style="padding:6px 8px 0">Learning: every row still exposes the FROZEN actions.</div>
+  </div>
+</aside>
+    <div class="canv">
+  <div class="grid"></div>
+  <svg class="edge" width="720" height="768" viewBox="0 0 720 768" aria-hidden="true">
+    <path d="M188 86 L 240 86"/>
+    <path d="M408 86 C 460 86, 460 266, 408 266"/>
+    <path d="M408 266 L 436 266"/>
+  </svg>
+  <div class="node" style="left:20px;top:50px">
+  <span class="bar" style="background:var(--node-input)"></span>
+  <div class="h"><span class="ico" style="color:var(--node-input)">▣</span><span class="t">orders.csv</span></div>
+  <div class="s">CSV · comma · header</div>
+  <div class="f">7,992 × 12</div>
+  <span class="badge ok"><span class="dot ok"></span>succeeded</span>
+  <span class="port in"></span><span class="port out"></span>
+</div><div class="node" style="left:240px;top:50px">
+  <span class="bar" style="background:var(--prop-agg)"></span>
+  <div class="h"><span class="ico" style="color:var(--prop-agg)">Σ</span><span class="t">Aggregate</span></div>
+  <div class="s">Group by channel, status</div>
+  <div class="f">9 × 5</div>
+  <span class="badge ok"><span class="dot ok"></span>succeeded</span>
+  <span class="port in"></span><span class="port out"></span>
+</div><div class="node sel" style="left:240px;top:230px">
+  <span class="bar" style="background:var(--prop-unp)"></span>
+  <div class="h"><span class="ico" style="color:var(--prop-unp)">⇄</span><span class="t">Unpivot</span></div>
+  <div class="s">2 columns → metric / value</div>
+  <div class="f">18 × 5</div>
+  <span class="badge "><span class="dot "></span>idle</span>
+  <span class="port in"></span><span class="port out"></span>
+</div><div class="node" style="left:436px;top:230px">
+  <span class="bar" style="background:var(--node-output)"></span>
+  <div class="h"><span class="ico" style="color:var(--node-output)">▣</span><span class="t">Output</span></div>
+  <div class="s">Final result</div>
+  <div class="f">18 × 5</div>
+  <span class="badge "><span class="dot "></span>idle</span>
+  <span class="port in"></span><span class="port out"></span>
+</div>
+  <div class="canvas-note">Vertical flow for readability; production canvas is horizontal (FROZEN).</div>
+  <div class="zoom">90%</div>
+</div>
+    <aside class="insp">
+  <div class="ih">
+    <div class="r"><h3>Unpivot</h3>
+      <button class="icon-btn on" title="Learn">ⓘ<span class="an">1</span></button>
+      <button class="icon-btn" title="Collapse inspector">×</button></div>
+    <div class="kind">Reshape · unpivot · selected step</div>
+  </div>
+  
+  <div class="tabs" role="tablist"><button class="tab sel">Config</button><button class="tab">Preview</button><button class="tab">Diagnostics</button></div>
+  <div class="body">
+<div class="card"><div class="ch"><span class="ic">ⓘ</span><span>What Unpivot does · 40 sec</span><span class="an">3</span><span class="meta">⌄</span></div></div>
+<div class="sec">Columns to rows <span class="an">3</span></div>
+<div class="input" style="margin-bottom:5px">⌕ Search columns</div>
+<div class="rowline" style="justify-content:space-between"><span class="name">0 of 12 selected</span><span><button class="link">Select all</button> · <button class="link">Clear</button></span></div>
+<div style="border:1px solid var(--ds-border);border-radius:var(--r-card);max-height:190px;overflow:auto">
+  <div class="rowline" style="margin:4px 4px"><span class="hnd">☐</span><span class="f">order_id</span><span class="name">integer</span></div>
+  <div class="rowline" style="margin:4px 4px"><span class="hnd">☐</span><span class="f">customer_id</span><span class="name">integer</span></div>
+  <div class="rowline" style="margin:4px 4px"><span class="hnd">☐</span><span class="f">total</span><span class="name">decimal</span></div>
+  <div class="rowline" style="margin:4px 4px"><span class="hnd">☐</span><span class="f">status</span><span class="name">string</span></div>
+  <div class="rowline" style="margin:4px 4px"><span class="hnd">☐</span><span class="f">discount</span><span class="name">decimal · 23% NULL</span></div>
+  <div class="rowline" style="margin:4px 4px"><span class="hnd">☐</span><span class="f">items</span><span class="name">integer</span></div>
+  <div class="rowline" style="margin:4px 4px"><span class="hnd">☐</span><span class="f">note</span><span class="name">string</span></div>
+  <div class="rowline" style="margin:4px 4px"><span class="hnd">☐</span><span class="f">city</span><span class="name">string</span></div>
+  <div class="rowline" style="margin:4px 4px"><span class="hnd">☐</span><span class="f">channel</span><span class="name">string</span></div>
+</div>
+<div class="note">8 of 12 visible; scroll or search. Selection required before Apply.</div>
+<div class="emptybox" style="margin-top:8px">Select at least one column to turn into rows.</div>
+</div>
+  <div class="foot"><button class="btn" disabled>Revert</button><span class="grow"></span><button class="btn">Preview changes</button><button class="btn primary" disabled>Apply</button></div>
+</aside>
+  </div>
+</div></div>
+  <div class="frame-caption"></div>
+  <ul class="proofs"><li><span class="pn">1</span><span>Daftar kolom panjang punya search + Select all/Clear + scroll maks. 8 baris.</span></li><li><span class="pn">2</span><span>Ringkasan `0 of 12 selected`; tombol Apply disabled karena belum ada pilihan.</span></li><li><span class="pn">3</span><span>Kolom memperlihatkan tipe dan null rate (opsional) untuk keputusan.</span></li><li><span class="pn">4</span><span>Tidak ada nested scroll; body inspector tetap satu scroll.</span></li></ul>
+</section><section class="screen" id="wf-10">
+  <div class="screen-head"><span class="screen-num">WF-10</span><h2>Unpivot — configured (golden path)</h2>
+    <span class="purpose">sum_total + avg_total → metric/value.</span><span class="state-tag">ST-23/ST-24</span></div>
+  <div class="frame-wrap"><div class="frame" role="img" aria-label="Wireframe Unpivot at 1280 by 820">
+  <div class="tb">
+    <span class="title">Flow — Untitled</span><span class="save">Session only · not saved</span>
+    <span class="grow"></span>
+    <span class="group"><button class="btn">Add Data</button><button class="btn">Add Step</button>
+      <button class="btn">Run</button><button class="btn" disabled>Undo</button><button class="btn" disabled>Redo</button>
+      <button class="btn">Export</button><span class="div"></span><button class="icon-btn on" title="Learner Mode">▤ Learner</button>
+      <button class="icon-btn" title="Appearance">◐</button><button class="icon-btn" title="Collapse sidebar">◧</button>
+      <button class="icon-btn" title="Collapse inspector">◨</button></span>
+  </div>
+  <div class="main">
+    <aside class="side">
+  <div class="ph">Data Sources <span class="count">2</span></div>
+  <div class="side-sec">
+    <div class="src"><div class="l1"><span class="dot ok"></span>orders.csv</div><div class="l2">7,992 × 12 · succeeded</div></div>
+    <div class="src"><div class="l1"><span class="dot ok"></span>customers.csv</div><div class="l2">180 × 8 · succeeded</div></div>
+  </div>
+  <div class="ph" style="padding-top:8px">Flow Outline <span class="count">4</span></div>
+  <div class="outline">
+    <button class="orow"><span class="lv"></span><span class="kind" style="color:var(--node-input)">▣</span><span class="txt">orders.csv</span><span class="st ok">✓</span></button>
+    <button class="orow "><span class="lv" style="width:12px"></span><span class="kind" style="color:var(--prop-agg)">Σ</span><span class="txt">Aggregate</span><span class="st ok">succeeded</span></button>
+    <button class="orow sel"><span class="lv" style="width:12px"></span><span class="kind" style="color:var(--prop-unp)">⇄</span><span class="txt">Unpivot</span><span class="st warn">stale</span></button>
+    <button class="orow"><span class="lv" style="width:24px"></span><span class="kind" style="color:var(--node-output)">▣</span><span class="txt">Output</span><span class="st">idle</span></button>
+    <div class="note" style="padding:6px 8px 0">Learning: every row still exposes the FROZEN actions.</div>
+  </div>
+</aside>
+    <div class="canv">
+  <div class="grid"></div>
+  <svg class="edge" width="720" height="768" viewBox="0 0 720 768" aria-hidden="true">
+    <path d="M188 86 L 240 86"/>
+    <path d="M408 86 C 460 86, 460 266, 408 266"/>
+    <path d="M408 266 L 436 266"/>
+  </svg>
+  <div class="node" style="left:20px;top:50px">
+  <span class="bar" style="background:var(--node-input)"></span>
+  <div class="h"><span class="ico" style="color:var(--node-input)">▣</span><span class="t">orders.csv</span></div>
+  <div class="s">CSV · comma · header</div>
+  <div class="f">7,992 × 12</div>
+  <span class="badge ok"><span class="dot ok"></span>succeeded</span>
+  <span class="port in"></span><span class="port out"></span>
+</div><div class="node" style="left:240px;top:50px">
+  <span class="bar" style="background:var(--prop-agg)"></span>
+  <div class="h"><span class="ico" style="color:var(--prop-agg)">Σ</span><span class="t">Aggregate</span></div>
+  <div class="s">Group by channel, status</div>
+  <div class="f">9 × 5</div>
+  <span class="badge ok"><span class="dot ok"></span>succeeded</span>
+  <span class="port in"></span><span class="port out"></span>
+</div><div class="node sel" style="left:240px;top:230px">
+  <span class="bar" style="background:var(--prop-unp)"></span>
+  <div class="h"><span class="ico" style="color:var(--prop-unp)">⇄</span><span class="t">Unpivot</span></div>
+  <div class="s">2 columns → metric / value</div>
+  <div class="f">18 × 5</div>
+  <span class="badge warn"><span class="dot warn"></span>stale</span>
+  <span class="port in"></span><span class="port out"></span>
+</div><div class="node" style="left:436px;top:230px">
+  <span class="bar" style="background:var(--node-output)"></span>
+  <div class="h"><span class="ico" style="color:var(--node-output)">▣</span><span class="t">Output</span></div>
+  <div class="s">Final result</div>
+  <div class="f">18 × 5</div>
+  <span class="badge "><span class="dot "></span>idle</span>
+  <span class="port in"></span><span class="port out"></span>
+</div>
+  <div class="canvas-note">Vertical flow for readability; production canvas is horizontal (FROZEN).</div>
+  <div class="zoom">90%</div>
+</div>
+    <aside class="insp">
+  <div class="ih">
+    <div class="r"><h3>Unpivot</h3>
+      <button class="icon-btn on" title="Learn">ⓘ<span class="an">1</span></button>
+      <button class="icon-btn" title="Collapse inspector">×</button></div>
+    <div class="kind">Reshape · unpivot · selected step</div>
+  </div>
+  
+  <div class="tabs" role="tablist"><button class="tab sel">Config</button><button class="tab">Preview</button><button class="tab">Diagnostics</button></div>
+  <div class="body">
+<div class="banner warn"><span>▲</span><div><b>Unapplied changes</b>Preview them on the input, or Apply. Nothing has run.</div></div>
+<div class="card"><div class="ch"><span class="ic">ⓘ</span><span>What Unpivot does · 40 sec</span><span class="an">3</span><span class="meta">⌄</span></div></div>
+<div class="sec">Columns to rows</div>
+<div class="input" style="margin-bottom:5px">⌕ Search columns</div>
+<div class="rowline" style="justify-content:space-between"><span class="name">2 of 5 selected</span><span><button class="link">Select all</button> · <button class="link">Clear</button></span></div>
+<div style="border:1px solid var(--ds-border);border-radius:var(--r-card);padding:4px">
+  <div class="rowline"><span class="hnd">☑</span><span class="f">sum_total</span><span class="name">decimal</span></div>
+  <div class="rowline"><span class="hnd">☑</span><span class="f">avg_total</span><span class="name">decimal</span></div>
+  <div class="rowline" style="opacity:.65"><span class="hnd">☐</span><span class="f">count</span><span class="name">integer</span></div>
+  <div class="rowline" style="opacity:.65"><span class="hnd">☐</span><span class="f">channel</span><span class="name">string</span></div>
+  <div class="rowline" style="opacity:.65"><span class="hnd">☐</span><span class="f">status</span><span class="name">string</span></div>
+</div>
+<div class="sec">Kept columns</div>
+<div class="chiprow"><span class="chip">channel</span><span class="chip">status</span><span class="chip">count</span></div>
+<div class="row2"><div class="field"><div class="label">Name column</div><div class="input">metric</div></div>
+<div class="field"><div class="label">Value column</div><div class="input">value</div></div></div>
+<div class="sec">Value type</div>
+<div class="chiprow"><span class="chip">decimal — no mixed types</span></div>
+<div class="note">NULL stays NULL. An empty string "" stays an empty string.</div>
+<div class="kpis" style="margin-top:8px"><div class="kpi"><span class="v">9 → 18</span><span class="l">rows</span></div><span class="arrow">·</span>
+<div class="kpi"><span class="v">5 → 5</span><span class="l">columns</span></div></div>
+</div>
+  <div class="foot"><button class="btn" disabled>Revert</button><span class="grow"></span><button class="btn">Preview changes</button><button class="btn primary">Apply</button></div>
+</aside>
+  </div>
+</div></div>
+  <div class="frame-caption"></div>
+  <ul class="proofs"><li><span class="pn">1</span><span>Kolom terpilih jelas (checkbox + nama + tipe); kept columns diringkas.</span></li><li><span class="pn">2</span><span>Name/Value default `metric`/`value` (contoh) dan bisa diubah; validasi bentrok ada.</span></li><li><span class="pn">3</span><span>Value type `decimal` karena kedua kolom decimal — tidak ada warning palsu.</span></li><li><span class="pn">4</span><span>Output count `9 → 18` sebelum Apply; angka dari preview, bukan estimasi.</span></li></ul>
+</section><section class="screen" id="wf-11">
+  <div class="screen-head"><span class="screen-num">WF-11</span><h2>Unpivot — type conflict + string fallback</h2>
+    <span class="purpose">count (integer) + sum_total (decimal).</span><span class="state-tag">ST-26</span></div>
+  <div class="frame-wrap"><div class="frame" role="img" aria-label="Wireframe Unpivot at 1280 by 820">
+  <div class="tb">
+    <span class="title">Flow — Untitled</span><span class="save">Session only · not saved</span>
+    <span class="grow"></span>
+    <span class="group"><button class="btn">Add Data</button><button class="btn">Add Step</button>
+      <button class="btn">Run</button><button class="btn" disabled>Undo</button><button class="btn" disabled>Redo</button>
+      <button class="btn">Export</button><span class="div"></span><button class="icon-btn on" title="Learner Mode">▤ Learner</button>
+      <button class="icon-btn" title="Appearance">◐</button><button class="icon-btn" title="Collapse sidebar">◧</button>
+      <button class="icon-btn" title="Collapse inspector">◨</button></span>
+  </div>
+  <div class="main">
+    <aside class="side">
+  <div class="ph">Data Sources <span class="count">2</span></div>
+  <div class="side-sec">
+    <div class="src"><div class="l1"><span class="dot ok"></span>orders.csv</div><div class="l2">7,992 × 12 · succeeded</div></div>
+    <div class="src"><div class="l1"><span class="dot ok"></span>customers.csv</div><div class="l2">180 × 8 · succeeded</div></div>
+  </div>
+  <div class="ph" style="padding-top:8px">Flow Outline <span class="count">4</span></div>
+  <div class="outline">
+    <button class="orow"><span class="lv"></span><span class="kind" style="color:var(--node-input)">▣</span><span class="txt">orders.csv</span><span class="st ok">✓</span></button>
+    <button class="orow "><span class="lv" style="width:12px"></span><span class="kind" style="color:var(--prop-agg)">Σ</span><span class="txt">Aggregate</span><span class="st ok">succeeded</span></button>
+    <button class="orow sel"><span class="lv" style="width:12px"></span><span class="kind" style="color:var(--prop-unp)">⇄</span><span class="txt">Unpivot</span><span class="st warn">succeeded with warnings</span></button>
+    <button class="orow"><span class="lv" style="width:24px"></span><span class="kind" style="color:var(--node-output)">▣</span><span class="txt">Output</span><span class="st">idle</span></button>
+    <div class="note" style="padding:6px 8px 0">Learning: every row still exposes the FROZEN actions.</div>
+  </div>
+</aside>
+    <div class="canv">
+  <div class="grid"></div>
+  <svg class="edge" width="720" height="768" viewBox="0 0 720 768" aria-hidden="true">
+    <path d="M188 86 L 240 86"/>
+    <path d="M408 86 C 460 86, 460 266, 408 266"/>
+    <path d="M408 266 L 436 266"/>
+  </svg>
+  <div class="node" style="left:20px;top:50px">
+  <span class="bar" style="background:var(--node-input)"></span>
+  <div class="h"><span class="ico" style="color:var(--node-input)">▣</span><span class="t">orders.csv</span></div>
+  <div class="s">CSV · comma · header</div>
+  <div class="f">7,992 × 12</div>
+  <span class="badge ok"><span class="dot ok"></span>succeeded</span>
+  <span class="port in"></span><span class="port out"></span>
+</div><div class="node" style="left:240px;top:50px">
+  <span class="bar" style="background:var(--prop-agg)"></span>
+  <div class="h"><span class="ico" style="color:var(--prop-agg)">Σ</span><span class="t">Aggregate</span></div>
+  <div class="s">Group by channel, status</div>
+  <div class="f">9 × 5</div>
+  <span class="badge ok"><span class="dot ok"></span>succeeded</span>
+  <span class="port in"></span><span class="port out"></span>
+</div><div class="node sel" style="left:240px;top:230px">
+  <span class="bar" style="background:var(--prop-unp)"></span>
+  <div class="h"><span class="ico" style="color:var(--prop-unp)">⇄</span><span class="t">Unpivot</span></div>
+  <div class="s">2 columns → metric / value</div>
+  <div class="f">18 × 5</div>
+  <span class="badge warn"><span class="dot warn"></span>succeeded with warnings</span>
+  <span class="port in"></span><span class="port out"></span>
+</div><div class="node" style="left:436px;top:230px">
+  <span class="bar" style="background:var(--node-output)"></span>
+  <div class="h"><span class="ico" style="color:var(--node-output)">▣</span><span class="t">Output</span></div>
+  <div class="s">Final result</div>
+  <div class="f">18 × 5</div>
+  <span class="badge "><span class="dot "></span>idle</span>
+  <span class="port in"></span><span class="port out"></span>
+</div>
+  <div class="canvas-note">Vertical flow for readability; production canvas is horizontal (FROZEN).</div>
+  <div class="zoom">90%</div>
+</div>
+    <aside class="insp">
+  <div class="ih">
+    <div class="r"><h3>Unpivot</h3>
+      <button class="icon-btn on" title="Learn">ⓘ<span class="an">1</span></button>
+      <button class="icon-btn" title="Collapse inspector">×</button></div>
+    <div class="kind">Reshape · unpivot · selected step</div>
+  </div>
+  <div class="hint warn"><span>▲</span><div class="hx"><b>Mixed types: integer + decimal</b>Value column stored as string. Basis: exact schema.
+          <span class="an">2</span></div><span class="ha">Show details</span><span class="ha">Dismiss</span></div>
+  <div class="tabs" role="tablist"><button class="tab sel">Config</button><button class="tab">Preview</button><button class="tab">Diagnostics</button></div>
+  <div class="body">
+<div class="banner warn"><span>▲</span><div><b>Unapplied changes</b>Preview them on the input, or Apply.</div></div>
+<div class="sec">Columns to rows</div>
+<div class="rowline" style="justify-content:space-between"><span class="name">2 of 5 selected</span><span><button class="link">Clear</button></span></div>
+<div style="border:1px solid var(--ds-border);border-radius:var(--r-card);padding:4px">
+  <div class="rowline"><span class="hnd">☑</span><span class="f">count</span><span class="name">integer</span></div>
+  <div class="rowline"><span class="hnd">☑</span><span class="f">sum_total</span><span class="name">decimal</span></div>
+  <div class="rowline" style="opacity:.65"><span class="hnd">☐</span><span class="f">avg_total</span><span class="name">decimal</span></div>
+</div>
+<div class="sec">Value type <span class="an">4</span></div>
+<div class="chiprow"><span class="chip" style="border-color:var(--ds-warning);color:var(--ds-warning-text);background:color-mix(in srgb,var(--ds-warning) 12%,transparent)">string — mixed types</span></div>
+<div class="banner warn" style="margin-top:8px"><span>▲</span><div><b>Mixed types: integer + decimal</b>The value column will be stored as string so no value is lost.<br>
+<span class="mono">Affected: count (integer), sum_total (decimal)</span></div></div>
+<div class="note">Warning, not an error: Apply stays available. No silent cast.</div>
+<div class="kpis" style="margin-top:8px"><div class="kpi"><span class="v">9 → 18</span><span class="l">rows</span></div><span class="arrow">·</span>
+<div class="kpi"><span class="v">5 → 5</span><span class="l">columns</span></div></div>
+</div>
+  <div class="foot"><button class="btn" disabled>Revert</button><span class="grow"></span><button class="btn">Preview changes</button><button class="btn primary">Apply</button></div>
+</aside>
+  </div>
+</div></div>
+  <div class="frame-caption"></div>
+  <ul class="proofs"><li><span class="pn">1</span><span>Warning, bukan error: Apply tetap enabled karena fallback aman.</span></li><li><span class="pn">2</span><span>Daftar tipe sumber terlihat; tidak ada cast lossy diam-diam.</span></li><li><span class="pn">3</span><span>Value type chip berubah menjadi `string — mixed types`.</span></li><li><span class="pn">4</span><span>Copy menyebut konsekuensi sebelum Apply, bukan sesudah.</span></li></ul>
+</section><section class="screen" id="wf-12">
+  <div class="screen-head"><span class="screen-num">WF-12</span><h2>Unpivot — validation errors (missing column + name collision)</h2>
+    <span class="purpose">Dua error yang memblokir Apply.</span><span class="state-tag">ST-27/ST-28</span></div>
+  <div class="frame-wrap"><div class="frame" role="img" aria-label="Wireframe Unpivot at 1280 by 820">
+  <div class="tb">
+    <span class="title">Flow — Untitled</span><span class="save">Session only · not saved</span>
+    <span class="grow"></span>
+    <span class="group"><button class="btn">Add Data</button><button class="btn">Add Step</button>
+      <button class="btn">Run</button><button class="btn" disabled>Undo</button><button class="btn" disabled>Redo</button>
+      <button class="btn">Export</button><span class="div"></span><button class="icon-btn on" title="Learner Mode">▤ Learner</button>
+      <button class="icon-btn" title="Appearance">◐</button><button class="icon-btn" title="Collapse sidebar">◧</button>
+      <button class="icon-btn" title="Collapse inspector">◨</button></span>
+  </div>
+  <div class="main">
+    <aside class="side">
+  <div class="ph">Data Sources <span class="count">2</span></div>
+  <div class="side-sec">
+    <div class="src"><div class="l1"><span class="dot ok"></span>orders.csv</div><div class="l2">7,992 × 12 · succeeded</div></div>
+    <div class="src"><div class="l1"><span class="dot ok"></span>customers.csv</div><div class="l2">180 × 8 · succeeded</div></div>
+  </div>
+  <div class="ph" style="padding-top:8px">Flow Outline <span class="count">4</span></div>
+  <div class="outline">
+    <button class="orow"><span class="lv"></span><span class="kind" style="color:var(--node-input)">▣</span><span class="txt">orders.csv</span><span class="st ok">✓</span></button>
+    <button class="orow "><span class="lv" style="width:12px"></span><span class="kind" style="color:var(--prop-agg)">Σ</span><span class="txt">Aggregate</span><span class="st ok">succeeded</span></button>
+    <button class="orow sel"><span class="lv" style="width:12px"></span><span class="kind" style="color:var(--prop-unp)">⇄</span><span class="txt">Unpivot</span><span class="st err">failed</span></button>
+    <button class="orow"><span class="lv" style="width:24px"></span><span class="kind" style="color:var(--node-output)">▣</span><span class="txt">Output</span><span class="st">idle</span></button>
+    <div class="note" style="padding:6px 8px 0">Learning: every row still exposes the FROZEN actions.</div>
+  </div>
+</aside>
+    <div class="canv">
+  <div class="grid"></div>
+  <svg class="edge" width="720" height="768" viewBox="0 0 720 768" aria-hidden="true">
+    <path d="M188 86 L 240 86"/>
+    <path d="M408 86 C 460 86, 460 266, 408 266"/>
+    <path d="M408 266 L 436 266"/>
+  </svg>
+  <div class="node" style="left:20px;top:50px">
+  <span class="bar" style="background:var(--node-input)"></span>
+  <div class="h"><span class="ico" style="color:var(--node-input)">▣</span><span class="t">orders.csv</span></div>
+  <div class="s">CSV · comma · header</div>
+  <div class="f">7,992 × 12</div>
+  <span class="badge ok"><span class="dot ok"></span>succeeded</span>
+  <span class="port in"></span><span class="port out"></span>
+</div><div class="node" style="left:240px;top:50px">
+  <span class="bar" style="background:var(--prop-agg)"></span>
+  <div class="h"><span class="ico" style="color:var(--prop-agg)">Σ</span><span class="t">Aggregate</span></div>
+  <div class="s">Group by channel, status</div>
+  <div class="f">9 × 5</div>
+  <span class="badge ok"><span class="dot ok"></span>succeeded</span>
+  <span class="port in"></span><span class="port out"></span>
+</div><div class="node sel" style="left:240px;top:230px">
+  <span class="bar" style="background:var(--prop-unp)"></span>
+  <div class="h"><span class="ico" style="color:var(--prop-unp)">⇄</span><span class="t">Unpivot</span></div>
+  <div class="s">2 columns → metric / value</div>
+  <div class="f">18 × 5</div>
+  <span class="badge err"><span class="dot err"></span>failed</span>
+  <span class="port in"></span><span class="port out"></span>
+</div><div class="node" style="left:436px;top:230px">
+  <span class="bar" style="background:var(--node-output)"></span>
+  <div class="h"><span class="ico" style="color:var(--node-output)">▣</span><span class="t">Output</span></div>
+  <div class="s">Final result</div>
+  <div class="f">18 × 5</div>
+  <span class="badge "><span class="dot "></span>idle</span>
+  <span class="port in"></span><span class="port out"></span>
+</div>
+  <div class="canvas-note">Vertical flow for readability; production canvas is horizontal (FROZEN).</div>
+  <div class="zoom">90%</div>
+</div>
+    <aside class="insp">
+  <div class="ih">
+    <div class="r"><h3>Unpivot</h3>
+      <button class="icon-btn on" title="Learn">ⓘ<span class="an">1</span></button>
+      <button class="icon-btn" title="Collapse inspector">×</button></div>
+    <div class="kind">Reshape · unpivot · selected step</div>
+  </div>
+  
+  <div class="tabs" role="tablist"><button class="tab sel">Config</button><button class="tab">Preview</button><button class="tab">Diagnostics</button></div>
+  <div class="body">
+<div class="banner err"><span>×</span><div><b>1 error</b>Fix the highlighted field before applying.</div></div>
+<div class="sec">Columns to rows</div>
+<div class="rowline" style="justify-content:space-between"><span class="name">2 of 5 selected</span></div>
+<div style="border:1px solid var(--ds-border);border-radius:var(--r-card);padding:4px">
+  <div class="rowline"><span class="hnd">☑</span><span class="f">sum_total</span><span class="name">decimal</span></div>
+  <div class="rowline" style="border-color:var(--ds-error)"><span class="hnd">☑</span><span class="f">avg_total</span><span class="name" style="color:var(--ds-error-text)">not in input schema</span></div>
+</div>
+<div class="banner err" style="margin-top:8px"><span>×</span><div><b>Column "avg_total" is not in the input schema.</b>It was removed by the upstream step. Pick another column or restore it.<br><span class="mono">operation.columnNotFound</span></div></div>
+<div class="row2"><div class="field"><div class="label">Name column</div><div class="input err">name</div></div>
+<div class="field"><div class="label">Value column</div><div class="input">value</div></div></div>
+<div class="banner info"><span>ⓘ</span><div><b>Output name "name" is taken.</b>It will be saved as name_2; rename it if you prefer a different column.<br><span class="mono">shown in the output preview</span></div></div>
+<div class="note">The missing column blocks Apply; the name collision resolves with a suffix. Nothing is partially applied.</div>
+</div>
+  <div class="foot"><button class="btn" disabled>Revert</button><span class="grow"></span><button class="btn" disabled>Preview changes</button><button class="btn primary" disabled>Apply</button></div>
+</aside>
+  </div>
+</div></div>
+  <div class="frame-caption"></div>
+  <ul class="proofs"><li><span class="pn">1</span><span>Setiap error menyebut kolom/nama dan aksi perbaikan.</span></li><li><span class="pn">2</span><span>Apply + Preview disabled; tidak ada partial apply.</span></li><li><span class="pn">3</span><span>Dua error ditampilkan sekaligus — tidak satu per satu setelah Submit.</span></li><li><span class="pn">4</span><span>Kode diagnostic engine terlihat; name suffix ditampilkan sebagai info, bukan error.</span></li></ul>
+</section><section class="screen" id="wf-13">
+  <div class="screen-head"><span class="screen-num">WF-13</span><h2>Learning — dismissed card + dismissed hint</h2>
+    <span class="purpose">Dismiss persisten; reopen dari header.</span><span class="state-tag">ST-36/ST-39</span></div>
+  <div class="frame-wrap"><div class="frame" role="img" aria-label="Wireframe Aggregate at 1280 by 820">
+  <div class="tb">
+    <span class="title">Flow — Untitled</span><span class="save">Session only · not saved</span>
+    <span class="grow"></span>
+    <span class="group"><button class="btn">Add Data</button><button class="btn">Add Step</button>
+      <button class="btn">Run</button><button class="btn" disabled>Undo</button><button class="btn" disabled>Redo</button>
+      <button class="btn">Export</button><span class="div"></span><button class="icon-btn on" title="Learner Mode">▤ Learner</button>
+      <button class="icon-btn" title="Appearance">◐</button><button class="icon-btn" title="Collapse sidebar">◧</button>
+      <button class="icon-btn" title="Collapse inspector">◨</button></span>
+  </div>
+  <div class="main">
+    <aside class="side">
+  <div class="ph">Data Sources <span class="count">2</span></div>
+  <div class="side-sec">
+    <div class="src"><div class="l1"><span class="dot ok"></span>orders.csv</div><div class="l2">7,992 × 12 · succeeded</div></div>
+    <div class="src"><div class="l1"><span class="dot ok"></span>customers.csv</div><div class="l2">180 × 8 · succeeded</div></div>
+  </div>
+  <div class="ph" style="padding-top:8px">Flow Outline <span class="count">4</span></div>
+  <div class="outline">
+    <button class="orow"><span class="lv"></span><span class="kind" style="color:var(--node-input)">▣</span><span class="txt">orders.csv</span><span class="st ok">✓</span></button>
+    <button class="orow sel"><span class="lv" style="width:12px"></span><span class="kind" style="color:var(--prop-agg)">Σ</span><span class="txt">Aggregate</span><span class="st warn">succeeded with warnings</span></button>
+    <button class="orow "><span class="lv" style="width:12px"></span><span class="kind" style="color:var(--prop-unp)">⇄</span><span class="txt">Unpivot</span><span class="st idle">idle</span></button>
+    <button class="orow"><span class="lv" style="width:24px"></span><span class="kind" style="color:var(--node-output)">▣</span><span class="txt">Output</span><span class="st">idle</span></button>
+    <div class="note" style="padding:6px 8px 0">Learning: every row still exposes the FROZEN actions.</div>
+  </div>
+</aside>
+    <div class="canv">
+  <div class="grid"></div>
+  <svg class="edge" width="720" height="768" viewBox="0 0 720 768" aria-hidden="true">
+    <path d="M188 86 L 240 86"/>
+    <path d="M408 86 C 460 86, 460 266, 408 266"/>
+    <path d="M408 266 L 436 266"/>
+  </svg>
+  <div class="node" style="left:20px;top:50px">
+  <span class="bar" style="background:var(--node-input)"></span>
+  <div class="h"><span class="ico" style="color:var(--node-input)">▣</span><span class="t">orders.csv</span></div>
+  <div class="s">CSV · comma · header</div>
+  <div class="f">7,992 × 12</div>
+  <span class="badge ok"><span class="dot ok"></span>succeeded</span>
+  <span class="port in"></span><span class="port out"></span>
+</div><div class="node sel" style="left:240px;top:50px">
+  <span class="bar" style="background:var(--prop-agg)"></span>
+  <div class="h"><span class="ico" style="color:var(--prop-agg)">Σ</span><span class="t">Aggregate</span></div>
+  <div class="s">Group by channel, status</div>
+  <div class="f">9 × 5</div>
+  <span class="badge warn"><span class="dot warn"></span>succeeded with warnings</span>
+  <span class="port in"></span><span class="port out"></span>
+</div><div class="node" style="left:240px;top:230px">
+  <span class="bar" style="background:var(--prop-unp)"></span>
+  <div class="h"><span class="ico" style="color:var(--prop-unp)">⇄</span><span class="t">Unpivot</span></div>
+  <div class="s">2 columns → metric / value</div>
+  <div class="f">18 × 5</div>
+  <span class="badge "><span class="dot "></span>idle</span>
+  <span class="port in"></span><span class="port out"></span>
+</div><div class="node" style="left:436px;top:230px">
+  <span class="bar" style="background:var(--node-output)"></span>
+  <div class="h"><span class="ico" style="color:var(--node-output)">▣</span><span class="t">Output</span></div>
+  <div class="s">Final result</div>
+  <div class="f">18 × 5</div>
+  <span class="badge "><span class="dot "></span>idle</span>
+  <span class="port in"></span><span class="port out"></span>
+</div>
+  <div class="canvas-note">Vertical flow for readability; production canvas is horizontal (FROZEN).</div>
+  <div class="zoom">90%</div>
+</div>
+    <aside class="insp">
+  <div class="ih">
+    <div class="r"><h3>Aggregate</h3>
+      <button class="icon-btn on" title="Learn">ⓘ<span class="an">1</span></button>
+      <button class="icon-btn" title="Collapse inspector">×</button></div>
+    <div class="kind">Reshape · aggregate · selected step</div>
+  </div>
+  <div class="reopen"><span class="an">3</span>
+          <span>Card dismissed.</span><button class="link">Learn</button><span>·</span><button class="link">Hints (1)</button><span class="spacer" style="flex:1"></span><span>reopen paths</span></div>
+  <div class="tabs" role="tablist"><button class="tab sel">Config</button><button class="tab">Preview</button><button class="tab">Diagnostics</button></div>
+  <div class="body">
+<div class="sec">Group by</div>
+<div class="chiprow" style="margin-bottom:6px"><span class="chip">⠿ channel <span class="x">×</span></span><span class="chip">⠿ status <span class="x">×</span></span></div>
+<div class="sec">Measures</div>
+<div class="rowline"><span class="hnd">⠿</span><span class="f">Count rows (count(*))</span><span class="name">count</span><span class="rm">×</span></div>
+<div class="rowline"><span class="hnd">⠿</span><span class="f">Sum · total</span><span class="name">sum_total</span><span class="rm">×</span></div>
+<div class="banner info" style="margin-top:8px"><span>ⓘ</span><div><b>Quality hint dismissed</b>The warning is still on the node badge and in Diagnostics. Reopen from the header.</div></div>
+<div class="note">No timers. The hint does not reappear by itself.</div>
+</div>
+  <div class="foot"><button class="btn" disabled>Revert</button><span class="grow"></span><button class="btn">Preview changes</button><button class="btn primary">Apply</button></div>
+</aside>
+  </div>
+</div></div>
+  <div class="frame-caption"></div>
+  <ul class="proofs"><li><span class="pn">1</span><span>Card dan hint hilang, tetapi tombol `Learn` + `Hints (1)` tetap ada (reopen path).</span></li><li><span class="pn">2</span><span>Badge warning di node tidak hilang — dismiss hanya menyembunyikan penjelasan.</span></li><li><span class="pn">3</span><span>Tidak ada timer; hint tidak muncul sendiri.</span></li><li><span class="pn">4</span><span>Tidak ada modal/toast yang menutupi form.</span></li></ul>
+</section><section class="screen" id="wf-14">
+  <div class="screen-head"><span class="screen-num">WF-14</span><h2>Aggregate — minimum window 1100×700</h2>
+    <span class="purpose">Sidebar 200, inspector 280, footer terlihat.</span><span class="state-tag">ST-42</span></div>
+  <div class="frame-wrap"><div class="frame min" role="img" aria-label="Wireframe Aggregate at 1100 by 700">
+  <div class="tb">
+    <span class="title">Flow — Untitled</span><span class="save">Session only · not saved</span>
+    <span class="grow"></span>
+    <span class="group"><button class="btn">Add Data</button><button class="btn">Add Step</button>
+      <button class="btn">Run</button><button class="btn" disabled>Undo</button><button class="btn" disabled>Redo</button>
+      <button class="btn">Export</button><span class="div"></span><button class="icon-btn on" title="Learner Mode">▤ Learner</button>
+      <button class="icon-btn" title="Appearance">◐</button><button class="icon-btn" title="Collapse sidebar">◧</button>
+      <button class="icon-btn" title="Collapse inspector">◨</button></span>
+  </div>
+  <div class="main">
+    <aside class="side">
+  <div class="ph">Data Sources <span class="count">2</span></div>
+  <div class="side-sec">
+    <div class="src"><div class="l1"><span class="dot ok"></span>orders.csv</div><div class="l2">7,992 × 12 · succeeded</div></div>
+    <div class="src"><div class="l1"><span class="dot ok"></span>customers.csv</div><div class="l2">180 × 8 · succeeded</div></div>
+  </div>
+  <div class="ph" style="padding-top:8px">Flow Outline <span class="count">4</span></div>
+  <div class="outline">
+    <button class="orow"><span class="lv"></span><span class="kind" style="color:var(--node-input)">▣</span><span class="txt">orders.csv</span><span class="st ok">✓</span></button>
+    <button class="orow sel"><span class="lv" style="width:12px"></span><span class="kind" style="color:var(--prop-agg)">Σ</span><span class="txt">Aggregate</span><span class="st warn">stale</span></button>
+    <button class="orow "><span class="lv" style="width:12px"></span><span class="kind" style="color:var(--prop-unp)">⇄</span><span class="txt">Unpivot</span><span class="st idle">idle</span></button>
+    <button class="orow"><span class="lv" style="width:24px"></span><span class="kind" style="color:var(--node-output)">▣</span><span class="txt">Output</span><span class="st">idle</span></button>
+    <div class="note" style="padding:6px 8px 0">Learning: every row still exposes the FROZEN actions.</div>
+  </div>
+</aside>
+    <div class="canv">
+  <div class="grid"></div>
+  <svg class="edge" width="720" height="768" viewBox="0 0 720 768" aria-hidden="true">
+    <path d="M188 86 L 240 86"/>
+    <path d="M408 86 C 460 86, 460 266, 408 266"/>
+    <path d="M408 266 L 436 266"/>
+  </svg>
+  <div class="node" style="left:20px;top:50px">
+  <span class="bar" style="background:var(--node-input)"></span>
+  <div class="h"><span class="ico" style="color:var(--node-input)">▣</span><span class="t">orders.csv</span></div>
+  <div class="s">CSV · comma · header</div>
+  <div class="f">7,992 × 12</div>
+  <span class="badge ok"><span class="dot ok"></span>succeeded</span>
+  <span class="port in"></span><span class="port out"></span>
+</div><div class="node sel" style="left:240px;top:50px">
+  <span class="bar" style="background:var(--prop-agg)"></span>
+  <div class="h"><span class="ico" style="color:var(--prop-agg)">Σ</span><span class="t">Aggregate</span></div>
+  <div class="s">Group by channel, status</div>
+  <div class="f">9 × 5</div>
+  <span class="badge warn"><span class="dot warn"></span>stale</span>
+  <span class="port in"></span><span class="port out"></span>
+</div><div class="node" style="left:240px;top:230px">
+  <span class="bar" style="background:var(--prop-unp)"></span>
+  <div class="h"><span class="ico" style="color:var(--prop-unp)">⇄</span><span class="t">Unpivot</span></div>
+  <div class="s">2 columns → metric / value</div>
+  <div class="f">18 × 5</div>
+  <span class="badge "><span class="dot "></span>idle</span>
+  <span class="port in"></span><span class="port out"></span>
+</div><div class="node" style="left:436px;top:230px">
+  <span class="bar" style="background:var(--node-output)"></span>
+  <div class="h"><span class="ico" style="color:var(--node-output)">▣</span><span class="t">Output</span></div>
+  <div class="s">Final result</div>
+  <div class="f">18 × 5</div>
+  <span class="badge "><span class="dot "></span>idle</span>
+  <span class="port in"></span><span class="port out"></span>
+</div>
+  <div class="canvas-note">Vertical flow for readability; production canvas is horizontal (FROZEN).</div>
+  <div class="zoom">90%</div>
+</div>
+    <aside class="insp">
+  <div class="ih">
+    <div class="r"><h3>Aggregate</h3>
+      <button class="icon-btn on" title="Learn">ⓘ<span class="an">1</span></button>
+      <button class="icon-btn" title="Collapse inspector">×</button></div>
+    <div class="kind">Reshape · aggregate · selected step</div>
+  </div>
+  
+  <div class="tabs" role="tablist"><button class="tab sel">Config</button><button class="tab">Preview</button><button class="tab">Diagnostics</button></div>
+  <div class="body">
+<div class="banner warn"><span>▲</span><div><b>Unapplied changes</b>Preview or Apply. Nothing has run.</div></div>
+<div class="card"><div class="ch"><span class="ic">ⓘ</span><span>What Aggregate does · 40 sec</span><span class="an">3</span><span class="meta">⌄</span></div></div>
+<div class="sec">Group by</div>
+<div class="chiprow" style="margin-bottom:6px"><span class="chip">⠿ channel <span class="x">×</span></span><span class="chip">⠿ status <span class="x">×</span></span></div>
+<div class="sec">Measures</div>
+<div class="rowline"><span class="hnd">⠿</span><span class="f">Count rows (count(*))</span><span class="name">count</span><span class="rm">×</span></div>
+<div class="rowline"><span class="hnd">⠿</span><span class="f">Sum · total</span><span class="name">sum_total</span><span class="rm">×</span></div>
+<div class="rowline"><span class="hnd">⠿</span><span class="f">Average · total</span><span class="name">avg_total</span><span class="rm">×</span></div>
+<div class="sec">Output</div>
+<div class="note">channel, status, count, sum_total, avg_total</div>
+<div class="banner info" style="margin-top:8px"><span>✓</span><div><b>Ready</b>Valid configuration.</div></div>
+</div>
+  <div class="foot"><button class="btn" disabled>Revert</button><span class="grow"></span><button class="btn">Preview changes</button><button class="btn primary">Apply</button></div>
+</aside>
+  </div>
+</div></div>
+  <div class="frame-caption"></div>
+  <ul class="proofs"><li><span class="pn">1</span><span>Toolbar utuh: Add Step/Run/Export/Learner toggle terlihat tanpa clipping.</span></li><li><span class="pn">2</span><span>Inspector 280 px: measure row tetap terbaca; label tidak terpotong.</span></li><li><span class="pn">3</span><span>Footer Revert/Preview/Apply tetap terlihat; body scroll internal.</span></li><li><span class="pn">4</span><span>Tidak ada nested scroll tambahan; card collapsed tetap satu baris.</span></li></ul>
+</section><section class="screen" id="wf-15">
+  <div class="screen-head"><span class="screen-num">WF-15</span><h2>Unpivot — dark appearance</h2>
+    <span class="purpose">Token dark; hint/card tetap AA.</span><span class="state-tag">ST-43</span></div>
+  <div class="frame-wrap"><div class="frame" data-theme="dark" role="img" aria-label="Wireframe Unpivot at 1280 by 820">
+  <div class="tb">
+    <span class="title">Flow — Untitled</span><span class="save">Session only · not saved</span>
+    <span class="grow"></span>
+    <span class="group"><button class="btn">Add Data</button><button class="btn">Add Step</button>
+      <button class="btn">Run</button><button class="btn" disabled>Undo</button><button class="btn" disabled>Redo</button>
+      <button class="btn">Export</button><span class="div"></span><button class="icon-btn" title="Learner Mode">▤ Learner</button>
+      <button class="icon-btn" title="Appearance">◐</button><button class="icon-btn" title="Collapse sidebar">◧</button>
+      <button class="icon-btn" title="Collapse inspector">◨</button></span>
+  </div>
+  <div class="main">
+    <aside class="side">
+  <div class="ph">Data Sources <span class="count">2</span></div>
+  <div class="side-sec">
+    <div class="src"><div class="l1"><span class="dot ok"></span>orders.csv</div><div class="l2">7,992 × 12 · succeeded</div></div>
+    <div class="src"><div class="l1"><span class="dot ok"></span>customers.csv</div><div class="l2">180 × 8 · succeeded</div></div>
+  </div>
+  <div class="ph" style="padding-top:8px">Flow Outline <span class="count">4</span></div>
+  <div class="outline">
+    <button class="orow"><span class="lv"></span><span class="kind" style="color:var(--node-input)">▣</span><span class="txt">orders.csv</span><span class="st ok">✓</span></button>
+    <button class="orow "><span class="lv" style="width:12px"></span><span class="kind" style="color:var(--prop-agg)">Σ</span><span class="txt">Aggregate</span><span class="st ok">succeeded</span></button>
+    <button class="orow sel"><span class="lv" style="width:12px"></span><span class="kind" style="color:var(--prop-unp)">⇄</span><span class="txt">Unpivot</span><span class="st ok">succeeded</span></button>
+    <button class="orow"><span class="lv" style="width:24px"></span><span class="kind" style="color:var(--node-output)">▣</span><span class="txt">Output</span><span class="st">idle</span></button>
+    <div class="note" style="padding:6px 8px 0">Learning: every row still exposes the FROZEN actions.</div>
+  </div>
+</aside>
+    <div class="canv">
+  <div class="grid"></div>
+  <svg class="edge" width="720" height="768" viewBox="0 0 720 768" aria-hidden="true">
+    <path d="M188 86 L 240 86"/>
+    <path d="M408 86 C 460 86, 460 266, 408 266"/>
+    <path d="M408 266 L 436 266"/>
+  </svg>
+  <div class="node" style="left:20px;top:50px">
+  <span class="bar" style="background:var(--node-input)"></span>
+  <div class="h"><span class="ico" style="color:var(--node-input)">▣</span><span class="t">orders.csv</span></div>
+  <div class="s">CSV · comma · header</div>
+  <div class="f">7,992 × 12</div>
+  <span class="badge ok"><span class="dot ok"></span>succeeded</span>
+  <span class="port in"></span><span class="port out"></span>
+</div><div class="node" style="left:240px;top:50px">
+  <span class="bar" style="background:var(--prop-agg)"></span>
+  <div class="h"><span class="ico" style="color:var(--prop-agg)">Σ</span><span class="t">Aggregate</span></div>
+  <div class="s">Group by channel, status</div>
+  <div class="f">9 × 5</div>
+  <span class="badge ok"><span class="dot ok"></span>succeeded</span>
+  <span class="port in"></span><span class="port out"></span>
+</div><div class="node sel" style="left:240px;top:230px">
+  <span class="bar" style="background:var(--prop-unp)"></span>
+  <div class="h"><span class="ico" style="color:var(--prop-unp)">⇄</span><span class="t">Unpivot</span></div>
+  <div class="s">2 columns → metric / value</div>
+  <div class="f">18 × 5</div>
+  <span class="badge ok"><span class="dot ok"></span>succeeded</span>
+  <span class="port in"></span><span class="port out"></span>
+</div><div class="node" style="left:436px;top:230px">
+  <span class="bar" style="background:var(--node-output)"></span>
+  <div class="h"><span class="ico" style="color:var(--node-output)">▣</span><span class="t">Output</span></div>
+  <div class="s">Final result</div>
+  <div class="f">18 × 5</div>
+  <span class="badge "><span class="dot "></span>idle</span>
+  <span class="port in"></span><span class="port out"></span>
+</div>
+  <div class="canvas-note">Vertical flow for readability; production canvas is horizontal (FROZEN).</div>
+  <div class="zoom">90%</div>
+</div>
+    <aside class="insp">
+  <div class="ih">
+    <div class="r"><h3>Unpivot</h3>
+      <button class="icon-btn on" title="Learn">ⓘ<span class="an">1</span></button>
+      <button class="icon-btn" title="Collapse inspector">×</button></div>
+    <div class="kind">Reshape · unpivot · selected step</div>
+  </div>
+  <div class="hint info"><span>▲</span><div class="hx"><b>Value type is decimal</b>No mixed types. Basis: exact schema.
+          <span class="an">2</span></div><span class="ha">Show details</span><span class="ha">Dismiss</span></div>
+  <div class="tabs" role="tablist"><button class="tab sel">Config</button><button class="tab">Preview</button><button class="tab">Diagnostics</button></div>
+  <div class="body">
+<div class="banner warn"><span>▲</span><div><b>Unapplied changes</b>Preview them on the input, or Apply. Nothing has run.</div></div>
+<div class="card"><div class="ch"><span class="ic">ⓘ</span><span>What Unpivot does · 40 sec</span><span class="an">3</span><span class="meta">⌄</span></div></div>
+<div class="sec">Columns to rows</div>
+<div class="input" style="margin-bottom:5px">⌕ Search columns</div>
+<div class="rowline" style="justify-content:space-between"><span class="name">2 of 5 selected</span><span><button class="link">Select all</button> · <button class="link">Clear</button></span></div>
+<div style="border:1px solid var(--ds-border);border-radius:var(--r-card);padding:4px">
+  <div class="rowline"><span class="hnd">☑</span><span class="f">sum_total</span><span class="name">decimal</span></div>
+  <div class="rowline"><span class="hnd">☑</span><span class="f">avg_total</span><span class="name">decimal</span></div>
+  <div class="rowline" style="opacity:.65"><span class="hnd">☐</span><span class="f">count</span><span class="name">integer</span></div>
+  <div class="rowline" style="opacity:.65"><span class="hnd">☐</span><span class="f">channel</span><span class="name">string</span></div>
+  <div class="rowline" style="opacity:.65"><span class="hnd">☐</span><span class="f">status</span><span class="name">string</span></div>
+</div>
+<div class="sec">Kept columns</div>
+<div class="chiprow"><span class="chip">channel</span><span class="chip">status</span><span class="chip">count</span></div>
+<div class="row2"><div class="field"><div class="label">Name column</div><div class="input">metric</div></div>
+<div class="field"><div class="label">Value column</div><div class="input">value</div></div></div>
+<div class="sec">Value type</div>
+<div class="chiprow"><span class="chip">decimal — no mixed types</span></div>
+<div class="note">NULL stays NULL. An empty string "" stays an empty string.</div>
+<div class="kpis" style="margin-top:8px"><div class="kpi"><span class="v">9 → 18</span><span class="l">rows</span></div><span class="arrow">·</span>
+<div class="kpi"><span class="v">5 → 5</span><span class="l">columns</span></div></div>
+</div>
+  <div class="foot"><button class="btn" disabled>Revert</button><span class="grow"></span><button class="btn">Preview changes</button><button class="btn primary">Apply</button></div>
+</aside>
+  </div>
+</div></div>
+  <div class="frame-caption"></div>
+  <ul class="proofs"><li><span class="pn">1</span><span>Semua permukaan/token dark; tidak ada warna baru.</span></li><li><span class="pn">2</span><span>Hint info memakai accent-text di atas accent-muted (kontras FROZEN).</span></li><li><span class="pn">3</span><span>Proposal node color dark pair (slate/plum) tetap terbaca sebagai bar 3 px + ikon.</span></li><li><span class="pn">4</span><span>Focus ring accent terlihat; status tetap + ikon/teks.</span></li></ul>
+</section>
+
+  <h2 class="caption">What these wireframes deliberately do not show</h2>
+  <p class="note" style="max-width:1100px">
+    Pivot, guided challenge UI, expression language, AI hints, cell-level diff, and actual engine
+    behaviour for Unpivot (P5-002 not built). Node colours for Aggregate/Unpivot are proposals that
+    require owner approval before they can become FROZEN tokens. The wireframes do not claim a
+    screenshot/QA pass — that evidence belongs to the [UI] cards after FROZEN.
+  </p>
+</div>
+<script>
+(function(){
+  var btn=document.getElementById('theme');
+  btn.addEventListener('click',function(){
+    var dark=document.documentElement.getAttribute('data-theme')==='dark';
+    document.documentElement.setAttribute('data-theme',dark?'light':'dark');
+    btn.textContent=dark?'Dark mode':'Light mode';
+  });
+})();
+</script>
+</body>
+</html>

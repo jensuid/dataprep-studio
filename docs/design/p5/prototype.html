@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DataPrep Studio — P5 Prototype (Aggregate → Unpivot)</title>
+<style>
+:root{
+  --ds-background:#ECECEC; --ds-surface:#FFFFFF; --ds-surface-elevated:#FFFFFF;
+  --ds-surface-muted:#F5F5F5; --ds-border:#D9D9D9;
+  --ds-text-primary:#1D1D1F; --ds-text-secondary:#5F5F64; --ds-text-tertiary:#98989D;
+  --ds-accent:#007AFF; --ds-accent-text:#0062CC; --ds-accent-control:#0064D2; --ds-accent-contrast:#FFFFFF;
+  --ds-success:#34C759; --ds-warning:#FF9500; --ds-error:#FF3B30;
+  --ds-success-text:#1A6B2B; --ds-warning-text:#8F5200; --ds-error-text:#C21F14;
+  --ds-accent-muted:rgba(0,122,255,.12);
+  --node-input:#30B0C7; --node-filter:#FF9500; --node-select:#AF52DE; --node-string:#00C7BE;
+  --node-null:#FFCC00; --node-dedupe:#5E5CE6; --node-type:#FF2D55; --node-split:#A2845E;
+  --node-join:#32ADE6; --node-union:#41B7E8; --node-output:#34C759;
+  /* PROPOSAL ONLY — pending owner / FROZEN. Never treat as node tokens. */
+  --prop-agg:#4F6D8C; --prop-unp:#9A4D8F;
+  --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; --space-5:24px; --space-6:32px;
+  --r-control:4px; --r-card:6px; --r-panel:10px; --r-pill:999px;
+  --shadow:0 1px 3px rgba(0,0,0,.10);
+  --control-h:22px; --toolbar-h:52px; --sidebar-w:240px; --inspector-w:320px;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,monospace;
+}
+html[data-theme="dark"]{
+  --ds-background:#1E1E1E; --ds-surface:#262626; --ds-surface-elevated:#2C2C2C;
+  --ds-surface-muted:#333333; --ds-border:#3A3A3A;
+  --ds-text-primary:#F2F2F2; --ds-text-secondary:#A8A8AD; --ds-text-tertiary:#7C7C81;
+  --ds-accent:#0A84FF; --ds-accent-text:#5CB0FF; --ds-accent-control:#0069E0; --ds-accent-contrast:#FFFFFF;
+  --ds-success:#30D158; --ds-warning:#FF9F0A; --ds-error:#FF453A;
+  --ds-success-text:#7BE39A; --ds-warning-text:#FFC46E; --ds-error-text:#FF8F88;
+  --ds-accent-muted:rgba(10,132,255,.22);
+  --node-input:#6AC4DC; --node-filter:#FF9F0A; --node-select:#BF5AF2; --node-string:#66E0DA;
+  --node-null:#FFD60A; --node-dedupe:#7D7AFF; --node-type:#FF375F; --node-split:#AC8E68;
+  --node-join:#64D2FF; --node-union:#70D7FF; --node-output:#30D158;
+  --prop-agg:#8FB0CC; --prop-unp:#C98BBF;
+  --shadow:0 1px 3px rgba(0,0,0,.40);
+}
+*{box-sizing:border-box}
+body{margin:0;padding:24px 24px 64px;background:var(--ds-background);color:var(--ds-text-primary);
+  font-family:var(--font);font-size:13px;line-height:1.35;-webkit-font-smoothing:antialiased}
+.mono{font-family:var(--mono);font-size:12px}
+.wrap{max-width:1360px;margin:0 auto}
+.doc-head{display:flex;gap:16px;align-items:flex-start;border-bottom:1px solid var(--ds-border);padding-bottom:14px}
+.doc-head h1{font-size:20px;margin:0 0 4px;letter-spacing:-.01em}
+.doc-head p{margin:0;color:var(--ds-text-secondary);max-width:880px}
+.meta{margin-top:6px;font-size:11px;color:var(--ds-text-secondary)}
+.spacer{flex:1}
+.pill{display:inline-flex;align-items:center;gap:6px;border:1px dashed var(--ds-warning-text);
+  color:var(--ds-warning-text);background:color-mix(in srgb,var(--ds-warning) 12%,transparent);
+  padding:5px 9px;border-radius:var(--r-pill);font-size:11px;font-weight:600;white-space:nowrap}
+.btn{font:inherit;font-size:12px;height:28px;padding:0 10px;border-radius:var(--r-control);
+  border:1px solid var(--ds-border);background:var(--ds-surface);color:var(--ds-text-primary);cursor:pointer}
+.btn.primary{background:var(--ds-accent-control);border-color:var(--ds-accent-control);color:var(--ds-accent-contrast);font-weight:600}
+.btn.small{height:22px;font-size:11px;padding:0 8px}
+.btn[disabled]{opacity:.55;cursor:not-allowed}
+.link{font:inherit;font-size:11px;color:var(--ds-accent-text);background:none;border:0;padding:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--ds-accent);outline-offset:1px}
+.tabs{display:flex;gap:2px;padding:0 12px;border-bottom:1px solid var(--ds-border)}
+.tab{font:inherit;font-size:11px;color:var(--ds-text-secondary);background:none;border:0;
+  padding:7px 9px;border-bottom:2px solid transparent;cursor:pointer}
+.tab.sel{color:var(--ds-accent-text);border-bottom-color:var(--ds-accent);font-weight:600}
+.screen-nav{display:flex;gap:6px;margin:12px 0 10px;flex-wrap:wrap}
+.screen-nav button{height:26px;font-size:11px}
+.screen-nav button.sel{background:var(--ds-accent-muted);border-color:var(--ds-accent);color:var(--ds-accent-text);font-weight:600}
+
+/* App shell */
+.app{width:1280px;height:820px;display:flex;flex-direction:column;background:var(--ds-background);
+  border:1px solid var(--ds-border);border-radius:var(--r-panel);overflow:hidden;box-shadow:var(--shadow)}
+.tb{height:var(--toolbar-h);display:flex;align-items:center;gap:8px;padding:0 12px;
+  background:var(--ds-surface);border-bottom:1px solid var(--ds-border)}
+.tb .title{font-size:13px;font-weight:600}
+.tb .save{font-size:11px;color:var(--ds-text-secondary);padding-left:8px;border-left:1px solid var(--ds-border)}
+.grow{flex:1}
+.main{flex:1;display:flex;min-height:0}
+.side{width:var(--sidebar-w);background:var(--ds-surface);border-right:1px solid var(--ds-border);
+  display:flex;flex-direction:column}
+.side h2{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--ds-text-secondary);
+  margin:12px 12px 6px;font-weight:600}
+.side .item{display:flex;gap:8px;align-items:center;min-height:28px;padding:0 12px;cursor:pointer;
+  border:0;background:none;width:100%;text-align:left;font:inherit;color:var(--ds-text-primary)}
+.side .item:hover{background:var(--ds-surface-muted)}
+.side .item.sel{background:var(--ds-accent-muted)}
+.side .item .n{color:var(--ds-text-secondary);font-size:11px;width:14px}
+.side .item .k{margin-left:auto;font-size:10px;color:var(--ds-text-secondary)}
+.side .src{padding:8px 12px;border-bottom:1px solid var(--ds-border);font-size:11px;color:var(--ds-text-secondary)}
+.side .src b{display:block;color:var(--ds-text-primary);font-size:12px;font-weight:600}
+.canvas{flex:1;position:relative;background:
+  linear-gradient(var(--ds-border) 1px,transparent 1px) 0 0/24px 24px,
+  linear-gradient(90deg,var(--ds-border) 1px,transparent 1px) 0 0/24px 24px,
+  var(--ds-surface-muted);overflow:hidden}
+.nodes{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:34px}
+.node{width:168px;background:var(--ds-surface);border:1px solid var(--ds-border);border-radius:var(--r-card);
+  box-shadow:var(--shadow);position:relative;padding:8px 10px 6px}
+.node.sel{border:2px solid var(--ds-accent);background:color-mix(in srgb,var(--ds-surface) 88%,var(--ds-accent) 12%)}
+.node .bar{position:absolute;left:0;top:8px;bottom:8px;width:3px;border-radius:2px}
+.node .h{display:flex;gap:6px;align-items:center;padding-left:6px}
+.node .h .t{font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.node .s{font-size:10px;color:var(--ds-text-secondary);padding-left:6px;margin-top:2px}
+.node .f{font-family:var(--mono);font-size:11px;color:var(--ds-text-secondary);padding-left:6px;margin-top:8px}
+.node .badge{position:absolute;right:8px;bottom:7px;display:inline-flex;align-items:center;gap:4px;
+  font-size:10px;color:var(--ds-text-secondary)}
+.node .badge .dot{width:6px;height:6px;border-radius:50%;background:var(--ds-text-tertiary)}
+.node .badge.ok .dot{background:var(--ds-success)} .node .badge.warn .dot{background:var(--ds-warning)}
+.node .badge.run .dot{background:var(--ds-accent)}
+.node .proposal{position:absolute;right:6px;top:-9px;font-size:9px;padding:1px 5px;border-radius:var(--r-pill);
+  border:1px dashed var(--ds-warning-text);background:var(--ds-surface);color:var(--ds-warning-text);display:none}
+.edge{position:absolute;top:50%;width:34px;height:1px;background:var(--ds-text-tertiary);opacity:.7}
+.edge::after{content:"";position:absolute;right:-1px;top:-3px;border-left:5px solid var(--ds-text-tertiary);
+  border-top:3px solid transparent;border-bottom:3px solid transparent}
+.canvas-note{position:absolute;left:12px;bottom:10px;font-size:10px;color:var(--ds-text-secondary)}
+.zoom{position:absolute;right:12px;bottom:10px;font-family:var(--mono);font-size:11px;color:var(--ds-text-secondary)}
+
+.insp{width:var(--inspector-w);background:var(--ds-surface);border-left:1px solid var(--ds-border);
+  display:flex;flex-direction:column;min-height:0}
+.ih{padding:10px 12px 8px;border-bottom:1px solid var(--ds-border)}
+.ih .r{display:flex;align-items:center;gap:6px}
+.ih h3{font-size:15px;margin:0;font-weight:600}
+.icon-btn{width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;
+  border:1px solid transparent;border-radius:var(--r-control);background:none;color:var(--ds-text-secondary);
+  cursor:pointer;font:inherit;font-size:13px}
+.icon-btn:hover{border-color:var(--ds-border);color:var(--ds-text-primary)}
+.icon-btn.on{color:var(--ds-accent-text);background:var(--ds-accent-muted)}
+.ih .kind{font-size:11px;color:var(--ds-text-secondary);margin-top:2px}
+.panel{display:none;flex:1;min-height:0;flex-direction:column}
+.panel.active{display:flex}
+.body{flex:1;overflow:auto;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.foot{display:flex;gap:8px;align-items:center;padding:9px 12px;border-top:1px solid var(--ds-border)}
+.banner{display:flex;gap:8px;align-items:flex-start;padding:7px 9px;border-radius:var(--r-card);
+  font-size:11px;line-height:1.4}
+.banner.info{background:var(--ds-accent-muted);border:1px solid color-mix(in srgb,var(--ds-accent) 30%,transparent);
+  color:var(--ds-accent-text)}
+.banner.warn{background:color-mix(in srgb,var(--ds-warning) 12%,transparent);
+  border:1px solid color-mix(in srgb,var(--ds-warning) 35%,transparent);color:var(--ds-warning-text)}
+.banner.ok{background:color-mix(in srgb,var(--ds-success) 12%,transparent);
+  border:1px solid color-mix(in srgb,var(--ds-success) 35%,transparent);color:var(--ds-success-text)}
+.banner b{font-weight:600}
+.card{border:1px solid var(--ds-border);border-radius:var(--r-card);background:var(--ds-surface-muted);
+  font-size:11px}
+.card .ch{display:flex;align-items:center;gap:6px;min-height:28px;padding:0 8px;cursor:pointer;
+  width:100%;background:none;border:0;font:inherit;color:var(--ds-text-primary);text-align:left}
+.card .ch .ic{color:var(--ds-accent-text)}
+.card .ch .meta{margin-left:auto;color:var(--ds-text-secondary)}
+.card .cb{display:none;padding:8px;border-top:1px solid var(--ds-border);color:var(--ds-text-secondary);
+  max-height:220px;overflow:auto;line-height:1.45}
+.card.open .cb{display:block}
+.card .cb b{color:var(--ds-text-primary)}
+.card .cb .lbl{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.03em;margin:6px 0 2px}
+.card .cb .strip{background:var(--ds-surface);border:1px solid var(--ds-border);border-radius:var(--r-control);
+  padding:5px 7px;font-family:var(--mono);font-size:11px;margin:4px 0}
+.card .cb .actions{display:flex;gap:8px;margin-top:8px}
+.hint{display:flex;gap:7px;align-items:flex-start;padding:6px 8px;border-radius:var(--r-card);
+  background:color-mix(in srgb,var(--ds-warning) 12%,transparent);
+  border:1px solid color-mix(in srgb,var(--ds-warning) 35%,transparent);color:var(--ds-warning-text);
+  font-size:11px}
+.hint .t{flex:1}
+.hint button{font:inherit;font-size:10px;background:none;border:0;color:inherit;cursor:pointer;padding:0 2px}
+.chip{display:inline-flex;align-items:center;gap:4px;padding:2px 6px;border-radius:var(--r-pill);
+  border:1px solid var(--ds-border);background:var(--ds-surface-muted);color:var(--ds-text-secondary);
+  font-family:var(--mono);font-size:10px}
+.chip.warn{background:color-mix(in srgb,var(--ds-warning) 12%,transparent);color:var(--ds-warning-text);
+  border-color:color-mix(in srgb,var(--ds-warning) 35%,transparent)}
+.chiprow{display:flex;gap:4px;flex-wrap:wrap}
+.sec{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--ds-text-secondary);
+  margin-top:2px}
+.rowline{display:flex;align-items:center;gap:6px;min-height:26px;font-size:12px}
+.rowline .f{font-family:var(--mono);font-size:11px}
+.rowline .name{color:var(--ds-text-secondary);font-size:11px}
+.rowline .type{margin-left:auto;font-family:var(--mono);font-size:10px;color:var(--ds-text-secondary)}
+.rowline .x{margin-left:4px;width:20px;height:20px;border:0;background:none;color:var(--ds-text-tertiary);
+  cursor:pointer;font-size:12px}
+.list{border:1px solid var(--ds-border);border-radius:var(--r-card);padding:3px 6px}
+.field{display:flex;flex-direction:column;gap:2px;flex:1}
+.field .label{font-size:10px;color:var(--ds-text-secondary)}
+.input{height:22px;display:flex;align-items:center;padding:0 7px;background:var(--ds-surface);
+  border:1px solid var(--ds-border);border-radius:var(--r-control);font-size:11px;color:var(--ds-text-primary)}
+.input.mono{font-family:var(--mono);font-size:11px}
+.row2{display:flex;gap:8px}
+.kpis{display:flex;align-items:center;gap:6px;margin-top:2px;font-size:11px;color:var(--ds-text-secondary)}
+.kpi{display:flex;align-items:baseline;gap:4px}
+.kpi .v{font-family:var(--mono);font-size:13px;color:var(--ds-text-primary);font-weight:600}
+table.grid{width:100%;border-collapse:collapse;font-size:11px}
+table.grid th{position:sticky;top:0;background:var(--ds-surface-muted);color:var(--ds-text-secondary);
+  font-size:10px;font-weight:600;text-align:left;padding:4px 5px;border-bottom:1px solid var(--ds-border);z-index:1}
+table.grid td{padding:3px 5px;border-bottom:1px solid var(--ds-border);white-space:nowrap}
+table.grid td.num{text-align:right;font-family:var(--mono);font-size:10px}
+table.grid tr:last-child td{border-bottom:0}
+.tblwrap{max-height:300px;overflow:auto;border:1px solid var(--ds-border);border-radius:var(--r-card)}
+.note{font-size:10px;color:var(--ds-text-secondary);line-height:1.4}
+details.disclosure{border:1px solid var(--ds-border);border-radius:var(--r-card);background:var(--ds-surface-muted);
+  font-size:11px}
+details.disclosure summary{padding:6px 8px;cursor:pointer;color:var(--ds-text-secondary)}
+details.disclosure .dc{padding:0 8px 8px;color:var(--ds-text-secondary);line-height:1.45}
+details.disclosure ul{margin:4px 0 0;padding-left:16px}
+.tabs-note{font-size:10px;color:var(--ds-text-tertiary)}
+.proof{font-size:10px;color:var(--ds-text-secondary);border-top:1px dashed var(--ds-border);margin-top:10px;padding-top:8px}
+.doc-foot{margin-top:14px;font-size:11px;color:var(--ds-text-secondary);display:flex;gap:12px;align-items:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="doc-head">
+    <div>
+      <h1>P5 Prototype — Aggregate → Unpivot golden path</h1>
+      <p>Four screens from the frozen Workspace shell: configure and preview an Aggregate, then configure and
+      inspect an Unpivot. Static design data only; no engine call is made by this file.</p>
+      <div class="meta">TASK-P5-DESIGN · <b>NOT FROZEN</b> — properti artefak menunggu review independen §7 + owner visual sign-off.
+      Data: <span class="mono">orders.csv</span> fixture (7,992 imported rows × 12 columns). Node colours for
+      Aggregate/Unpivot are <b>proposals pending owner</b> (<span class="mono">--prop-*</span>), never FROZEN tokens.</div>
+    </div>
+    <div class="spacer"></div>
+    <button class="btn" id="themeBtn" aria-label="Toggle dark theme">Dark theme</button>
+  </header>
+
+  <nav class="screen-nav" aria-label="Golden path screens">
+    <button class="btn sel" data-screen="ag-config" aria-current="step">1 · Aggregate — Configure</button>
+    <button class="btn" data-screen="ag-preview">2 · Aggregate — Preview</button>
+    <button class="btn" data-screen="un-config">3 · Unpivot — Configure</button>
+    <button class="btn" data-screen="un-result">4 · Unpivot — Result</button>
+  </nav>
+
+  <div class="app" aria-label="DataPrep Studio Workspace prototype">
+    <div class="tb">
+      <span class="title">Retail orders</span>
+      <span class="save" id="saveState">Unsaved changes</span>
+      <span class="grow"></span>
+      <button class="btn small">Add Data</button>
+      <button class="btn small">Add Step</button>
+      <button class="btn small" id="runBtn">Run</button>
+      <button class="btn small" disabled>Undo</button>
+      <button class="btn small" disabled>Redo</button>
+      <button class="btn small">Export</button>
+      <span class="div" style="width:1px;height:20px;background:var(--ds-border)"></span>
+      <button class="btn small" id="learnerBtn" aria-pressed="true" title="Learner Mode (on)">Learner</button>
+    </div>
+
+    <div class="main">
+      <aside class="side" aria-label="Data sources and flow outline">
+        <div class="src"><b>orders.csv</b>7,992 of 8,000 rows · 12 columns<br>8 malformed skipped</div>
+        <h2>Flow outline</h2>
+        <button class="item" data-select="aggregate"><span class="n">1</span><span>Load orders.csv</span><span class="k">8,000 × 12</span></button>
+        <button class="item sel" data-select="aggregate" id="outlineAgg"><span class="n">2</span><span>Aggregate by channel</span><span class="k" id="aggOutlineK">draft</span></button>
+        <button class="item" data-select="unpivot" id="outlineUn"><span class="n">3</span><span>Unpivot totals</span><span class="k">draft</span></button>
+        <button class="item" data-select="unpivot"><span class="n">4</span><span>Result</span><span class="k">idle</span></button>
+      </aside>
+
+      <div class="canvas" role="img" aria-label="Flow canvas: source, aggregate, unpivot, output">
+        <div class="nodes">
+          <div class="node" id="nodeInput">
+            <span class="bar" style="background:var(--node-input)"></span>
+            <div class="h"><span style="color:var(--node-input)">↓</span><span class="t">Load orders.csv</span></div>
+            <div class="s">Input</div><div class="f">7,992 × 12</div>
+            <span class="badge ok"><span class="dot"></span>ok</span>
+          </div>
+          <div class="node sel" id="nodeAgg">
+            <span class="proposal">colour proposal</span>
+            <span class="bar" style="background:var(--prop-agg)"></span>
+            <div class="h"><span style="color:var(--prop-agg)">Σ</span><span class="t">Aggregate by channel</span></div>
+            <div class="s">Aggregate</div><div class="f" id="aggCardCounts">7,992 × 12</div>
+            <span class="badge" id="aggCardBadge"><span class="dot"></span>draft</span>
+          </div>
+          <div class="node" id="nodeUn">
+            <span class="proposal">colour proposal</span>
+            <span class="bar" style="background:var(--prop-unp)"></span>
+            <div class="h"><span style="color:var(--prop-unp)">⇲</span><span class="t">Unpivot totals</span></div>
+            <div class="s">Unpivot</div><div class="f">9 × 5</div>
+            <span class="badge" id="unCardBadge"><span class="dot"></span>draft</span>
+          </div>
+          <div class="node" id="nodeOut">
+            <span class="bar" style="background:var(--node-output)"></span>
+            <div class="h"><span style="color:var(--node-output)">▣</span><span class="t">Result</span></div>
+            <div class="s">Output</div><div class="f" id="outCounts">—</div>
+            <span class="badge"><span class="dot"></span>idle</span>
+          </div>
+        </div>
+        <div class="canvas-note">Static prototype · selection follows the golden-path screen.</div>
+        <div class="zoom">90%</div>
+      </div>
+
+      <aside class="insp" aria-label="Inspector">
+        <div class="ih">
+          <div class="r">
+            <h3 id="inspTitle">Aggregate</h3>
+            <button class="icon-btn on" id="learnBtn" aria-expanded="false" aria-controls="conceptCard" title="Learn about Aggregate">ⓘ</button>
+            <span class="grow"></span>
+            <button class="icon-btn" title="Collapse inspector">×</button>
+          </div>
+          <div class="kind" id="inspKind">Reshape · aggregate · selected step</div>
+        </div>
+        <div class="tabs" role="tablist">
+          <button class="tab sel" id="tabConfig" role="tab" aria-selected="true" data-tab="config">Config</button>
+          <button class="tab" id="tabPreview" role="tab" aria-selected="false" data-tab="preview">Preview</button>
+          <button class="tab" id="tabDiag" role="tab" aria-selected="false" data-tab="diagnostics">Diagnostics</button>
+        </div>
+
+        <!-- 1 · AGGREGATE CONFIGURE -->
+        <section class="panel active" data-panel="ag-config" role="tabpanel" aria-label="Aggregate configuration">
+          <div class="body">
+            <div class="banner info"><span>ⓘ</span><div><b>Unapplied changes</b> Preview them on the input, or Apply. Nothing has run.</div></div>
+
+            <div class="card" id="conceptCard">
+              <button class="ch" id="cardToggle" aria-expanded="false" aria-controls="cardBody">
+                <span class="ic">ⓘ</span><span>What Aggregate does · 40 sec</span><span class="meta">⌄</span>
+              </button>
+              <div class="cb" id="cardBody">
+                <div class="lbl">What</div>
+                Turns many rows into one row per group. Choose columns to group by, then what to count, sum, average, min or max.
+                <div class="lbl">Why</div>
+                Answers questions like “total sales per channel and status” without exporting to a spreadsheet.
+                <div class="lbl">Before → after</div>
+                <div class="strip">7,992 rows × 12 columns → 9 rows × 5 columns</div>
+                <div class="lbl">Caution</div>
+                <span>count(*) counts every row. count(column) skips NULL. sum/average/min/max return NULL when a group has no value — never 0.</span>
+                <div class="actions">
+                  <button class="btn small">Learn more</button>
+                  <button class="btn small" id="cardDismiss">Dismiss</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="sec">Group by</div>
+            <div class="list">
+              <div class="rowline"><span class="mono">channel</span><span class="type">string</span><button class="x" aria-label="Remove channel">×</button></div>
+              <div class="rowline"><span class="mono">status</span><span class="type">string</span><button class="x" aria-label="Remove status">×</button></div>
+            </div>
+            <button class="btn small" style="align-self:flex-start">+ Add column</button>
+
+            <div class="sec">Measures</div>
+            <div class="list">
+              <div class="rowline"><span class="f">count(*)</span><span class="name">All rows</span><span class="type">count</span><button class="x" aria-label="Remove count measure">×</button></div>
+              <div class="rowline"><span class="f">sum(total)</span><span class="name">total</span><span class="type">sum_total</span><button class="x" aria-label="Remove sum measure">×</button></div>
+              <div class="rowline"><span class="f">average(total)</span><span class="name">total</span><span class="type">avg_total</span><button class="x" aria-label="Remove average measure">×</button></div>
+            </div>
+            <button class="btn small" style="align-self:flex-start">+ Add measure</button>
+
+            <div class="sec">Output columns</div>
+            <div class="table">
+              <div class="rowline"><span class="mono">channel</span><span class="type">string</span></div>
+              <div class="rowline"><span class="mono">status</span><span class="type">string</span></div>
+              <div class="rowline"><span class="mono">count</span><span class="type">integer</span></div>
+              <div class="rowline"><span class="mono">sum_total</span><span class="type">decimal</span></div>
+              <div class="rowline"><span class="mono">avg_total</span><span class="type">decimal</span></div>
+            </div>
+
+            <details class="disclosure">
+              <summary>How NULLs are counted</summary>
+              <div class="dc">
+                <ul>
+                  <li><b>count(*)</b> counts every row, including rows with NULL values.</li>
+                  <li><b>count(column)</b> counts rows where the column is not NULL.</li>
+                  <li><b>count distinct(column)</b> ignores NULL; an empty string is a value.</li>
+                  <li><b>sum / average / min / max</b> ignore NULL and return NULL when no value exists (never 0).</li>
+                  <li>NULL group keys form their own group; they are not dropped.</li>
+                </ul>
+              </div>
+            </details>
+
+            <div class="banner ok"><span>✓</span><div><b>Configuration valid</b> Preview to see 9 groups from this input.</div></div>
+            <div class="proof" data-hook="AG.footer">Hooks: AG.groupby.* · AG.measures.* · AG.null.disclosure · AG.footer.preview/apply</div>
+          </div>
+          <div class="foot">
+            <button class="btn" disabled>Revert</button><span class="grow"></span>
+            <button class="btn" id="agPreview">Preview changes</button>
+            <button class="btn primary" id="agApply">Apply</button>
+          </div>
+        </section>
+
+        <!-- 2 · AGGREGATE PREVIEW -->
+        <section class="panel" data-panel="ag-preview" role="tabpanel" aria-label="Aggregate preview">
+          <div class="body">
+            <div class="banner info"><span>ⓘ</span><div><b>Preview only</b> Nothing has run. Apply commits the step and marks downstream stale.</div></div>
+            <div class="kpis">
+              <div class="kpi"><span class="v">7,992 → 9</span><span>rows</span></div><span>·</span>
+              <div class="kpi"><span class="v">12 → 5</span><span>columns</span></div><span>·</span>
+              <div class="kpi"><span class="v">9</span><span>groups</span></div>
+            </div>
+            <div class="sec">Sample · all 9 groups</div>
+            <div class="tblwrap">
+              <table class="grid">
+                <thead><tr><th>channel</th><th>status</th><th>count</th><th>sum_total</th><th>avg_total</th></tr></thead>
+                <tbody>
+                  <tr><td>store</td><td>paid</td><td class="num">1,599</td><td class="num">1,328,748.30</td><td class="num">830.99</td></tr>
+                  <tr><td>partner</td><td>paid</td><td class="num">1,599</td><td class="num">1,329,281.98</td><td class="num">831.32</td></tr>
+                  <tr><td>web</td><td>refunded</td><td class="num">534</td><td class="num">444,420.52</td><td class="num">832.25</td></tr>
+                  <tr><td>store</td><td>pending</td><td class="num">533</td><td class="num">444,035.86</td><td class="num">833.09</td></tr>
+                  <tr><td>web</td><td>paid</td><td class="num">1,597</td><td class="num">1,327,796.80</td><td class="num">831.43</td></tr>
+                  <tr><td>partner</td><td>refunded</td><td class="num">533</td><td class="num">442,447.31</td><td class="num">830.11</td></tr>
+                  <tr><td>web</td><td>pending</td><td class="num">533</td><td class="num">442,644.52</td><td class="num">830.48</td></tr>
+                  <tr><td>store</td><td>refunded</td><td class="num">532</td><td class="num">441,957.80</td><td class="num">830.75</td></tr>
+                  <tr><td>partner</td><td>pending</td><td class="num">532</td><td class="num">442,892.79</td><td class="num">832.51</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="note">Group order follows first appearance in the input, not the alphabet — contract P5-001.</div>
+            <div class="proof" data-hook="AG.preview.summary">Hooks: AG.preview.summary · AG.preview.sample</div>
+          </div>
+          <div class="foot">
+            <button class="btn">Revert</button><span class="grow"></span>
+            <button class="btn" id="agBack">Back to config</button>
+            <button class="btn primary" id="agPreviewApply">Apply</button>
+          </div>
+        </section>
+
+        <!-- 3 · UNPIVOT CONFIGURE -->
+        <section class="panel" data-panel="un-config" role="tabpanel" aria-label="Unpivot configuration">
+          <div class="body">
+            <div class="banner warn" id="staleHint" role="status">
+              <span>▲</span><div class="t"><b>Upstream aggregate is stale.</b> Run to refresh results before relying on counts.</div>
+              <button id="hintDismiss" aria-label="Dismiss stale hint">Dismiss</button>
+            </div>
+            <button class="link" id="hintReopen" style="display:none;align-self:flex-start">Hints (1) · show</button>
+            <div class="banner info"><span>ⓘ</span><div><b>Unapplied changes</b> Preview them on the input, or Apply. Nothing has run.</div></div>
+
+            <div class="card" id="unCard">
+              <button class="ch" id="unCardToggle" aria-expanded="false" aria-controls="unCardBody">
+                <span class="ic">ⓘ</span><span>What Unpivot does · 40 sec</span><span class="meta">⌄</span>
+              </button>
+              <div class="cb" id="unCardBody">
+                <div class="lbl">What</div>
+                Turns selected columns into rows: one row per input row and selected column, with a name and a value column.
+                <div class="lbl">Why</div>
+                Makes wide monthly or per-metric columns filterable and chartable as one long table.
+                <div class="lbl">Before → after</div>
+                <div class="strip">9 rows × 5 columns → 18 rows × 5 columns</div>
+                <div class="lbl">Caution</div>
+                <span>Mixed column types fall back to text with a warning; NULL stays NULL and an empty string stays “”. Kept columns are repeated as identifiers.</span>
+                <div class="actions">
+                  <button class="btn small">Learn more</button>
+                  <button class="btn small" id="unCardDismiss">Dismiss</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="sec">Columns to rows</div>
+            <div class="input" style="color:var(--ds-text-tertiary)">⌕ Search columns</div>
+            <div class="rowline"><span class="name">2 of 5 selected</span><span class="grow"></span><button class="link">Select all</button><span class="tabs-note">·</span><button class="link">Clear</button></div>
+            <div class="list">
+              <div class="rowline"><span class="hnd">☑</span><span class="f">sum_total</span><span class="type">decimal</span></div>
+              <div class="rowline"><span class="hnd">☑</span><span class="f">avg_total</span><span class="type">decimal</span></div>
+              <div class="rowline" style="opacity:.6"><span class="hnd">☐</span><span class="f">count</span><span class="type">integer</span></div>
+              <div class="rowline" style="opacity:.6"><span class="hnd">☐</span><span class="f">channel</span><span class="type">string</span></div>
+              <div class="rowline" style="opacity:.6"><span class="hnd">☐</span><span class="f">status</span><span class="type">string</span></div>
+            </div>
+
+            <div class="sec">Kept columns</div>
+            <div class="chiprow"><span class="chip">channel</span><span class="chip">status</span><span class="chip">count</span></div>
+            <div class="note">These stay as identifiers. The engine keeps every column that is not selected.</div>
+
+            <div class="row2">
+              <div class="field"><span class="label">Name column</span><div class="input mono">metric</div></div>
+              <div class="field"><span class="label">Value column</span><div class="input mono">value</div></div>
+            </div>
+            <div class="note">Defaults are <span class="mono">name</span>/<span class="mono">value</span>; “metric” is this example's custom name.</div>
+
+            <div class="sec">Value type</div>
+            <div class="chiprow"><span class="chip">decimal — no mixed types</span></div>
+            <div class="note">NULL stays NULL. An empty string “” stays an empty string.</div>
+
+            <div class="kpis">
+              <div class="kpi"><span class="v">9 → 18</span><span>rows</span></div><span>·</span>
+              <div class="kpi"><span class="v">5 → 5</span><span>columns</span></div>
+            </div>
+            <div class="banner ok"><span>✓</span><div><b>Configuration valid</b> 3 kept + name + value = 5 output columns.</div></div>
+            <div class="proof" data-hook="UN.columns.list">Hooks: UN.columns.* · UN.kept · UN.name/value · UN.type · UN.footer.*</div>
+          </div>
+          <div class="foot">
+            <button class="btn" disabled>Revert</button><span class="grow"></span>
+            <button class="btn" id="unPreview">Preview changes</button>
+            <button class="btn primary" id="unApply">Apply</button>
+          </div>
+        </section>
+
+        <!-- 4 · UNPIVOT RESULT -->
+        <section class="panel" data-panel="un-result" role="tabpanel" aria-label="Unpivot result preview">
+          <div class="body">
+            <div class="banner ok"><span>✓</span><div><b>Run completed</b> 18 rows in 0.4 s. Result kept; nothing was overwritten.</div></div>
+            <div class="kpis">
+              <div class="kpi"><span class="v">9 → 18</span><span>rows</span></div><span>·</span>
+              <div class="kpi"><span class="v">5 → 5</span><span>columns</span></div>
+            </div>
+            <div class="sec">Sample · first 6 of 18</div>
+            <div class="tblwrap">
+              <table class="grid">
+                <thead><tr><th>channel</th><th>status</th><th>count</th><th>metric</th><th>value</th></tr></thead>
+                <tbody>
+                  <tr><td>store</td><td>paid</td><td class="num">1,599</td><td>sum_total</td><td class="num">1,328,748.30</td></tr>
+                  <tr><td>store</td><td>paid</td><td class="num">1,599</td><td>avg_total</td><td class="num">830.99</td></tr>
+                  <tr><td>partner</td><td>paid</td><td class="num">1,599</td><td>sum_total</td><td class="num">1,329,281.98</td></tr>
+                  <tr><td>partner</td><td>paid</td><td class="num">1,599</td><td>avg_total</td><td class="num">831.32</td></tr>
+                  <tr><td>web</td><td>refunded</td><td class="num">534</td><td>sum_total</td><td class="num">444,420.52</td></tr>
+                  <tr><td>web</td><td>refunded</td><td class="num">534</td><td>avg_total</td><td class="num">832.25</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="note"><b>NULL vs “” legend</b> — NULL renders as <span class="mono">NULL</span> (tertiary), an empty string renders as
+            <span class="mono">“”</span> (secondary). In this golden-path fixture every value is non-NULL; the distinction is shown by the wireframe states WF-12/WF-13, not invented here.</div>
+            <div class="proof" data-hook="UN.output.count">Hooks: UN.output.count · AG.diag.list</div>
+          </div>
+          <div class="foot">
+            <button class="btn">Export…</button><span class="grow"></span>
+            <button class="btn" id="unBack">Back to config</button>
+            <button class="btn" id="unRun">Run again</button>
+          </div>
+        </section>
+
+        <!-- DIAGNOSTICS (shared) -->
+        <section class="panel" data-panel="diagnostics" role="tabpanel" aria-label="Diagnostics">
+          <div class="body">
+            <div class="banner info"><span>ⓘ</span><div><b>Diagnostics</b> Detail is always available here, even when a hint is dismissed.</div></div>
+            <div class="sec">Aggregate</div>
+            <div class="list">
+              <div class="rowline"><span class="chip">info</span><span class="f">aggregate.emptyInput</span><span class="name">Input has no rows; the aggregate produced no groups.</span></div>
+            </div>
+            <div class="sec">Unpivot</div>
+            <div class="list">
+              <div class="rowline"><span class="chip warn">warning</span><span class="f">unpivot.mixedTypes</span><span class="name">integer + decimal → value stored as string</span></div>
+            </div>
+            <div class="note">Codes and severities come from the P5-001/P5-002 engine contracts; this prototype shows the expected placement only.</div>
+            <div class="proof">Hooks: AG.diag.list · UN.hint.showDetails</div>
+          </div>
+          <div class="foot"><span class="note">Read-only · no actions change the graph.</span></div>
+        </section>
+      </aside>
+    </div>
+  </div>
+
+  <footer class="doc-foot">
+    <span class="pill">PENDING FROZEN</span>
+    <span>Node colours/icons for Aggregate and Unpivot are proposals pending owner (Q1). UI remains locked until independent review and visual sign-off.</span>
+  </footer>
+</div>
+
+<script>
+(function(){
+  const html = document.documentElement;
+  const themeBtn = document.getElementById('themeBtn');
+  themeBtn.addEventListener('click', () => {
+    const dark = html.getAttribute('data-theme') === 'dark';
+    html.setAttribute('data-theme', dark ? 'light' : 'dark');
+    themeBtn.textContent = dark ? 'Dark theme' : 'Light theme';
+  });
+
+  const panels = Array.from(document.querySelectorAll('.panel'));
+  const navButtons = Array.from(document.querySelectorAll('.screen-nav button'));
+  const tabConfig = document.getElementById('tabConfig');
+  const tabPreview = document.getElementById('tabPreview');
+  const tabDiag = document.getElementById('tabDiag');
+  const inspTitle = document.getElementById('inspTitle');
+  const inspKind = document.getElementById('inspKind');
+  let current = 'ag-config';
+
+  function setTabs(which){
+    [tabConfig, tabPreview, tabDiag].forEach(t => {
+      const selected = t === which;
+      t.classList.toggle('sel', selected);
+      t.setAttribute('aria-selected', selected ? 'true' : 'false');
+    });
+  }
+
+  function show(panelId){
+    current = panelId;
+    panels.forEach(p => p.classList.toggle('active', p.dataset.panel === panelId));
+    navButtons.forEach(b => {
+      const on = b.dataset.screen === panelId;
+      b.classList.toggle('sel', on);
+      if (on) { b.setAttribute('aria-current', 'step'); } else { b.removeAttribute('aria-current'); }
+    });
+    const aggregate = panelId.startsWith('ag');
+    const isDiag = panelId === 'diagnostics';
+    inspTitle.textContent = isDiag ? 'Diagnostics' : (aggregate ? 'Aggregate' : 'Unpivot');
+    inspKind.textContent = isDiag
+      ? 'Runtime · read-only'
+      : (aggregate ? 'Reshape · aggregate · selected step' : 'Reshape · unpivot · selected step');
+    if (isDiag) setTabs(tabDiag); else if (panelId.endsWith('preview') || panelId.endsWith('result')) setTabs(tabPreview); else setTabs(tabConfig);
+
+    document.getElementById('nodeAgg').classList.toggle('sel', aggregate && !isDiag);
+    document.getElementById('nodeUn').classList.toggle('sel', !aggregate && !isDiag);
+    document.querySelectorAll('.side .item').forEach(i => i.classList.remove('sel'));
+    const outline = document.getElementById(aggregate ? 'outlineAgg' : 'outlineUn');
+    if (outline) outline.classList.add('sel');
+
+    // Golden path state: aggregate previewed/applied, unpivot previewed.
+    const aggApplied = ['un-config','un-result','diagnostics'].includes(panelId);
+    const aggPreviewed = panelId === 'ag-preview';
+    const unApplied = panelId === 'un-result';
+    document.getElementById('aggCardCounts').textContent = aggApplied ? '9 × 5' : (aggPreviewed ? '9 × 5' : '7,992 × 12');
+    const aggBadge = document.getElementById('aggCardBadge');
+    aggBadge.className = 'badge ' + (aggApplied ? 'warn' : (aggPreviewed ? 'ok' : ''));
+    aggBadge.innerHTML = '<span class="dot"></span>' + (aggApplied ? 'stale' : (aggPreviewed ? 'preview' : 'draft'));
+    document.getElementById('aggOutlineK').textContent = aggApplied ? 'stale' : (aggPreviewed ? 'preview' : 'draft');
+    const unBadge = document.getElementById('unCardBadge');
+    unBadge.className = 'badge ' + (unApplied ? 'ok' : '');
+    unBadge.innerHTML = '<span class="dot"></span>' + (unApplied ? 'ok' : 'draft');
+    document.getElementById('outCounts').textContent = unApplied ? '18 × 5' : '—';
+  }
+
+  navButtons.forEach(b => b.addEventListener('click', () => show(b.dataset.screen)));
+  tabConfig.addEventListener('click', () => show(current.startsWith('un') ? 'un-config' : 'ag-config'));
+  tabPreview.addEventListener('click', () => show(current.startsWith('un') ? 'un-result' : 'ag-preview'));
+  tabDiag.addEventListener('click', () => show('diagnostics'));
+
+  function wireCard(cardId, toggleId, dismissId, learnBtn){
+    const card = document.getElementById(cardId);
+    const toggle = document.getElementById(toggleId);
+    toggle.addEventListener('click', () => {
+      const open = card.classList.toggle('open');
+      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (learnBtn) learnBtn.classList.toggle('on', open);
+    });
+    document.getElementById(dismissId).addEventListener('click', () => {
+      card.classList.remove('open');
+      toggle.setAttribute('aria-expanded', 'false');
+      if (learnBtn) learnBtn.classList.remove('on');
+    });
+    return {
+      open(){ card.classList.add('open'); toggle.setAttribute('aria-expanded','true'); if (learnBtn) learnBtn.classList.add('on'); },
+      close(){ card.classList.remove('open'); toggle.setAttribute('aria-expanded','false'); if (learnBtn) learnBtn.classList.remove('on'); }
+    };
+  }
+
+  const learnBtn = document.getElementById('learnBtn');
+  const agCard = wireCard('conceptCard','cardToggle','cardDismiss', learnBtn);
+  const unCard = wireCard('unCard','unCardToggle','unCardDismiss', null);
+  learnBtn.addEventListener('click', () => {
+    const card = current.startsWith('un') ? unCard : agCard;
+    const open = document.getElementById('cardBody').offsetParent !== null
+      && (current.startsWith('un') ? document.getElementById('unCard') : document.getElementById('conceptCard')).classList.contains('open');
+    if (open) card.close(); else card.open();
+  });
+
+  const staleHint = document.getElementById('staleHint');
+  const hintReopen = document.getElementById('hintReopen');
+  document.getElementById('hintDismiss').addEventListener('click', () => {
+    staleHint.style.display = 'none'; hintReopen.style.display = 'inline-flex';
+  });
+  hintReopen.addEventListener('click', () => {
+    staleHint.style.display = 'flex'; hintReopen.style.display = 'none';
+  });
+
+  // Golden path transitions.
+  document.getElementById('agPreview').addEventListener('click', () => show('ag-preview'));
+  document.getElementById('agApply').addEventListener('click', () => show('un-config'));
+  document.getElementById('agBack').addEventListener('click', () => show('ag-config'));
+  document.getElementById('agPreviewApply').addEventListener('click', () => show('un-config'));
+  document.getElementById('unPreview').addEventListener('click', () => show('un-result'));
+  document.getElementById('unApply').addEventListener('click', () => show('un-result'));
+  document.getElementById('unBack').addEventListener('click', () => show('un-config'));
+  document.getElementById('unRun').addEventListener('click', () => show('un-result'));
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      agCard.close(); unCard.close();
+      document.querySelectorAll('.card').forEach(c => c.classList.remove('open'));
+    }
+  });
+
+  // Learner Mode off hides cards but keeps Learn available (flow.md §4.1 / Q6).
+  document.getElementById('learnerBtn').addEventListener('click', (e) => {
+    const btn = e.currentTarget;
+    const on = btn.getAttribute('aria-pressed') === 'true';
+    btn.setAttribute('aria-pressed', on ? 'false' : 'true');
+    btn.classList.toggle('on', !on);
+    if (on) { agCard.close(); unCard.close(); }
+  });
+
+  show('ag-config');
+})();
+</script>
+</body>
+</html>

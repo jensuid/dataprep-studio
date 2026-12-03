@@ -1,9 +1,10 @@
 # Handoff — mulai P5 di sesi baru
 
-> **Update 2026-12-03:** **TASK-P5-001 Aggregate engine DONE** (schema v3, verify
-> 384/384) — checklist §7 di bawah terpenuhi; bukti `docs/phase-5/p5-001-aggregate.md`,
-> status di `STATE.md`. Sesi coding berikutnya: **TASK-P5-002 Unpivot** (satu card);
-> UI aggregate/unpivot tetap menunggu P5-DESIGN FROZEN.
+> **Update 2026-12-03:** **TASK-P5-001 + TASK-P5-002 DONE** (aggregate + unpivot engine,
+> schema v4, verify **407/407**) — bukti `docs/phase-5/p5-001-aggregate.md` dan
+> `p5-002-unpivot.md`; status di `STATE.md`. **P5-DESIGN** artefak `docs/design/p5/`
+> siap review independen + owner sign-off (**BELUM FROZEN**). Berikutnya: review desain,
+> lalu P5-003 (learning domain) / P5-004-005 setelah FROZEN.
 
 > **Tanggal:** 2026-12-03 · **Baseline:** branch `main`, commit `a385a0d` (P5 breakdown) di atas
 > `31e1c20` (tag **`p4-gate`**). Working tree bersih.

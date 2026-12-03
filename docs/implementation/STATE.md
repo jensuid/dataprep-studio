@@ -71,9 +71,11 @@
 
 ## Sedang di Tengah
 
-**P5-001 + P5-002 selesai 2026-12-03 (masing-masing satu card, mode coding)** — aggregate + unpivot engine hijau **407/407**; tidak ada card coding IN-PROGRESS. **P5-DESIGN** spike (artefak `docs/design/p5/`) menunggu review independen §7 + owner visual sign-off sebelum FROZEN; card `[UI]` P5-004/005 tetap terkunci (C1). Rekomendasi: review desain di sesi berbeda, lalu **P5-003 Learning domain** (coding, tidak butuh FROZEN) paralel. **P4 CLOSED** (tag `p4-gate`, a11y 82/22, packaging PASS); P3 CLOSED (`p3-gate`).
+**P5-001 + P5-002 selesai 2026-12-03 (masing-masing satu card, mode coding)** — aggregate + unpivot engine hijau **407/407**; tidak ada card coding IN-PROGRESS. **P5-DESIGN** artefak `docs/design/p5/` **siap review** (README, 3 arah, flow+copy deck, `wireframes.html` 15 frame, `prototype.html` golden path 4 layar light/dark, state inventory, token mapping, prototype hooks, a11y, review checklist); **BELUM FROZEN** — menunggu review independen §7 + owner visual sign-off. Integrasi root: prototype dilengkapi setelah agent desain berhenti, angka kolom unpivot dikoreksi `5→5` (engine mempertahankan `count`), Q4/Q5/Q11 diselaraskan dengan kontrak P5-002. Card `[UI]` P5-004/005 tetap terkunci (C1). Rekomendasi: review desain di sesi berbeda, lalu **P5-003 Learning domain** (coding, tidak butuh FROZEN) paralel. **P4 CLOSED** (tag `p4-gate`, a11y 82/22, packaging PASS); P3 CLOSED (`p3-gate`).
 
 ## Keputusan Tertunda (DEC-BRIEF)
+
+**DEC-BRIEF-23 — MENUNGGU OWNER (P5-DESIGN).** Warna + SF Symbol node `aggregate` (slate `#4F6D8C`/`#8FB0CC`, `sum`) dan `unpivot` (plum `#9A4D8F`/`#C98BBF`, `rectangle.split.3x1`) adalah **proposal**; mapping 11 NodeKind FROZEN belum diubah. Q4 (tipe bentrok → string + warning `unpivot.mixedTypes`) dan Q5 (`name` = provenance, tanpa `_source`) sudah diimplementasikan P5-002 dan tinggal diratifikasi. Review independen §7 untuk spike belum dijalankan.
 
 **DEC-BRIEF-21 — DIRATIFIKASI OWNER 2026-12-03 (Opsi A).** Autosave **2,0 s** (drag hanya setelah gesture), undo depth **100**, recovery di `~/Library/Application Support/DataPrepStudio/Recovery/<projectID>.dataprep` + metadata, dibersihkan saat Save/New/Discard; semua terkonfigurasi. Acuan Spek §8.1–§8.2. Dicatat di `docs/plan/decision-log.md`.
 
@@ -186,5 +188,5 @@ r4 findings: 0 blocking/0 major/4 minor. N-19/N-20 dikoreksi; **N-21/N-22 ditutu
 
 ## Card Berikutnya
 
-1. **Review independen `P5-DESIGN`** (sesi/agent berbeda, §7) lalu owner visual sign-off → FROZEN; UI P5-004/005 baru boleh dibuka setelahnya (C1). Paralel: **TASK-P5-003 Learning domain** (coding, tidak menunggu FROZEN).
+1. **Review independen `P5-DESIGN`** (sesi/agent berbeda, §7; tulis `design-review-round1.md` terpisah, jangan edit artefak) lalu owner visual sign-off → FROZEN di `docs/design/FROZEN.md`; UI P5-004/005 baru boleh dibuka setelahnya (C1). Setelah FROZEN: **P5-004/P5-005**. Paralel sekarang: **TASK-P5-003 Learning domain** (coding, tidak menunggu FROZEN).
 2. **DEC-BRIEF-22** (JSON scope), sisa polish non-risiko, dan P6 (benchmark 1M) tetap backlog sampai owner memutuskan.
