@@ -1,10 +1,6 @@
 # Handoff — mulai P5 di sesi baru
 
-> **Update 2026-12-03:** **TASK-P5-001 + TASK-P5-002 DONE** (aggregate + unpivot engine,
-> schema v4, verify **407/407**) — bukti `docs/phase-5/p5-001-aggregate.md` dan
-> `p5-002-unpivot.md`; status di `STATE.md`. **P5-DESIGN** artefak `docs/design/p5/`
-> siap review independen + owner sign-off (**BELUM FROZEN**). Berikutnya: review desain,
-> lalu P5-003 (learning domain) / P5-004-005 setelah FROZEN.
+> **Update 2026-12-03 (akhir sesi):** **P5-001…P5-005 + P5-DESIGN FROZEN selesai** (verify 459/459). Urutan sisa P5 + prompt sesi ada di **`docs/handoff/P5-next.md`**: addendum desain P5-DESIGN-2 → P5-006 → P5-007 (schema v5) → P5-008 (DEC-BRIEF-22) → P5-GATE.
 
 > **Tanggal:** 2026-12-03 · **Baseline:** branch `main`, commit `a385a0d` (P5 breakdown) di atas
 > `31e1c20` (tag **`p4-gate`**). Working tree bersih.

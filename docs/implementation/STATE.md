@@ -74,7 +74,7 @@
 
 ## Sedang di Tengah
 
-**P5-001 + P5-002 + P5-003 + P5-004 + P5-005 selesai 2026-12-03 (masing-masing satu card, mode coding)** — aggregate + unpivot engine + learning domain + learning UI + reshape UI hijau **459/459**; tidak ada card coding IN-PROGRESS. **P5-004** menambah toolbar Learner Mode, header Learn, concept card in-flow (aggregate/unpivot/generic), quality hint dari engine nyata + chip `Hints (1)`, Learn-more sheet, **15 tes**, **18 PNG** `docs/phase-5/ui-evidence/learning/`, dan a11y **519 AX / 67 identified PASS**; bukti `docs/phase-5/p5-004-ui.md`. **P5-005** menambah inspector Aggregate/Unpivot, Add Step Reshape, 25 PNG evidence (`docs/phase-5/ui-evidence/`), a11y lama 215/52, dan 10 tes; bukti `docs/phase-5/p5-005-ui.md`. **P5-DESIGN FROZEN 2026-12-03 (owner sign-off).** Kontrak terkunci di `docs/design/FROZEN.md` §P5; **Q1 warna/ikon node = netral sementara** (`tokens.md` tidak diubah). **Tidak ada card IN-PROGRESS**; P5-006/007/008 tetap tertutup sampai owner membuka. **P4 CLOSED** (tag `p4-gate`, a11y 82/22, packaging PASS); P3 CLOSED (`p3-gate`).
+**P5-001 + P5-002 + P5-003 + P5-004 + P5-005 selesai 2026-12-03 (masing-masing satu card, mode coding)** — aggregate + unpivot engine + learning domain + learning UI + reshape UI hijau **459/459**; tidak ada card coding IN-PROGRESS. **P5-004** menambah toolbar Learner Mode, header Learn, concept card in-flow (aggregate/unpivot/generic), quality hint dari engine nyata + chip `Hints (1)`, Learn-more sheet, **15 tes**, **18 PNG** `docs/phase-5/ui-evidence/learning/`, dan a11y **519 AX / 67 identified PASS**; bukti `docs/phase-5/p5-004-ui.md`. **P5-005** menambah inspector Aggregate/Unpivot, Add Step Reshape, 25 PNG evidence (`docs/phase-5/ui-evidence/`), a11y lama 215/52, dan 10 tes; bukti `docs/phase-5/p5-005-ui.md`. **P5-DESIGN FROZEN 2026-12-03 (owner sign-off).** Kontrak terkunci di `docs/design/FROZEN.md` §P5; **Q1 warna/ikon node = netral sementara** (`tokens.md` tidak diubah). **Tidak ada card IN-PROGRESS**; P5-006/007/008 menunggu sesi baru; `TASK-P5-DESIGN-2` addendum (owner-requested) untuk UI challenge/join selector. **P4 CLOSED** (tag `p4-gate`, a11y 82/22, packaging PASS); P3 CLOSED (`p3-gate`).
 
 ## Keputusan Tertunda (DEC-BRIEF)
 
@@ -201,5 +201,5 @@ r4 findings: 0 blocking/0 major/4 minor. N-19/N-20 dikoreksi; **N-21/N-22 ditutu
 
 ## Card Berikutnya
 
-1. **Tidak ada card dibuka.** P5-004 dan P5-005 DONE; **TASK-P5-006/007/008** tetap non-goal sampai owner membuka card-nya (dan DEC-BRIEF-22 untuk JSON).
-2. **DEC-BRIEF-22** (JSON scope), sisa polish non-risiko, dan P6 (benchmark 1M) tetap backlog sampai owner memutuskan. Root review + verify + commit untuk P5-004.
+1. **Urutan sesi konkret ada di `docs/handoff/P5-next.md`.** Sesi berikutnya: **`TASK-P5-DESIGN-2` addendum FROZEN** (panel Guided Challenges P5-006 + selector Right/Full join P5-007) di sesi desain; lalu review independen + owner sign-off; setelah FROZEN baru **P5-006** dan **P5-007** (schema v5) di sesi coding terpisah. **P5-008** menunggu DEC-BRIEF-22; **P5-GATE** terakhir.
+2. **DEC-BRIEF-22** (JSON scope), sisa polish non-risiko, dan P6 (benchmark 1M) tetap backlog sampai owner memutuskan.
