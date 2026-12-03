@@ -80,11 +80,13 @@ panel keluar ke kontrol berikutnya di window.
 Sama; hints pindah ke baris full-width di bawah expected outcome; tab order tetap
 header → objective → expected → check → hints.
 
-### 2.5 Reset confirmation
+### 2.5 Reset / Start confirmation
 
-Native alert: fokus awal pada `Cancel` (safe default), Tab ke `Reset challenge`, `Esc` =
-Cancel. Setelah Cancel, fokus kembali ke tombol `Reset`; setelah Reset, fokus kembali ke header
-panel (bukan ke canvas).
+Native alert (implementasi) / mock `role=alertdialog` (prototipe): fokus awal pada `Cancel`
+(safe default), Tab ke aksi destruktif/utama, `Esc` = Cancel. Setelah Cancel, fokus kembali ke
+tombol `Reset`/`Start`; setelah konfirmasi, fokus kembali ke header panel (bukan ke canvas).
+Dialog Start memakai copy `Replace the current flow?`; tanpa konfirmasi ini Start tidak dijalankan
+saat flow berisi konten.
 
 ### 2.6 Collapsed
 
@@ -112,7 +114,7 @@ panel (bukan ke canvas).
 | Active | `⌘Return` | **Tidak dipakai** — `⌘Return` tetap Apply FROZEN; jangan bentrok |
 | Check running | `Esc` | **Tidak** membatalkan check (hindari cancel tak sengaja); `Cancel check` harus diklik/Enter |
 | Hints | `Enter` pada `Show hint n` | Tampilkan hint berikutnya; fokus tetap di tombol yang sama (atau pindah ke teks hint) |
-| Reset alert | `Esc` | Cancel |
+| Reset/Start alert | `Esc` | Cancel |
 | Join selector | `←` `→` | Pindah opsi (native segmented); `Home`/`End` ke ujung |
 | Join selector | `Space`/`Enter` | Pilih opsi |
 | Join footer | `⌘Return` | Apply (FROZEN, bila enabled) |
@@ -140,6 +142,7 @@ Enter/Space. `⌘⇧G` dipilih karena tidak bentrok dengan shortcut P4/P5 (`⌘�
 | Hints | `Hints, 1 of 3 shown` |
 | Change | `Change challenge`; hint `Choose another challenge; current progress is cleared` |
 | Reset | `Reset challenge Clean the retail orders` |
+| Start dialog | `Replace the current flow?`; message lengkap; `Cancel`/`Start challenge` |
 | Progress | `Challenge 1 of 3` (mono, dibacakan) |
 
 ### 4.2 Objective & expected
@@ -209,7 +212,8 @@ Enter/Space. `⌘⇧G` dipilih karena tidak bentrok dengan shortcut P4/P5 (`⌘�
 |---|---|---|---|
 | Panel dibuka (empty) | `Guided challenges opened. 3 challenges available.` | polite | sekali |
 | Panel dibuka (aktif) | `Guided challenges opened. Challenge 1 of 3. Passed.` | polite | sekali |
-| Start | `Starting challenge Clean the retail orders. Loading dirty.csv.` | polite | sekali |
+| Start dialog | `Replace the current flow?` + message | polite | sekali |
+| Start confirmed | `Starting challenge Clean the retail orders. Loading dirty.csv.` | polite | sekali |
 | Load selesai | `Challenge ready. 20,000 rows loaded.` | polite | sekali |
 | Load gagal | `Couldn't load the starting dataset.` | assertive | sekali |
 | Check mulai | `Checking your result.` | polite | sekali |

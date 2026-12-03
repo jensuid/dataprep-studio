@@ -162,18 +162,28 @@ Check row copy:
 | Helper | `Hints are progressive and stay available after a failed check.` |
 | Dismiss? | **Tidak ada** dismiss per hint; panel collapse/close menyimpan hints. `Reset` menghapus hints. |
 
-### 3.7 Reset confirmation
+### 3.7 Start confirmation
 
-Native alert (user-invoked, bukan overlay panel):
+Native alert (implementasi; prototipe memakai mock `role=alertdialog`), user-invoked hanya bila flow berisi konten:
+
+- Title: `Replace the current flow?`
+- Message: `Starting “Clean the retail orders” loads its starting dataset and replaces the current flow. The previous flow stays in undo history.`
+- Buttons: `Cancel` (default) · `Start challenge`
+- Setelah konfirmasi: announcement `Starting challenge Clean the retail orders. Loading dirty.csv.`
+- Tidak ada Start tanpa langkah ini bila flow berisi konten; bila flow kosong, Start boleh langsung (copy tetap menyebut konsekuensi).
+
+### 3.8 Reset confirmation
+
+Native alert (implementasi; prototipe memakai mock `role=alertdialog`); user-invoked, bukan overlay panel:
 
 - Title: `Reset this challenge?`
 - Message: `This restores the starting dataset and clears your hints and check result. Your current flow can be undone with ⌘Z.`
 - Buttons: `Reset challenge` (destructive) · `Cancel`
 - Setelah reset: announcement `Challenge reset. The starting dataset is loaded.`
 
-### 3.8 Challenge finish
+### 3.9 Challenge finish
 
-- C1 `Next challenge`: loading C2. C2 `Next challenge` **disabled** selama dataset C3 pending (tooltip `Challenge 3 needs a 12×14 fixture (Q-C1).`); setelah Q-C1 diputuskan, aktif.
+- C1 `Next challenge`: konfirmasi yang sama dengan Start (mengganti flow), lalu loading C2. C2 `Next challenge` **disabled** selama dataset C3 pending (tooltip `Challenge 3 needs a 12×14 fixture (Q-C1).`); setelah Q-C1 diputuskan, aktif.
 - C3 `Finish`: panel tertutup; announcement `Challenge finished. Your flow is unchanged.`
 - Tidak ada skor total, badge, atau progress yang diklaim tersimpan.
 
@@ -240,7 +250,8 @@ Addendum **tidak** mengubah string di tabel ini.
 | Event | Announcement | Politeness |
 |---|---|---|
 | Panel dibuka | `Guided challenges opened. 3 challenges available.` / `Challenge in progress: Clean the retail orders.` | polite |
-| Start | `Starting challenge Clean the retail orders. Loading dirty.csv.` | polite |
+| Start (dialog) | `Replace the current flow? Starting Clean the retail orders replaces the current flow; it stays in undo history.` | polite |
+| Start (confirmed) | `Starting challenge Clean the retail orders. Loading dirty.csv.` | polite |
 | Load selesai | `Challenge ready. 20,000 rows loaded.` | polite |
 | Load gagal | `Couldn't load the starting dataset.` | assertive |
 | Check mulai | `Checking your result.` | polite |

@@ -296,6 +296,8 @@ Tiga baris ringkas (bukan kartu besar) agar 1280 dan 1100 tetap muat:
 Helper empty state:
 `Challenges are optional. Starting one replaces the current flow after confirmation; the previous flow stays in undo history.`
 
+`Start`/`Next challenge` membuka dialog `Replace the current flow?` (Cancel default) bila flow berisi konten; lihat `flow-copy.md` §3.7. Tanpa dialog, copy dan perilaku tidak boleh berbeda.
+
 Baris 3 menampilkan chip kecil `Dataset pending` (warning-text, bukan error) + tooltip
 `Needs a 12×14 fixture; see Q-C1`. Jika owner memilih re-scope, baris ini diganti.
 

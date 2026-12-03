@@ -48,12 +48,13 @@ Frame
 | GC-10 | GC-B | Result changed | result node berubah saat check / setelah pass | status `Check again` (warning); `Result changed during the check. Check again.`; hasil lama dibuang; check list tidak diklaim | Check again | epoch mismatch | **CROP-GC16** |
 | GC-11 | GC-B | Hints progressive | `Show hint n of 3` | hint 1..n terlihat in-flow; tombol berikutnya; `All hints shown.`; tidak ada timer; tidak auto-dismiss | Show next / reset | challenge hint state (session) | **GC-08 frame** |
 | GC-12 | GC-H | Collapsed | `Collapse` | header 32 px: flag, `Guided challenges · Clean the retail orders`, status chip, `Hints (n of 3)`, `Change`, expand, close; body hilang; canvas kembali tinggi | Expand / close / change | panel collapsed flag | **GC-10 frame** |
-| GC-13 | GC + dialog | Reset confirmation | `Reset` | native alert `Reset this challenge?` + message + `Reset challenge` / `Cancel`; user-invoked; tidak ada trap di luar alert | Reset / Cancel | reset command | **GC-09 frame** |
+| GC-13 | GC + dialog | Reset confirmation | `Reset` | native/mock alert `Reset this challenge?` + message + `Reset challenge` / `Cancel`; user-invoked; tidak ada trap di luar alert | Reset / Cancel | reset command | **GC-09 frame** |
 | GC-14 | GC-B | Challenge 2 active (join) | Start C2 | Objective/expected C2; dataset `orders_400 + customers`; target `Join customers`; canvas 2 input + join; panel tetap sama strukturnya | Check / hints / reset | challenge C2 | **GC-13 frame** |
 | GC-15 | GC-B | Challenge 3 active (unpivot+aggregate) | Start C3 | Objective/expected C3; dataset pending chip; target `Aggregate by month`; node Unpivot/Aggregate netral Q1 | Check / hints / reset | challenge C3 | **GC-14 frame** |
 | GC-16 | Layout | 1100×700 | window minimum | panel body 2 kolom + hints full-width; tinggi ≤40%; body scroll; header actions utuh; inspector footer tetap terlihat; toolbar tidak berubah | collapse/scroll | layout §3.1 | **GC-11 frame** |
 | GC-17 | Layout | Dark | appearance | semua token dark; chip/check/hint kontras sesuai token; dataset pending chip `warning-text`; tidak ada hard-code | toggle | FROZEN #4 | **GC-12 frame** |
 | GC-18 | A11y | Keyboard-only | Tab/arrow/Enter | focus order header (Hints → Change → Reset → Collapse → Close) → objective → expected → checks → Check → hints; focus ring 2 px; no focus trap; `Esc` menutup panel saat fokus di dalam; `⌘⇧G` toggle | semua aksi | `a11y-keyboard.md` | **prototype + CROP-GC18** |
+| GC-19 | GC + dialog | Start confirmation | `Start`/`Next challenge` saat flow berisi konten | native/mock alert `Replace the current flow?` + message + `Cancel` (default) / `Start challenge`; flow lama tetap di undo history | Start / Cancel | Start command | **CROP-GC19** |
 
 **Catatan GC-01:** panel tertutup bukan state “kosong”; entry flag tetap ada. Jika challenge
 aktif dan panel ditutup, flag menampilkan badge status; `⌘⇧G` membuka state terakhir
@@ -166,6 +167,7 @@ Join
 | GC-16 1100×700 | GC-11 frame | J-16 schema v5 | catatan (bukan frame) |
 | GC-17 dark | GC-12 frame | — | — |
 | GC-18 keyboard | prototype + CROP-GC18 | — | — |
+| GC-19 start confirmation | CROP-GC19 | — | — |
 
 **Tidak ada state tanpa bukti.** State FROZEN yang tidak berubah dirujuk eksplisit, bukan
 digambar ulang agar reviewer bisa melihat “tidak ada perubahan” dari diff.

@@ -34,11 +34,11 @@ html[data-theme="dark"]{
 }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-body{margin:0;padding:24px 24px 56px;background:var(--ds-background);color:var(--ds-text-primary);
+body{margin:0;padding:24px 0 56px;background:var(--ds-background);color:var(--ds-text-primary);
   font-family:var(--font);font-size:13px;line-height:1.35;-webkit-font-smoothing:antialiased}
 .wrap{max-width:1360px;margin:0 auto}
 .mono{font-family:var(--mono);font-size:12px}
-.doc-head{display:flex;gap:16px;align-items:flex-start;border-bottom:1px solid var(--ds-border);padding-bottom:14px}
+.doc-head{display:flex;gap:16px;align-items:flex-start;border-bottom:1px solid var(--ds-border);padding:0 24px 14px}
 .doc-head h1{font-size:20px;margin:0 0 4px;letter-spacing:-.01em}
 .doc-head p{margin:0;color:var(--ds-text-secondary);max-width:860px}
 .meta{margin-top:6px;font-size:11px;color:var(--ds-text-secondary)}
@@ -56,12 +56,12 @@ body{margin:0;padding:24px 24px 56px;background:var(--ds-background);color:var(-
 .controls label{font-size:11px;color:var(--ds-text-secondary);display:flex;gap:4px;align-items:center}
 select{font:inherit;font-size:11px;height:24px;border:1px solid var(--ds-border);border-radius:var(--r-control);
   background:var(--ds-surface);color:var(--ds-text-primary)}
-.view-nav{display:flex;gap:6px;margin:12px 0 10px;flex-wrap:wrap;align-items:center}
+.view-nav{display:flex;gap:6px;margin:12px 0 10px;flex-wrap:wrap;align-items:center;padding:0 24px}
 .view-nav button.sel{background:var(--ds-accent-muted);border-color:var(--ds-accent);color:var(--ds-accent-text);font-weight:600}
 .hint-doc{font-size:11px;color:var(--ds-text-secondary)}
 
 /* app shell */
-.app{width:1280px;height:820px;display:flex;flex-direction:column;background:var(--ds-background);
+.app{width:1280px;height:820px;margin:0 auto;display:flex;flex-direction:column;background:var(--ds-background);
   border:1px solid var(--ds-border);border-radius:var(--r-panel);overflow:hidden;box-shadow:var(--shadow);position:relative}
 .app.min{width:1100px;height:700px}
 .tb{height:var(--toolbar-h);flex:none;display:flex;align-items:center;gap:7px;padding:0 10px;
@@ -171,7 +171,8 @@ select{font:inherit;font-size:11px;height:24px;border:1px solid var(--ds-border)
 .seg4 button.on{background:var(--ds-accent-muted);color:var(--ds-accent-text);font-weight:600}
 .keypair{display:flex;align-items:center;gap:4px;padding:4px 6px;border:1px solid var(--ds-border);
   border-radius:var(--r-control);font-family:var(--mono);font-size:12px;margin-bottom:6px;background:var(--ds-surface)}
-.keypair .eq{color:var(--ds-text-secondary)}
+.keypair .eq,.keypair .kx{color:var(--ds-text-secondary)}
+.addkey{display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--ds-accent-text);margin:-2px 0 6px}
 .hintline{font-size:11px;color:var(--ds-text-secondary);border-left:2px solid var(--ds-border);padding-left:6px;margin:6px 0}
 .hintline b{color:var(--ds-text-primary)}
 .jstats{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:6px 0}
@@ -249,7 +250,7 @@ select{font:inherit;font-size:11px;height:24px;border:1px solid var(--ds-border)
 .dialog p{margin:0 0 10px;font-size:11px;color:var(--ds-text-secondary)}
 .dialog .da{display:flex;justify-content:flex-end;gap:6px}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-.doc-foot{margin-top:14px;font-size:11px;color:var(--ds-text-secondary);display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.doc-foot{margin-top:14px;font-size:11px;color:var(--ds-text-secondary);display:flex;gap:12px;flex-wrap:wrap;align-items:center;padding:0 24px}
 </style>
 </head>
 <body>
@@ -329,6 +330,7 @@ select{font:inherit;font-size:11px;height:24px;border:1px solid var(--ds-border)
 <div class="sr-only" id="announce" role="status" aria-live="polite" aria-atomic="true"></div>
 
 <div id="resetDialog" hidden></div>
+<div id="startDialog" hidden></div>
 
 <script>
 (function(){
@@ -584,7 +586,19 @@ select{font:inherit;font-size:11px;height:24px;border:1px solid var(--ds-border)
     announce(state.active?`Guided challenges opened. Challenge ${state.active.num} of 3.`:'Guided challenges opened. 3 challenges available.');
   }
   function closePanel(){ state.open=false; state.collapsed=false; renderChallenges(); state.focus='#chFlag'; renderChallenges(); announce('Guided challenges closed.'); }
-  function startChallenge(id){
+  function requestStart(id){
+    if(state.phase==='loading'||state.phase==='running') return;
+    state.pendingStart=id;
+    const ch=CH[id];
+    const d=$('#startDialog'); d.hidden=false;
+    d.innerHTML=`<div class="dialog-wrap"><div class="dialog" role="alertdialog" aria-label="Replace the current flow?">
+      <h4>Replace the current flow?</h4><p>Starting “${esc(ch.title)}” loads its starting dataset and replaces the current flow. The previous flow stays in undo history.</p>
+      <div class="da"><button class="btn small" data-action="cancel-start">Cancel</button><button class="btn small primary" data-action="confirm-start">Start challenge</button></div></div></div>`;
+    const el=$('#startDialog [data-action="cancel-start"]'); if(el) el.focus();
+  }
+  function closeStart(){ $('#startDialog').hidden=true; $('#startDialog').innerHTML=''; }
+  function confirmStart(){ const id=state.pendingStart; state.pendingStart=null; closeStart(); if(id) startChallengeNow(id); }
+  function startChallengeNow(id){
     if(state.timer) clearTimeout(state.timer);
     state.active=CH[id]; state.phase='loading'; state.hints=0; state.lastResult=null; state.open=true; state.collapsed=false;
     renderChallenges(); announce(`Starting challenge ${state.active.title}. ${state.active.loading}`);
@@ -597,7 +611,7 @@ select{font:inherit;font-size:11px;height:24px;border:1px solid var(--ds-border)
   }
   function cancelLoad(){ if(state.timer) clearTimeout(state.timer); state.active=null; state.phase='empty'; state.hints=0; renderChallenges(); announce('Loading cancelled. No flow was changed.'); }
   function checkResult(){
-    if(!state.active || !['ready','fail','cancelled','changed'].includes(state.phase)) return;
+    if(!state.active || !['ready','passed','fail','cancelled','changed'].includes(state.phase)) return;
     state.phase='running'; renderChallenges(); announce('Checking your result.');
     state.timer=setTimeout(()=>{
       if(state.phase!=='running') return;
@@ -619,14 +633,14 @@ select{font:inherit;font-size:11px;height:24px;border:1px solid var(--ds-border)
   }
   function closeReset(){ $('#resetDialog').hidden=true; $('#resetDialog').innerHTML=''; }
   function confirmReset(){ closeReset(); if(!state.active) return; state.phase='ready'; state.hints=0; state.lastResult=null; renderChallenges(); state.focus='[data-action="reset"]'; renderChallenges(); announce('Challenge reset. The starting dataset is loaded.'); }
-  function nextChallenge(){ if(!state.active) return; if(state.active.num===2){ announce('Challenge 3 needs a 12×14 fixture (Q-C1); not available in this prototype.'); return; } if(state.active.num===3){ state.open=false; renderChallenges(); state.focus='#chFlag'; renderChallenges(); announce('Challenge finished. Your flow is unchanged.'); return; } startChallenge(state.active.num===1?'c2':'c3'); }
+  function nextChallenge(){ if(!state.active) return; if(state.active.num===2){ announce('Challenge 3 needs a 12×14 fixture (Q-C1); not available in this prototype.'); return; } if(state.active.num===3){ state.open=false; renderChallenges(); state.focus='#chFlag'; renderChallenges(); announce('Challenge finished. Your flow is unchanged.'); return; } requestStart(state.active.num===1?'c2':'c3'); }
   function chooseAnother(){ state.active=null; state.phase='empty'; state.hints=0; renderChallenges(); announce('Choose another challenge.'); }
 
   $('#challengeApp').addEventListener('click',(e)=>{
     const f=e.target.closest('#chFlag'); if(f){ state.open?closePanel():openPanel(); return; }
     const b=e.target.closest('[data-action]'); if(!b) return;
     const a=b.dataset.action;
-    if(a==='start') startChallenge(b.dataset.ch);
+    if(a==='start') requestStart(b.dataset.ch);
     else if(a==='cancel-load') cancelLoad();
     else if(a==='check') checkResult();
     else if(a==='cancel-check') cancelCheck();
@@ -636,7 +650,7 @@ select{font:inherit;font-size:11px;height:24px;border:1px solid var(--ds-border)
     else if(a==='collapse'){ state.collapsed=true; renderChallenges(); state.focus='[data-action="expand"]'; renderChallenges(); }
     else if(a==='expand'){ state.collapsed=false; renderChallenges(); }
     else if(a==='close') closePanel();
-    else if(a==='retry') startChallenge(state.active.id);
+    else if(a==='retry') startChallengeNow(state.active.id);
     else if(a==='choose') chooseAnother();
     else if(a==='next') nextChallenge();
   });
@@ -644,6 +658,11 @@ select{font:inherit;font-size:11px;height:24px;border:1px solid var(--ds-border)
     const b=e.target.closest('[data-action]'); if(!b) return;
     if(b.dataset.action==='cancel-reset') closeReset();
     if(b.dataset.action==='confirm-reset') confirmReset();
+  });
+  $('#startDialog').addEventListener('click',(e)=>{
+    const b=e.target.closest('[data-action]'); if(!b) return;
+    if(b.dataset.action==='cancel-start') closeStart();
+    if(b.dataset.action==='confirm-start') confirmStart();
   });
 
   // ----- Join view -----
@@ -675,7 +694,7 @@ select{font:inherit;font-size:11px;height:24px;border:1px solid var(--ds-border)
   }
   function joinWarning(){
     if(!joinState.many) return '';
-    return `<div class="banner warn"><span>!</span><div><b>Many-to-many warning · example state</b>At least one key matches multiple rows on both sides; output can expand beyond both inputs.${joinState.kind==='right'||joinState.kind==='full'?' Applies to right and full joins too.':''}</div></div>`;
+    return `<div class="banner warn"><span>!</span><div><b>Many-to-many warning · example state</b>At least one key matches multiple rows on both sides; output can expand beyond both inputs.${joinState.kind==='right'||joinState.kind==='full'?' Applies to right and full joins too.':''}<span class="note">C2 fixture: 0 / 0 duplicate groups — example only.</span></div></div>`;
   }
   function joinFormula(kind){
     if(kind==='right') return `<div class="help">Output = matched pairs + unmatched right. Duplicate keys can make matched pairs exceed matched right rows.</div>`;
@@ -713,12 +732,15 @@ select{font:inherit;font-size:11px;height:24px;border:1px solid var(--ds-border)
         <div class="icard" style="border-color:color-mix(in srgb,var(--ds-accent) 45%,transparent)"><div class="pl">Input 2 · right</div><div class="nm">customers.csv</div><div class="mt">180 × 8</div><div class="st"><span class="chip ok">succeeded</span></div></div></div>
         <div class="label">Join type</div>
         <div class="seg4" role="group" aria-label="Join type">${['inner','left','right','full'].map(k=>`<button type="button" class="${k===kind?'on':''}" aria-pressed="${k===kind}" data-kind="${k}">${JD[k].label}</button>`).join('')}</div>
+        <div class="label">Key pairs</div>
+        <div class="keypair"><span>order.customer_id</span><span class="eq">=</span><span>customers.customer_id</span><span class="kx">×</span></div>
+        <div class="addkey">+ Add key pair</div>
         ${joinHelper(kind)}
         <div class="sec">Diagnostics</div>${joinStats(kind)}${joinWarning()}${joinFormula(kind)}
         <label class="note" style="display:flex;gap:5px;align-items:center"><input type="checkbox" data-join="many" ${joinState.many?'checked':''}> Prototype only · duplicate keys example</label>
-        <div class="hintline">${kind==='right'||kind==='full'?'NULL keys never match. A NULL key row is kept as unmatched on its side.':'NULL keys never match. Rows with a NULL key count as unmatched on both sides.'}</div>
+        <div class="hintline"><b>NULL keys never match.</b> ${kind==='right'||kind==='full'?'A NULL key row is kept as unmatched on its side.':'Rows with a NULL key count as unmatched on both sides.'}</div>
       </div>
-      <div class="foot"><button class="btn small" data-join="preview">Preview join</button><span class="grow"></span><button class="btn small" data-join="apply">Apply</button><button class="btn small primary" data-join="run">▶ Run</button></div>`;
+      <div class="foot"><button class="btn small" data-join="preview">Preview join</button><span class="grow"></span><button class="btn small primary" data-join="run">▶ Run</button><button class="btn small" data-join="apply">Apply</button></div>`;
   }
   $('#joinApp').addEventListener('click',(e)=>{
     const k=e.target.closest('[data-kind]');
@@ -741,6 +763,7 @@ select{font:inherit;font-size:11px;height:24px;border:1px solid var(--ds-border)
   });
   $('#joinApp').addEventListener('keydown',(e)=>{
     if(!['ArrowLeft','ArrowRight'].includes(e.key)) return;
+    if(!e.target.closest('.seg4')) return;
     const order=['inner','left','right','full']; let i=order.indexOf(joinState.kind);
     i=(i+(e.key==='ArrowRight'?1:-1)+4)%4; e.preventDefault();
     joinState.kind=order[i]; joinState.dirty=true; renderJoin();
@@ -763,7 +786,7 @@ select{font:inherit;font-size:11px;height:24px;border:1px solid var(--ds-border)
     if(state.timer) clearTimeout(state.timer);
     Object.assign(state,{open:false,active:null,phase:'empty',hints:0,collapsed:false,lastResult:null});
     joinState.kind='inner'; joinState.dirty=false; joinState.status='idle'; joinState.many=false;
-    closeReset(); renderChallenges(); renderJoin();
+    closeReset(); closeStart(); state.pendingStart=null; renderChallenges(); renderJoin();
     announce('Prototype reset.');
   });
   $$('.view-nav [data-view]').forEach(b=>b.addEventListener('click',()=>{
@@ -775,6 +798,7 @@ select{font:inherit;font-size:11px;height:24px;border:1px solid var(--ds-border)
   document.addEventListener('keydown',(e)=>{
     if((e.metaKey||e.ctrlKey)&&e.shiftKey&&e.key.toLowerCase()==='g'){ e.preventDefault(); state.open?closePanel():openPanel(); return; }
     if(e.key!=='Escape') return;
+    if(!$('#startDialog').hidden){ closeStart(); return; }
     if(!$('#resetDialog').hidden){ closeReset(); state.focus='[data-action="reset"]'; renderChallenges(); return; }
     if(state.open && $('#chTray').contains(document.activeElement)){ closePanel(); }
   });

@@ -77,7 +77,9 @@ Aturan yang **tidak berubah** untuk semua kind:
 - Duplicate key membentuk **groups** per sisi; many-to-many warning hanya bila group >1 di kedua
   sisi (FROZEN W6).
 - Collision naming: key kanan yang namanya sama dengan kolom kiri **dibuang**; kolom kanan lain
-  yang bertabrakan mendapat suffix `_right`; key pair mengikuti urutan yang dipilih.
+  yang bertabrakan mendapat suffix `_right`; key pair mengikuti urutan yang dipilih. Contoh
+  visual `_right` tidak ada di fixture C2 (hanya collision key yang dibuang); bukti visual
+  collision non-key wajib di P5-007/engine tests, bukan diklaim oleh addendum (R1-08).
 - Tipe key harus kompatibel; mismatch = error validasi, bukan cast diam-diam.
 - Output order deterministik: matched pairs mengikuti urutan baris kiri; baris right-only
   ditambahkan setelahnya mengikuti urutan baris kanan (proposal P5-007 — lihat Q-C5).

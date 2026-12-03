@@ -47,7 +47,7 @@ Addendum ini kecil dan **tidak mendesain ulang** shell P4/P5:
 | `flow-copy.md` | Lifecycle challenge + join, copy deck English, announcement | Review |
 | `wireframes.html` | Frame full 1280×820 + 1100×700 + crop: GC-01…GC-14, J-01…J-08; light/dark | Review |
 | `prototype.html` | Prototype interaktif: challenge empty/loading/ready/running/pass/fail/cancelled/reset/hints; join selector 4 kind; theme + 1280/1100 | Review |
-| `state-inventory.md` | Matriks state GC-01…GC-18 + J-01…J-16, trigger, aksi, source kontrak, traceability ke bukti | Review |
+| `state-inventory.md` | Matriks state GC-01…GC-19 + J-01…J-16, trigger, aksi, source kontrak, traceability ke bukti | Review |
 | `a11y-keyboard.md` | Focus order, key map, label/value, announcement, target, kontras yang diukur ulang | Review |
 | `review-checklist.md` | Keputusan G/J, rubrik reviewer independen §7, bukti yang wajib saat `[UI]` | Review |
 
@@ -73,11 +73,11 @@ Addendum ini kecil dan **tidak mendesain ulang** shell P4/P5:
 |---|---|---|
 | G1 | Panel challenges = **tray bawah in-flow** yang menutup/membuka, bukan overlay/modal; tinggi tertutup 32 px, expanded maks. 40% tinggi window dengan scroll internal | FROZEN P5-D4 (in-flow, bukan modal); 1100×700 |
 | G2 | Entry: ikon bendera 24×24 di header **Flow Outline** + menu bar `Learn ▸ Guided challenges…` (`⌘⇧G`); toolbar tidak berubah | Toolbar 1100×700 sudah penuh (FROZEN N-14); entry tetap ada saat sidebar collapse lewat menu/shortcut |
-| G3 | Satu challenge aktif per sesi; `Start`/`Reset` mengganti flow **sebagai satu langkah undo**, dengan konfirmasi bila flow berisi konten | Tidak ada data-loss diam-diam; P4 undo tersedia |
+| G3 | Satu challenge aktif per sesi; `Start`/`Reset` mengganti flow **sebagai satu langkah undo**, dengan dialog konfirmasi **`Replace the current flow?`** (CROP-GC19) bila flow berisi konten | Tidak ada data-loss diam-diam; P4 undo tersedia |
 | G4 | Validator menilai **hasil (ExecutionTable + column specs)**, bukan urutan node/klik; target = node non-input terpilih yang punya hasil selesai, fallback ke satu-satunya terminal node | Spek §7.3 “output correctness, not merely whether a user clicked…” |
 | G5 | Check memakai **snapshot epoch**; bila hasil berubah saat check berjalan, hasil check dibuang dan state menjadi `Result changed — check again`, bukan pass/fail palsu | Menghindari klaim correctness pada hasil yang sudah berganti |
 | G6 | Hints = 3 tingkat, session-only, satu per klik, tanpa timer, tidak auto-reveal saat gagal; hint terakhir boleh menyebut operasi, bukan konfigurasi persis | Spek §7.3 progressive disclosure; anti-kebisingan |
-| G7 | State minimum: empty/loading/ready/running/passed/not-yet/cancelled + load error, result changed, collapsed, reset confirmation | Requirement card + kejujuran state |
+| G7 | State minimum: empty/loading/ready/running/passed/not-yet/cancelled + load error, result changed, collapsed, start confirmation, reset confirmation | Requirement card + kejujuran state |
 | G8 | Join selector = segmented 4 opsi `Inner / Left / Right / Full`; **inner/left label, copy, urutan statistik, footer tidak berubah** | “inner/left tidak berubah” |
 | G9 | `Right` menambah baris right-only dengan left columns NULL; `Full` menambah kedua sisi; semua kolom output yang relevan menjadi nullable; `_right` collision & duplicate-key warning tidak berubah | Semantik §4.5 + FROZEN W6 |
 | G10 | Diagnostics right/full memakai counter yang sudah ada; `Matched right` **diturunkan** (`rightRows − unmatchedRightRows`) agar tidak perlu field engine baru; `Matched left` juga tersedia dari `leftRows − unmatchedLeftRows` | Tidak ada kontrak engine baru yang dikarang |
@@ -143,6 +143,8 @@ grand total  76.458,22        144
 4. **Join**: empat segmen; `Full` adalah label pendek untuk “full outer”. Right/full menambah
    satu baris penjelasan semantik + nullability; grid statistik right/full menampilkan
    `Matched left` dan `Matched right`; inner/left tetap persis FROZEN.
+**Catatan ukuran:** “1280×820” dan “1100×700” adalah ukuran **frame aplikasi** di artefak, bukan viewport halaman HTML; halaman viewer menambahkan header dokumen di atas frame. Pengukuran layout dilakukan pada `.frame`/`.app`, bukan `document.scrollWidth` halaman.
+
 5. **Q1 tetap netral**: challenge C3 menampilkan Unpivot/Aggregate dengan bar dan ikon netral
    `text-secondary`, label “Unpivot”/“Aggregate”; tidak ada warna proposal, tidak ada
    perubahan `tokens.md`.
@@ -157,7 +159,7 @@ grand total  76.458,22        144
 | Q-C4 | **Entry point** di header Flow Outline + menu bar, bukan toolbar. Apakah discoverability cukup tanpa ikon toolbar? | Ya, dengan tooltip + menu + shortcut `⌘⇧G`; toolbar tidak boleh overflow | Pengguna mungkin tidak menemukan panel; alternatif menambah ikon toolbar perlu ukur ulang 1100 |
 | Q-C5 | **Urutan output right/full** (left-driven matched/unmatched-left, lalu right-only sesuai urutan input kanan) belum final di engine. | Kontrak UI menampilkan urutan yang diberikan engine; usulkan urutan deterministik di atas ke P5-007 | Preview/export right/full tidak deterministik; gate P5 bisa menolak |
 | Q-C6 | **Label `Full` vs `Full outer`** di segmen 4 opsi (280 px). | `Full` di segmen, `Full outer` di kind line/helper/AX label | Copy tidak konsisten; 4 opsi bisa sempit di 1100 |
-| Q-C7 | **Native alert untuk Reset** (user-invoked, bukan overlay panel). Apakah alert modal dapat diterima? | Ya; alternatif inline “Reset?” row menambah state dan risiko salah klik | Reviewer bisa menilai modal bertentangan dengan “non-blocking”; perlu keputusan |
+| Q-C7 | **Alert untuk Reset/Start** (native di `[UI]`; mock `alertdialog` di prototipe; user-invoked, bukan overlay panel). Apakah alert modal dapat diterima? | Ya; alternatif inline “Reset?”/“Start?” menambah state dan risiko salah klik | Reviewer bisa menilai modal bertentangan dengan “non-blocking”; perlu keputusan |
 | Q-C8 | **Right/full nullability di schema output**: semua kolom kiri (right) / semua kolom (full) menjadi nullable. Apakah ini perlu terlihat di Preview/Export atau cukup helper join? | Cukup helper + NULL di Preview; export schema mengikuti engine | Salah tafsir “kolom ini selalu ada” saat export |
 | Q-C9 | **Progres challenge session-only** (tidak disimpan ke project) dan **tidak menyalakan Learner Mode**. | Session-only; Learner Mode independen | Progres hilang saat restart; expert tidak terganggu |
 | Q-C10 | **Schema v5**: apakah membuka project v4 lalu memilih right/full harus menampilkan notice “project will be saved as v5”? | Tidak; save/open existing menangani migrasi + backup; UI tidak menambah modal | Pengguna tidak tahu format berubah; gate P5-007 memutuskan |

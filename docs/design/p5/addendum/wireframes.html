@@ -186,7 +186,8 @@ figcaption .sep{color:var(--ds-text-tertiary);margin:0 4px}
 .seg4 span.focus{outline:2px solid var(--ds-accent);outline-offset:-2px}
 .keypair{display:flex;align-items:center;gap:4px;padding:4px 6px;border:1px solid var(--ds-border);
   border-radius:var(--r-control);font-family:var(--mono);font-size:12px;margin-bottom:6px;background:var(--ds-surface)}
-.keypair .eq{color:var(--ds-text-secondary)}
+.keypair .eq,.keypair .kx{color:var(--ds-text-secondary)}
+.addkey{display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--ds-accent-text);margin:-2px 0 6px}
 .hintline{font-size:11px;color:var(--ds-text-secondary);border-left:2px solid var(--ds-border);padding-left:6px;margin:6px 0}
 .hintline b{color:var(--ds-text-primary)}
 .jstats{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:6px 0}
@@ -960,7 +961,7 @@ table.legend td{border-bottom:1px solid var(--ds-border);font-size:11px}
 <div class="dialog-title" style="font-size:13px;font-weight:600;margin-bottom:5px">Reset this challenge?</div>
 <p>This restores the starting dataset and clears your hints and check result. Your current flow can be undone with ⌘Z.</p>
 <div class="da"><button class="btn small">Cancel</button><button class="btn small" style="border-color:var(--ds-error-text);color:var(--ds-error-text)">Reset challenge</button></div>
-</div></div></div><figcaption><b>Reset alert.</b> A native confirmation (not an overlay panel) for a destructive action. The alert is user-invoked; Cancel is the safe default. The panel remains non-modal.</figcaption></figure></div>
+</div></div></div><figcaption><b>Reset alert.</b> A native-style confirmation (mock alertdialog in this artifact; native alert in the [UI] card), user-invoked, not an overlay panel. Cancel is the safe default; the panel remains non-modal.</figcaption></figure></div>
 </section>
 
 <section class="screen" id="gc-10">
@@ -1245,6 +1246,9 @@ table.legend td{border-bottom:1px solid var(--ds-border);font-size:11px}
 </div>
 <div class="label">Join type</div>
 <div class="seg4"><span class="">Inner</span><span class="on">Left</span><span class="">Right</span><span class="">Full</span></div>
+<div class="label">Key pairs</div>
+<div class="keypair"><span>orders.customer_id</span><span class="eq">=</span><span>customers.customer_id</span><span class="kx">×</span></div>
+<div class="addkey">+ Add key pair</div>
 
 <div class="sec">Diagnostics</div>
 
@@ -1257,8 +1261,8 @@ table.legend td{border-bottom:1px solid var(--ds-border);font-size:11px}
         <div class="jstat"><span class="k">Duplicate key groups L / R</span><span class="v">0 / 0</span></div>
         <div class="jstat wide"><span class="k">Output rows (actual)</span><span class="v">400</span></div>
       </div>
-<div class="hintline">Null keys never match. Rows with a NULL key count as unmatched on both sides.</div>
-</div><div class="foot"><span class="btn small">Preview join</span><span class="grow"></span><span class="btn small">Apply</span><span class="btn small primary">▶ Run</span></div>
+<div class="hintline"><b>NULL keys never match.</b> Rows with a NULL key count as unmatched on both sides.</div>
+</div><div class="foot"><span class="btn small">Preview join</span><span class="grow"></span><span class="btn small primary">▶ Run</span><span class="btn small">Apply</span></div>
 </aside></div><div class="tray"><div class="gc-head"><span class="flag2">⚑</span><b>Guided challenges</b><span class="p">Challenge 2 of 3</span><span class="chip ">Not checked</span><span class="grow"></span><button class="gc-btn">Hints (0 of 3)</button><button class="gc-btn">Change</button><button class="gc-btn">Reset</button><button class="gc-icon" title="Collapse" aria-label="Collapse">⌄</button><button class="gc-icon" title="Close" aria-label="Close">×</button></div><div class="gc-body"><div class="gc-cols"><div class="gc-col"><div class="gc-label">Objective</div><div class="gc-title">Match orders to customers</div>
 <div class="gc-text">Left-join every order to its customer. Keep all 400 orders, leave customer columns NULL when no customer matches, and keep customers with no orders out of the result.</div><div class="gc-label">Starting dataset</div><div class="gc-mono">orders_400.csv · 400 × 12 + customers.csv · 180 × 8</div>
 </div><div class="gc-col"><div class="gc-label">Expected outcome</div><ul class="gc-list"><li>400 rows × 19 columns</li><li>153 matched orders</li><li>247 orders with NULL customer fields</li><li>27 customers with no orders excluded</li></ul><div class="gc-target">Checking: <b>Join customers · 400 × 19</b></div><div class="gc-actions"><button class="gc-btn primary">Check result</button></div></div><div class="gc-col gc-hints"><div class="gc-label">Hints</div><div class="hint-item locked"><span>Hint 1 of 3</span><button class="gc-btn">Show hint 1 of 3</button></div><div class="hint-item locked"><span>Hint 2 of 3</span><button class="gc-btn">Show hint 2 of 3</button></div><div class="hint-item locked"><span>Hint 3 of 3</span><button class="gc-btn">Show hint 3 of 3</button></div><div class="note">Hints are progressive and stay available after a failed check.</div></div></div></div></div></div><figcaption><b>Challenge 2.</b> The challenge panel is identical in structure; the flow and inspector change to the join task. The validator would check the join result, not the fact that Join was chosen.</figcaption></figure></div>
@@ -1417,6 +1421,9 @@ table.legend td{border-bottom:1px solid var(--ds-border);font-size:11px}
 </div>
 <div class="label">Join type</div>
 <div class="seg4"><span class="on">Inner</span><span class="">Left</span><span class="">Right</span><span class="">Full</span></div>
+<div class="label">Key pairs</div>
+<div class="keypair"><span>orders.customer_id</span><span class="eq">=</span><span>customers.customer_id</span><span class="kx">×</span></div>
+<div class="addkey">+ Add key pair</div>
 
 <div class="sec">Diagnostics</div>
 
@@ -1429,8 +1436,8 @@ table.legend td{border-bottom:1px solid var(--ds-border);font-size:11px}
         <div class="jstat"><span class="k">Duplicate key groups L / R</span><span class="v">0 / 0</span></div>
         <div class="jstat wide"><span class="k">Output rows (actual)</span><span class="v">153</span></div>
       </div>
-<div class="hintline">Null keys never match. Rows with a NULL key count as unmatched on both sides.</div>
-</div><div class="foot"><span class="btn small">Preview join</span><span class="grow"></span><span class="btn small">Apply</span><span class="btn small primary">▶ Run</span></div>
+<div class="hintline"><b>NULL keys never match.</b> Rows with a NULL key count as unmatched on both sides.</div>
+</div><div class="foot"><span class="btn small">Preview join</span><span class="grow"></span><span class="btn small primary">▶ Run</span><span class="btn small">Apply</span></div>
 </aside></div></div><figcaption><b>J-01 Inner.</b> Same inspector anatomy as FROZEN WF-04: two inputs, <span class='mono'>Join type</span>, key pair, null-key line, 7 stats, footer. The only addition is the <span class='mono'>Right</span>/<span class='mono'>Full</span> options on the right of the segmented control; inner copy/stats are untouched.</figcaption></figure></div>
 </section>
 
@@ -1505,6 +1512,9 @@ table.legend td{border-bottom:1px solid var(--ds-border);font-size:11px}
 </div>
 <div class="label">Join type</div>
 <div class="seg4"><span class="">Inner</span><span class="on">Left</span><span class="">Right</span><span class="">Full</span></div>
+<div class="label">Key pairs</div>
+<div class="keypair"><span>orders.customer_id</span><span class="eq">=</span><span>customers.customer_id</span><span class="kx">×</span></div>
+<div class="addkey">+ Add key pair</div>
 
 <div class="sec">Diagnostics</div>
 
@@ -1517,8 +1527,8 @@ table.legend td{border-bottom:1px solid var(--ds-border);font-size:11px}
         <div class="jstat"><span class="k">Duplicate key groups L / R</span><span class="v">0 / 0</span></div>
         <div class="jstat wide"><span class="k">Output rows (actual)</span><span class="v">400</span></div>
       </div>
-<div class="hintline">Null keys never match. Rows with a NULL key count as unmatched on both sides.</div>
-</div><div class="foot"><span class="btn small">Preview join</span><span class="grow"></span><span class="btn small">Apply</span><span class="btn small primary">▶ Run</span></div>
+<div class="hintline"><b>NULL keys never match.</b> Rows with a NULL key count as unmatched on both sides.</div>
+</div><div class="foot"><span class="btn small">Preview join</span><span class="grow"></span><span class="btn small primary">▶ Run</span><span class="btn small">Apply</span></div>
 </aside></div></div><figcaption><b>J-02 Left.</b> No new helper line, no new stat, no nullability note — exactly FROZEN. The left join output is 400 (all left rows), which the existing <span class='mono'>Output rows (actual)</span> already reports.</figcaption></figure></div>
 </section>
 
@@ -1593,6 +1603,9 @@ table.legend td{border-bottom:1px solid var(--ds-border);font-size:11px}
 </div>
 <div class="label">Join type</div>
 <div class="seg4"><span class="">Inner</span><span class="">Left</span><span class="on">Right</span><span class="">Full</span></div>
+<div class="label">Key pairs</div>
+<div class="keypair"><span>orders.customer_id</span><span class="eq">=</span><span>customers.customer_id</span><span class="kx">×</span></div>
+<div class="addkey">+ Add key pair</div>
 <div class="hintline"><b>Right join keeps every row from the right input.</b> 27 right-only rows get NULL left columns. Left columns become nullable.</div>
 <div class="sec">Diagnostics</div>
 
@@ -1605,8 +1618,8 @@ table.legend td{border-bottom:1px solid var(--ds-border);font-size:11px}
         <div class="jstat"><span class="k">Duplicate key groups L / R</span><span class="v">0 / 0</span></div>
         <div class="jstat wide"><span class="k">Output rows (all right)</span><span class="v">180</span></div>
       </div><div class="help">Output = matched pairs + unmatched right. Duplicate keys can make matched pairs exceed matched right rows.</div>
-<div class="hintline">Null keys never match. A NULL key row is kept as unmatched on its side.</div>
-</div><div class="foot"><span class="btn small">Preview join</span><span class="grow"></span><span class="btn small">Apply</span><span class="btn small primary">▶ Run</span></div>
+<div class="hintline"><b>NULL keys never match.</b> A NULL key row is kept as unmatched on its side.</div>
+</div><div class="foot"><span class="btn small">Preview join</span><span class="grow"></span><span class="btn small primary">▶ Run</span><span class="btn small">Apply</span></div>
 </aside></div></div><figcaption><b>J-03 Right.</b> The helper explains that 27 right-only rows are kept with NULL left columns and that left columns become nullable. Counters are exact: 400 left, 180 right, 153 matched left/right, 247 unmatched left, 27 unmatched right, output 180. No Venn diagram.</figcaption></figure></div>
 </section>
 
@@ -1681,6 +1694,9 @@ table.legend td{border-bottom:1px solid var(--ds-border);font-size:11px}
 </div>
 <div class="label">Join type</div>
 <div class="seg4"><span class="">Inner</span><span class="">Left</span><span class="">Right</span><span class="on">Full</span></div>
+<div class="label">Key pairs</div>
+<div class="keypair"><span>orders.customer_id</span><span class="eq">=</span><span>customers.customer_id</span><span class="kx">×</span></div>
+<div class="addkey">+ Add key pair</div>
 <div class="hintline"><b>Full outer join keeps every row from both inputs.</b> 153 matched + 247 left-only + 27 right-only = 427 rows. Every output column becomes nullable.</div>
 <div class="sec">Diagnostics</div>
 
@@ -1693,8 +1709,8 @@ table.legend td{border-bottom:1px solid var(--ds-border);font-size:11px}
         <div class="jstat"><span class="k">Duplicate key groups L / R</span><span class="v">0 / 0</span></div>
         <div class="jstat wide"><span class="k">Output rows (both sides)</span><span class="v">427</span></div>
       </div><div class="help">Output = matched pairs + unmatched left + unmatched right. Duplicate keys can make matched pairs exceed matched left or right rows.</div>
-<div class="hintline">Null keys never match. A NULL key row is kept as unmatched on its side.</div>
-</div><div class="foot"><span class="btn small">Preview join</span><span class="grow"></span><span class="btn small">Apply</span><span class="btn small primary">▶ Run</span></div>
+<div class="hintline"><b>NULL keys never match.</b> A NULL key row is kept as unmatched on its side.</div>
+</div><div class="foot"><span class="btn small">Preview join</span><span class="grow"></span><span class="btn small primary">▶ Run</span><span class="btn small">Apply</span></div>
 </aside></div></div><figcaption><b>J-04 Full.</b> Output is 427; the helper spells out the composition and that every output column becomes nullable. The field label in the inspector says <span class='mono'>Full</span>, while the kind line and AX value say <span class='mono'>full outer</span>.</figcaption></figure></div>
 </section>
 
@@ -1769,6 +1785,9 @@ table.legend td{border-bottom:1px solid var(--ds-border);font-size:11px}
 </div>
 <div class="label">Join type</div>
 <div class="seg4"><span class="">Inner</span><span class="">Left</span><span class="">Right</span><span class="on">Full</span></div>
+<div class="label">Key pairs</div>
+<div class="keypair"><span>orders.customer_id</span><span class="eq">=</span><span>customers.customer_id</span><span class="kx">×</span></div>
+<div class="addkey">+ Add key pair</div>
 <div class="hintline"><b>Full outer join keeps every row from both inputs.</b> 153 matched + 247 left-only + 27 right-only = 427 rows. Every output column becomes nullable.</div>
 <div class="sec">Diagnostics</div>
 
@@ -1780,9 +1799,9 @@ table.legend td{border-bottom:1px solid var(--ds-border);font-size:11px}
         <div class="jstat"><span class="k">Unmatched right</span><span class="v">27</span></div>
         <div class="jstat"><span class="k">Duplicate key groups L / R</span><span class="v">0 / 0</span></div>
         <div class="jstat wide"><span class="k">Output rows (both sides)</span><span class="v">427</span></div>
-      </div><div class="banner warn"><span>!</span><div><b>Many-to-many warning · example state</b>At least one key matches multiple rows on both sides; output can expand beyond both inputs. Applies to right and full joins too.</div></div><div class="help">Output = matched pairs + unmatched left + unmatched right. Duplicate keys can make matched pairs exceed matched left or right rows.</div>
-<div class="hintline">Null keys never match. A NULL key row is kept as unmatched on its side.</div>
-</div><div class="foot"><span class="btn small">Preview join</span><span class="grow"></span><span class="btn small">Apply</span><span class="btn small primary">▶ Run</span></div>
+      </div><div class="banner warn"><span>!</span><div><b>Many-to-many warning · example state</b>At least one key matches multiple rows on both sides; output can expand beyond both inputs. Applies to right and full joins too.<span class="note">C2 fixture: 0 / 0 duplicate groups — example only.</span></div></div><div class="help">Output = matched pairs + unmatched left + unmatched right. Duplicate keys can make matched pairs exceed matched left or right rows.</div>
+<div class="hintline"><b>NULL keys never match.</b> A NULL key row is kept as unmatched on its side.</div>
+</div><div class="foot"><span class="btn small">Preview join</span><span class="grow"></span><span class="btn small primary">▶ Run</span><span class="btn small">Apply</span></div>
 </aside></div></div><figcaption><b>J-05 Many-to-many.</b> The banner text is the engine/FROZEN warning; the only addition for right/full is <span class='mono'>Applies to right and full joins too.</span> The banner is <b>labelled example state</b> and the C2 fixture has 0/0 duplicate groups, so no triggered warning is claimed here.</figcaption></figure></div>
 </section>
 
@@ -1857,6 +1876,9 @@ table.legend td{border-bottom:1px solid var(--ds-border);font-size:11px}
 </div>
 <div class="label">Join type</div>
 <div class="seg4"><span class="">Inner</span><span class="">Left</span><span class="on">Right</span><span class="">Full</span></div>
+<div class="label">Key pairs</div>
+<div class="keypair"><span>orders.customer_id</span><span class="eq">=</span><span>customers.customer_id</span><span class="kx">×</span></div>
+<div class="addkey">+ Add key pair</div>
 <div class="hintline"><b>Left input is empty.</b> Every right row is kept with NULL left columns.</div>
 <div class="sec">Diagnostics</div>
 
@@ -1869,8 +1891,8 @@ table.legend td{border-bottom:1px solid var(--ds-border);font-size:11px}
         <div class="jstat"><span class="k">Duplicate key groups L / R</span><span class="v">0 / 0</span></div>
         <div class="jstat wide"><span class="k">Output rows (all right)</span><span class="v">180</span></div>
       </div><div class="help">Output = matched pairs + unmatched right. Duplicate keys can make matched pairs exceed matched right rows.</div>
-<div class="hintline">Null keys never match. A NULL key row is kept as unmatched on its side.</div>
-</div><div class="foot"><span class="btn small">Preview join</span><span class="grow"></span><span class="btn small">Apply</span><span class="btn small primary">▶ Run</span></div>
+<div class="hintline"><b>NULL keys never match.</b> A NULL key row is kept as unmatched on its side.</div>
+</div><div class="foot"><span class="btn small">Preview join</span><span class="grow"></span><span class="btn small primary">▶ Run</span><span class="btn small">Apply</span></div>
 </aside></div></div><figcaption><b>J-06 Empty left.</b> Right join with a connected-but-empty left input: output 180, every left column NULL. This is an edge case, not an error; no new diagnostic code is introduced.</figcaption></figure></div>
 </section>
 
@@ -1945,6 +1967,9 @@ table.legend td{border-bottom:1px solid var(--ds-border);font-size:11px}
 </div>
 <div class="label">Join type</div>
 <div class="seg4"><span class="">Inner</span><span class="">Left</span><span class="">Right</span><span class="on">Full</span></div>
+<div class="label">Key pairs</div>
+<div class="keypair"><span>orders.customer_id</span><span class="eq">=</span><span>customers.customer_id</span><span class="kx">×</span></div>
+<div class="addkey">+ Add key pair</div>
 <div class="hintline"><b>Full outer join keeps every row from both inputs.</b> 153 matched + 247 left-only + 27 right-only = 427 rows. Every output column becomes nullable.</div>
 <div class="sec">Diagnostics</div>
 
@@ -1957,8 +1982,8 @@ table.legend td{border-bottom:1px solid var(--ds-border);font-size:11px}
         <div class="jstat"><span class="k">Duplicate key groups L / R</span><span class="v">0 / 0</span></div>
         <div class="jstat wide"><span class="k">Output rows (both sides)</span><span class="v">427</span></div>
       </div><div class="help">Output = matched pairs + unmatched left + unmatched right. Duplicate keys can make matched pairs exceed matched left or right rows.</div>
-<div class="hintline">Null keys never match. A NULL key row is kept as unmatched on its side.</div>
-</div><div class="foot"><span class="btn small">Preview join</span><span class="grow"></span><span class="btn small">Apply</span><span class="btn small primary">▶ Run</span></div>
+<div class="hintline"><b>NULL keys never match.</b> A NULL key row is kept as unmatched on its side.</div>
+</div><div class="foot"><span class="btn small">Preview join</span><span class="grow"></span><span class="btn small primary">▶ Run</span><span class="btn small">Apply</span></div>
 </aside></div></div><figcaption><b>J-07 1100×700.</b> The inspector is 280 px; the segmented control stays on one row, stats use two columns, the helper wraps, and the footer remains visible. No horizontal scroll in the inspector.</figcaption></figure></div>
 </section>
 
@@ -2033,6 +2058,9 @@ table.legend td{border-bottom:1px solid var(--ds-border);font-size:11px}
 </div>
 <div class="label">Join type</div>
 <div class="seg4"><span class="">Inner</span><span class="">Left</span><span class="on">Right</span><span class="">Full</span></div>
+<div class="label">Key pairs</div>
+<div class="keypair"><span>orders.customer_id</span><span class="eq">=</span><span>customers.customer_id</span><span class="kx">×</span></div>
+<div class="addkey">+ Add key pair</div>
 <div class="hintline"><b>Right join keeps every row from the right input.</b> 27 right-only rows get NULL left columns. Left columns become nullable.</div>
 <div class="sec">Diagnostics</div>
 
@@ -2045,8 +2073,8 @@ table.legend td{border-bottom:1px solid var(--ds-border);font-size:11px}
         <div class="jstat"><span class="k">Duplicate key groups L / R</span><span class="v">0 / 0</span></div>
         <div class="jstat wide"><span class="k">Output rows (all right)</span><span class="v">180</span></div>
       </div><div class="help">Output = matched pairs + unmatched right. Duplicate keys can make matched pairs exceed matched right rows.</div>
-<div class="hintline">Null keys never match. A NULL key row is kept as unmatched on its side.</div>
-</div><div class="foot"><span class="btn small">Preview join</span><span class="grow"></span><span class="btn small">Apply</span><span class="btn small primary">▶ Run</span></div>
+<div class="hintline"><b>NULL keys never match.</b> A NULL key row is kept as unmatched on its side.</div>
+</div><div class="foot"><span class="btn small">Preview join</span><span class="grow"></span><span class="btn small primary">▶ Run</span><span class="btn small">Apply</span></div>
 </aside></div></div><figcaption><b>J-08 Dark.</b> All surfaces/borders/text use dark tokens. The right helper and nullability copy remain <span class='mono'>text-secondary</span>, not raw cyan or gray. No new token.</figcaption></figure></div>
 </section>
 <h2 class="caption">Edge-state crops — Guided Challenges</h2><div class="crop-wrap">
@@ -2074,8 +2102,14 @@ table.legend td{border-bottom:1px solid var(--ds-border);font-size:11px}
 <div class="gc-head" style="padding:0;border-bottom:0">
 <span class="flag2">⚑</span><b>Guided challenges</b><span class="p">Challenge 1 of 3</span><span class="chip ">Not checked</span><span class="grow"></span>
 <button class="gc-btn" style="outline:2px solid var(--ds-accent);outline-offset:1px">Hints (0 of 3)</button>
-<button class="gc-btn">Reset</button><button class="gc-icon">⌄</button><button class="gc-icon">×</button></div>
-<div class="note">Focus ring on the first header action; Tab moves through Hints → Reset → Collapse → Close → Objective (read-only skipped) → dataset → expected → Check → hints. Tab from the last hint leaves the panel (no loop).</div>
+<button class="gc-btn">Change</button><button class="gc-btn">Reset</button><button class="gc-icon">⌄</button><button class="gc-icon">×</button></div>
+<div class="note">Focus ring on the first header action; Tab moves through Hints → Change → Reset → Collapse → Close → Objective (read-only skipped) → dataset → expected → Check → hints. Tab from the last hint leaves the panel (no loop).</div>
+</div></div>
+<div class="crop" id="crop-gc19"><div class="ch"><span>CROP-GC19 · Start confirmation</span><span class="mono">replace flow</span></div><div class="cb">
+<div class="dialog" role="alertdialog" aria-label="Replace the current flow?" style="width:auto;margin:0">
+<h4>Replace the current flow?</h4><p>Starting “Clean the retail orders” loads its starting dataset and replaces the current flow. The previous flow stays in undo history.</p>
+<div class="da"><button class="btn small">Cancel</button><button class="btn small primary">Start challenge</button></div>
+</div><div class="note">User-invoked only when the current flow has content; Cancel is the default. Confirmation uses the same pattern as Reset. No Start without this step.</div>
 </div></div>
 </div>
 <h2 class="caption">Edge-state crops — Join</h2><div class="crop-wrap">

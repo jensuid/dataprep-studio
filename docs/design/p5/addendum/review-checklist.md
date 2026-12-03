@@ -16,7 +16,7 @@
 |---|---|---|---|
 | G1 | Panel = **bottom tray in-flow**, collapsed 32 px, expanded ≤40%, bukan overlay/modal | FROZEN P5-D4; 1100×700; workspace tetap terlihat | Drawer kanan (menutupi inspector), modal/sheet (memblokir), tab keempat (jauh dari flow) |
 | G2 | Entry = flag 24×24 di header **Flow Outline** + menu `Learn ▸ Guided challenges…` (`⌘⇧G`) | Toolbar 1100×700 sudah penuh; entry tetap saat sidebar collapse lewat menu | Ikon toolbar (risiko overflow), panel otomatis (mengganggu) |
-| G3 | Start/Reset mengganti flow sebagai **satu langkah undo**, dengan konfirmasi bila ada konten | Mencegah data-loss; P4 undo tersedia | Dokumen/sesi terpisah (lebih besar; P5-006), replace tanpa konfirmasi (berisiko) |
+| G3 | Start/Reset mengganti flow sebagai **satu langkah undo**, dengan dialog `Replace the current flow?` (CROP-GC19) bila ada konten | Mencegah data-loss; P4 undo tersedia | Dokumen/sesi terpisah (lebih besar; P5-006), replace tanpa konfirmasi (berisiko) |
 | G4 | Validator = **output-only**, target node non-input terpilih/terminal | Spek §7.3; tidak menilai klik | Graph/operation history (melanggar spesifikasi), hanya cek jumlah baris (terlalu lemah) |
 | G5 | Snapshot epoch; hasil berubah → `Check again`, bukan pass/fail | Kejujuran correctness | Pass berdasarkan hasil lama (false positive) |
 | G6 | 3 hints/challenge, progressive, session-only, tanpa timer | Spek §7.3; anti-kebisingan | Hint otomatis saat gagal (mengganggu), hint tak terbatas (bocor jawaban) |
@@ -26,7 +26,7 @@
 | G10 | `Check result` disabled dengan alasan spesifik (no result/stale/input/multiple terminal) | Mencegah check salah target | Check tombol selalu aktif (membingungkan) |
 | G11 | Challenge 3 memakai dataset **pending** yang ditandai jujur | Tidak ada monthly expenses di Phase 0 | Mengarang “Phase 0” (melanggar C4/honesty) |
 | G12 | Progres session-only; Learner Mode independen | Q6/Q7 FROZEN; challenge bukan pelajaran wajib | Progress project/cloud (di luar scope) |
-| G13 | Reset memakai native alert (user-invoked), bukan overlay panel | Pattern FROZEN untuk aksi destruktif | Inline “Reset?” (state tambahan; salah klik) |
+| G13 | Reset/Start memakai alert user-invoked (native di `[UI]`; mock `alertdialog` di prototipe), bukan overlay panel | Pattern FROZEN untuk aksi destruktif | Inline “Reset?”/“Start?” (state tambahan; salah klik) |
 | G14 | Copy English, tanpa emoji/confetti | FROZEN D17; tenang | Copy Indonesia (tidak konsisten), animasi selebrasi (tidak perlu) |
 | G15 | Header `Change` mengembalikan ke empty tanpa menutup panel; progress dihapus, flow tetap | Menghindari jebakan satu challenge; non-blocking | Menu tersembunyi/close-reopen (tidak ditemukan) |
 
@@ -60,7 +60,7 @@
 | A-B9 | Setiap aksi punya keyboard path + AX label/value; target ≥24×24 | `a11y-keyboard.md` §3–§7; tab melalui prototype; cek target |
 | A-B10 | **Tidak ada klaim FROZEN/owner sign-off**; `tokens.md`, `FROZEN.md`, artefak FROZEN tidak diubah; git status hanya addendum | `git status`/`git diff --stat`; header status; cari kata “FROZEN” yang diklaim |
 | A-B11 | HTML self-contained (tanpa CDN/font/network), dapat dibuka offline | Cari `http://`/`https://`/`<link>` eksternal; buka lokal |
-| A-B12 | Tidak ada auto-apply/auto-run: Start tidak mengganti flow tanpa konfirmasi; Check tidak run/apply; kind change tidak auto-run | Prototype + copy; cek event handler |
+| A-B12 | Tidak ada auto-apply/auto-run: Start/Next tidak mengganti flow tanpa dialog konfirmasi; Check tidak run/apply; kind change tidak auto-run | Prototype + copy; cek event handler; CROP-GC19 |
 
 ---
 
