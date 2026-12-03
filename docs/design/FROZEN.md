@@ -148,3 +148,47 @@ prototype-hooks, a11y-keyboard, review-checklist, `wireframes.html` 15 frame, `s
 
 **Card `[UI]` TASK-P5-004 dan TASK-P5-005 dibuka** setelah entri ini; bukti implementasi wajib
 (snapshot, keyboard, AX, `verify.sh` hijau). Perubahan visual setelah FROZEN memerlukan review owner (C5).
+
+---
+
+## P5 Addendum — Guided Challenges + Right/Full join — FROZEN 2026-12-04 (owner visual sign-off)
+
+Owner menyetujui addendum `TASK-P5-DESIGN-2` setelah **review independen §7**:
+r1 **FAIL** (2 blocker: A-B7 baseline join, A-B12 Start confirmation; 1 major) → remediasi r1
+(`c7c4fa0`) → r2 **PASS-WITH-CAVEATS** → delta check **PASS** (`46921b8`).
+Laporan: `docs/design/p5/addendum/design-review-round1.md`, `design-review-round2.md`,
+`design-review-round2-delta.md`; respons: `design-review-round1-response.md`,
+`design-review-round2-response.md`.
+**Owner decision 2026-12-04:** FROZEN disetujui dengan caveat; Q-C1 diselesaikan sebagai
+**fixture data-only sebelum `[UI]` P5-006**, bukan perubahan engine/`Operation`.
+
+### Kontrak yang dikunci
+
+| # | Keputusan |
+|---|---|
+| P5-A1 | Guided Challenges = **panel tray bawah in-flow**, 32 px collapsed / expanded ≤40% window, bukan overlay/modal; entry flag di header Flow Outline + menu `Learn ▸ Guided challenges…` (`⌘⇧G`); toolbar tidak berubah. |
+| P5-A2 | Satu challenge aktif; `Start`/`Next`/`Reset` mengganti flow sebagai **satu langkah undo** dan memakai dialog konfirmasi `Replace the current flow?` / `Reset this challenge?`; tidak ada auto-start/auto-run. |
+| P5-A3 | Validator menilai **hasil output** (`ExecutionTable` + column specs), bukan urutan node/klik; target node non-input terpilih/terminal; snapshot epoch; state `empty/loading/ready/running/passed/not-yet/cancelled/result-changed/load-error`; hints 3 tingkat, reset. |
+| P5-A4 | Tiga challenge: C1 `dirty.csv` (19.024 baris hasil dedupe; 6.394 NULL date; 1.938 NULL amount; sum 849.040,38), C2 `orders_400` + `customers` (400/153/247/27; inner 153; full 427), C3 `monthly_expenses` (design data/pending, 12×14 → 144 → 12×3; total 76.458,22). |
+| P5-A5 | Join selector = segmented **`Inner / Left / Right / Full`**; **inner/left label, copy, 7 stats, key pairs, footer, missing-input/disabled/running tidak berubah**. Right/full menambah copy nullability + 8 stats (Matched left/right), output 180/427 pada fixture C2, `_right`/drop key dan warning many-to-many tetap FROZEN W6. |
+| P5-A6 | Right/full persisted → **schema v5** (P5-007), migrasi/backup di sesi coding; addendum hanya kontrak UI/copy, bukan migrasi. |
+| P5-A7 | **Q1 tetap NETRAL:** node Aggregate/Unpivot pada frame challenge memakai bar/ikon `text-secondary` + label; tidak ada `--prop-*`/warna proposal; `tokens.md` tidak diubah. |
+| P5-A8 | Tipografi FROZEN 11/12/13/16 (20 hanya judul dokumen HTML); target ≥24×24; status check `Not yet` = warning + ikon + teks, bukan error. |
+
+### Caveat yang dikunci saat FROZEN
+
+- **Q-C1 (owner 2026-12-04):** fixture C3 belum ada di Phase 0. **Wajib menambah `monthly_expenses.csv` 12×14 data-only sebelum `[UI]` P5-006**; sampai itu C3 berstatus `Dataset pending` dan `Start`/`Next` ke C3 disabled. Tidak mengubah `Operation`/engine.
+- **Q-C5:** urutan output right/full deterministik (left-driven lalu right-only) tetap **keputusan P5-007 engine**; addendum tidak mengunci urutan yang belum diimplementasikan. UI menampilkan urutan engine.
+- **Q-C7/Q-C8/Q-C12/Q-J1:** alert native di `[UI]` (mock `alertdialog` di prototipe; native wajib menahan Tab + mengembalikan fokus); nullability di helper + `NULL` Preview; `Matched right` diturunkan exact; `_right` visual diuji di P5-007.
+- **Mock/prototype:** viewer page menambahkan header di atas frame; “1100×700” adalah ukuran frame app, bukan viewport halaman. Tidak ada klaim AX/VoiceOver native atau validator nyata; bukti wajib di `[UI]`.
+- **Q1** tetap netral sementara; perubahan token/warna node setelah ini memerlukan review owner eksplisit (C5).
+
+**Artefak terkunci:** `docs/design/p5/addendum/` — README, `challenge-content.md`,
+`join-selector.md`, `flow-copy.md`, `wireframes.html` (22 frame + 9 crop),
+`prototype.html`, `state-inventory.md`, `a11y-keyboard.md`, `review-checklist.md`,
+laporan review r1/r2/delta + respons.
+
+**Card `[UI]` TASK-P5-006 (Guided Challenges) dan TASK-P5-007 (Right/Full join) dibuka secara
+desain** setelah entri ini; coding tetap sesi terpisah. C3 hanya boleh diimplementasikan setelah
+fixture data-only Q-C1 ditambahkan. Bukti implementasi (snapshot, keyboard, AX, `verify.sh`)
+wajib.
