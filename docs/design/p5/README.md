@@ -1,8 +1,9 @@
 # Design Spike — Learning & Aggregate/Unpivot (P5)
 
-> **Card:** TASK-P5-DESIGN · **Status: DRAFT — artefak siap review independen + owner visual
-> sign-off. BELUM FROZEN.** Card `[UI]` TASK-P5-004 dan TASK-P5-005 tetap **tertutup** (C1) sampai
-> review §7 selesai dan owner menandatangani FROZEN di `docs/design/FROZEN.md`.
+> **Card:** TASK-P5-DESIGN · **Status: REVISI 1 — review round 1 FAIL (5B/8M/4M), remediasi selesai;
+> menunggu review round 2 + owner visual sign-off. BELUM FROZEN.** Card `[UI]` TASK-P5-004 dan
+> P5-005 tetap **tertutup** (C1) sampai review §7 selesai dan owner menandatangani FROZEN.
+> Respons per temuan: `design-review-round1-response.md`.
 > **Baseline:** commit `7bb0af9` (P5-001 aggregate engine, schema v3); P5-002 unpivot engine landed at
 > `3fa6c7e` (schema v4, verify 407/407) during this spike's parallel card.
 > **Integrasi root 2026-12-03:** `prototype.html` dilengkapi setelah agent desain berhenti; angka kolom
@@ -128,13 +129,16 @@ Q1 wajib sebelum `[UI]` P5-005 menyentuh rendering node. Q4/Q5 sudah diimplement
 | `README.md` | Problem frame, JTBD, ringkasan 3 arah, rekomendasi, prioritas, open questions | Review |
 | `directions.md` | 3 arah lengkap + trade-off + skor + konsekuensi | Review |
 | `flow.md` | Flow map, golden path, cabang state, lifecycle concept card/hint, copy deck | Review |
-| `wireframes.html` | 15 frame low-fi semua state (aggregate, unpivot, learning, 1100×700, dark) | Review |
+| `wireframes.html` | 15 frame low-fi (aggregate, unpivot, learning, 1100×700, dark) | Review |
+| `state-crops.html` | 15 crop state tambahan (ST-02/06/10/11/13/19/21/22/25/30/31/33/37/41/44) | Review |
 | `prototype.html` | Hi-fi golden path 4 layar (Aggregate config/preview, Unpivot config/result); fixture `orders.csv`; light+dark toggle | Review |
 | `state-inventory.md` | Matriks state (ST-01…ST-44) + trigger + aksi + source kontrak | Review |
 | `token-mapping.md` | Elemen → token FROZEN; proposal warna/ikon node (PENDING) | Review |
 | `prototype-hooks.md` | ID/hook → view/model/engine call | Review |
 | `a11y-keyboard.md` | Focus order, label/value, announcement, target, key map | Review |
-| `review-checklist.md` | D1–D18, copy, prioritas, rubrik reviewer independen §7, bukti `[UI]` | **Pending review** |
+| `review-checklist.md` | D1–D19, copy, prioritas, rubrik reviewer independen §7, bukti `[UI]` | **Revisi 1** |
+| `design-review-round1.md` | Laporan reviewer independen §7 round 1 (FAIL 5B/8M/4M) | **Remediasi** |
+| `design-review-round1-response.md` | Respons R-01…R-17 + bukti revisi 1 | **Siap review 2** |
 
 **Cara review (disarankan):**
 1. Buka `wireframes.html` — toggle tema; baca tabel state di atas; periksa setiap frame terhadap

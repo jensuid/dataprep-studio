@@ -85,7 +85,7 @@
 | Value type chip | pill `surface-muted`; aman = `text-secondary`; konflik = tint `warning` 12% + `warning-text` |
 | Type conflict banner | tint `warning` 12% + border 35% + `warning-text`; daftar tipe mono |
 | Output count | `type/mono` 12: `9 rows → 18 rows · 5 columns` |
-| Null/empty legend | `type/caption` 11; `NULL` mono `text-tertiary` + ikon `minus`; `""` mono `text-secondary` |
+| Null/empty legend | `type/caption` 11; `NULL` mono `text-secondary` + ikon `minus`; `""` mono `text-secondary` |
 
 ## 6. PROPOSAL — node `aggregate` & `unpivot` (PENDING FROZEN)
 

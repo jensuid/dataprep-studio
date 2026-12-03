@@ -106,7 +106,7 @@ measure, pilih kolom unpivot, select all/clear, dismiss/reopen card, dismiss/reo
 |---|---|
 | Learn button | `Learn about Aggregate, opens concept card`; value `collapsed`/`expanded` |
 | Learner toggle | `Learner Mode`; value `on`/`off`; hint `Show concept cards and quality hints` |
-| Hint | `Warning: 3 groups have a NULL key. They are kept as their own groups. Basis: exact scan.` Aksi: `Show details`, `Dismiss` |
+| Hint | `Warning: 3 rows have a NULL key. They are kept as their own groups. Basis: exact scan.` Aksi: `Show details`, `Dismiss` |
 | Hints (n) | `Hints, 1 available` |
 | Concept card header | `Concept card: What Aggregate does. Collapsed.` value `collapsed`; expanded → `Expanded` |
 | Concept card body | teks dibacakan berurutan; before/after sebagai satu kalimat: `Before: 7,992 rows and 12 columns. After: 9 rows and 5 columns.` |

@@ -1,9 +1,10 @@
 # P5 — State Inventory
 
 > **Card:** TASK-P5-DESIGN · Matriks state untuk Aggregate, Unpivot, dan learning layer.
-> Setiap state wajib punya bukti (frame/crop di `wireframes.html`, layar di `prototype.html`) saat
-> `[UI]` P5-004/P5-005. Kolom **Source** = kontrak yang membuat state itu nyata — bukan state palsu.
-> Status: DRAFT (review independen + owner sign-off), belum FROZEN.
+> Setiap state wajib punya bukti sekarang: frame/crop di `wireframes.html`, crop di `state-crops.html`,
+> atau layar di `prototype.html`. Peta lengkap ST-01…ST-44 ada di §8. Kolom **Source** = kontrak yang
+> membuat state itu nyata — bukan state palsu.
+> Status: REVISI 1 (review round 1 FAIL → remediasi; menunggu review round 2 + owner sign-off), belum FROZEN.
 
 ---
 
@@ -31,10 +32,10 @@
 | ST-03 | IA/P | Preview loading | `Preview changes` | spinner pada tombol + `Running preview on input…`; body tidak berubah; tidak ada modal | Esc/Cancel preview | previewTask |
 | ST-04 | P | Preview clean | preview selesai, tanpa warning | `7,992 rows → 9 rows`, `12 → 5 columns`, sample 9 grup, label `Preview only · nothing has run.` | Apply/Revert | OperationSummary |
 | ST-05 | C/IA | Applied → stale | Apply sukses | node + downstream `stale`; banner `Applied — run to update.`; preview lama dipertahankan dengan label stale | Run | dirty set |
-| ST-06 | C/T | Running | Run | node `running`/`queued`; strip `Running 2 of 4 · Aggregate`; toolbar Cancel; inspector read-only selama run? (edit tetap boleh, Apply ditunda) | Cancel | run progress |
+| ST-06 | C/T | Running | Run | node `running`/`queued`; strip `Running 2 of 4 · Aggregate`; toolbar Cancel; **draft tetap editable, Apply/Preview disabled sampai run selesai/cancel** (owner decision 2026-12-03); crop `CROP-06` | Cancel | run progress |
 | ST-07 | C | Succeeded | run selesai tanpa warning | badge `succeeded`; counts `9 × 5`; hint hilang | configure/run | status |
-| ST-08 | C/IA | Succeeded with warnings — NULL group keys | group key NULL di input | badge `succeededWithWarnings`; hint `3 groups have a NULL key…`; tab Preview menandai baris NULL dengan ikon+teks | Show details / Dismiss | `aggregate.nullGroupKeys` |
-| ST-09 | IA | All-NULL measure | measure tidak punya nilai non-NULL di ≥1 grup | info per measure `avg_total is NULL in 2 groups (no non-NULL values).`; bukan error; Apply tetap enabled | ubah measure | `aggregate.nullMeasure` |
+| ST-08 | C/IA | Succeeded with warnings — NULL group keys | group key NULL di input | badge `succeededWithWarnings`; hint `3 rows have a NULL key…`; tab Preview menandai baris NULL dengan ikon+teks | Show details / Dismiss | `aggregate.nullGroupKeys` |
+| ST-09 | IA | All-NULL measure | measure tidak punya nilai non-NULL di semua grup | info per measure `Measure 'avg_total' is NULL for every group (no non-NULL value).`; bukan error; Apply tetap enabled | ubah measure | `aggregate.nullMeasure` |
 | ST-10 | IA | Failed — overflow | integer sum melewati batas | node `failed`; banner error + `aggregate.overflow`; tidak ada partial result; hasil lama dipertahankan | ubah tipe/measure, Run | `ExecutionError.aggregateOverflow` |
 | ST-11 | C | Cancelled | Cancel saat run | badge `cancelled`; copy `Cancelled. Completed results were kept.` | Run | outcome.cancelled |
 | ST-12 | IA | Missing Group by column | upstream schema berubah / kolom dihapus | validation error `Column "status" is not in the input schema.`; field ditandai; Apply disabled; hint error | pilih kolom lain | `validateDraft` |
@@ -59,13 +60,13 @@
 | ST-24 | C/IU | Applied → stale | Apply | node + downstream `stale`; `Applied — run to update.` | Run | dirty set |
 | ST-25 | C/T | Running | Run | status running/queued; Cancel; strip progress | Cancel | run progress |
 | ST-26 | IU/D | Type conflict + fallback | kolom terpilih campuran integer + decimal | warning `Mixed types: integer + decimal. The value column will be stored as string…`; `Value type: string`; daftar tipe per kolom; Apply **enabled** | Show details / ubah pilihan | `unpivot.mixedTypes` (P5-002) |
-| ST-27 | IU | Name collision | name/value sama dengan kept column | info `Output name "name" is taken; it will be saved as name_2.`; Apply **enabled** (auto-suffix seperti aggregate) | terima/rename | UnpivotPlan naming (P5-002) |
+| ST-27 | IU | Name collision | name/value sama dengan nama input | info `Output name "count" is taken; it will be saved as count_2.`; Apply **enabled** (auto-suffix seperti aggregate) | terima/rename | UnpivotPlan naming (P5-002) |
 | ST-28 | IU | Missing selected column | upstream schema berubah | error `Column "sum_total" is not in the input schema.`; baris ditandai; Apply disabled | ganti pilihan | schema validation |
 | ST-29 | IU | Long column list | input 12+ kolom | list scroll maks. 8 baris; search; `Select all`/`Clear`; ringkasan `2 of 12 selected`; kolom terpilih diringkas di atas | search/scroll | UI list |
 | ST-30 | P | Empty input | 0 baris | `0 rows in · 0 rows out`; tidak ada baris sintetis | — | engine |
 | ST-31 | C/IU | Disabled (bypass) | toggle disable | kartu dim; inspector read-only + Enable; output = input | Enable | W8 |
 | ST-32 | C/IA | Failed — invalid config | apply config tak valid / engine error | node `failed`; banner error + kode; downstream blocked; hasil lama dipertahankan | fix/Run | outcome.issues |
-| ST-33 | P | NULL vs empty string | nilai NULL dan `""` di kolom value | `NULL` = mono tertiary + ikon minus; `""` = mono secondary; label tabel menjelaskan; tidak pernah disamakan | Show details | §3.5/§6.4 |
+| ST-33 | P | NULL vs empty string | nilai NULL dan `""` di kolom value | `NULL` = mono **secondary** + ikon minus; `""` = mono secondary; label tabel menjelaskan; tidak pernah disamakan | Show details | §3.5/§6.4 |
 
 ---
 
@@ -111,8 +112,8 @@ Disable node        → bypass; output = input; node + downstream stale
 
 **Catatan kejujuran angka:** semua count di node/preview adalah hasil **exact** setelah run;
 preview inspector dibatasi (100 baris) dan selalu berlabel; tidak ada angka `sampled` yang
-diklaim exact. Unpivot belum punya engine (P5-002) — seluruh state unpivot bertanda proposal dan
-wajib direkonsiliasi dengan kontrak engine saat card itu selesai.
+diklaim exact. P5-002 sudah landed (`3fa6c7e`, schema v4, verify 407/407) — seluruh state unpivot di artefak ini
+memakai kontrak final (string fallback + `p5-002-unpivot.md`), bukan proposal engine.
 
 ---
 
@@ -124,3 +125,40 @@ wajib direkonsiliasi dengan kontrak engine saat card itu selesai.
 - Undo/redo, save/open, recovery — P4 (sudah ada); tidak diubah spike ini.
 - Cell-level diff / row lineage.
 - Node color/icon FROZEN untuk aggregate/unpivot: masih **proposal** (Q1).
+
+---
+
+## 8. Traceability ST → bukti (review round 1)
+
+> 44 state, 44 bukti. `WF-xx` = frame penuh di `wireframes.html`; `CROP-xx` = crop ringkas di
+> `state-crops.html`; `PROTOTYPE` = layar interaktif di `prototype.html`. Tag frame di
+> `wireframes.html` sudah diselaraskan dengan tabel ini (review R-07).
+
+| ST | Bukti | ST | Bukti |
+|---|---|---|---|
+| ST-01 empty config | WF-01 | ST-23 preview clean unpivot | WF-10 + PROTOTYPE |
+| ST-02 no input | **CROP-02** | ST-24 applied → stale | WF-10 + PROTOTYPE |
+| ST-03 preview loading | WF-04 | ST-25 running unpivot | **CROP-25** |
+| ST-04 preview clean | WF-02 | ST-26 type conflict | WF-11 |
+| ST-05 applied → stale | WF-08 + PROTOTYPE | ST-27 name suffix info | WF-12 |
+| ST-06 running | **CROP-06** | ST-28 missing selected column | WF-12 |
+| ST-07 succeeded | WF-05 | ST-29 long column list | WF-09 |
+| ST-08 NULL group keys | WF-05 | ST-30 empty input unpivot | **CROP-30** |
+| ST-09 all-NULL measure | CROP-41 | ST-31 disabled unpivot | **CROP-31** |
+| ST-10 overflow failure | **CROP-10** | ST-32 failed invalid config | WF-06 |
+| ST-11 cancelled | **CROP-11** | ST-33 NULL vs "" | **CROP-33** |
+| ST-12 missing group column | WF-06 | ST-34 card collapsed | WF-03 |
+| ST-13 empty group list | **CROP-13** | ST-35 card expanded | WF-03 |
+| ST-14 unsupported measure | WF-06 | ST-36 card dismissed | WF-13 |
+| ST-15 empty input | WF-07 | ST-37 Learner Mode off | **CROP-37** |
+| ST-16 disabled bypass | WF-08 | ST-38 quality hint warning | WF-03 |
+| ST-17 output name collision | WF-02 | ST-39 hint dismissed | WF-13 |
+| ST-18 many groups | WF-05 | ST-40 stale hint | WF-13 |
+| ST-19 incomplete measure | **CROP-19** | ST-41 new warning replaces hint | **CROP-41** |
+| ST-20 empty selection | WF-09 | ST-42 1100×700 | WF-14 |
+| ST-21 no input unpivot | **CROP-21** | ST-43 dark | WF-15 |
+| ST-22 preview loading unpivot | **CROP-22** | ST-44 keyboard-only | **CROP-44** |
+
+**Catatan bukti:** ST-14 memakai frame error WF-06 (jenis validasi yang sama) dan ST-23/24 memakai
+WF-10 + layar prototype; bila review round 2 menuntut crop khusus, crop dapat ditambah tanpa
+mengubah kontrak. **15 state yang diminta reviewer sudah punya crop khusus.**

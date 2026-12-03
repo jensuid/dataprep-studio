@@ -1,7 +1,7 @@
 # P5 — Review Checklist, Decisions & Owner Sign-off
 
-> **Card:** TASK-P5-DESIGN · **Status: DRAFT — artefak siap review independen + owner visual
-> sign-off. BELUM FROZEN.** Tidak ada entri FROZEN yang dibuat; `docs/design/FROZEN.md` tidak
+> **Card:** TASK-P5-DESIGN · **Status: REVISI 1 — menunggu review round 2 + owner visual sign-off.
+> BELUM FROZEN.** Tidak ada entri FROZEN yang dibuat; `docs/design/FROZEN.md` tidak
 > disentuh. Card `[UI]` TASK-P5-004/P5-005 tetap tertutup (C1).
 > Reviewer: gunakan §7 sebagai rubrik; tulis temuan di file review terpisah, jangan mengedit
 > artefak ini.
@@ -23,7 +23,7 @@
 | D9 | Null semantics memakai kalimat kontrak engine **apa adanya** (count(*), count(column), distinct, sum/avg/min/max, NULL group) | P5-001 §2; mencegah tafsir ganda |
 | D10 | Nama output deterministik: `count`, `<prefix>_<column>`, suffix `_2`… saat tabrakan; ditampilkan sebelum Apply | P5-001 §2 |
 | D11 | Unpivot tipe bentrok = warning + **seluruh value column → string** + daftar tipe; Apply **enabled** (safe fallback) | tidak ada cast lossy diam-diam; Q4 |
-| D12 | Name/Value default `name`/`value`; kolom bentrok dengan kept columns = validation error | mencegah output ambigu |
+| D12 | Name/Value default `name`/`value`; bentrok dengan nama input = **info auto-suffix `_2`** (Apply enabled). Hanya nama kosong/identik = error | sesuai `UnpivotPlan` P5-002; mencegah output ambigu |
 | D13 | Daftar kolom panjang: search + Select all/Clear + list scroll maks. 8 baris + ringkasan `n of m selected` | 12+ kolom; inspector 320 px |
 | D14 | Alur staged FROZEN dipertahankan: **Preview changes** (tidak commit) → **Apply** (stale) → **Run**; Revert | Workspace D8/C2 |
 | D15 | Before/after = ringkasan agregat + sample + label lineage; tidak ada klaim cell diff | §3.6; Workspace D14 |
@@ -64,7 +64,7 @@ Copy deck lengkap di `flow.md` §5. String yang **tidak boleh diparafrase** di `
 
 ## 4. Aksesibilitas
 
-Rencana lengkap di `a11y-keyboard.md` (A1–A16). Ringkas: setiap aksi punya keyboard path; target
+Rencana lengkap di `a11y-keyboard.md` §1–§8. Ringkas: setiap aksi punya keyboard path; target
 ≥24×24; hint/card bukan modal dan tidak menangkap fokus; announcement preview/run sekali; kontras
 AA untuk teks dan ≥3:1 untuk ikon/bar proposal; dismiss/reopen dapat diakses keyboard.
 

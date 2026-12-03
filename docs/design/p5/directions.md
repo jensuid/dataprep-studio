@@ -31,7 +31,7 @@ Reopen: tombol **Learn** di header (selalu ada) + toggle **Learner Mode** di too
 │ Aggregate                    [Learn] × │
 │ Reshape · aggregate · selected step    │
 │ ┌ hint (warning/info, dismissible) ──┐ │
-│ │ ▲ 3 groups have a NULL key.  ×     │ │
+│ │ ▲ 3 rows have a NULL key.    ×     │ │
 │ └────────────────────────────────────┘ │
 │ [Config] [Preview] [Diagnostics]       │
 │ ┌ concept card (collapsed) ──────────┐ │
@@ -112,7 +112,7 @@ sebagai fitur terpisah dengan review sendiri.
 | Beban layout di 1100×700 / 320 px | 20% | 4 | 3 | 2 |
 | Aksesibilitas keyboard/VoiceOver | 15% | 4 | 4 | 3 |
 | Biaya implementasi + konsistensi FROZEN | 10% | 4 | 4 | 2 |
-| **Total** | 100% | **4.30** | **3.70** | **2.45** |
+| **Total** | 100% | **4.30** | **3.75** | **2.65** |
 
 ## Rekomendasi
 

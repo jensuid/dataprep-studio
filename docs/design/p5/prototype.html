@@ -40,31 +40,32 @@ html[data-theme="dark"]{
   --shadow:0 1px 3px rgba(0,0,0,.40);
 }
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 body{margin:0;padding:24px 24px 64px;background:var(--ds-background);color:var(--ds-text-primary);
   font-family:var(--font);font-size:13px;line-height:1.35;-webkit-font-smoothing:antialiased}
 .mono{font-family:var(--mono);font-size:12px}
 .wrap{max-width:1360px;margin:0 auto}
 .doc-head{display:flex;gap:16px;align-items:flex-start;border-bottom:1px solid var(--ds-border);padding-bottom:14px}
 .doc-head h1{font-size:20px;margin:0 0 4px;letter-spacing:-.01em}
-.doc-head p{margin:0;color:var(--ds-text-secondary);max-width:880px}
+.doc-head p{margin:0;color:var(--ds-text-secondary);max-width:900px}
 .meta{margin-top:6px;font-size:11px;color:var(--ds-text-secondary)}
-.spacer{flex:1}
+.spacer,.grow{flex:1}
 .pill{display:inline-flex;align-items:center;gap:6px;border:1px dashed var(--ds-warning-text);
   color:var(--ds-warning-text);background:color-mix(in srgb,var(--ds-warning) 12%,transparent);
   padding:5px 9px;border-radius:var(--r-pill);font-size:11px;font-weight:600;white-space:nowrap}
-.btn{font:inherit;font-size:12px;height:28px;padding:0 10px;border-radius:var(--r-control);
+.btn{font:inherit;font-size:13px;min-height:24px;padding:0 10px;border-radius:var(--r-control);
   border:1px solid var(--ds-border);background:var(--ds-surface);color:var(--ds-text-primary);cursor:pointer}
 .btn.primary{background:var(--ds-accent-control);border-color:var(--ds-accent-control);color:var(--ds-accent-contrast);font-weight:600}
-.btn.small{height:22px;font-size:11px;padding:0 8px}
+.btn.small{min-height:24px;font-size:11px;padding:0 8px}
 .btn[disabled]{opacity:.55;cursor:not-allowed}
-.link{font:inherit;font-size:11px;color:var(--ds-accent-text);background:none;border:0;padding:0;cursor:pointer}
+.link{font:inherit;font-size:11px;color:var(--ds-accent-text);background:none;border:0;padding:0;cursor:pointer;min-height:24px}
 :focus-visible{outline:2px solid var(--ds-accent);outline-offset:1px}
 .tabs{display:flex;gap:2px;padding:0 12px;border-bottom:1px solid var(--ds-border)}
-.tab{font:inherit;font-size:11px;color:var(--ds-text-secondary);background:none;border:0;
-  padding:7px 9px;border-bottom:2px solid transparent;cursor:pointer}
+.tab{font:inherit;font-size:13px;color:var(--ds-text-secondary);background:none;border:0;
+  min-height:24px;padding:7px 9px;border-bottom:2px solid transparent;cursor:pointer}
 .tab.sel{color:var(--ds-accent-text);border-bottom-color:var(--ds-accent);font-weight:600}
 .screen-nav{display:flex;gap:6px;margin:12px 0 10px;flex-wrap:wrap}
-.screen-nav button{height:26px;font-size:11px}
+.screen-nav button{min-height:26px;font-size:11px}
 .screen-nav button.sel{background:var(--ds-accent-muted);border-color:var(--ds-accent);color:var(--ds-accent-text);font-weight:600}
 
 /* App shell */
@@ -72,63 +73,61 @@ body{margin:0;padding:24px 24px 64px;background:var(--ds-background);color:var(-
   border:1px solid var(--ds-border);border-radius:var(--r-panel);overflow:hidden;box-shadow:var(--shadow)}
 .tb{height:var(--toolbar-h);display:flex;align-items:center;gap:8px;padding:0 12px;
   background:var(--ds-surface);border-bottom:1px solid var(--ds-border)}
-.tb .title{font-size:13px;font-weight:600}
+.tb .title{font-size:16px;font-weight:600}
 .tb .save{font-size:11px;color:var(--ds-text-secondary);padding-left:8px;border-left:1px solid var(--ds-border)}
-.grow{flex:1}
 .main{flex:1;display:flex;min-height:0}
 .side{width:var(--sidebar-w);background:var(--ds-surface);border-right:1px solid var(--ds-border);
   display:flex;flex-direction:column}
 .side h2{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--ds-text-secondary);
   margin:12px 12px 6px;font-weight:600}
 .side .item{display:flex;gap:8px;align-items:center;min-height:28px;padding:0 12px;cursor:pointer;
-  border:0;background:none;width:100%;text-align:left;font:inherit;color:var(--ds-text-primary)}
+  border:0;background:none;width:100%;text-align:left;font:inherit;font-size:13px;color:var(--ds-text-primary)}
 .side .item:hover{background:var(--ds-surface-muted)}
 .side .item.sel{background:var(--ds-accent-muted)}
 .side .item .n{color:var(--ds-text-secondary);font-size:11px;width:14px}
-.side .item .k{margin-left:auto;font-size:10px;color:var(--ds-text-secondary)}
+.side .item .k{margin-left:auto;font-size:11px;color:var(--ds-text-secondary)}
 .side .src{padding:8px 12px;border-bottom:1px solid var(--ds-border);font-size:11px;color:var(--ds-text-secondary)}
-.side .src b{display:block;color:var(--ds-text-primary);font-size:12px;font-weight:600}
+.side .src b{display:block;color:var(--ds-text-primary);font-size:13px;font-weight:600}
 .canvas{flex:1;position:relative;background:
   linear-gradient(var(--ds-border) 1px,transparent 1px) 0 0/24px 24px,
   linear-gradient(90deg,var(--ds-border) 1px,transparent 1px) 0 0/24px 24px,
   var(--ds-surface-muted);overflow:hidden}
-.nodes{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:34px}
-.node{width:168px;background:var(--ds-surface);border:1px solid var(--ds-border);border-radius:var(--r-card);
-  box-shadow:var(--shadow);position:relative;padding:8px 10px 6px}
+.nodes{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:10px}
+.node{width:168px;height:72px;flex:0 0 168px;background:var(--ds-surface);border:1px solid var(--ds-border);
+  border-radius:var(--r-card);box-shadow:var(--shadow);position:relative;padding:7px 10px 6px}
 .node.sel{border:2px solid var(--ds-accent);background:color-mix(in srgb,var(--ds-surface) 88%,var(--ds-accent) 12%)}
+.node.proposal-node{outline:1px dashed var(--ds-warning-text);outline-offset:2px}
 .node .bar{position:absolute;left:0;top:8px;bottom:8px;width:3px;border-radius:2px}
-.node .h{display:flex;gap:6px;align-items:center;padding-left:6px}
-.node .h .t{font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.node .s{font-size:10px;color:var(--ds-text-secondary);padding-left:6px;margin-top:2px}
-.node .f{font-family:var(--mono);font-size:11px;color:var(--ds-text-secondary);padding-left:6px;margin-top:8px}
-.node .badge{position:absolute;right:8px;bottom:7px;display:inline-flex;align-items:center;gap:4px;
-  font-size:10px;color:var(--ds-text-secondary)}
+.node .h{display:flex;gap:6px;align-items:center;padding-left:6px;padding-right:34px}
+.node .h .t{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.node .s{font-size:11px;color:var(--ds-text-secondary);padding-left:6px;margin-top:1px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.node .f{font-family:var(--mono);font-size:12px;color:var(--ds-text-secondary);padding-left:6px;margin-top:5px}
+.node .badge{position:absolute;right:7px;top:7px;display:inline-flex;align-items:center;gap:4px;
+  font-size:11px;color:var(--ds-text-secondary)}
 .node .badge .dot{width:6px;height:6px;border-radius:50%;background:var(--ds-text-tertiary)}
 .node .badge.ok .dot{background:var(--ds-success)} .node .badge.warn .dot{background:var(--ds-warning)}
 .node .badge.run .dot{background:var(--ds-accent)}
-.node .proposal{position:absolute;right:6px;top:-9px;font-size:9px;padding:1px 5px;border-radius:var(--r-pill);
-  border:1px dashed var(--ds-warning-text);background:var(--ds-surface);color:var(--ds-warning-text);display:none}
-.edge{position:absolute;top:50%;width:34px;height:1px;background:var(--ds-text-tertiary);opacity:.7}
-.edge::after{content:"";position:absolute;right:-1px;top:-3px;border-left:5px solid var(--ds-text-tertiary);
-  border-top:3px solid transparent;border-bottom:3px solid transparent}
-.canvas-note{position:absolute;left:12px;bottom:10px;font-size:10px;color:var(--ds-text-secondary)}
-.zoom{position:absolute;right:12px;bottom:10px;font-family:var(--mono);font-size:11px;color:var(--ds-text-secondary)}
+.canvas-note{position:absolute;left:12px;bottom:10px;font-size:11px;color:var(--ds-text-secondary)}
+.zoom{position:absolute;right:12px;bottom:10px;font-family:var(--mono);font-size:12px;color:var(--ds-text-secondary)}
+.legend{display:flex;gap:12px;align-items:center;font-size:11px;color:var(--ds-text-secondary);margin-top:8px}
+.legend .dash{width:26px;height:12px;border:1px dashed var(--ds-warning-text);border-radius:2px}
 
 .insp{width:var(--inspector-w);background:var(--ds-surface);border-left:1px solid var(--ds-border);
   display:flex;flex-direction:column;min-height:0}
 .ih{padding:10px 12px 8px;border-bottom:1px solid var(--ds-border)}
 .ih .r{display:flex;align-items:center;gap:6px}
-.ih h3{font-size:15px;margin:0;font-weight:600}
+.ih h3{font-size:16px;margin:0;font-weight:600}
 .icon-btn{width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;
   border:1px solid transparent;border-radius:var(--r-control);background:none;color:var(--ds-text-secondary);
-  cursor:pointer;font:inherit;font-size:13px}
+  cursor:pointer;font:inherit;font-size:13px;position:relative}
 .icon-btn:hover{border-color:var(--ds-border);color:var(--ds-text-primary)}
 .icon-btn.on{color:var(--ds-accent-text);background:var(--ds-accent-muted)}
 .ih .kind{font-size:11px;color:var(--ds-text-secondary);margin-top:2px}
 .panel{display:none;flex:1;min-height:0;flex-direction:column}
 .panel.active{display:flex}
 .body{flex:1;overflow:auto;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
-.foot{display:flex;gap:8px;align-items:center;padding:9px 12px;border-top:1px solid var(--ds-border)}
+.foot{display:flex;gap:8px;align-items:center;padding:9px 12px;border-top:1px solid var(--ds-border);flex:none}
 .banner{display:flex;gap:8px;align-items:flex-start;padding:7px 9px;border-radius:var(--r-card);
   font-size:11px;line-height:1.4}
 .banner.info{background:var(--ds-accent-muted);border:1px solid color-mix(in srgb,var(--ds-accent) 30%,transparent);
@@ -138,66 +137,67 @@ body{margin:0;padding:24px 24px 64px;background:var(--ds-background);color:var(-
 .banner.ok{background:color-mix(in srgb,var(--ds-success) 12%,transparent);
   border:1px solid color-mix(in srgb,var(--ds-success) 35%,transparent);color:var(--ds-success-text)}
 .banner b{font-weight:600}
-.card{border:1px solid var(--ds-border);border-radius:var(--r-card);background:var(--ds-surface-muted);
-  font-size:11px}
+.card{border:1px solid var(--ds-border);border-radius:var(--r-card);background:var(--ds-surface-muted)}
 .card .ch{display:flex;align-items:center;gap:6px;min-height:28px;padding:0 8px;cursor:pointer;
-  width:100%;background:none;border:0;font:inherit;color:var(--ds-text-primary);text-align:left}
+  width:100%;background:none;border:0;font:inherit;font-size:13px;color:var(--ds-text-primary);text-align:left}
 .card .ch .ic{color:var(--ds-accent-text)}
-.card .ch .meta{margin-left:auto;color:var(--ds-text-secondary)}
+.card .ch .meta{margin-left:auto;color:var(--ds-text-secondary);font-size:11px}
 .card .cb{display:none;padding:8px;border-top:1px solid var(--ds-border);color:var(--ds-text-secondary);
-  max-height:220px;overflow:auto;line-height:1.45}
+  max-height:220px;overflow:auto;line-height:1.45;font-size:13px}
 .card.open .cb{display:block}
 .card .cb b{color:var(--ds-text-primary)}
-.card .cb .lbl{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.03em;margin:6px 0 2px}
+.card .cb .lbl{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.03em;margin:6px 0 2px}
 .card .cb .strip{background:var(--ds-surface);border:1px solid var(--ds-border);border-radius:var(--r-control);
-  padding:5px 7px;font-family:var(--mono);font-size:11px;margin:4px 0}
+  padding:5px 7px;font-family:var(--mono);font-size:12px;margin:4px 0}
 .card .cb .actions{display:flex;gap:8px;margin-top:8px}
 .hint{display:flex;gap:7px;align-items:flex-start;padding:6px 8px;border-radius:var(--r-card);
   background:color-mix(in srgb,var(--ds-warning) 12%,transparent);
   border:1px solid color-mix(in srgb,var(--ds-warning) 35%,transparent);color:var(--ds-warning-text);
   font-size:11px}
 .hint .t{flex:1}
-.hint button{font:inherit;font-size:10px;background:none;border:0;color:inherit;cursor:pointer;padding:0 2px}
+.hint button{font:inherit;font-size:11px;background:none;border:0;color:inherit;cursor:pointer;
+  min-height:24px;padding:0 4px}
 .chip{display:inline-flex;align-items:center;gap:4px;padding:2px 6px;border-radius:var(--r-pill);
   border:1px solid var(--ds-border);background:var(--ds-surface-muted);color:var(--ds-text-secondary);
-  font-family:var(--mono);font-size:10px}
+  font-family:var(--mono);font-size:12px}
 .chip.warn{background:color-mix(in srgb,var(--ds-warning) 12%,transparent);color:var(--ds-warning-text);
   border-color:color-mix(in srgb,var(--ds-warning) 35%,transparent)}
 .chiprow{display:flex;gap:4px;flex-wrap:wrap}
-.sec{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--ds-text-secondary);
+.sec{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--ds-text-secondary);
   margin-top:2px}
-.rowline{display:flex;align-items:center;gap:6px;min-height:26px;font-size:12px}
-.rowline .f{font-family:var(--mono);font-size:11px}
+.rowline{display:flex;align-items:center;gap:6px;min-height:28px;font-size:13px}
+.rowline .f{font-family:var(--mono);font-size:12px}
 .rowline .name{color:var(--ds-text-secondary);font-size:11px}
-.rowline .type{margin-left:auto;font-family:var(--mono);font-size:10px;color:var(--ds-text-secondary)}
-.rowline .x{margin-left:4px;width:20px;height:20px;border:0;background:none;color:var(--ds-text-tertiary);
-  cursor:pointer;font-size:12px}
+.rowline .type{margin-left:auto;font-family:var(--mono);font-size:12px;color:var(--ds-text-secondary)}
+.rowline .x{margin-left:4px;width:24px;height:24px;border:0;background:none;color:var(--ds-text-tertiary);
+  cursor:pointer;font-size:13px}
 .list{border:1px solid var(--ds-border);border-radius:var(--r-card);padding:3px 6px}
 .field{display:flex;flex-direction:column;gap:2px;flex:1}
-.field .label{font-size:10px;color:var(--ds-text-secondary)}
-.input{height:22px;display:flex;align-items:center;padding:0 7px;background:var(--ds-surface);
-  border:1px solid var(--ds-border);border-radius:var(--r-control);font-size:11px;color:var(--ds-text-primary)}
-.input.mono{font-family:var(--mono);font-size:11px}
+.field .label{font-size:11px;color:var(--ds-text-secondary)}
+.input{min-height:24px;display:flex;align-items:center;padding:0 7px;background:var(--ds-surface);
+  border:1px solid var(--ds-border);border-radius:var(--r-control);font-size:13px;color:var(--ds-text-primary)}
+.input.mono{font-family:var(--mono);font-size:12px}
 .row2{display:flex;gap:8px}
 .kpis{display:flex;align-items:center;gap:6px;margin-top:2px;font-size:11px;color:var(--ds-text-secondary)}
 .kpi{display:flex;align-items:baseline;gap:4px}
-.kpi .v{font-family:var(--mono);font-size:13px;color:var(--ds-text-primary);font-weight:600}
-table.grid{width:100%;border-collapse:collapse;font-size:11px}
+.kpi .v{font-family:var(--mono);font-size:12px;color:var(--ds-text-primary);font-weight:600}
+table.grid{width:100%;border-collapse:collapse;font-size:12px}
 table.grid th{position:sticky;top:0;background:var(--ds-surface-muted);color:var(--ds-text-secondary);
-  font-size:10px;font-weight:600;text-align:left;padding:4px 5px;border-bottom:1px solid var(--ds-border);z-index:1}
+  font-size:11px;font-weight:600;text-align:left;padding:4px 5px;border-bottom:1px solid var(--ds-border);z-index:1}
 table.grid td{padding:3px 5px;border-bottom:1px solid var(--ds-border);white-space:nowrap}
-table.grid td.num{text-align:right;font-family:var(--mono);font-size:10px}
+table.grid td.num{text-align:right;font-family:var(--mono);font-size:12px}
 table.grid tr:last-child td{border-bottom:0}
 .tblwrap{max-height:300px;overflow:auto;border:1px solid var(--ds-border);border-radius:var(--r-card)}
-.note{font-size:10px;color:var(--ds-text-secondary);line-height:1.4}
+.note{font-size:11px;color:var(--ds-text-secondary);line-height:1.4}
 details.disclosure{border:1px solid var(--ds-border);border-radius:var(--r-card);background:var(--ds-surface-muted);
-  font-size:11px}
-details.disclosure summary{padding:6px 8px;cursor:pointer;color:var(--ds-text-secondary)}
+  font-size:13px}
+details.disclosure summary{padding:6px 8px;cursor:pointer;color:var(--ds-text-secondary);min-height:24px}
 details.disclosure .dc{padding:0 8px 8px;color:var(--ds-text-secondary);line-height:1.45}
 details.disclosure ul{margin:4px 0 0;padding-left:16px}
-.tabs-note{font-size:10px;color:var(--ds-text-tertiary)}
-.proof{font-size:10px;color:var(--ds-text-secondary);border-top:1px dashed var(--ds-border);margin-top:10px;padding-top:8px}
-.doc-foot{margin-top:14px;font-size:11px;color:var(--ds-text-secondary);display:flex;gap:12px;align-items:center}
+.learner-note{font-size:11px;color:var(--ds-text-secondary);border:1px dashed var(--ds-border);
+  border-radius:var(--r-card);padding:6px 8px}
+.proof{font-size:11px;color:var(--ds-text-secondary);border-top:1px dashed var(--ds-border);margin-top:10px;padding-top:8px}
+.doc-foot{margin-top:14px;font-size:11px;color:var(--ds-text-secondary);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 </style>
 </head>
 <body>
@@ -206,10 +206,10 @@ details.disclosure ul{margin:4px 0 0;padding-left:16px}
     <div>
       <h1>P5 Prototype — Aggregate → Unpivot golden path</h1>
       <p>Four screens from the frozen Workspace shell: configure and preview an Aggregate, then configure and
-      inspect an Unpivot. Static design data only; no engine call is made by this file.</p>
-      <div class="meta">TASK-P5-DESIGN · <b>NOT FROZEN</b> — properti artefak menunggu review independen §7 + owner visual sign-off.
+      inspect an Unpivot. This file is a static design artifact; it makes no engine call.</p>
+      <div class="meta">TASK-P5-DESIGN · <b>NOT FROZEN</b> — menunggu review independen §7 + owner visual sign-off.
       Data: <span class="mono">orders.csv</span> fixture (7,992 imported rows × 12 columns). Node colours for
-      Aggregate/Unpivot are <b>proposals pending owner</b> (<span class="mono">--prop-*</span>), never FROZEN tokens.</div>
+      Aggregate/Unpivot are <b>proposals pending owner</b> (dashed outline, <span class="mono">--prop-*</span>).</div>
     </div>
     <div class="spacer"></div>
     <button class="btn" id="themeBtn" aria-label="Toggle dark theme">Dark theme</button>
@@ -233,18 +233,18 @@ details.disclosure ul{margin:4px 0 0;padding-left:16px}
       <button class="btn small" disabled>Undo</button>
       <button class="btn small" disabled>Redo</button>
       <button class="btn small">Export</button>
-      <span class="div" style="width:1px;height:20px;background:var(--ds-border)"></span>
-      <button class="btn small" id="learnerBtn" aria-pressed="true" title="Learner Mode (on)">Learner</button>
+      <span style="width:1px;height:20px;background:var(--ds-border)"></span>
+      <button class="btn small" id="learnerBtn" aria-pressed="false" title="Learner Mode (off)">Learner</button>
     </div>
 
     <div class="main">
       <aside class="side" aria-label="Data sources and flow outline">
         <div class="src"><b>orders.csv</b>7,992 of 8,000 rows · 12 columns<br>8 malformed skipped</div>
         <h2>Flow outline</h2>
-        <button class="item" data-select="aggregate"><span class="n">1</span><span>Load orders.csv</span><span class="k">8,000 × 12</span></button>
+        <button class="item" data-select="input"><span class="n">1</span><span>Load orders.csv</span><span class="k">7,992 × 12</span></button>
         <button class="item sel" data-select="aggregate" id="outlineAgg"><span class="n">2</span><span>Aggregate by channel</span><span class="k" id="aggOutlineK">draft</span></button>
-        <button class="item" data-select="unpivot" id="outlineUn"><span class="n">3</span><span>Unpivot totals</span><span class="k">draft</span></button>
-        <button class="item" data-select="unpivot"><span class="n">4</span><span>Result</span><span class="k">idle</span></button>
+        <button class="item" data-select="unpivot" id="outlineUn"><span class="n">3</span><span>Unpivot totals</span><span class="k" id="unOutlineK">draft</span></button>
+        <button class="item" data-select="output"><span class="n">4</span><span>Result</span><span class="k" id="outOutlineK">idle</span></button>
       </aside>
 
       <div class="canvas" role="img" aria-label="Flow canvas: source, aggregate, unpivot, output">
@@ -253,27 +253,25 @@ details.disclosure ul{margin:4px 0 0;padding-left:16px}
             <span class="bar" style="background:var(--node-input)"></span>
             <div class="h"><span style="color:var(--node-input)">↓</span><span class="t">Load orders.csv</span></div>
             <div class="s">Input</div><div class="f">7,992 × 12</div>
-            <span class="badge ok"><span class="dot"></span>ok</span>
+            <span class="badge ok" id="inputBadge"><span class="dot"></span>ok</span>
           </div>
-          <div class="node sel" id="nodeAgg">
-            <span class="proposal">colour proposal</span>
+          <div class="node sel proposal-node" id="nodeAgg">
             <span class="bar" style="background:var(--prop-agg)"></span>
             <div class="h"><span style="color:var(--prop-agg)">Σ</span><span class="t">Aggregate by channel</span></div>
             <div class="s">Aggregate</div><div class="f" id="aggCardCounts">7,992 × 12</div>
             <span class="badge" id="aggCardBadge"><span class="dot"></span>draft</span>
           </div>
-          <div class="node" id="nodeUn">
-            <span class="proposal">colour proposal</span>
+          <div class="node proposal-node" id="nodeUn">
             <span class="bar" style="background:var(--prop-unp)"></span>
             <div class="h"><span style="color:var(--prop-unp)">⇲</span><span class="t">Unpivot totals</span></div>
-            <div class="s">Unpivot</div><div class="f">9 × 5</div>
+            <div class="s">Unpivot</div><div class="f" id="unCardCounts">9 × 5</div>
             <span class="badge" id="unCardBadge"><span class="dot"></span>draft</span>
           </div>
           <div class="node" id="nodeOut">
             <span class="bar" style="background:var(--node-output)"></span>
             <div class="h"><span style="color:var(--node-output)">▣</span><span class="t">Result</span></div>
             <div class="s">Output</div><div class="f" id="outCounts">—</div>
-            <span class="badge"><span class="dot"></span>idle</span>
+            <span class="badge" id="outBadge"><span class="dot"></span>idle</span>
           </div>
         </div>
         <div class="canvas-note">Static prototype · selection follows the golden-path screen.</div>
@@ -284,28 +282,29 @@ details.disclosure ul{margin:4px 0 0;padding-left:16px}
         <div class="ih">
           <div class="r">
             <h3 id="inspTitle">Aggregate</h3>
-            <button class="icon-btn on" id="learnBtn" aria-expanded="false" aria-controls="conceptCard" title="Learn about Aggregate">ⓘ</button>
+            <button class="icon-btn" id="learnBtn" aria-expanded="false" aria-controls="agCard" title="Learn about Aggregate" aria-label="Learn about Aggregate">ⓘ</button>
             <span class="grow"></span>
-            <button class="icon-btn" title="Collapse inspector">×</button>
+            <button class="icon-btn" title="Collapse inspector" aria-label="Collapse inspector">×</button>
           </div>
           <div class="kind" id="inspKind">Reshape · aggregate · selected step</div>
         </div>
-        <div class="tabs" role="tablist">
-          <button class="tab sel" id="tabConfig" role="tab" aria-selected="true" data-tab="config">Config</button>
-          <button class="tab" id="tabPreview" role="tab" aria-selected="false" data-tab="preview">Preview</button>
-          <button class="tab" id="tabDiag" role="tab" aria-selected="false" data-tab="diagnostics">Diagnostics</button>
+        <div class="tabs" role="tablist" aria-label="Inspector tabs" id="tabs">
+          <button class="tab sel" id="tabConfig" role="tab" aria-selected="true" aria-controls="panel-ag-config" tabindex="0" data-tab="config">Config</button>
+          <button class="tab" id="tabPreview" role="tab" aria-selected="false" aria-controls="panel-ag-preview" tabindex="-1" data-tab="preview">Preview</button>
+          <button class="tab" id="tabDiag" role="tab" aria-selected="false" aria-controls="panel-diagnostics" tabindex="-1" data-tab="diagnostics">Diagnostics</button>
         </div>
 
         <!-- 1 · AGGREGATE CONFIGURE -->
-        <section class="panel active" data-panel="ag-config" role="tabpanel" aria-label="Aggregate configuration">
+        <section class="panel active" id="panel-ag-config" data-panel="ag-config" role="tabpanel" aria-labelledby="tabConfig" aria-label="Aggregate configuration">
           <div class="body">
             <div class="banner info"><span>ⓘ</span><div><b>Unapplied changes</b> Preview them on the input, or Apply. Nothing has run.</div></div>
+            <div class="learner-note" id="agLearnerNote">Learner Mode is off. Enable it in the toolbar, or use <b>Learn</b> to open the card.</div>
 
-            <div class="card" id="conceptCard">
-              <button class="ch" id="cardToggle" aria-expanded="false" aria-controls="cardBody">
+            <div class="card" id="agCard" data-learning="card" hidden>
+              <button class="ch" id="agCardToggle" aria-expanded="false" aria-controls="agCardBody">
                 <span class="ic">ⓘ</span><span>What Aggregate does · 40 sec</span><span class="meta">⌄</span>
               </button>
-              <div class="cb" id="cardBody">
+              <div class="cb" id="agCardBody">
                 <div class="lbl">What</div>
                 Turns many rows into one row per group. Choose columns to group by, then what to count, sum, average, min or max.
                 <div class="lbl">Why</div>
@@ -316,7 +315,7 @@ details.disclosure ul{margin:4px 0 0;padding-left:16px}
                 <span>count(*) counts every row. count(column) skips NULL. sum/average/min/max return NULL when a group has no value — never 0.</span>
                 <div class="actions">
                   <button class="btn small">Learn more</button>
-                  <button class="btn small" id="cardDismiss">Dismiss</button>
+                  <button class="btn small" id="agCardDismiss">Dismiss</button>
                 </div>
               </div>
             </div>
@@ -337,7 +336,7 @@ details.disclosure ul{margin:4px 0 0;padding-left:16px}
             <button class="btn small" style="align-self:flex-start">+ Add measure</button>
 
             <div class="sec">Output columns</div>
-            <div class="table">
+            <div class="list">
               <div class="rowline"><span class="mono">channel</span><span class="type">string</span></div>
               <div class="rowline"><span class="mono">status</span><span class="type">string</span></div>
               <div class="rowline"><span class="mono">count</span><span class="type">integer</span></div>
@@ -369,7 +368,7 @@ details.disclosure ul{margin:4px 0 0;padding-left:16px}
         </section>
 
         <!-- 2 · AGGREGATE PREVIEW -->
-        <section class="panel" data-panel="ag-preview" role="tabpanel" aria-label="Aggregate preview">
+        <section class="panel" id="panel-ag-preview" data-panel="ag-preview" role="tabpanel" aria-labelledby="tabPreview" aria-label="Aggregate preview">
           <div class="body">
             <div class="banner info"><span>ⓘ</span><div><b>Preview only</b> Nothing has run. Apply commits the step and marks downstream stale.</div></div>
             <div class="kpis">
@@ -398,23 +397,24 @@ details.disclosure ul{margin:4px 0 0;padding-left:16px}
             <div class="proof" data-hook="AG.preview.summary">Hooks: AG.preview.summary · AG.preview.sample</div>
           </div>
           <div class="foot">
-            <button class="btn">Revert</button><span class="grow"></span>
+            <button class="btn" id="agRevert">Revert</button><span class="grow"></span>
             <button class="btn" id="agBack">Back to config</button>
             <button class="btn primary" id="agPreviewApply">Apply</button>
           </div>
         </section>
 
         <!-- 3 · UNPIVOT CONFIGURE -->
-        <section class="panel" data-panel="un-config" role="tabpanel" aria-label="Unpivot configuration">
+        <section class="panel" id="panel-un-config" data-panel="un-config" role="tabpanel" aria-labelledby="tabConfig" aria-label="Unpivot configuration">
           <div class="body">
-            <div class="banner warn" id="staleHint" role="status">
+            <div class="banner info" id="unStateBanner" role="status"><span>ⓘ</span><div><b>Unapplied changes</b> Preview them on the input, or Apply. Nothing has run.</div></div>
+            <div class="hint" id="staleHint" data-learning="hint" hidden role="status">
               <span>▲</span><div class="t"><b>Upstream aggregate is stale.</b> Run to refresh results before relying on counts.</div>
               <button id="hintDismiss" aria-label="Dismiss stale hint">Dismiss</button>
             </div>
-            <button class="link" id="hintReopen" style="display:none;align-self:flex-start">Hints (1) · show</button>
-            <div class="banner info"><span>ⓘ</span><div><b>Unapplied changes</b> Preview them on the input, or Apply. Nothing has run.</div></div>
+            <button class="link" id="hintReopen" hidden>Hints (1) · show</button>
+            <div class="learner-note" id="unLearnerNote">Learner Mode is off. Enable it in the toolbar, or use <b>Learn</b> to open the card.</div>
 
-            <div class="card" id="unCard">
+            <div class="card" id="unCard" data-learning="card" hidden>
               <button class="ch" id="unCardToggle" aria-expanded="false" aria-controls="unCardBody">
                 <span class="ic">ⓘ</span><span>What Unpivot does · 40 sec</span><span class="meta">⌄</span>
               </button>
@@ -436,7 +436,7 @@ details.disclosure ul{margin:4px 0 0;padding-left:16px}
 
             <div class="sec">Columns to rows</div>
             <div class="input" style="color:var(--ds-text-tertiary)">⌕ Search columns</div>
-            <div class="rowline"><span class="name">2 of 5 selected</span><span class="grow"></span><button class="link">Select all</button><span class="tabs-note">·</span><button class="link">Clear</button></div>
+            <div class="rowline"><span class="name">2 of 5 selected</span><span class="grow"></span><button class="link">Select all</button><span class="name">·</span><button class="link">Clear</button></div>
             <div class="list">
               <div class="rowline"><span class="hnd">☑</span><span class="f">sum_total</span><span class="type">decimal</span></div>
               <div class="rowline"><span class="hnd">☑</span><span class="f">avg_total</span><span class="type">decimal</span></div>
@@ -463,7 +463,7 @@ details.disclosure ul{margin:4px 0 0;padding-left:16px}
               <div class="kpi"><span class="v">9 → 18</span><span>rows</span></div><span>·</span>
               <div class="kpi"><span class="v">5 → 5</span><span>columns</span></div>
             </div>
-            <div class="banner ok"><span>✓</span><div><b>Configuration valid</b> 3 kept + name + value = 5 output columns.</div></div>
+            <div class="banner ok" id="unValidBanner"><span>✓</span><div><b>Configuration valid</b> 3 kept + name + value = 5 output columns.</div></div>
             <div class="proof" data-hook="UN.columns.list">Hooks: UN.columns.* · UN.kept · UN.name/value · UN.type · UN.footer.*</div>
           </div>
           <div class="foot">
@@ -473,10 +473,10 @@ details.disclosure ul{margin:4px 0 0;padding-left:16px}
           </div>
         </section>
 
-        <!-- 4 · UNPIVOT RESULT -->
-        <section class="panel" data-panel="un-result" role="tabpanel" aria-label="Unpivot result preview">
+        <!-- 4 · UNPIVOT PREVIEW / RESULT -->
+        <section class="panel" id="panel-un-result" data-panel="un-result" role="tabpanel" aria-labelledby="tabPreview" aria-label="Unpivot preview and result">
           <div class="body">
-            <div class="banner ok"><span>✓</span><div><b>Run completed</b> 18 rows in 0.4 s. Result kept; nothing was overwritten.</div></div>
+            <div class="banner" id="resultBanner" role="status"></div>
             <div class="kpis">
               <div class="kpi"><span class="v">9 → 18</span><span>rows</span></div><span>·</span>
               <div class="kpi"><span class="v">5 → 5</span><span>columns</span></div>
@@ -495,48 +495,50 @@ details.disclosure ul{margin:4px 0 0;padding-left:16px}
                 </tbody>
               </table>
             </div>
-            <div class="note"><b>NULL vs “” legend</b> — NULL renders as <span class="mono">NULL</span> (tertiary), an empty string renders as
-            <span class="mono">“”</span> (secondary). In this golden-path fixture every value is non-NULL; the distinction is shown by the wireframe states WF-12/WF-13, not invented here.</div>
+            <div class="note"><b>NULL vs “” legend</b> — NULL renders as <span class="mono">NULL</span> (secondary), “” renders as
+            <span class="mono">“”</span> (secondary). In this golden-path fixture every value is non-NULL; wireframes WF-12/WF-13
+            show the distinction with real rows.</div>
             <div class="proof" data-hook="UN.output.count">Hooks: UN.output.count · AG.diag.list</div>
           </div>
           <div class="foot">
-            <button class="btn">Export…</button><span class="grow"></span>
-            <button class="btn" id="unBack">Back to config</button>
-            <button class="btn" id="unRun">Run again</button>
+            <button class="btn" id="unBack">Back to config</button><span class="grow"></span>
+            <button class="btn" id="resApply">Apply</button>
+            <button class="btn" id="resExport" hidden>Export…</button>
+            <button class="btn" id="resRunAgain" hidden>Run again</button>
           </div>
         </section>
 
-        <!-- DIAGNOSTICS (shared) -->
-        <section class="panel" data-panel="diagnostics" role="tabpanel" aria-label="Diagnostics">
+        <!-- DIAGNOSTICS -->
+        <section class="panel" id="panel-diagnostics" data-panel="diagnostics" role="tabpanel" aria-labelledby="tabDiag" aria-label="Diagnostics">
           <div class="body">
-            <div class="banner info"><span>ⓘ</span><div><b>Diagnostics</b> Detail is always available here, even when a hint is dismissed.</div></div>
-            <div class="sec">Aggregate</div>
-            <div class="list">
-              <div class="rowline"><span class="chip">info</span><span class="f">aggregate.emptyInput</span><span class="name">Input has no rows; the aggregate produced no groups.</span></div>
-            </div>
-            <div class="sec">Unpivot</div>
-            <div class="list">
-              <div class="rowline"><span class="chip warn">warning</span><span class="f">unpivot.mixedTypes</span><span class="name">integer + decimal → value stored as string</span></div>
-            </div>
-            <div class="note">Codes and severities come from the P5-001/P5-002 engine contracts; this prototype shows the expected placement only.</div>
+            <div class="banner info"><span>ⓘ</span><div><b>No issues for this step</b> The golden-path fixture produces no diagnostics.</div></div>
+            <div class="note">Diagnostic states (NULL group keys, mixed types, missing columns, overflow) are drawn in
+            <span class="mono">wireframes.html</span> WF-05, WF-06 and WF-11; this prototype does not fabricate them.</div>
             <div class="proof">Hooks: AG.diag.list · UN.hint.showDetails</div>
           </div>
-          <div class="foot"><span class="note">Read-only · no actions change the graph.</span></div>
+          <div class="foot"><span class="note" style="margin:0">Read-only · no actions change the graph.</span></div>
         </section>
       </aside>
     </div>
   </div>
 
+  <div class="legend">
+    <span class="dash" aria-hidden="true"></span>
+    <span>Dashed outline = proposal node colour/icon (Q1 pending owner; not a FROZEN token).</span>
+  </div>
   <footer class="doc-foot">
     <span class="pill">PENDING FROZEN</span>
-    <span>Node colours/icons for Aggregate and Unpivot are proposals pending owner (Q1). UI remains locked until independent review and visual sign-off.</span>
+    <span><b>Static design data computed from the orders.csv fixture; this file makes no engine call.</b>
+    Node colours/icons for Aggregate and Unpivot are proposals pending owner. UI remains locked until independent
+    review and visual sign-off.</span>
   </footer>
 </div>
 
 <script>
 (function(){
   const html = document.documentElement;
-  const themeBtn = document.getElementById('themeBtn');
+  const $ = (id) => document.getElementById(id);
+  const themeBtn = $('themeBtn');
   themeBtn.addEventListener('click', () => {
     const dark = html.getAttribute('data-theme') === 'dark';
     html.setAttribute('data-theme', dark ? 'light' : 'dark');
@@ -545,125 +547,262 @@ details.disclosure ul{margin:4px 0 0;padding-left:16px}
 
   const panels = Array.from(document.querySelectorAll('.panel'));
   const navButtons = Array.from(document.querySelectorAll('.screen-nav button'));
-  const tabConfig = document.getElementById('tabConfig');
-  const tabPreview = document.getElementById('tabPreview');
-  const tabDiag = document.getElementById('tabDiag');
-  const inspTitle = document.getElementById('inspTitle');
-  const inspKind = document.getElementById('inspKind');
-  let current = 'ag-config';
+  const tabs = [$('tabConfig'), $('tabPreview'), $('tabDiag')];
+  const panelsForTab = {
+    config: { ag: 'panel-ag-config', un: 'panel-un-config' },
+    preview: { ag: 'panel-ag-preview', un: 'panel-un-result' },
+    diagnostics: { ag: 'panel-diagnostics', un: 'panel-diagnostics' }
+  };
 
-  function setTabs(which){
-    [tabConfig, tabPreview, tabDiag].forEach(t => {
-      const selected = t === which;
-      t.classList.toggle('sel', selected);
-      t.setAttribute('aria-selected', selected ? 'true' : 'false');
+  let current = 'ag-config';
+  let node = 'aggregate';          // aggregate | unpivot
+  let resultMode = 'preview';      // preview | run
+  let unpivotApplied = false;
+  let learnerOn = false;
+  let cardDismissed = { ag: false, un: false };
+
+  function setTabs(tab) {
+    tabs.forEach(t => {
+      const on = t.dataset.tab === tab;
+      t.classList.toggle('sel', on);
+      t.setAttribute('aria-selected', on ? 'true' : 'false');
+      t.tabIndex = on ? 0 : -1;
     });
+    const activePanel = document.querySelector('.panel.active');
+    const controls = {
+      config: node === 'aggregate' ? 'panel-ag-config' : 'panel-un-config',
+      preview: node === 'aggregate' ? 'panel-ag-preview' : 'panel-un-result',
+      diagnostics: 'panel-diagnostics'
+    };
+    tabs.forEach(t => t.setAttribute('aria-controls', controls[t.dataset.tab]));
+    if (activePanel) { void activePanel; }
   }
 
-  function show(panelId){
+  function setBadge(el, kind, text) {
+    el.className = 'badge ' + kind;
+    el.innerHTML = '<span class="dot"></span>' + text;
+  }
+
+  function applyState() {
+    const agg = $('nodeAgg'), un = $('nodeUn'), out = $('nodeOut');
+    agg.classList.toggle('sel', node === 'aggregate' && current !== 'diagnostics');
+    un.classList.toggle('sel', node === 'unpivot' && current !== 'diagnostics');
+
+    let aggCounts = '7,992 × 12', aggBadge = ['', 'draft'];
+    let unCounts = '9 × 5', unBadge = ['', 'draft'];
+    let outCounts = '—', outBadge = ['', 'idle'];
+
+    if (current === 'ag-preview') {
+      aggCounts = '9 × 5'; aggBadge = ['ok', 'preview'];
+    } else if (current === 'un-config') {
+      aggCounts = '9 × 5'; aggBadge = ['warn', 'stale'];
+      if (unpivotApplied) { unCounts = '9 × 5'; unBadge = ['warn', 'stale']; }
+    } else if (current === 'un-result') {
+      if (resultMode === 'run') {
+        aggCounts = '9 × 5'; aggBadge = ['ok', 'ok'];
+        unCounts = '18 × 5'; unBadge = ['ok', 'ok'];
+        outCounts = '18 × 5'; outBadge = ['ok', 'ok'];
+      } else {
+        aggCounts = '9 × 5'; aggBadge = ['warn', 'stale'];
+        unCounts = '18 × 5'; unBadge = ['ok', 'preview'];
+        outCounts = '—'; outBadge = ['', 'idle'];
+      }
+    }
+    $('aggCardCounts').textContent = aggCounts;
+    $('unCardCounts').textContent = unCounts;
+    $('outCounts').textContent = outCounts;
+    setBadge($('aggCardBadge'), aggBadge[0], aggBadge[1]);
+    setBadge($('unCardBadge'), unBadge[0], unBadge[1]);
+    setBadge($('outBadge'), outBadge[0], outBadge[1]);
+    $('aggOutlineK').textContent = aggBadge[1];
+    $('unOutlineK').textContent = unBadge[1];
+    $('outOutlineK').textContent = outBadge[1];
+
+    $('unStateBanner').className = 'banner ' + (unpivotApplied ? 'warn' : 'info');
+    $('unStateBanner').innerHTML = unpivotApplied
+      ? '<span>▲</span><div><b>Applied — run to update.</b> The step and downstream are stale. Nothing was executed.</div>'
+      : '<span>ⓘ</span><div><b>Unapplied changes</b> Preview them on the input, or Apply. Nothing has run.</div>';
+
+    const rb = $('resultBanner');
+    if (resultMode === 'run') {
+      rb.className = 'banner ok';
+      rb.innerHTML = '<span>✓</span><div><b>Run completed</b> 18 rows in 0.4 s. This is the last completed result.</div>';
+      $('resApply').hidden = true; $('resExport').hidden = false; $('resRunAgain').hidden = false;
+    } else {
+      rb.className = 'banner info';
+      rb.innerHTML = '<span>ⓘ</span><div><b>Preview only · nothing has run.</b> Apply commits the configuration; Run produces the result.</div>';
+      $('resApply').hidden = false; $('resExport').hidden = true; $('resRunAgain').hidden = true;
+    }
+  }
+
+  function updateLearningUI() {
+    document.querySelectorAll('[data-learning]').forEach(el => {
+      const isCard = el.dataset.learning === 'card';
+      const which = el.id.startsWith('ag') ? 'ag' : 'un';
+      if (isCard) {
+        el.hidden = cardDismissed[which] || !(learnerOn || cardOpen[which]);
+      } else {
+        el.hidden = !(learnerOn && !hintDismissed);
+      }
+    });
+    $('agLearnerNote').hidden = learnerOn || !$('agCard').hidden;
+    $('unLearnerNote').hidden = learnerOn || !$('unCard').hidden;
+    $('learnerBtn').setAttribute('aria-pressed', learnerOn ? 'true' : 'false');
+    $('learnerBtn').title = 'Learner Mode (' + (learnerOn ? 'on' : 'off') + ')';
+    $('learnerBtn').classList.toggle('on', learnerOn);
+  }
+
+  let cardOpen = { ag: false, un: false };
+  let hintDismissed = false;
+
+  function show(panelId) {
     current = panelId;
+    node = panelId.startsWith('un') ? 'unpivot' : (panelId === 'diagnostics' ? node : 'aggregate');
+    if (panelId === 'un-result') node = 'unpivot';
     panels.forEach(p => p.classList.toggle('active', p.dataset.panel === panelId));
     navButtons.forEach(b => {
       const on = b.dataset.screen === panelId;
       b.classList.toggle('sel', on);
-      if (on) { b.setAttribute('aria-current', 'step'); } else { b.removeAttribute('aria-current'); }
+      if (on) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
     });
-    const aggregate = panelId.startsWith('ag');
-    const isDiag = panelId === 'diagnostics';
-    inspTitle.textContent = isDiag ? 'Diagnostics' : (aggregate ? 'Aggregate' : 'Unpivot');
-    inspKind.textContent = isDiag
+    $('inspTitle').textContent = panelId === 'diagnostics' ? 'Diagnostics' : (node === 'aggregate' ? 'Aggregate' : 'Unpivot');
+    $('inspKind').textContent = panelId === 'diagnostics'
       ? 'Runtime · read-only'
-      : (aggregate ? 'Reshape · aggregate · selected step' : 'Reshape · unpivot · selected step');
-    if (isDiag) setTabs(tabDiag); else if (panelId.endsWith('preview') || panelId.endsWith('result')) setTabs(tabPreview); else setTabs(tabConfig);
+      : (node === 'aggregate' ? 'Reshape · aggregate · selected step' : 'Reshape · unpivot · selected step');
 
-    document.getElementById('nodeAgg').classList.toggle('sel', aggregate && !isDiag);
-    document.getElementById('nodeUn').classList.toggle('sel', !aggregate && !isDiag);
-    document.querySelectorAll('.side .item').forEach(i => i.classList.remove('sel'));
-    const outline = document.getElementById(aggregate ? 'outlineAgg' : 'outlineUn');
-    if (outline) outline.classList.add('sel');
+    const learn = $('learnBtn');
+    learn.setAttribute('aria-controls', node === 'aggregate' ? 'agCard' : 'unCard');
+    learn.setAttribute('aria-label', 'Learn about ' + (node === 'aggregate' ? 'Aggregate' : 'Unpivot'));
+    learn.title = learn.getAttribute('aria-label');
+    learn.setAttribute('aria-expanded', (node === 'aggregate' ? cardOpen.ag : cardOpen.un) ? 'true' : 'false');
+    learn.classList.toggle('on', node === 'aggregate' ? cardOpen.ag : cardOpen.un);
 
-    // Golden path state: aggregate previewed/applied, unpivot previewed.
-    const aggApplied = ['un-config','un-result','diagnostics'].includes(panelId);
-    const aggPreviewed = panelId === 'ag-preview';
-    const unApplied = panelId === 'un-result';
-    document.getElementById('aggCardCounts').textContent = aggApplied ? '9 × 5' : (aggPreviewed ? '9 × 5' : '7,992 × 12');
-    const aggBadge = document.getElementById('aggCardBadge');
-    aggBadge.className = 'badge ' + (aggApplied ? 'warn' : (aggPreviewed ? 'ok' : ''));
-    aggBadge.innerHTML = '<span class="dot"></span>' + (aggApplied ? 'stale' : (aggPreviewed ? 'preview' : 'draft'));
-    document.getElementById('aggOutlineK').textContent = aggApplied ? 'stale' : (aggPreviewed ? 'preview' : 'draft');
-    const unBadge = document.getElementById('unCardBadge');
-    unBadge.className = 'badge ' + (unApplied ? 'ok' : '');
-    unBadge.innerHTML = '<span class="dot"></span>' + (unApplied ? 'ok' : 'draft');
-    document.getElementById('outCounts').textContent = unApplied ? '18 × 5' : '—';
+    const tab = panelId === 'ag-preview' || panelId === 'un-result' ? 'preview'
+      : (panelId === 'diagnostics' ? 'diagnostics' : 'config');
+    setTabs(tab);
+    applyState();
+    updateLearningUI();
   }
 
-  navButtons.forEach(b => b.addEventListener('click', () => show(b.dataset.screen)));
-  tabConfig.addEventListener('click', () => show(current.startsWith('un') ? 'un-config' : 'ag-config'));
-  tabPreview.addEventListener('click', () => show(current.startsWith('un') ? 'un-result' : 'ag-preview'));
-  tabDiag.addEventListener('click', () => show('diagnostics'));
+  navButtons.forEach(b => b.addEventListener('click', () => {
+    if (b.dataset.screen === 'un-result') resultMode = 'run';
+    show(b.dataset.screen);
+  }));
+  tabs.forEach(t => t.addEventListener('click', () => {
+    if (t.dataset.tab === 'diagnostics') return show('diagnostics');
+    if (t.dataset.tab === 'config') return show(node === 'aggregate' ? 'ag-config' : 'un-config');
+    return show(node === 'aggregate' ? 'ag-preview' : 'un-result');
+  }));
 
-  function wireCard(cardId, toggleId, dismissId, learnBtn){
-    const card = document.getElementById(cardId);
-    const toggle = document.getElementById(toggleId);
+  // WAI-ARIA tabs: arrow keys + Home/End with roving tabindex.
+  $('tabs').addEventListener('keydown', (e) => {
+    const keys = ['ArrowLeft', 'ArrowRight', 'Home', 'End'];
+    if (!keys.includes(e.key)) return;
+    e.preventDefault();
+    let index = tabs.findIndex(t => t.classList.contains('sel'));
+    if (e.key === 'Home') index = 0;
+    else if (e.key === 'End') index = tabs.length - 1;
+    else if (e.key === 'ArrowRight') index = (index + 1) % tabs.length;
+    else if (e.key === 'ArrowLeft') index = (index - 1 + tabs.length) % tabs.length;
+    tabs[index].focus();
+    tabs[index].click();
+  });
+
+  function wireCard(which, cardId, toggleId, dismissId) {
+    const card = $(cardId), toggle = $(toggleId);
     toggle.addEventListener('click', () => {
-      const open = card.classList.toggle('open');
-      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-      if (learnBtn) learnBtn.classList.toggle('on', open);
+      cardOpen[which] = !cardOpen[which];
+      card.classList.toggle('open', cardOpen[which]);
+      toggle.setAttribute('aria-expanded', cardOpen[which] ? 'true' : 'false');
+      if (learnerOn) $('learnBtn').setAttribute('aria-expanded', cardOpen[which] ? 'true' : 'false');
+      $('learnBtn').classList.toggle('on', cardOpen[which]);
     });
-    document.getElementById(dismissId).addEventListener('click', () => {
+    $(dismissId).addEventListener('click', () => {
+      cardDismissed[which] = true;
+      cardOpen[which] = false;
       card.classList.remove('open');
       toggle.setAttribute('aria-expanded', 'false');
-      if (learnBtn) learnBtn.classList.remove('on');
+      $('learnBtn').classList.remove('on');
+      $('learnBtn').setAttribute('aria-expanded', 'false');
+      updateLearningUI();
     });
-    return {
-      open(){ card.classList.add('open'); toggle.setAttribute('aria-expanded','true'); if (learnBtn) learnBtn.classList.add('on'); },
-      close(){ card.classList.remove('open'); toggle.setAttribute('aria-expanded','false'); if (learnBtn) learnBtn.classList.remove('on'); }
-    };
   }
+  wireCard('ag', 'agCard', 'agCardToggle', 'agCardDismiss');
+  wireCard('un', 'unCard', 'unCardToggle', 'unCardDismiss');
 
-  const learnBtn = document.getElementById('learnBtn');
-  const agCard = wireCard('conceptCard','cardToggle','cardDismiss', learnBtn);
-  const unCard = wireCard('unCard','unCardToggle','unCardDismiss', null);
-  learnBtn.addEventListener('click', () => {
-    const card = current.startsWith('un') ? unCard : agCard;
-    const open = document.getElementById('cardBody').offsetParent !== null
-      && (current.startsWith('un') ? document.getElementById('unCard') : document.getElementById('conceptCard')).classList.contains('open');
-    if (open) card.close(); else card.open();
+  $('learnBtn').addEventListener('click', () => {
+    const which = node === 'aggregate' ? 'ag' : 'un';
+    const card = $(which === 'ag' ? 'agCard' : 'unCard');
+    const toggle = $(which === 'ag' ? 'agCardToggle' : 'unCardToggle');
+    if (card.hidden) {
+      cardDismissed[which] = false;
+      cardOpen[which] = true;
+    } else {
+      cardOpen[which] = !cardOpen[which];
+    }
+    card.classList.toggle('open', cardOpen[which]);
+    toggle.setAttribute('aria-expanded', cardOpen[which] ? 'true' : 'false');
+    $('learnBtn').setAttribute('aria-expanded', cardOpen[which] ? 'true' : 'false');
+    $('learnBtn').classList.toggle('on', cardOpen[which]);
+    updateLearningUI();
   });
 
-  const staleHint = document.getElementById('staleHint');
-  const hintReopen = document.getElementById('hintReopen');
-  document.getElementById('hintDismiss').addEventListener('click', () => {
-    staleHint.style.display = 'none'; hintReopen.style.display = 'inline-flex';
+  $('hintDismiss').addEventListener('click', () => {
+    hintDismissed = true;
+    $('hintReopen').hidden = false;
+    updateLearningUI();
   });
-  hintReopen.addEventListener('click', () => {
-    staleHint.style.display = 'flex'; hintReopen.style.display = 'none';
+  $('hintReopen').addEventListener('click', () => {
+    hintDismissed = false;
+    $('hintReopen').hidden = true;
+    learnerOn = true;
+    updateLearningUI();
   });
 
-  // Golden path transitions.
-  document.getElementById('agPreview').addEventListener('click', () => show('ag-preview'));
-  document.getElementById('agApply').addEventListener('click', () => show('un-config'));
-  document.getElementById('agBack').addEventListener('click', () => show('ag-config'));
-  document.getElementById('agPreviewApply').addEventListener('click', () => show('un-config'));
-  document.getElementById('unPreview').addEventListener('click', () => show('un-result'));
-  document.getElementById('unApply').addEventListener('click', () => show('un-result'));
-  document.getElementById('unBack').addEventListener('click', () => show('un-config'));
-  document.getElementById('unRun').addEventListener('click', () => show('un-result'));
+  // Golden path transitions: Preview, Apply and Run are distinct.
+  $('agPreview').addEventListener('click', () => show('ag-preview'));
+  $('agApply').addEventListener('click', () => { unpivotApplied = false; show('un-config'); });
+  $('agPreviewApply').addEventListener('click', () => { unpivotApplied = false; show('un-config'); });
+  $('agBack').addEventListener('click', () => show('ag-config'));
+  $('agRevert').addEventListener('click', () => show('ag-config'));
+
+  $('unPreview').addEventListener('click', () => { resultMode = 'preview'; show('un-result'); });
+  $('unApply').addEventListener('click', () => { unpivotApplied = true; show('un-config'); });
+  $('unBack').addEventListener('click', () => show('un-config'));
+  $('resApply').addEventListener('click', () => { unpivotApplied = true; show('un-config'); });
+  $('resRunAgain').addEventListener('click', () => { resultMode = 'run'; show('un-result'); });
+  $('runBtn').addEventListener('click', () => {
+    if (node === 'aggregate' && current === 'ag-config') return show('ag-preview');
+    resultMode = 'run';
+    unpivotApplied = true;
+    show('un-result');
+  });
 
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') {
-      agCard.close(); unCard.close();
-      document.querySelectorAll('.card').forEach(c => c.classList.remove('open'));
-    }
+    if (e.key !== 'Escape') return;
+    ['ag', 'un'].forEach(which => {
+      const card = $(which === 'ag' ? 'agCard' : 'unCard');
+      if (card && !card.hidden && card.classList.contains('open')) {
+        cardOpen[which] = false;
+        card.classList.remove('open');
+        $(which === 'ag' ? 'agCardToggle' : 'unCardToggle').setAttribute('aria-expanded', 'false');
+        $('learnBtn').classList.remove('on');
+        $('learnBtn').setAttribute('aria-expanded', 'false');
+      }
+    });
   });
 
-  // Learner Mode off hides cards but keeps Learn available (flow.md §4.1 / Q6).
-  document.getElementById('learnerBtn').addEventListener('click', (e) => {
-    const btn = e.currentTarget;
-    const on = btn.getAttribute('aria-pressed') === 'true';
-    btn.setAttribute('aria-pressed', on ? 'false' : 'true');
-    btn.classList.toggle('on', !on);
-    if (on) { agCard.close(); unCard.close(); }
+  $('learnerBtn').addEventListener('click', () => {
+    learnerOn = !learnerOn;
+    if (!learnerOn) {
+      cardOpen = { ag: false, un: false };
+      $('agCard').classList.remove('open');
+      $('unCard').classList.remove('open');
+      $('agCardToggle').setAttribute('aria-expanded', 'false');
+      $('unCardToggle').setAttribute('aria-expanded', 'false');
+      $('learnBtn').classList.remove('on');
+    }
+    updateLearningUI();
   });
 
   show('ag-config');

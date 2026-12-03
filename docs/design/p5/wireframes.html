@@ -52,7 +52,7 @@ body{margin:0;padding:24px 24px 64px;background:var(--ds-background);color:var(-
 .pill{display:inline-flex;align-items:center;gap:6px;border:1px dashed var(--ds-warning-text);
   color:var(--ds-warning-text);background:color-mix(in srgb,var(--ds-warning) 12%,transparent);
   padding:5px 9px;border-radius:var(--r-pill);font-size:11px;font-weight:600;white-space:nowrap}
-.btn{font:inherit;font-size:12px;height:28px;padding:0 10px;border-radius:var(--r-control);
+.btn{font:inherit;font-size:13px;height:28px;padding:0 10px;border-radius:var(--r-control);
   border:1px solid var(--ds-border);background:var(--ds-surface);color:var(--ds-text-primary);cursor:pointer}
 .btn.primary{background:var(--ds-accent-control);border-color:var(--ds-accent-control);color:var(--ds-accent-contrast);font-weight:600}
 .btn.small{height:22px;font-size:11px;padding:0 8px}
@@ -96,18 +96,18 @@ h2.caption{font-size:12px;font-weight:600;letter-spacing:.02em;text-transform:up
 .side-sec{padding:0 8px 8px}
 .src{display:flex;flex-direction:column;gap:2px;padding:6px 8px;border-radius:var(--r-control)}
 .src.sel{background:var(--ds-accent-muted)}
-.src .l1{display:flex;align-items:center;gap:6px;font-size:12px}
+.src .l1{display:flex;align-items:center;gap:6px;font-size:13px}
 .src .l2{font-family:var(--mono);font-size:11px;color:var(--ds-text-secondary)}
 .dot{width:8px;height:8px;border-radius:50%;flex:none;background:var(--ds-text-tertiary)}
 .dot.ok{background:var(--ds-success)} .dot.warn{background:var(--ds-warning)} .dot.err{background:var(--ds-error)}
 .outline{padding:0 8px 12px;overflow:auto}
-.orow{display:flex;align-items:center;gap:6px;padding:5px 8px;border-radius:var(--r-control);font-size:12px;
+.orow{display:flex;align-items:center;gap:6px;padding:5px 8px;border-radius:var(--r-control);font-size:13px;
   border:0;background:transparent;width:100%;text-align:left;color:var(--ds-text-primary);cursor:pointer}
 .orow:hover{background:var(--ds-surface-muted)}
 .orow.sel{background:var(--ds-accent-muted)}
 .orow .kind{width:14px;flex:none;text-align:center}
 .orow .txt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
-.orow .st{font-family:var(--mono);font-size:10px;color:var(--ds-text-secondary);white-space:nowrap}
+.orow .st{font-family:var(--mono);font-size:11px;color:var(--ds-text-secondary);white-space:nowrap}
 .orow .st.ok{color:var(--ds-success-text)} .orow .st.warn{color:var(--ds-warning-text)}
 .orow .st.err{color:var(--ds-error-text)}
 .orow .lv{width:10px;flex:none}
@@ -124,7 +124,7 @@ h2.caption{font-size:12px;font-weight:600;letter-spacing:.02em;text-transform:up
 .node .t{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .node .s{font-size:11px;color:var(--ds-text-secondary);margin:3px 0 0 25px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .node .f{font-family:var(--mono);font-size:11px;color:var(--ds-text-secondary);margin:3px 0 0 25px}
-.node .badge{position:absolute;right:6px;top:6px;display:inline-flex;align-items:center;gap:3px;font-size:10px;
+.node .badge{position:absolute;right:6px;top:6px;display:inline-flex;align-items:center;gap:3px;font-size:11px;
   color:var(--ds-text-secondary);background:var(--ds-surface);padding:1px 3px;border-radius:var(--r-control)}
 .node .badge.ok{color:var(--ds-success-text)} .node .badge.warn{color:var(--ds-warning-text)}
 .node .badge.err{color:var(--ds-error-text)}
@@ -147,10 +147,10 @@ h2.caption{font-size:12px;font-weight:600;letter-spacing:.02em;text-transform:up
 .ih h3{font-size:16px;margin:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ih .kind{font-size:11px;color:var(--ds-text-secondary);margin-top:2px}
 .tabs{display:flex;gap:2px;padding:0 8px;border-bottom:1px solid var(--ds-border);align-items:center}
-.tab{font:inherit;font-size:12px;padding:7px 8px 6px;border:0;background:transparent;color:var(--ds-text-secondary);
+.tab{font:inherit;font-size:13px;padding:7px 8px 6px;border:0;background:transparent;color:var(--ds-text-secondary);
   cursor:pointer;border-bottom:2px solid transparent}
 .tab.sel{color:var(--ds-accent-text);border-bottom-color:var(--ds-accent);font-weight:600}
-.tab .n{font-family:var(--mono);font-size:10px;color:var(--ds-text-secondary);margin-left:3px}
+.tab .n{font-family:var(--mono);font-size:11px;color:var(--ds-text-secondary);margin-left:3px}
 .body{flex:1;overflow:auto;padding:10px 12px}
 .foot{flex:none;border-top:1px solid var(--ds-border);padding:8px 12px;display:flex;align-items:center;gap:6px;background:var(--ds-surface)}
 .foot .grow{flex:1}
@@ -159,75 +159,75 @@ h2.caption{font-size:12px;font-weight:600;letter-spacing:.02em;text-transform:up
 .banner.info{background:var(--ds-accent-muted);border-color:color-mix(in srgb,var(--ds-accent) 30%,transparent);color:var(--ds-accent-text)}
 .banner.err{background:color-mix(in srgb,var(--ds-error) 12%,transparent);border-color:color-mix(in srgb,var(--ds-error) 35%,transparent);color:var(--ds-error-text)}
 .banner b{display:block;font-weight:600}
-.sec{font-size:12px;font-weight:600;margin:10px 0 5px}
+.sec{font-size:13px;font-weight:600;margin:10px 0 5px}
 .sec:first-child{margin-top:0}
-.help{font-size:10.5px;color:var(--ds-text-secondary);margin:-2px 0 5px}
+.help{font-size:11px;color:var(--ds-text-secondary);margin:-2px 0 5px}
 .field{margin-bottom:7px}
 .label{font-size:11px;color:var(--ds-text-secondary);margin-bottom:3px}
 .input{height:22px;border:1px solid var(--ds-border);border-radius:var(--r-control);background:var(--ds-surface);
-  display:flex;align-items:center;padding:0 7px;font-size:12px;gap:4px}
-.input .chev{margin-left:auto;color:var(--ds-text-secondary);font-size:9px}
+  display:flex;align-items:center;padding:0 7px;font-size:13px;gap:4px}
+.input .chev{margin-left:auto;color:var(--ds-text-secondary);font-size:11px}
 .input.focus{outline:2px solid var(--ds-accent);outline-offset:1px}
 .input.err{border-color:var(--ds-error)}
 .row2{display:flex;gap:6px}.row2>.field{flex:1}
 .chiprow{display:flex;flex-wrap:wrap;gap:4px}
 .chip{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--ds-border);border-radius:var(--r-pill);
   background:var(--ds-surface-muted);padding:2px 7px;font-size:11px;color:var(--ds-text-primary)}
-.chip .x{color:var(--ds-text-secondary);font-size:10px}
+.chip .x{color:var(--ds-text-secondary);font-size:11px}
 .rowline{display:flex;align-items:center;gap:5px;padding:4px 6px;border:1px solid var(--ds-border);
   border-radius:var(--r-control);margin-bottom:4px;background:var(--ds-surface);font-size:11px}
-.rowline .hnd{color:var(--ds-text-tertiary);font-size:10px}
+.rowline .hnd{color:var(--ds-text-tertiary);font-size:11px}
 .rowline .f{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.rowline .name{font-family:var(--mono);font-size:10.5px;color:var(--ds-text-secondary)}
+.rowline .name{font-family:var(--mono);font-size:11px;color:var(--ds-text-secondary)}
 .rowline .rm{color:var(--ds-text-secondary);font-size:11px}
 .emptybox{border:1px dashed var(--ds-border);border-radius:var(--r-card);padding:10px;text-align:center;
   font-size:11px;color:var(--ds-text-secondary);margin-bottom:6px}
-.tbl{width:100%;border-collapse:collapse;font-size:10.5px}
-.tbl th{background:var(--ds-surface-muted);text-align:left;font-weight:600;font-size:10px;color:var(--ds-text-secondary);
+.tbl{width:100%;border-collapse:collapse;font-size:11px}
+.tbl th{background:var(--ds-surface-muted);text-align:left;font-weight:600;font-size:11px;color:var(--ds-text-secondary);
   padding:4px 5px;border-bottom:1px solid var(--ds-border);white-space:nowrap}
 .tbl td{padding:4px 5px;border-bottom:1px solid var(--ds-border);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tbl td.num{font-family:var(--mono);text-align:right}
-.tbl td.null{color:var(--ds-text-tertiary);font-family:var(--mono)}
+.tbl td.null{color:var(--ds-text-secondary);font-family:var(--mono)}
 .tbl td.empty{color:var(--ds-text-secondary);font-family:var(--mono)}
 .tbl .selrow{background:var(--ds-accent-muted)}
-.note{font-size:10.5px;color:var(--ds-text-secondary);margin-top:4px}
+.note{font-size:11px;color:var(--ds-text-secondary);margin-top:4px}
 .kpis{display:flex;align-items:center;gap:8px;padding:7px 8px;background:var(--ds-surface-muted);
   border:1px solid var(--ds-border);border-radius:var(--r-card);margin-bottom:8px}
 .kpi .v{font-family:var(--mono);font-size:12px;display:block}
-.kpi .l{font-size:10px;color:var(--ds-text-secondary)}
+.kpi .l{font-size:11px;color:var(--ds-text-secondary)}
 .arrow{color:var(--ds-text-secondary);font-size:11px}
 .spinner{width:10px;height:10px;border-radius:50%;border:1.5px solid var(--ds-accent);border-right-color:transparent;display:inline-block}
 /* learning */
 .hint{display:flex;gap:6px;align-items:flex-start;padding:6px 8px;border-bottom:1px solid var(--ds-border);
   background:color-mix(in srgb,var(--ds-warning) 12%,transparent);color:var(--ds-warning-text);font-size:11px}
 .hint .hx{flex:1}.hint .hx b{display:block;font-weight:600}
-.hint .ha{color:var(--ds-warning-text);font-size:10.5px;text-decoration:underline;white-space:nowrap}
+.hint .ha{color:var(--ds-warning-text);font-size:11px;text-decoration:underline;white-space:nowrap}
 .hint.info{background:var(--ds-accent-muted);color:var(--ds-accent-text)}
 .hint.err{background:color-mix(in srgb,var(--ds-error) 12%,transparent);color:var(--ds-error-text)}
 .reopen{display:flex;align-items:center;gap:6px;padding:5px 12px;border-bottom:1px solid var(--ds-border);
   font-size:11px;color:var(--ds-text-secondary);background:var(--ds-surface-muted)}
 .card{border:1px solid var(--ds-border);border-radius:var(--r-card);background:var(--ds-surface-muted);margin-bottom:8px;overflow:hidden}
-.card .ch{display:flex;align-items:center;gap:6px;padding:6px 8px;font-size:11.5px;color:var(--ds-text-primary)}
+.card .ch{display:flex;align-items:center;gap:6px;padding:6px 8px;font-size:13px;color:var(--ds-text-primary)}
 .card .ch .ic{color:var(--ds-accent-text)}
-.card .ch .meta{color:var(--ds-text-secondary);font-size:10px;margin-left:auto;white-space:nowrap}
-.card .cb{padding:8px;border-top:1px solid var(--ds-border);font-size:10.5px;color:var(--ds-text-primary);line-height:1.45}
-.card .cb h4{font-size:10px;text-transform:uppercase;letter-spacing:.03em;color:var(--ds-text-secondary);margin:6px 0 2px}
+.card .ch .meta{color:var(--ds-text-secondary);font-size:11px;margin-left:auto;white-space:nowrap}
+.card .cb{padding:8px;border-top:1px solid var(--ds-border);font-size:11px;color:var(--ds-text-primary);line-height:1.45}
+.card .cb h4{font-size:11px;text-transform:uppercase;letter-spacing:.03em;color:var(--ds-text-secondary);margin:6px 0 2px}
 .card .cb p{margin:0 0 4px}
 .card .ba{display:flex;gap:6px;align-items:center;background:var(--ds-surface);border:1px solid var(--ds-border);
-  border-radius:var(--r-control);padding:5px 6px;margin:5px 0;font-family:var(--mono);font-size:10px}
+  border-radius:var(--r-control);padding:5px 6px;margin:5px 0;font-family:var(--mono);font-size:11px}
 .card .caution{color:var(--ds-warning-text);background:color-mix(in srgb,var(--ds-warning) 12%,transparent);
   border-radius:var(--r-control);padding:5px 6px;margin:5px 0}
 .card .caution b{font-weight:600}
 .card .actions{display:flex;gap:6px;margin-top:6px;align-items:center}
-.link{color:var(--ds-accent-text);font-size:10.5px;text-decoration:underline;background:none;border:0;padding:0;cursor:pointer;font:inherit}
+.link{color:var(--ds-accent-text);font-size:11px;text-decoration:underline;background:none;border:0;padding:0;cursor:pointer;font:inherit}
 /* annotations */
 .an{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;
-  background:var(--ds-text-primary);color:var(--ds-background);font-size:9px;font-weight:700;vertical-align:1px;margin-left:3px}
+  background:var(--ds-text-primary);color:var(--ds-background);font-size:11px;font-weight:700;vertical-align:1px;margin-left:3px}
 .proofs{margin:6px 0 0;padding-left:0;list-style:none;font-size:11px;color:var(--ds-text-secondary);max-width:1100px}
 .proofs li{display:flex;gap:6px;margin:3px 0}
 .proofs .pn{flex:none;width:15px;height:15px;border-radius:50%;background:var(--ds-border);color:var(--ds-text-primary);
-  display:inline-flex;align-items:center;justify-content:center;font-size:9px;font-weight:700}
-.state-tag{font-family:var(--mono);font-size:10px;color:var(--ds-text-secondary);margin-left:6px;white-space:nowrap}
+  display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700}
+.state-tag{font-family:var(--mono);font-size:11px;color:var(--ds-text-secondary);margin-left:6px;white-space:nowrap}
 .frame-caption{font-size:11px;color:var(--ds-text-secondary);margin-top:6px;max-width:1100px}
 .frame-caption b{color:var(--ds-text-primary)}
 @media print{.frame-wrap{overflow:visible}.screen{break-inside:avoid}.frame{box-shadow:none}}
@@ -242,7 +242,8 @@ h2.caption{font-size:12px;font-weight:600;letter-spacing:.02em;text-transform:up
       preview, warning/error/empty/stale/disabled; unpivot empty/long list/configured/type conflict/errors;
       learning dismissed/reopen; minimum window; dark appearance. All frames use FROZEN tokens. The two new
       node colours are <b>proposals, not FROZEN</b> (dashed note in the legend).</p>
-      <div class="meta">TASK-P5-DESIGN · baseline <span class="mono">7bb0af9</span> · 1280×820 (WF-14: 1100×700) · static wireframes, not production code</div>
+      <div class="meta">TASK-P5-DESIGN · spike baseline <span class="mono">7bb0af9</span> · review 1 baseline <span class="mono">0db84e5</span> · 1280×820 (WF-14: 1100×700) · static wireframes, not production code</div>
+      <div class="meta">15 state tambahan ada di <span class="mono">state-crops.html</span>; traceability lengkap ST-01…ST-44 ada di <span class="mono">state-inventory.md</span>.</div>
     </div>
     <div class="spacer"></div>
     <span class="pill">DRAFT · NOT FROZEN</span>
@@ -269,12 +270,12 @@ h2.caption{font-size:12px;font-weight:600;letter-spacing:.02em;text-transform:up
     <tbody>
       <tr><td>WF-01</td><td>Aggregate empty</td><td class="mono">ST-01</td><td>WF-09</td><td>Unpivot empty + long list</td><td class="mono">ST-20/29</td></tr>
       <tr><td>WF-02</td><td>Aggregate configured</td><td class="mono">ST-04/17</td><td>WF-10</td><td>Unpivot configured</td><td class="mono">ST-23/24</td></tr>
-      <tr><td>WF-03</td><td>Card expanded + hint</td><td class="mono">ST-35/38</td><td>WF-11</td><td>Type conflict → string</td><td class="mono">ST-26</td></tr>
+      <tr><td>WF-03</td><td>Card expanded + hint</td><td class="mono">ST-34/35/38</td><td>WF-11</td><td>Type conflict → string</td><td class="mono">ST-26</td></tr>
       <tr><td>WF-04</td><td>Preview loading</td><td class="mono">ST-03</td><td>WF-12</td><td>Missing column + collision</td><td class="mono">ST-27/28</td></tr>
-      <tr><td>WF-05</td><td>NULL groups + NULL measure</td><td class="mono">ST-08/09</td><td>WF-13</td><td>Dismissed card + hint</td><td class="mono">ST-36/39</td></tr>
-      <tr><td>WF-06</td><td>Group by column missing</td><td class="mono">ST-12</td><td>WF-14</td><td>1100×700</td><td class="mono">ST-42</td></tr>
+      <tr><td>WF-05</td><td>Warning result / many groups</td><td class="mono">ST-07/08/18</td><td>WF-13</td><td>Dismissed card + hint</td><td class="mono">ST-36/39/40</td></tr>
+      <tr><td>WF-06</td><td>Aggregate error (column/type)</td><td class="mono">ST-12/14/32</td><td>WF-14</td><td>1100×700</td><td class="mono">ST-42</td></tr>
       <tr><td>WF-07</td><td>Empty input</td><td class="mono">ST-15</td><td>WF-15</td><td>Dark</td><td class="mono">ST-43</td></tr>
-      <tr><td>WF-08</td><td>Disabled + stale</td><td class="mono">ST-16</td><td></td><td></td><td></td></tr>
+      <tr><td>WF-08</td><td>Disabled + stale</td><td class="mono">ST-05/16</td><td colspan="3"><span class="mono">ST-02/06/10/11/13/19/21/22/25/30/31/33/37/41/44 → state-crops.html</span></td></tr>
     </tbody>
   </table>
 
@@ -332,7 +333,7 @@ h2.caption{font-size:12px;font-weight:600;letter-spacing:.02em;text-transform:up
   <span class="bar" style="background:var(--prop-unp)"></span>
   <div class="h"><span class="ico" style="color:var(--prop-unp)">⇄</span><span class="t">Unpivot</span></div>
   <div class="s">2 columns → metric / value</div>
-  <div class="f">18 × 5</div>
+  <div class="f">30 × 4</div>
   <span class="badge "><span class="dot "></span>idle</span>
   <span class="port in"></span><span class="port out"></span>
 </div><div class="node" style="left:436px;top:230px">
@@ -373,7 +374,7 @@ h2.caption{font-size:12px;font-weight:600;letter-spacing:.02em;text-transform:up
   <ul class="proofs"><li><span class="pn">1</span><span>`Learn` di header adalah reopen path permanen; card collapsed (bukan modal).</span></li><li><span class="pn">2</span><span>Group by kosong menjelaskan langkah pertama, bukan form kosong tanpa arah.</span></li><li><span class="pn">3</span><span>Footer menunjukkan Apply disabled dan Revert disabled — tidak ada tombol yang berpura-pura.</span></li><li><span class="pn">4</span><span>Node Aggregate idle, belum punya counts; studi kasus tidak mengarang hasil.</span></li></ul>
 </section><section class="screen" id="wf-02">
   <div class="screen-head"><span class="screen-num">WF-02</span><h2>Aggregate — configured (golden path start)</h2>
-    <span class="purpose">Group by channel+status; 3 measures; staged dirty.</span><span class="state-tag">ST-04/ST-05/ST-17</span></div>
+    <span class="purpose">Group by channel+status; 3 measures; staged dirty.</span><span class="state-tag">ST-04/ST-17</span></div>
   <div class="frame-wrap"><div class="frame" role="img" aria-label="Wireframe Aggregate at 1280 by 820">
   <div class="tb">
     <span class="title">Flow — Untitled</span><span class="save">Session only · not saved</span>
@@ -425,7 +426,7 @@ h2.caption{font-size:12px;font-weight:600;letter-spacing:.02em;text-transform:up
   <span class="bar" style="background:var(--prop-unp)"></span>
   <div class="h"><span class="ico" style="color:var(--prop-unp)">⇄</span><span class="t">Unpivot</span></div>
   <div class="s">2 columns → metric / value</div>
-  <div class="f">18 × 5</div>
+  <div class="f">30 × 4</div>
   <span class="badge "><span class="dot "></span>idle</span>
   <span class="port in"></span><span class="port out"></span>
 </div><div class="node" style="left:436px;top:230px">
@@ -483,7 +484,7 @@ h2.caption{font-size:12px;font-weight:600;letter-spacing:.02em;text-transform:up
   <ul class="proofs"><li><span class="pn">1</span><span>Group by = chip berurutan; urutan adalah urutan konfigurasi (bukan sort).</span></li><li><span class="pn">2</span><span>Measure menampilkan function + kolom + nama output final (`count`, `sum_total`, `avg_total`) sebelum Apply.</span></li><li><span class="pn">3</span><span>Output columns menampilkan tipe; suffix tabrakan akan muncul di sini.</span></li><li><span class="pn">4</span><span>Null semantics ada sebagai disclosure — bukan paragraf yang menenggelamkan form.</span></li><li><span class="pn">5</span><span>Footer: Preview / Apply / Revert; tidak run per keystroke.</span></li></ul>
 </section><section class="screen" id="wf-03">
   <div class="screen-head"><span class="screen-num">WF-03</span><h2>Aggregate — concept card expanded + quality hint</h2>
-    <span class="purpose">Hint inline; card 5 bagian; config tetap dapat dicapai.</span><span class="state-tag">ST-35/ST-38</span></div>
+    <span class="purpose">Hint inline; card 5 bagian; config tetap dapat dicapai.</span><span class="state-tag">ST-34/ST-35/ST-38</span></div>
   <div class="frame-wrap"><div class="frame" role="img" aria-label="Wireframe Aggregate at 1280 by 820">
   <div class="tb">
     <span class="title">Flow — Untitled</span><span class="save">Session only · not saved</span>
@@ -535,7 +536,7 @@ h2.caption{font-size:12px;font-weight:600;letter-spacing:.02em;text-transform:up
   <span class="bar" style="background:var(--prop-unp)"></span>
   <div class="h"><span class="ico" style="color:var(--prop-unp)">⇄</span><span class="t">Unpivot</span></div>
   <div class="s">2 columns → metric / value</div>
-  <div class="f">18 × 5</div>
+  <div class="f">30 × 4</div>
   <span class="badge "><span class="dot "></span>idle</span>
   <span class="port in"></span><span class="port out"></span>
 </div><div class="node" style="left:436px;top:230px">
@@ -556,7 +557,7 @@ h2.caption{font-size:12px;font-weight:600;letter-spacing:.02em;text-transform:up
       <button class="icon-btn" title="Collapse inspector">×</button></div>
     <div class="kind">Reshape · aggregate · selected step</div>
   </div>
-  <div class="hint warn"><span>▲</span><div class="hx"><b>3 groups have a NULL key</b>They are kept as their own groups (discount is NULL for those rows).
+  <div class="hint warn"><span>▲</span><div class="hx"><b>3 rows have a NULL key</b>They are kept as their own groups (discount is NULL for those rows).
           <span class="an">2</span></div><span class="ha">Show details</span><span class="ha">Dismiss</span></div>
   <div class="tabs" role="tablist"><button class="tab sel">Config</button><button class="tab">Preview</button><button class="tab">Diagnostics</button></div>
   <div class="body">
@@ -603,7 +604,7 @@ h2.caption{font-size:12px;font-weight:600;letter-spacing:.02em;text-transform:up
   <ul class="proofs"><li><span class="pn">1</span><span>Hint berada di slot header, tidak menutupi tombol/field, dan punya Show details + Dismiss.</span></li><li><span class="pn">2</span><span>Concept card in-flow (bukan overlay/popover); expanded maks. 40% tinggi lalu scroll internal.</span></li><li><span class="pn">3</span><span>Form di bawah card tetap dapat dicapai dengan Tab; footer tetap terlihat.</span></li><li><span class="pn">4</span><span>`Learn more` membuka sheet referensi; `Dismiss`/Esc menutup card dan mengembalikan fokus ke Learn.</span></li></ul>
 </section><section class="screen" id="wf-04">
   <div class="screen-head"><span class="screen-num">WF-04</span><h2>Aggregate — preview loading</h2>
-    <span class="purpose">Preview changes berjalan; belum commit.</span><span class="state-tag">ST-03/ST-06</span></div>
+    <span class="purpose">Preview changes berjalan; belum commit.</span><span class="state-tag">ST-03</span></div>
   <div class="frame-wrap"><div class="frame" role="img" aria-label="Wireframe Aggregate at 1280 by 820">
   <div class="tb">
     <span class="title">Flow — Untitled</span><span class="save">Session only · not saved</span>
@@ -655,7 +656,7 @@ h2.caption{font-size:12px;font-weight:600;letter-spacing:.02em;text-transform:up
   <span class="bar" style="background:var(--prop-unp)"></span>
   <div class="h"><span class="ico" style="color:var(--prop-unp)">⇄</span><span class="t">Unpivot</span></div>
   <div class="s">2 columns → metric / value</div>
-  <div class="f">18 × 5</div>
+  <div class="f">30 × 4</div>
   <span class="badge "><span class="dot "></span>idle</span>
   <span class="port in"></span><span class="port out"></span>
 </div><div class="node" style="left:436px;top:230px">
@@ -693,8 +694,8 @@ h2.caption{font-size:12px;font-weight:600;letter-spacing:.02em;text-transform:up
   <div class="frame-caption"></div>
   <ul class="proofs"><li><span class="pn">1</span><span>Spinner di tombol Preview + banner; bukan modal, form tidak dikunci.</span></li><li><span class="pn">2</span><span>Angka output `—` sampai hasil nyata ada; tidak ada estimasi yang diklaim.</span></li><li><span class="pn">3</span><span>Announcement sopan sekali (`Running preview on the input.`), bukan per tick.</span></li><li><span class="pn">4</span><span>Esc membatalkan preview tanpa mengubah konfigurasi.</span></li></ul>
 </section><section class="screen" id="wf-05">
-  <div class="screen-head"><span class="screen-num">WF-05</span><h2>Aggregate — warning result (NULL groups + NULL measure)</h2>
-    <span class="purpose">Group by channel+discount; 15 grup, 3 NULL key.</span><span class="state-tag">ST-08/ST-09/ST-18</span></div>
+  <div class="screen-head"><span class="screen-num">WF-05</span><h2>Aggregate — warning result (NULL group keys)</h2>
+    <span class="purpose">Group by channel+discount; 15 groups, 3 rows with a NULL key.</span><span class="state-tag">ST-07/ST-08/ST-18</span></div>
   <div class="frame-wrap"><div class="frame" role="img" aria-label="Wireframe Aggregate at 1280 by 820">
   <div class="tb">
     <span class="title">Flow — Untitled</span><span class="save">Session only · not saved</span>
@@ -738,22 +739,22 @@ h2.caption{font-size:12px;font-weight:600;letter-spacing:.02em;text-transform:up
 </div><div class="node sel" style="left:240px;top:50px">
   <span class="bar" style="background:var(--prop-agg)"></span>
   <div class="h"><span class="ico" style="color:var(--prop-agg)">Σ</span><span class="t">Aggregate</span></div>
-  <div class="s">Group by channel, status</div>
-  <div class="f">9 × 5</div>
+  <div class="s">Group by channel, discount</div>
+  <div class="f">15 × 4</div>
   <span class="badge warn"><span class="dot warn"></span>warn</span>
   <span class="port in"></span><span class="port out"></span>
 </div><div class="node" style="left:240px;top:230px">
   <span class="bar" style="background:var(--prop-unp)"></span>
   <div class="h"><span class="ico" style="color:var(--prop-unp)">⇄</span><span class="t">Unpivot</span></div>
   <div class="s">2 columns → metric / value</div>
-  <div class="f">18 × 5</div>
+  <div class="f">30 × 4</div>
   <span class="badge "><span class="dot "></span>idle</span>
   <span class="port in"></span><span class="port out"></span>
 </div><div class="node" style="left:436px;top:230px">
   <span class="bar" style="background:var(--node-output)"></span>
   <div class="h"><span class="ico" style="color:var(--node-output)">▣</span><span class="t">Output</span></div>
   <div class="s">Final result</div>
-  <div class="f">18 × 5</div>
+  <div class="f">30 × 4</div>
   <span class="badge warn"><span class="dot warn"></span>warn</span>
   <span class="port in"></span><span class="port out"></span>
 </div>
@@ -767,7 +768,7 @@ h2.caption{font-size:12px;font-weight:600;letter-spacing:.02em;text-transform:up
       <button class="icon-btn" title="Collapse inspector">×</button></div>
     <div class="kind">Reshape · aggregate · selected step</div>
   </div>
-  <div class="hint warn"><span>▲</span><div class="hx"><b>3 groups have a NULL key</b>They are kept as their own groups (discount is NULL for those rows).
+  <div class="hint warn"><span>▲</span><div class="hx"><b>3 rows have a NULL key</b>They are kept as their own groups (discount is NULL for those rows).
           <span class="an">2</span></div><span class="ha">Show details</span><span class="ha">Dismiss</span></div>
   <div class="tabs" role="tablist"><button class="tab">Config</button><button class="tab sel">Preview</button><button class="tab">Diagnostics</button></div>
   <div class="body">
@@ -776,8 +777,7 @@ h2.caption{font-size:12px;font-weight:600;letter-spacing:.02em;text-transform:up
 <div class="sec">Measures</div>
 <div class="rowline"><span class="hnd">⠿</span><span class="f">Count rows (count(*))</span><span class="name">count</span><span class="rm">×</span></div>
 <div class="rowline"><span class="hnd">⠿</span><span class="f">Sum · total</span><span class="name">sum_total</span><span class="rm">×</span></div>
-<div class="banner warn" style="margin-top:8px"><span>▲</span><div><b>3 groups have a NULL key</b>They are kept as their own groups. discount is NULL for those rows.</div></div>
-<div class="banner info"><span>ⓘ</span><div><b>avg_total is NULL in 2 groups</b>No non-NULL totals for those groups.</div></div>
+<div class="banner warn" style="margin-top:8px"><span>▲</span><div><b>3 rows have a NULL key</b>They are kept as their own groups. discount is NULL for those rows.</div></div>
 <div class="kpis"><div class="kpi"><span class="v">7,992</span><span class="l">input rows</span></div><span class="arrow">→</span>
 <div class="kpi"><span class="v">15</span><span class="l">groups</span></div><span class="arrow">·</span>
 <div class="kpi"><span class="v">12 → 4</span><span class="l">columns</span></div></div>
@@ -795,10 +795,10 @@ h2.caption{font-size:12px;font-weight:600;letter-spacing:.02em;text-transform:up
   </div>
 </div></div>
   <div class="frame-caption"></div>
-  <ul class="proofs"><li><span class="pn">1</span><span>Badge node + hint + Diagnostics membawa makna yang sama; warna bukan satu-satunya penanda.</span></li><li><span class="pn">2</span><span>Baris NULL ditandai teks `NULL` (mono) — bukan sel kosong.</span></li><li><span class="pn">3</span><span>Warning (Apply enabled) dibedakan dari error (Apply disabled): ini warning.</span></li><li><span class="pn">4</span><span>Angka 15 grup/3 NULL key cocok dengan contoh Group by channel+discount pada fixture.</span></li></ul>
+  <ul class="proofs"><li><span class="pn">1</span><span>Badge node + hint + Diagnostics membawa makna yang sama; warna bukan satu-satunya penanda.</span></li><li><span class="pn">2</span><span>Baris NULL ditandai teks `NULL` (mono) — bukan sel kosong.</span></li><li><span class="pn">3</span><span>Warning (Apply enabled) dibedakan dari error (Apply disabled): ini warning.</span></li><li><span class="pn">4</span><span>Angka 15 groups/3 rows dengan NULL key cocok dengan contoh Group by channel+discount pada fixture.</span></li></ul>
 </section><section class="screen" id="wf-06">
   <div class="screen-head"><span class="screen-num">WF-06</span><h2>Aggregate — error: Group by column missing</h2>
-    <span class="purpose">Upstream schema berubah; Apply disabled.</span><span class="state-tag">ST-12/ST-14</span></div>
+    <span class="purpose">Upstream schema berubah; Apply disabled.</span><span class="state-tag">ST-12/ST-14/ST-32</span></div>
   <div class="frame-wrap"><div class="frame" role="img" aria-label="Wireframe Aggregate at 1280 by 820">
   <div class="tb">
     <span class="title">Flow — Untitled</span><span class="save">Session only · not saved</span>
@@ -850,7 +850,7 @@ h2.caption{font-size:12px;font-weight:600;letter-spacing:.02em;text-transform:up
   <span class="bar" style="background:var(--prop-unp)"></span>
   <div class="h"><span class="ico" style="color:var(--prop-unp)">⇄</span><span class="t">Unpivot</span></div>
   <div class="s">2 columns → metric / value</div>
-  <div class="f">18 × 5</div>
+  <div class="f">30 × 4</div>
   <span class="badge "><span class="dot "></span>idle</span>
   <span class="port in"></span><span class="port out"></span>
 </div><div class="node" style="left:436px;top:230px">
@@ -881,7 +881,7 @@ h2.caption{font-size:12px;font-weight:600;letter-spacing:.02em;text-transform:up
   <span class="chip" style="border-color:var(--ds-error)">⠿ channel <span class="x">×</span></span>
   <span class="chip" style="border-color:var(--ds-error);color:var(--ds-error-text)">⚠ status <span class="x">×</span></span>
 </div>
-<div class="banner err"><span>×</span><div><b>Column "status" is not in the input schema.</b>It was removed by the upstream step.<br><span class="mono">aggregate.unknownColumn</span></div></div>
+<div class="banner err"><span>×</span><div><b>Column "status" is not in the input schema.</b>It was removed by the upstream step.<br><span class="mono">operation.columnNotFound</span></div></div>
 <div class="sec">Measures</div>
 <div class="rowline"><span class="hnd">⠿</span><span class="f">Count rows (count(*))</span><span class="name">count</span><span class="rm">×</span></div>
 <div class="banner warn"><span>▲</span><div><b>Restore the column or pick another</b>The saved configuration is kept; nothing was lost.</div></div>
@@ -947,7 +947,7 @@ h2.caption{font-size:12px;font-weight:600;letter-spacing:.02em;text-transform:up
   <span class="bar" style="background:var(--prop-unp)"></span>
   <div class="h"><span class="ico" style="color:var(--prop-unp)">⇄</span><span class="t">Unpivot</span></div>
   <div class="s">2 columns → metric / value</div>
-  <div class="f">18 × 5</div>
+  <div class="f">30 × 4</div>
   <span class="badge "><span class="dot "></span>idle</span>
   <span class="port in"></span><span class="port out"></span>
 </div><div class="node" style="left:436px;top:230px">
@@ -987,7 +987,7 @@ h2.caption{font-size:12px;font-weight:600;letter-spacing:.02em;text-transform:up
   <ul class="proofs"><li><span class="pn">1</span><span>0 baris masuk = 0 baris keluar; tidak ada baris global sintetis.</span></li><li><span class="pn">2</span><span>Skema output tetap diketahui (5 kolom).</span></li><li><span class="pn">3</span><span>Info, bukan error; Apply/Run berikutnya tetap boleh.</span></li><li><span class="pn">4</span><span>Tidak ada angka sample yang diklaim.</span></li></ul>
 </section><section class="screen" id="wf-08">
   <div class="screen-head"><span class="screen-num">WF-08</span><h2>Aggregate disabled (bypass) + downstream stale</h2>
-    <span class="purpose">Disabled = bypass (W8).</span><span class="state-tag">ST-16</span></div>
+    <span class="purpose">Disabled = bypass (W8).</span><span class="state-tag">ST-05/ST-16</span></div>
   <div class="frame-wrap"><div class="frame" role="img" aria-label="Wireframe Aggregate at 1280 by 820">
   <div class="tb">
     <span class="title">Flow — Untitled</span><span class="save">Session only · not saved</span>
@@ -1032,7 +1032,7 @@ h2.caption{font-size:12px;font-weight:600;letter-spacing:.02em;text-transform:up
   <span class="bar" style="background:var(--prop-agg)"></span>
   <div class="h"><span class="ico" style="color:var(--prop-agg)">Σ</span><span class="t">Aggregate</span></div>
   <div class="s">Group by channel, status</div>
-  <div class="f">9 × 5</div>
+  <div class="f">7,992 × 12</div>
   <span class="badge "><span class="dot "></span>disabled · bypass</span>
   <span class="port in"></span><span class="port out"></span>
 </div><div class="node" style="left:240px;top:230px">
@@ -1134,7 +1134,7 @@ h2.caption{font-size:12px;font-weight:600;letter-spacing:.02em;text-transform:up
   <span class="bar" style="background:var(--prop-unp)"></span>
   <div class="h"><span class="ico" style="color:var(--prop-unp)">⇄</span><span class="t">Unpivot</span></div>
   <div class="s">2 columns → metric / value</div>
-  <div class="f">18 × 5</div>
+  <div class="f">30 × 4</div>
   <span class="badge "><span class="dot "></span>idle</span>
   <span class="port in"></span><span class="port out"></span>
 </div><div class="node" style="left:436px;top:230px">
@@ -1390,8 +1390,8 @@ h2.caption{font-size:12px;font-weight:600;letter-spacing:.02em;text-transform:up
   <div class="frame-caption"></div>
   <ul class="proofs"><li><span class="pn">1</span><span>Warning, bukan error: Apply tetap enabled karena fallback aman.</span></li><li><span class="pn">2</span><span>Daftar tipe sumber terlihat; tidak ada cast lossy diam-diam.</span></li><li><span class="pn">3</span><span>Value type chip berubah menjadi `string — mixed types`.</span></li><li><span class="pn">4</span><span>Copy menyebut konsekuensi sebelum Apply, bukan sesudah.</span></li></ul>
 </section><section class="screen" id="wf-12">
-  <div class="screen-head"><span class="screen-num">WF-12</span><h2>Unpivot — validation errors (missing column + name collision)</h2>
-    <span class="purpose">Dua error yang memblokir Apply.</span><span class="state-tag">ST-27/ST-28</span></div>
+  <div class="screen-head"><span class="screen-num">WF-12</span><h2>Unpivot — validation error + name suffix info</h2>
+    <span class="purpose">Satu error (missing column) memblokir Apply; name collision menjadi info suffix.</span><span class="state-tag">ST-27/ST-28</span></div>
   <div class="frame-wrap"><div class="frame" role="img" aria-label="Wireframe Unpivot at 1280 by 820">
   <div class="tb">
     <span class="title">Flow — Untitled</span><span class="save">Session only · not saved</span>
@@ -1475,9 +1475,9 @@ h2.caption{font-size:12px;font-weight:600;letter-spacing:.02em;text-transform:up
   <div class="rowline" style="border-color:var(--ds-error)"><span class="hnd">☑</span><span class="f">avg_total</span><span class="name" style="color:var(--ds-error-text)">not in input schema</span></div>
 </div>
 <div class="banner err" style="margin-top:8px"><span>×</span><div><b>Column "avg_total" is not in the input schema.</b>It was removed by the upstream step. Pick another column or restore it.<br><span class="mono">operation.columnNotFound</span></div></div>
-<div class="row2"><div class="field"><div class="label">Name column</div><div class="input err">name</div></div>
+<div class="row2"><div class="field"><div class="label">Name column</div><div class="input mono">count</div></div>
 <div class="field"><div class="label">Value column</div><div class="input">value</div></div></div>
-<div class="banner info"><span>ⓘ</span><div><b>Output name "name" is taken.</b>It will be saved as name_2; rename it if you prefer a different column.<br><span class="mono">shown in the output preview</span></div></div>
+<div class="banner info"><span>ⓘ</span><div><b>Output name "count" is taken.</b>It will be saved as count_2; rename it if you prefer a different column.<br><span class="mono">shown in the output preview</span></div></div>
 <div class="note">The missing column blocks Apply; the name collision resolves with a suffix. Nothing is partially applied.</div>
 </div>
   <div class="foot"><button class="btn" disabled>Revert</button><span class="grow"></span><button class="btn" disabled>Preview changes</button><button class="btn primary" disabled>Apply</button></div>
@@ -1485,10 +1485,10 @@ h2.caption{font-size:12px;font-weight:600;letter-spacing:.02em;text-transform:up
   </div>
 </div></div>
   <div class="frame-caption"></div>
-  <ul class="proofs"><li><span class="pn">1</span><span>Setiap error menyebut kolom/nama dan aksi perbaikan.</span></li><li><span class="pn">2</span><span>Apply + Preview disabled; tidak ada partial apply.</span></li><li><span class="pn">3</span><span>Dua error ditampilkan sekaligus — tidak satu per satu setelah Submit.</span></li><li><span class="pn">4</span><span>Kode diagnostic engine terlihat; name suffix ditampilkan sebagai info, bukan error.</span></li></ul>
+  <ul class="proofs"><li><span class="pn">1</span><span>Error menyebut kolom dan aksi perbaikan; info menyebut suffix yang akan dipakai.</span></li><li><span class="pn">2</span><span>Apply + Preview disabled karena missing column; tidak ada partial apply.</span></li><li><span class="pn">3</span><span>Satu error + satu info ditampilkan sekaligus, bukan satu per satu setelah Submit.</span></li><li><span class="pn">4</span><span>Kode diagnostic engine terlihat; name suffix ditampilkan sebagai info, bukan error.</span></li></ul>
 </section><section class="screen" id="wf-13">
   <div class="screen-head"><span class="screen-num">WF-13</span><h2>Learning — dismissed card + dismissed hint</h2>
-    <span class="purpose">Dismiss persisten; reopen dari header.</span><span class="state-tag">ST-36/ST-39</span></div>
+    <span class="purpose">Dismiss persisten; reopen dari header.</span><span class="state-tag">ST-36/ST-39/ST-40</span></div>
   <div class="frame-wrap"><div class="frame" role="img" aria-label="Wireframe Aggregate at 1280 by 820">
   <div class="tb">
     <span class="title">Flow — Untitled</span><span class="save">Session only · not saved</span>
@@ -1540,7 +1540,7 @@ h2.caption{font-size:12px;font-weight:600;letter-spacing:.02em;text-transform:up
   <span class="bar" style="background:var(--prop-unp)"></span>
   <div class="h"><span class="ico" style="color:var(--prop-unp)">⇄</span><span class="t">Unpivot</span></div>
   <div class="s">2 columns → metric / value</div>
-  <div class="f">18 × 5</div>
+  <div class="f">30 × 4</div>
   <span class="badge "><span class="dot "></span>idle</span>
   <span class="port in"></span><span class="port out"></span>
 </div><div class="node" style="left:436px;top:230px">
@@ -1633,7 +1633,7 @@ h2.caption{font-size:12px;font-weight:600;letter-spacing:.02em;text-transform:up
   <span class="bar" style="background:var(--prop-unp)"></span>
   <div class="h"><span class="ico" style="color:var(--prop-unp)">⇄</span><span class="t">Unpivot</span></div>
   <div class="s">2 columns → metric / value</div>
-  <div class="f">18 × 5</div>
+  <div class="f">30 × 4</div>
   <span class="badge "><span class="dot "></span>idle</span>
   <span class="port in"></span><span class="port out"></span>
 </div><div class="node" style="left:436px;top:230px">
@@ -1787,7 +1787,7 @@ h2.caption{font-size:12px;font-weight:600;letter-spacing:.02em;text-transform:up
   <h2 class="caption">What these wireframes deliberately do not show</h2>
   <p class="note" style="max-width:1100px">
     Pivot, guided challenge UI, expression language, AI hints, cell-level diff, and actual engine
-    behaviour for Unpivot (P5-002 not built). Node colours for Aggregate/Unpivot are proposals that
+    behaviour for Unpivot (P5-002 landed at `3fa6c7e`, schema v4, verify 407/407). Node colours for Aggregate/Unpivot are proposals that
     require owner approval before they can become FROZEN tokens. The wireframes do not claim a
     screenshot/QA pass — that evidence belongs to the [UI] cards after FROZEN.
   </p>

@@ -84,33 +84,33 @@ sort/hash.
 | # | Trigger | Tampilan | Aksi | State ID |
 |---|---|---|---|---|
 | B1 | Node aggregate/unpivot baru, belum ada konfigurasi | Config: Group by kosong (`Choose at least one column`); Measures kosong; footer Apply disabled; hint info "Start with a column to group by" | pilih kolom | ST-01 |
-| B2 | Upstream belum terhubung | banner warning `This step needs an input`; config read-only? (tetap bisa diisi, Apply disabled) | connect | ST-02 |
+| B2 | Upstream belum terhubung | banner warning `This step needs an input`; form tetap bisa diisi, Apply disabled | connect | ST-02 |
 | B3 | Preview diminta | footer `Preview changes` → spinner di tombol; body tetap; status bar `Running preview on input…` | cancel (Esc) | ST-03 |
 | B4 | Preview selesai | tab Preview: before/after + sample + warning; `Preview only — nothing has run` | Apply / Revert | ST-04 |
 | B5 | Apply | node + downstream `stale`; banner `Applied — run to update`; preview lama dipertahankan dengan label stale | Run | ST-05 |
-| B6 | Run | node running/queued; toolbar Cancel; strip `Running 2 of 4 · Aggregate` | Cancel | ST-06 |
+| B6 | Run | node running/queued; toolbar Cancel; strip `Running 2 of 4 · Aggregate`; **draft editable, Apply/Preview disabled sampai run selesai/cancel** | Cancel | ST-06 |
 | B7 | Sukses | node `succeeded`; counts baru; hint hilang bila tidak ada warning | — | ST-07 |
 | B8 | Sukses dengan warning | node `succeededWithWarnings`; hint satu baris; Diagnostics berisi kode | Show details / Dismiss | ST-08 |
-| B9 | Gagal | node `failed`; banner error + kode; downstream `blocked — upstream failed`; hasil lama dipertahankan | fix / Run | ST-09 |
-| B10 | Dibatalkan | node `cancelled`; copy `Cancelled. Completed results were kept.` | Run | ST-10 |
-| B11 | Config berubah setelah sukses | node `stale`; hint stale; preview lama + label | Run | ST-11 |
-| B12 | Node disabled | kartu dim `disabled · bypass`; inspector read-only + `Enable`; output = input; counts tidak berubah | Enable | ST-12 |
-| B13 | Input 0 baris | preview `0 rows in · 0 rows out`; info `aggregate.emptyInput`: no synthetic global row; Apply tetap boleh | Run/undo | ST-13 |
-| B14 | Group kosong (semua kolom Group by hilang) | validation error `Group by needs at least one column`; Apply disabled | fix | ST-14 |
-| B15 | Kolom Group by hilang dari input | error `Column "status" is not in the input schema.` + code; field ditandai; Apply disabled | pick another | ST-15 |
-| B16 | NULL group key | warning `3 groups have a NULL key. They are kept as their own groups.`; tab Preview menandai baris NULL | Show details | ST-16 |
-| B17 | Measure all-NULL | info per measure `avg_total is NULL in 2 groups (no non-NULL values).` | — | ST-17 |
-| B18 | Integer overflow | error `Sum overflowed the integer range.` code `aggregate.overflow`; node failed, no wraparound | fix type | ST-18 |
-| B19 | Tipe measure tidak didukung (sum string/boolean min-max) | validation error `sum needs a numeric column; "status" is string.`; Apply disabled | pick numeric | ST-19 |
+| B9 | Gagal | node `failed`; banner error + kode; downstream `blocked — upstream failed`; hasil lama dipertahankan | fix / Run | ST-32 |
+| B10 | Dibatalkan | node `cancelled`; copy `Cancelled. Completed results were kept.` | Run | ST-11 |
+| B11 | Config berubah setelah sukses | node `stale`; hint stale; preview lama + label | Run | ST-40 |
+| B12 | Node disabled | kartu dim `disabled · bypass`; inspector read-only + `Enable`; output = input; counts tidak berubah | Enable | ST-16 |
+| B13 | Input 0 baris | preview `0 rows in · 0 rows out`; info `aggregate.emptyInput`: no synthetic global row; Apply tetap boleh | Run/undo | ST-15 |
+| B14 | Group kosong (semua kolom Group by hilang) | validation error `Group by needs at least one column`; Apply disabled | fix | ST-13 |
+| B15 | Kolom Group by hilang dari input | error `Column "status" is not in the input schema.` + code; field ditandai; Apply disabled | pick another | ST-12 |
+| B16 | NULL group key | warning `3 rows have a NULL key. They are kept as their own groups.`; tab Preview menandai baris NULL | Show details | ST-08 |
+| B17 | Measure all-NULL | info per measure `Measure 'avg_total' is NULL for every group (no non-NULL value).` | — | ST-09 |
+| B18 | Integer overflow | error `Sum overflowed the integer range.` code `aggregate.overflow`; node failed, no wraparound | fix type | ST-10 |
+| B19 | Tipe measure tidak didukung (sum string/boolean min-max) | validation error `sum needs a numeric column; "status" is string.`; Apply disabled | pick numeric | ST-14 |
 | B20 | Unpivot belum pilih kolom | `No columns selected`; Apply disabled; kepal `Select at least one column to turn into rows.` | pilih | ST-20 |
-| B21 | Unpivot kolom hilang | error `Column "sum_total" is not in the input schema.`; selection ditandai; Apply disabled | fix | ST-21 |
-| B22 | Unpivot tipe bentrok | warning `integer + decimal → value stored as string`; daftar kolom + tipe; Apply **enabled** (safe fallback) | Show details / change selection | ST-22 |
-| B23 | Unpivot name/value collision | info `Output name "name" is taken; it will be saved as name_2.`; Apply tetap enabled (auto-suffix seperti aggregate) | terima/rename | ST-27 |
-| B24 | Unpivot daftar kolom panjang (12+) | list scroll maks. 8 baris + search + `Select all`/`Clear`; ringkasan `2 of 12 selected` | scroll/search | ST-24 |
-| B25 | Unpivot input 0 baris | `0 rows in · 0 rows out`; tidak ada baris sintetis | — | ST-25 |
-| B26 | Hint dismissed | hint row hilang; header `Hints (1)`; badge warning tetap | reopen | ST-26 |
-| B27 | Concept card dismissed | card hilang; tombol `Learn` tetap; `Show learning` di menu Learner | reopen | ST-27 |
-| B28 | Learner Mode off | card + hint hilang; tombol Learn header tetap; Diagnostics utuh | toggle on | ST-28 |
+| B21 | Unpivot kolom hilang | error `Column "sum_total" is not in the input schema.`; selection ditandai; Apply disabled | fix | ST-28 |
+| B22 | Unpivot tipe bentrok | warning `integer + decimal → value stored as string`; daftar kolom + tipe; Apply **enabled** (safe fallback) | Show details / change selection | ST-26 |
+| B23 | Unpivot name/value collision | info `Output name "count" is taken; it will be saved as count_2.`; Apply tetap enabled (auto-suffix seperti aggregate) | terima/rename | ST-27 |
+| B24 | Unpivot daftar kolom panjang (12+) | list scroll maks. 8 baris + search + `Select all`/`Clear`; ringkasan `2 of 12 selected` | scroll/search | ST-29 |
+| B25 | Unpivot input 0 baris | `0 rows in · 0 rows out`; tidak ada baris sintetis | — | ST-30 |
+| B26 | Hint dismissed | hint row hilang; header `Hints (1)`; badge warning tetap | reopen | ST-39 |
+| B27 | Concept card dismissed | card hilang; tombol `Learn` tetap; `Show learning` di menu Learner | reopen | ST-36 |
+| B28 | Learner Mode off | card + hint hilang; tombol Learn header tetap; Diagnostics utuh | toggle on | ST-37 |
 
 ---
 
@@ -215,7 +215,7 @@ hint slot terisi (1 baris + evidence basis + Show details + Dismiss)
 | Value type | `Value type` → `decimal` / `string` / `integer` |
 | Type conflict | `Mixed types: integer + decimal. The value column will be stored as string so no value is lost.` |
 | Type conflict detail | `Affected columns: count (integer), sum_total (decimal).` |
-| Name collision | `Output name "name" is taken; it will be saved as name_2.` |
+| Name collision | `Output name "count" is taken; it will be saved as count_2.` |
 | Empty string vs NULL | `NULL stays NULL. An empty string "" stays an empty string.` |
 | Output preview | `9 rows → 18 rows · 5 columns` |
 
@@ -239,8 +239,8 @@ hint slot terisi (1 baris + evidence basis + Show details + Dismiss)
 
 | Kode (engine P5-001/P5-002) | Copy |
 |---|---|
-| `aggregate.nullGroupKeys` | `3 groups have a NULL key. They are kept as their own groups.` |
-| `aggregate.nullMeasure` | `avg_total is NULL in 2 groups because they have no non-NULL values.` |
+| `aggregate.nullGroupKeys` | `3 rows have a NULL key. They are kept as their own groups.` |
+| `aggregate.nullMeasure` | `Measure 'avg_total' is NULL for every group because no non-NULL value was available.` |
 | `aggregate.emptyInput` | `The input has 0 rows; the output has 0 rows. Aggregate does not invent a global row.` |
 | `unpivot.mixedTypes` | `Mixed types: integer + decimal. The value column will be stored as string.` |
 | `unpivot.mixedTypes` (info/warning only; name suffix is shown in the output preview) | — |
@@ -257,7 +257,7 @@ hint slot terisi (1 baris + evidence basis + Show details + Dismiss)
 | Lineage disclaimer | `Aggregate summary. Cell-level diff needs stable row lineage (not in this build).` |
 | Preview only | `Preview only · nothing has run.` |
 | Applied/stale | `Applied — run to update.` · `Stale — showing the last completed result.` |
-| Table null/empty | `NULL` (mono, tertiary + minus icon) · `""` (mono secondary) |
+| Table null/empty | `NULL` (mono, **secondary** + minus icon) · `""` (mono secondary) |
 | Table truncation | `Long values are truncated; open a cell to read it in full.` (P4 detail view; not in slice) |
 
 ### 5.7 Diagnostics
@@ -266,7 +266,7 @@ hint slot terisi (1 baris + evidence basis + Show details + Dismiss)
 |---|---|
 | Empty | `No issues for this step.` |
 | Severity | `Info` · `Warning` · `Error` |
-| Aggregate codes | `aggregate.nullGroupKeys` · `aggregate.nullMeasure` · `aggregate.emptyInput` · `aggregate.overflow` |
+| Aggregate codes | `aggregate.nullGroupKeys` · `aggregate.nullMeasure` · `aggregate.emptyInput` · `aggregate.overflow` · missing column → `operation.columnNotFound` · invalid config → `operation.invalidConfiguration` |
 | Unpivot codes (P5-002) | `unpivot.mixedTypes` · `unpivot.emptyInput` · missing column → `operation.columnNotFound` · invalid config → `operation.invalidConfiguration` |
 | Overflow detail | `Sum of total in group (store, paid) overflowed the integer range. The step failed; no partial result was kept.` |
 
