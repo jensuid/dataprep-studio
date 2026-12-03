@@ -105,6 +105,16 @@ enum OperationExecutor {
                 input: input,
                 nodeID: nodeID
             )
+
+        case .unpivot(let columns, let nameColumn, let valueColumn):
+            let input = try unary(inputs, nodeID: nodeID)
+            return try UnpivotExecutor.execute(
+                columns: columns,
+                nameColumn: nameColumn,
+                valueColumn: valueColumn,
+                input: input,
+                nodeID: nodeID
+            )
         }
     }
 
@@ -1132,6 +1142,7 @@ enum OperationValidation {
         case .join: return .join
         case .union: return .union
         case .aggregate: return .aggregate
+        case .unpivot: return .unpivot
         }
     }
 
@@ -1191,6 +1202,13 @@ enum OperationValidation {
 
         case .aggregate(let groupBy, let measures):
             return AggregatePlan.structuralError(groupBy: groupBy, measures: measures)?.message
+
+        case .unpivot(let columns, let nameColumn, let valueColumn):
+            return UnpivotPlan.structuralError(
+                columns: columns,
+                nameColumn: nameColumn,
+                valueColumn: valueColumn
+            )?.message
         }
     }
 

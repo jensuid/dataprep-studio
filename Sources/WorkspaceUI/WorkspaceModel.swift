@@ -361,6 +361,16 @@ public final class WorkspaceModel: ObservableObject {
                     measures: measures,
                     inputSchema: left
                 ))?.schema ?? []
+            case .unpivot(let columns, let nameColumn, let valueColumn):
+                // Same planner as the engine (single source of truth): output
+                // order, collision suffixes and the mixed-type fallback are
+                // identical to what the run will produce.
+                return (try? UnpivotPlan.make(
+                    columns: columns,
+                    nameColumn: nameColumn,
+                    valueColumn: valueColumn,
+                    inputSchema: left
+                ))?.schema ?? []
             }
         }
     }

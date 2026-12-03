@@ -141,6 +141,10 @@ public struct OperationDraft: Equatable, Sendable {
             // which keeps Apply disabled and never overwrites the saved
             // operation of a v3 project.
             break
+        case .unpivot:
+            // TASK-P5-002 ships the unpivot engine only (same placeholder rule
+            // as aggregate; editing arrives with TASK-P5-005 after FROZEN).
+            break
         }
     }
 
@@ -192,6 +196,9 @@ public struct OperationDraft: Equatable, Sendable {
             return .union(matchByNameExact: matchByNameExact)
         case .aggregate:
             // Engine-only in P5-001; editing arrives with TASK-P5-005.
+            return nil
+        case .unpivot:
+            // Engine-only in P5-002; editing arrives with TASK-P5-005.
             return nil
         case .input, .output:
             return nil
@@ -312,6 +319,11 @@ public struct OperationDraft: Equatable, Sendable {
             // A v3 project containing an aggregate step opens and runs, but this
             // build cannot edit it yet.
             errors.append("Aggregate editing is not available in this build. The engine still runs saved aggregate steps.")
+        case .unpivot:
+            // Compile-time placeholder only (TASK-P5-002 is an engine card).
+            // A v4 project containing an unpivot step opens and runs, but this
+            // build cannot edit it yet.
+            errors.append("Unpivot editing is not available in this build. The engine still runs saved unpivot steps.")
         case .input, .output:
             break
         }
@@ -366,6 +378,8 @@ public struct OperationDraft: Equatable, Sendable {
             return "Append by exact column name"
         case .aggregate:
             return "Aggregate · engine only"
+        case .unpivot:
+            return "Unpivot · engine only"
         case .input:
             return "Source file"
         case .output:

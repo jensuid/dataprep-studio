@@ -7,7 +7,7 @@
 
 | Item | Nilai |
 |---|---|
-| Milestone aktif | **P5 — Learning & Extended Transformations (breakdown 2026-12-03)** — **TASK-P5-001 DONE** (aggregate engine, schema v3, verify **384/384**); card berikutnya P5-002 (unpivot) / P5-DESIGN. **P4 CLOSED** (tag `p4-gate`). |
+| Milestone aktif | **P5 — Learning & Extended Transformations (breakdown 2026-12-03)** — **TASK-P5-001 + TASK-P5-002 DONE** (aggregate + unpivot engine, schema v4, verify **407/407**); `P5-DESIGN` spike menunggu review independen + owner sign-off (belum FROZEN). **P4 CLOSED** (tag `p4-gate`). |
 | Spek acuan | `DataPrep_Studio_Improved_Software_Specification_v2.md` + `docs/plan/01-implementation-plan.md` |
 | Phase 0 | SELESAI — Conditional Go; laporan `docs/phase-0/`; spike `spikes/` |
 | Protokol eksekusi | **NORMATIF** — `docs/EXECUTION_PROTOCOL.md` (diratifikasi owner) |
@@ -67,10 +67,11 @@
 | TASK-P4-009 | **Residual P3 source safety**: `SourcePathSafety` (canonical case-insensitive + volume/file identity) used by engine + UI; `CSVExport` direct rejects protected URLs/directories/existing without overwrite and uses atomic `renamex_np`/`rename`; tests hardlink/case/direct. Adversarial TOCTOU residual documented. |
 | TASK-P4-010 | **Residual P3 metadata/format/polish (subset)**: `ExportContext.originSourceNames` (pipeline provenance shown in export copy), UI source guard uses identity; `PreviewPage.columnTypes` + decimal display via `Formatters.decimalNumber`; Explore announcements evict/import. Remaining C-03 polish noted in Backlog. |
 | TASK-P5-001 | **Aggregate engine**: `Operation.aggregate(groupBy:measures:)` + `NodeKind.aggregate` + `AggregatePlan` (nama `count`/`sum_total` + suffix `_2`, tipe, aturan struktur) + `AggregateExecutor` deterministik (grup first-appearance; NULL key per kolom = grup sendiri; count(*) vs count(col); count distinct abaikan NULL; sum/avg/min/max tanpa nilai = NULL; integer overflow = error, bukan wraparound). Diagnostik `aggregate.emptyInput`/`nullGroupKeys`/`nullMeasure`; cache signature dari canonical JSON; UI hanya placeholder (Add Step tidak menawarkan aggregate, inspector read-only). **Schema v3** + migrasi v2→v3 backup sibling. 28 tes baru (7 domain + 17 execution + 4 persistence), assertion Add Step diperluas; **384/384** `verify.sh`. Bukti `docs/phase-5/p5-001-aggregate.md`. |
+| TASK-P5-002 | **Unpivot engine**: `Operation.unpivot(columns:nameColumn:valueColumn:)` + `NodeKind.unpivot` + `UnpivotPlan` (identifier dulu, name/value unik + suffix `_2`, fallback string saat tipe bentrok) + `UnpivotExecutor` deterministik (satu baris per input-row × selected-column; NULL≠`""`; warning `unpivot.mixedTypes`; info `unpivot.emptyInput`; summary rowsAdded; cache signature). Nama kolom asal = provenance, tanpa `_source` duplikat (dicatat di evidence). **Schema v4** + migrasi v3→v4 backup; regresi v3 aggregate→v4 byte-identik. 23 tes baru (9 domain + 11 execution + 3 persistence), SchemaV3 diperbarui untuk bump (A4 dicatat); **407/407** `verify.sh`. Bukti `docs/phase-5/p5-002-unpivot.md`. |
 
 ## Sedang di Tengah
 
-**P5-001 selesai 2026-12-03 (satu card, mode coding)** — engine aggregate + schema v3 hijau **384/384**; tidak ada card IN-PROGRESS. Rekomendasi lanjut: **P5-002 Unpivot engine** (sesi coding berikutnya, satu card) dan **P5-DESIGN** paralel (D); card `[UI]` P5-004/005 tetap menunggu FROZEN (C1). **P4 CLOSED** (tag `p4-gate`, a11y 82/22, packaging PASS); P3 CLOSED (`p3-gate`).
+**P5-001 + P5-002 selesai 2026-12-03 (masing-masing satu card, mode coding)** — aggregate + unpivot engine hijau **407/407**; tidak ada card coding IN-PROGRESS. **P5-DESIGN** spike (artefak `docs/design/p5/`) menunggu review independen §7 + owner visual sign-off sebelum FROZEN; card `[UI]` P5-004/005 tetap terkunci (C1). Rekomendasi: review desain di sesi berbeda, lalu **P5-003 Learning domain** (coding, tidak butuh FROZEN) paralel. **P4 CLOSED** (tag `p4-gate`, a11y 82/22, packaging PASS); P3 CLOSED (`p3-gate`).
 
 ## Keputusan Tertunda (DEC-BRIEF)
 
@@ -179,8 +180,11 @@ r4 findings: 0 blocking/0 major/4 minor. N-19/N-20 dikoreksi; **N-21/N-22 ditutu
 | P5-001 residual: aggregate UI + visual mapping | Add Step entry dan inspector aggregate (serta warna/ikon node) menunggu `TASK-P5-DESIGN` FROZEN (C1) → `TASK-P5-005`. Sementara node aggregate memakai fallback style `questionmark.square`; project v3 dengan aggregate tetap dapat dibuka/dijalankan. |
 | P5-001 residual: presisi decimal + benchmark | `sum`/`average` decimal memakai `Double` dan akumulasi urutan input (deterministik, bukan arbitrary precision); benchmark 1M row/precision policy tetap P6. Batas: aggregate global tanpa Group By tidak didukung (kartu 1..n kolom). |
 | P5-001 A4 exception (dicatat) | Assertion `WorkspaceModelTests` "Add Step = semua NodeKind kecuali input" diperluas mengecualikan `.aggregate` karena kind engine-only sampai P5-005 — perluasan, bukan pelemahan; alasan di `docs/phase-5/p5-001-aggregate.md` §4. |
+| P5-002 residual: unpivot UI + visual mapping | Add Step entry dan inspector unpivot (serta warna/ikon node) menunggu `TASK-P5-DESIGN` FROZEN → `TASK-P5-005`; sementara fallback style `questionmark.square`; project v4 dengan unpivot tetap dapat dibuka/dijalankan. |
+| P5-002 residual: provenance & benchmark | `nameColumn` = provenance kolom; provenance baris tambahan (mis. `_source`) butuh keputusan owner bila memang diinginkan. Output rows = input × selected; benchmark 1M row → P6. |
+| P5-002 A4 exception (dicatat) | `SchemaV3Tests` diperbarui karena bump v4 (ekspektasi versi 3→4, v3 aggregate kini migrasi ke v4 + backup byte-identik); `WorkspaceModelTests` mengecualikan `.unpivot`; alasan di `docs/phase-5/p5-002-unpivot.md` §4. |
 
 ## Card Berikutnya
 
-1. **Sesi coding berikutnya (satu card): `TASK-P5-002` Unpivot engine** — baca `docs/handoff/P5-start.md` §2 Opsi A langkah 2 + card P5-002; engine dulu, UI menunggu FROZEN. Mode desain paralel: **TASK-P5-DESIGN**; card `[UI]` P5-004/005 belum boleh dibuka (C1).
+1. **Review independen `P5-DESIGN`** (sesi/agent berbeda, §7) lalu owner visual sign-off → FROZEN; UI P5-004/005 baru boleh dibuka setelahnya (C1). Paralel: **TASK-P5-003 Learning domain** (coding, tidak menunggu FROZEN).
 2. **DEC-BRIEF-22** (JSON scope), sisa polish non-risiko, dan P6 (benchmark 1M) tetap backlog sampai owner memutuskan.

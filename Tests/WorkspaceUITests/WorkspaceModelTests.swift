@@ -68,11 +68,13 @@ final class WorkspaceModelTests: XCTestCase {
             )
         }
         let offered = Set(NodeStyles.addStepGroups.flatMap(\.kinds))
-        // TASK-P5-001 adds `aggregate` to `NodeKind` for the engine only. Its
-        // inspector/Add Step entry is TASK-P5-005 and waits for the P5 design
-        // freeze (C1), so it is intentionally not offered in this build. This
-        // assertion is broadened (not weakened) for the new engine-only kind.
-        XCTAssertEqual(offered, Set(NodeKind.allCases).subtracting([.input, .aggregate]))
+        // TASK-P5-001 adds `aggregate` and TASK-P5-002 adds `unpivot` to
+        // `NodeKind` for the engine only. Their inspectors/Add Step entries are
+        // TASK-P5-005 and wait for the P5 design freeze (C1), so neither is
+        // intentionally offered in this build. This assertion is broadened
+        // (not weakened) for the new engine-only kinds; the A4 reason is
+        // recorded in docs/implementation/STATE.md.
+        XCTAssertEqual(offered, Set(NodeKind.allCases).subtracting([.input, .aggregate, .unpivot]))
     }
 
     // MARK: - Draft contracts

@@ -300,7 +300,9 @@ public struct ProjectStore: Sendable {
     /// decoder already supplies defaults, so the migration is a re-encode with
     /// the new manifest version. v2→v3 only adds `Operation.aggregate` to the
     /// persisted vocabulary: a v2 workflow contains no aggregate case, so it
-    /// decodes and re-encodes unchanged (TASK-P5-001). The old package is
+    /// decodes and re-encodes unchanged (TASK-P5-001). v3→v4 only adds
+    /// `Operation.unpivot`: a v3 workflow — including one containing an
+    /// aggregate step — decodes unchanged (TASK-P5-002). The old package is
     /// copied to a sibling `.pre-migration-v<old>-<uuid>` directory and kept on
     /// disk.
     private func migrate(_ snapshot: ProjectSnapshot, at packageURL: URL) throws -> ProjectSnapshot {

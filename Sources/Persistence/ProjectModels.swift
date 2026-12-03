@@ -26,7 +26,12 @@ public enum ProjectSchema {
     ///     rewrites the manifest and keeps a recoverable backup. A v3 package
     ///     that contains an aggregate step is intentionally unreadable by a v2
     ///     build (it fails cleanly on the unknown operation case).
-    public static let current: Int = 3
+    /// v4: P5 — `Operation.unpivot` (selected columns → name/value rows). Same
+    ///     additive-vocabulary rule as v3: a v3 package (including one with an
+    ///     aggregate step) decodes unchanged, is rewritten to v4, and keeps a
+    ///     recoverable `.pre-migration-v3-*` backup. A v4 package containing an
+    ///     unpivot step is intentionally unreadable by a v3 build.
+    public static let current: Int = 4
 }
 
 /// Top-level project metadata stored in `manifest.json`.

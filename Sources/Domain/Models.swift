@@ -36,6 +36,8 @@ public enum NodeKind: String, Codable, CaseIterable, Sendable {
     case union
     /// P5 (TASK-P5-001): Group By + aggregations (spec §4.7).
     case aggregate
+    /// P5 (TASK-P5-002): selected columns become `name`/`value` rows (spec §4.7).
+    case unpivot
     case output
 
     /// Number of incoming connections required (nil = no constraint yet / node under construction).
@@ -45,7 +47,7 @@ public enum NodeKind: String, Codable, CaseIterable, Sendable {
         case .join: return 2
         case .union: return 2 // MVP UI starts with two; engine supports ≥2 (spec §3.3)
         case .output, .filter, .selectColumns, .stringCleanup, .nullHandling,
-             .dedupe, .typeConversion, .splitColumn, .aggregate: return 1
+             .dedupe, .typeConversion, .splitColumn, .aggregate, .unpivot: return 1
         }
     }
 
@@ -217,6 +219,10 @@ public enum Operation: Hashable, Codable, Sendable {
     /// (spec §4.7; schema v3). Group order and output naming are deterministic
     /// — see `AggregatePlan`.
     case aggregate(groupBy: [String], measures: [AggregateMeasure])
+    /// Unpivot selected columns into `nameColumn`/`valueColumn` rows
+    /// (spec §4.7; schema v4). Output order, naming and type fallback are
+    /// deterministic — see `UnpivotPlan`.
+    case unpivot(columns: [String], nameColumn: String, valueColumn: String)
 }
 
 // MARK: - Graph elements

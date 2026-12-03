@@ -35,6 +35,7 @@ public struct OperationEditorView: View {
             case .join: joinForm
             case .union: unionForm
             case .aggregate: aggregateNotice
+            case .unpivot: unpivotNotice
             case .input, .output: EmptyView()
             }
             advanced
@@ -399,6 +400,15 @@ public struct OperationEditorView: View {
             .fixedSize(horizontal: false, vertical: true)
     }
 
+    /// TASK-P5-002 is an engine card: same read-only placeholder rule as
+    /// aggregate. A v4 project containing an unpivot step still runs.
+    private var unpivotNotice: some View {
+        Text("Unpivot steps run in the engine. Their inspector arrives with the P5 UI slice after the design freeze; this build keeps the saved configuration unchanged.")
+            .font(DesignTokens.font(.caption))
+            .foregroundColor(palette.textSecondary)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
     // MARK: - Advanced
 
     @State private var advancedOpen = false
@@ -448,6 +458,8 @@ public struct OperationEditorView: View {
             return "Provenance values are input_1, input_2, … in the order the inputs are connected."
         case .aggregate:
             return "Group order follows first appearance in the input; NULL Group By keys form one group. count(*) counts rows, count(column) ignores NULL, and sum/average/min/max return NULL when a group has no non-NULL value."
+        case .unpivot:
+            return "One output row per input row and selected column, in input order then configured column order. Unselected columns are kept, the name column records the source column, and mixed column types fall back to text with a warning."
         case .input, .output:
             return ""
         }
