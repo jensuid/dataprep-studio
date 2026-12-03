@@ -97,3 +97,16 @@ traceability 44 state. Status tetap **BELUM FROZEN** sampai review round 3 + own
 | R3-03 | m | **Fixed** | Metadata README/state-inventory/review-checklist diperbarui ke revisi 3/review 4. |
 
 Status tetap **BELUM FROZEN** sampai review round 4 + owner sign-off.
+
+---
+
+## Round 4 (`design-review-round4.md`, verdict PASS-WITH-CAVEATS)
+
+| ID | Sev | Status | Perbaikan |
+|---|---|---|---|
+| R4-01 | m | **Fixed** | Proof WF-01 tidak lagi mengklaim card collapsed; catatan traceability: ST-01→WF-01, ST-34→WF-02. |
+| R4-02 | m | **Fixed** | Tabel artefak README: `review-checklist` Revisi 4, response "Siap owner sign-off", laporan round 3/4 diperbarui. |
+| R4-03 | m | **Fixed** | Batas list unpivot diselaraskan: container 250 px (konten 246 px), bukan 224 px, di token-mapping + a11y-keyboard. |
+
+**Verdict round 4: PASS-WITH-CAVEATS** — 0 blocking/major; 3 minor dokumentasi ditutup.
+**FROZEN tetap menunggu owner visual sign-off + Q1.** Tidak ada klaim FROZEN oleh agent.

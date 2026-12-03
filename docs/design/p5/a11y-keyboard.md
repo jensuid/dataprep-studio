@@ -173,7 +173,7 @@ Tidak ada teks di atas warna proposal. `text-tertiary` tetap hanya placeholder/d
 | Baris Group by / measure / kolom | 28 px tinggi, lebar penuh |
 | Checkbox unpivot | visual 13 px, hit area 24×24 (padding baris) |
 | Tombol footer | tinggi 22 px (target 24 dengan padding) |
-| Daftar kolom unpivot | maks. 8 baris (224 px) + scroll; tidak ada nested scroll |
+| Daftar kolom unpivot | maks. 8 baris (container 250 px; konten 246 px) + scroll; tidak ada nested scroll |
 | Inspector 1100×700 | 280 px; footer tetap terlihat; form scroll internal |
 | Card expanded | maks. 40% tinggi body + scroll internal |
 

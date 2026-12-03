@@ -75,7 +75,7 @@
 | Elemen | Token |
 |---|---|
 | Search field | `surface` + border, tinggi 22; placeholder `text-tertiary`; ikon `magnifyingglass` `text-secondary` |
-| Column list container | border 1px `border`, `radius/card`, maks. 8 baris (224 px) + scroll; **tidak ada nested scroll ganda** |
+| Column list container | border 1px `border`, `radius/card`, maks. 8 baris (container 250 px; konten 246 px) + scroll; **tidak ada nested scroll ganda** |
 | Column row | 28 px; checkbox 13 px dengan hit area 24; nama `type/body`; type chip mono 12; null hint `text-secondary` |
 | Column row checked | checkbox `accent-control` + checkmark `accent-contrast`; baris **tidak** di-fill penuh (hindari distraksi); hover `accent-muted` |
 | Select all / Clear | tombol teks 22 px `accent-text`; dipisah titik tengah |

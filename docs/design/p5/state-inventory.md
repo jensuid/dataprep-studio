@@ -4,7 +4,7 @@
 > Setiap state wajib punya bukti sekarang: frame/crop di `wireframes.html`, crop di `state-crops.html`,
 > atau layar di `prototype.html`. Peta lengkap ST-01…ST-44 ada di §8. Kolom **Source** = kontrak yang
 > membuat state itu nyata — bukan state palsu.
-> Status: REVISI 3 (review round 3 FAIL → remediasi; menunggu review round 4 + owner sign-off), belum FROZEN.
+> Status: REVISI 4 (review round 4 PASS-WITH-CAVEATS; 3 minor ditutup; menunggu owner sign-off), belum FROZEN.
 
 ---
 
@@ -160,5 +160,5 @@ memakai kontrak final (string fallback + `p5-002-unpivot.md`), bukan proposal en
 | ST-22 preview loading unpivot | **CROP-22** | ST-44 keyboard-only | **CROP-44** |
 
 **Catatan bukti:** ST-07/23/40 memakai layar `prototype.html` (run aggregate, preview unpivot,
-stale hint); ST-24 memakai WF-10 + prototype; ST-01/34 memakai WF-01. Semua state lain punya frame
+stale hint); ST-24 memakai WF-10 + prototype; ST-01 memakai WF-01, ST-34 memakai WF-02. Semua state lain punya frame
 atau crop khusus. **Tidak ada state tanpa bukti.**

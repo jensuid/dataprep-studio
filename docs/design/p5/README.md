@@ -1,7 +1,7 @@
 # Design Spike — Learning & Aggregate/Unpivot (P5)
 
-> **Card:** TASK-P5-DESIGN · **Status: REVISI 3 — review round 3 FAIL (1B/2M/1m parsial + 3m baru), remediasi selesai;
-> menunggu review round 4 + owner visual sign-off. BELUM FROZEN.** Card `[UI]` TASK-P5-004 dan
+> **Card:** TASK-P5-DESIGN · **Status: REVISI 4 — review round 4 PASS-WITH-CAVEATS (3 minor ditutup);
+> menunggu owner visual sign-off + keputusan Q1. BELUM FROZEN.** Card `[UI]` TASK-P5-004 dan
 > P5-005 tetap **tertutup** (C1) sampai review §7 selesai dan owner menandatangani FROZEN.
 > Respons per temuan: `design-review-round1-response.md`.
 > **Baseline:** commit `7bb0af9` (P5-001 aggregate engine, schema v3); P5-002 unpivot engine landed at
@@ -136,11 +136,12 @@ Q1 wajib sebelum `[UI]` P5-005 menyentuh rendering node. Q4/Q5 sudah diimplement
 | `token-mapping.md` | Elemen → token FROZEN; proposal warna/ikon node (PENDING) | Review |
 | `prototype-hooks.md` | ID/hook → view/model/engine call | Review |
 | `a11y-keyboard.md` | Focus order, label/value, announcement, target, key map | Review |
-| `review-checklist.md` | D1–D19, copy, prioritas, rubrik reviewer independen §7, bukti `[UI]` | **Revisi 1** |
+| `review-checklist.md` | D1–D19, copy, prioritas, rubrik reviewer independen §7, bukti `[UI]` | **Revisi 4** |
 | `design-review-round1.md` | Laporan reviewer independen §7 round 1 (FAIL 5B/8M/4M) | **Remediasi** |
-| `design-review-round1-response.md` | Respons R-01…R-17 + R2-01/R2-02 + bukti revisi 1/2 | **Siap review 3** |
+| `design-review-round1-response.md` | Respons R-01…R-17 + R2/R3/R4 + bukti revisi 1–4 | **Siap owner sign-off** |
 | `design-review-round2.md` | Laporan reviewer independen round 2 (FAIL 2B/2M/2m) | **Remediasi** |
 | `design-review-round3.md` | Laporan reviewer independen round 3 (FAIL 1B/2M/1m+3m) | **Remediasi** |
+| `design-review-round4.md` | Laporan reviewer independen round 4 (PASS-WITH-CAVEATS) | **Siap owner sign-off** |
 
 **Cara review (disarankan):**
 1. Buka `wireframes.html` — toggle tema; baca tabel state di atas; periksa setiap frame terhadap

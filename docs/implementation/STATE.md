@@ -7,7 +7,7 @@
 
 | Item | Nilai |
 |---|---|
-| Milestone aktif | **P5 — Learning & Extended Transformations (breakdown 2026-12-03)** — **TASK-P5-001 + TASK-P5-002 + TASK-P5-003 DONE** (aggregate + unpivot engine + learning domain, schema v4, verify **434/434**); `P5-DESIGN` **review 1 FAIL → revisi 1 → review 2 FAIL → revisi 2 → review 3 FAIL (1B/2M/1m+3m) → revisi 3 selesai**, menunggu review round 4 + owner sign-off (belum FROZEN). **P4 CLOSED** (tag `p4-gate`). |
+| Milestone aktif | **P5 — Learning & Extended Transformations (breakdown 2026-12-03)** — **TASK-P5-001 + TASK-P5-002 + TASK-P5-003 DONE** (aggregate + unpivot engine + learning domain, schema v4, verify **434/434**); `P5-DESIGN` **review 4 PASS-WITH-CAVEATS (0B/0M, 3 minor ditutup)** — menunggu **owner visual sign-off + Q1** untuk FROZEN (belum FROZEN). **P4 CLOSED** (tag `p4-gate`). |
 | Spek acuan | `DataPrep_Studio_Improved_Software_Specification_v2.md` + `docs/plan/01-implementation-plan.md` |
 | Phase 0 | SELESAI — Conditional Go; laporan `docs/phase-0/`; spike `spikes/` |
 | Protokol eksekusi | **NORMATIF** — `docs/EXECUTION_PROTOCOL.md` (diratifikasi owner) |
@@ -72,7 +72,7 @@
 
 ## Sedang di Tengah
 
-**P5-001 + P5-002 + P5-003 selesai 2026-12-03 (masing-masing satu card, mode coding)** — aggregate + unpivot engine + learning domain hijau **434/434**; tidak ada card coding IN-PROGRESS. **P5-003** menambah target `Learning` (content/hint/session state, model-only, tanpa UI) dengan bukti `docs/phase-5/p5-003-learning.md`. **P5-DESIGN review 1 FAIL → revisi 1 → review 2 FAIL → revisi 2 → review 3 FAIL (1B/2M/1m parsial + 3 minor baru) → revisi 3 selesai**, menunggu review round 4 + owner visual sign-off; **BELUM FROZEN**. Remediasi 3: sisa mono 11 → 12 (`.tbl`, token-mapping), tag ST-34→WF-02 / ST-04/05→prototype, WF-01 counts `—`, WF-07 `0×5`, WF-06 downstream stale, WF-09 8 baris utuh (246/246), Esc mengembalikan fokus ke Learn, chip Hints hanya untuk node Unpivot. Keputusan owner tetap: 18 crop; draft editable + Apply/Preview disabled saat run. Bukti: `design-review-round1.md`, `-round2.md`, `-round3.md`, `-response.md`. Card `[UI]` P5-004/005 terkunci (C1). **P4 CLOSED** (tag `p4-gate`, a11y 82/22, packaging PASS); P3 CLOSED (`p3-gate`).
+**P5-001 + P5-002 + P5-003 selesai 2026-12-03 (masing-masing satu card, mode coding)** — aggregate + unpivot engine + learning domain hijau **434/434**; tidak ada card coding IN-PROGRESS. **P5-003** menambah target `Learning` (content/hint/session state, model-only, tanpa UI) dengan bukti `docs/phase-5/p5-003-learning.md`. **P5-DESIGN review 4 PASS-WITH-CAVEATS (0 blocking/0 major; R4-01/02/03 minor dokumentasi ditutup)**, menunggu **owner visual sign-off + keputusan Q1**; **BELUM FROZEN**. Riwayat: r1 FAIL (5B/8M/4M) → r2 FAIL (2B/2M/2m) → r3 FAIL (1B/2M/1m+3m) → r4 PASS-WITH-CAVEATS. Artefak final: 15 frame + **18 crop** + prototype (Apply/Run jujur, Learner off, ARIA/target ≥24), traceability 44 state, tipografi token. Bukti: `design-review-round1..4.md` + `-response.md`. Card `[UI]` P5-004/005 terkunci sampai FROZEN (C1). **P4 CLOSED** (tag `p4-gate`, a11y 82/22, packaging PASS); P3 CLOSED (`p3-gate`).
 
 ## Keputusan Tertunda (DEC-BRIEF)
 
@@ -192,5 +192,5 @@ r4 findings: 0 blocking/0 major/4 minor. N-19/N-20 dikoreksi; **N-21/N-22 ditutu
 
 ## Card Berikutnya
 
-1. **Review round 4 `P5-DESIGN` independen** (verifikasi delta R-04/07/08/17 + R3-01/02/03, ukur ulang 1280×820/1100×700 & keyboard path) → bila PASS/PASS-WITH-CAVEATS, owner visual sign-off + keputusan Q1 → FROZEN di `docs/design/FROZEN.md`; UI P5-004/005 baru boleh dibuka setelahnya (C1). Domain learning P5-003 (`Sources/Learning/`) sudah siap dikonsumsi.
+1. **Owner visual sign-off `P5-DESIGN`** (1280×820 + 1100×700, light/dark) + keputusan **Q1** warna/ikon node → catat FROZEN di `docs/design/FROZEN.md`; setelah itu **P5-004/P5-005** boleh dibuka (C1). Domain learning P5-003 (`Sources/Learning/`) sudah siap dikonsumsi.
 2. **DEC-BRIEF-22** (JSON scope), sisa polish non-risiko, dan P6 (benchmark 1M) tetap backlog sampai owner memutuskan. **TASK-P5-006/007/008** tetap non-goal sampai card-nya dibuka.
