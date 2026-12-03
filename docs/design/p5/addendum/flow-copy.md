@@ -170,7 +170,8 @@ Native alert (implementasi; prototipe memakai mock `role=alertdialog`), user-inv
 - Message: `Starting “Clean the retail orders” loads its starting dataset and replaces the current flow. The previous flow stays in undo history.`
 - Buttons: `Cancel` (default) · `Start challenge`
 - Setelah konfirmasi: announcement `Starting challenge Clean the retail orders. Loading dirty.csv.`
-- Tidak ada Start tanpa langkah ini bila flow berisi konten; bila flow kosong, Start boleh langsung (copy tetap menyebut konsekuensi).
+- Tidak ada Start tanpa langkah ini bila flow berisi konten. Prototipe **selalu** menampilkan dialog karena flow latihan selalu berisi konten; `[UI]` boleh melewati dialog hanya bila flow benar-benar kosong, dan copy tetap menyebut konsekuensi. Jangan biarkan copy menjanjikan “boleh langsung” sementara UX selalu bertanya.
+- Mock `role=alertdialog` di prototipe tidak menahan Tab (native alert di `[UI]` akan menahan); ini batasan mock, bukan kontrak produk.
 
 ### 3.8 Reset confirmation
 

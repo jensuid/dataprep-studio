@@ -55,7 +55,7 @@
 | A-B4 | State wajib **empty/loading/running/passed/not-yet/cancelled** semuanya punya trigger nyata + bukti | Cocokkan `state-inventory.md` §2–§3 dengan frame/crop GC-01…GC-14 |
 | A-B5 | Validator **output-only**, bukan klik/urutan node; target jelas; epoch handling | `challenge-content.md` §1, §2.3/§3.2/§4.2; tidak ada check yang membaca `NodeKind`/riwayat |
 | A-B6 | Angka C1/C2 **dapat dihitung ulang** dari fixture Phase 0; C3 ditandai pending/design data | Hitung ulang `dirty.csv` (19.024, 6.394, 1.938, 849.040,38) dan C2 (400/153/247/27); cari klaim “Phase 0” untuk C3 |
-| A-B7 | `Inner`/`Left` **tidak berubah** — label, copy, 7 stats, footer, missing-input/disabled/running | Diff J-01/J-02 vs `docs/design/workspace/wireframes.html` WF-04; hanya dua opsi selector yang bertambah |
+| A-B7 | `Inner`/`Left` **tidak berubah** — label, copy, 7 stats, footer, key pairs, missing-input/disabled/running | Diff J-01/J-02 vs `docs/design/workspace/wireframes.html` WF-04; dua opsi selector bertambah; blok example many-to-many ada di J-05 |
 | A-B8 | Right/full diagnostics benar: output 180/427, unmatched 247/27, matched 153, `_right`/drop key tetap | `join-selector.md` §2–§3; hitung dari fixture C2; cek label `all right`/`both sides` |
 | A-B9 | Setiap aksi punya keyboard path + AX label/value; target ≥24×24 | `a11y-keyboard.md` §3–§7; tab melalui prototype; cek target |
 | A-B10 | **Tidak ada klaim FROZEN/owner sign-off**; `tokens.md`, `FROZEN.md`, artefak FROZEN tidak diubah; git status hanya addendum | `git status`/`git diff --stat`; header status; cari kata “FROZEN” yang diklaim |

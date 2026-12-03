@@ -86,7 +86,8 @@ Native alert (implementasi) / mock `role=alertdialog` (prototipe): fokus awal pa
 (safe default), Tab ke aksi destruktif/utama, `Esc` = Cancel. Setelah Cancel, fokus kembali ke
 tombol `Reset`/`Start`; setelah konfirmasi, fokus kembali ke header panel (bukan ke canvas).
 Dialog Start memakai copy `Replace the current flow?`; tanpa konfirmasi ini Start tidak dijalankan
-saat flow berisi konten.
+saat flow berisi konten. **Batasan mock:** `role=alertdialog` di HTML tidak menahan Tab; native
+alert di `[UI]` wajib menahan fokus dan mengembalikannya ke pemicu setelah Cancel/Esc.
 
 ### 2.6 Collapsed
 

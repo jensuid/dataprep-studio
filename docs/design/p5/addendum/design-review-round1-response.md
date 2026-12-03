@@ -34,7 +34,7 @@ Review round 1 menemukan **2 blocker** dan **1 major**:
   - `<b>NULL keys never match.</b> …` (uppercase + bold; right/full memakai versi “kept as unmatched on its side”).
 - `prototype.html` `renderJoin()` memuat key pair/footer/copy yang sama.
 - J-01/J-02 tidak lagi memuat banner “Unapplied changes” (baseline FROZEN).
-- Diff yang tersisa vs WF-04: **hanya** dua opsi `Right`/`Full` di segmented control (dan fixture 400-baris agar unmatched terlihat).
+- Elemen kontrak WF-04 (input cards, `Join type`, `Key pairs`/`Add key pair`, null-key copy, 7 stats, footer order) sekarang sama; dua opsi `Right`/`Full` ditambahkan dan blok example many-to-many dipindahkan ke J-05 agar J-01/J-02 tetap baseline ringkas.
 
 ### R1-02 — Start confirmation
 

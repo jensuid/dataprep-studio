@@ -323,7 +323,7 @@ select{font:inherit;font-size:11px;height:24px;border:1px solid var(--ds-border)
 
   <div class="doc-foot">
     <span>DRAFT — not FROZEN.</span><span>No network; no engine; no persistence.</span>
-    <span>Challenge 3 data is design data (Q-C1).</span><span>No proposal node colors.</span>
+    <span>Challenge 3 data is design data (Q-C1).</span><span>No proposal node colors.</span><span>Mock alertdialog: native [UI] alert must trap Tab and restore focus.</span>
   </div>
 </div>
 
@@ -586,9 +586,10 @@ select{font:inherit;font-size:11px;height:24px;border:1px solid var(--ds-border)
     announce(state.active?`Guided challenges opened. Challenge ${state.active.num} of 3.`:'Guided challenges opened. 3 challenges available.');
   }
   function closePanel(){ state.open=false; state.collapsed=false; renderChallenges(); state.focus='#chFlag'; renderChallenges(); announce('Guided challenges closed.'); }
-  function requestStart(id){
+  function requestStart(id, trigger){
     if(state.phase==='loading'||state.phase==='running') return;
     state.pendingStart=id;
+    state.startTrigger=trigger||document.activeElement;
     const ch=CH[id];
     const d=$('#startDialog'); d.hidden=false;
     d.innerHTML=`<div class="dialog-wrap"><div class="dialog" role="alertdialog" aria-label="Replace the current flow?">
@@ -596,8 +597,12 @@ select{font:inherit;font-size:11px;height:24px;border:1px solid var(--ds-border)
       <div class="da"><button class="btn small" data-action="cancel-start">Cancel</button><button class="btn small primary" data-action="confirm-start">Start challenge</button></div></div></div>`;
     const el=$('#startDialog [data-action="cancel-start"]'); if(el) el.focus();
   }
-  function closeStart(){ $('#startDialog').hidden=true; $('#startDialog').innerHTML=''; }
-  function confirmStart(){ const id=state.pendingStart; state.pendingStart=null; closeStart(); if(id) startChallengeNow(id); }
+  function closeStart(restore=true){
+    $('#startDialog').hidden=true; $('#startDialog').innerHTML='';
+    if(restore && state.startTrigger && document.contains(state.startTrigger)){ state.startTrigger.focus(); }
+    if(restore) state.startTrigger=null;
+  }
+  function confirmStart(){ const id=state.pendingStart; state.pendingStart=null; closeStart(false); state.startTrigger=null; if(id){ state.focusHeaderAfterLoad=true; startChallengeNow(id); state.focus='#chTray .gc-head'; renderChallenges(); } }
   function startChallengeNow(id){
     if(state.timer) clearTimeout(state.timer);
     state.active=CH[id]; state.phase='loading'; state.hints=0; state.lastResult=null; state.open=true; state.collapsed=false;
@@ -605,6 +610,7 @@ select{font:inherit;font-size:11px;height:24px;border:1px solid var(--ds-border)
     state.timer=setTimeout(()=>{
       if(state.phase!=='loading') return;
       state.phase = state.simulate==='error' ? 'error' : 'ready';
+      if(state.focusHeaderAfterLoad){ state.focus='#chTray .gc-head'; state.focusHeaderAfterLoad=false; }
       renderChallenges();
       announce(state.phase==='error'?"Couldn't load the starting dataset.":'Challenge ready. The starting dataset is loaded.');
     }, reduced?100:700);
@@ -640,7 +646,7 @@ select{font:inherit;font-size:11px;height:24px;border:1px solid var(--ds-border)
     const f=e.target.closest('#chFlag'); if(f){ state.open?closePanel():openPanel(); return; }
     const b=e.target.closest('[data-action]'); if(!b) return;
     const a=b.dataset.action;
-    if(a==='start') requestStart(b.dataset.ch);
+    if(a==='start') requestStart(b.dataset.ch, b);
     else if(a==='cancel-load') cancelLoad();
     else if(a==='check') checkResult();
     else if(a==='cancel-check') cancelCheck();
@@ -706,7 +712,7 @@ select{font:inherit;font-size:11px;height:24px;border:1px solid var(--ds-border)
     if(joinState.status==='preview') return `<div class="banner info"><span>◌</span><div><b>Preview only · nothing has run.</b> Apply commits the configuration; Run produces the result.</div></div>`;
     if(joinState.status==='applied') return `<div class="banner warn"><span>▲</span><div><b>Applied — run to update.</b> The step and downstream are stale.</div></div>`;
     if(joinState.status==='run') return `<div class="banner ok"><span>✓</span><div><b>Run completed.</b> Exact diagnostics below.</div></div>`;
-    return `<div class="banner info"><span>◌</span><div><b>Last completed result shown.</b> Change the join type to stage a draft.</div></div>`;
+    return '';
   }
   function renderJoin(){
     const kind=joinState.kind, d=JD[kind];
@@ -786,7 +792,7 @@ select{font:inherit;font-size:11px;height:24px;border:1px solid var(--ds-border)
     if(state.timer) clearTimeout(state.timer);
     Object.assign(state,{open:false,active:null,phase:'empty',hints:0,collapsed:false,lastResult:null});
     joinState.kind='inner'; joinState.dirty=false; joinState.status='idle'; joinState.many=false;
-    closeReset(); closeStart(); state.pendingStart=null; renderChallenges(); renderJoin();
+    closeReset(); closeStart(false); state.startTrigger=null; state.pendingStart=null; renderChallenges(); renderJoin();
     announce('Prototype reset.');
   });
   $$('.view-nav [data-view]').forEach(b=>b.addEventListener('click',()=>{
