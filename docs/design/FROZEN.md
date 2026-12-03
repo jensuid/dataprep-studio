@@ -113,3 +113,38 @@ ada di macOS 13).
 
 **Card `[UI]` TASK-P3-002 dibuka** setelah entri ini; bukti implementasi wajib (screenshot, keyboard,
 kontras, test).
+
+---
+
+## P5 Learning + Aggregate/Unpivot — FROZEN 2026-12-03 (owner visual sign-off)
+
+Owner menyetujui Design Spike P5 (`docs/design/p5/`) setelah **empat review independen §7**:
+r1 FAIL (5B/8M/4M) → revisi 1 → r2 FAIL (2B/2M/2m) → revisi 2 → r3 FAIL (1B/2M/1m+3m) → revisi 3 →
+**r4 PASS-WITH-CAVEATS (0 blocking / 0 major; R4-01/02/03 minor dokumentasi ditutup)**.
+Laporan: `design-review-round1..4.md`; respons: `design-review-round1-response.md`.
+**Keputusan owner:** FROZEN disetujui; **Q1 warna/ikon node = NETRAL SEMENTARA** (proposal belum diratifikasi).
+
+### Kontrak yang dikunci
+
+| # | Keputusan |
+|---|---|
+| P5-D1 | Aggregate inspector: Group by → Measures → Output columns → null semantics → validation → footer; staged Preview/Apply/Revert; output naming/suffix mengikuti P5-001. |
+| P5-D2 | Unpivot inspector: Columns to rows → Kept columns → Name/Value → value type → output count; kolom tak terpilih dipertahankan; `name` = provenance, tanpa `_source`; tipe bentrok → **string + warning** `unpivot.mixedTypes`, Apply enabled. |
+| P5-D3 | **Q1 NETRAL:** node Aggregate/Unpivot memakai `text-secondary` + label/ikon netral sampai owner memutuskan warna; proposal slate/plum di `token-mapping.md` §6 tetap **PENDING**, `tokens.md` tidak diubah. |
+| P5-D4 | Learner layer: concept card/hint in-flow (bukan modal/overlay); Learner Mode default **OFF**; dismiss session-only (Q6/Q7); card/hint tidak pernah mengubah operation. |
+| P5-D5 | Running: draft editable, **Apply/Preview disabled** sampai run selesai/cancel (keputusan owner 2026-12-03; menggantikan pertanyaan lama ST-06). |
+| P5-D6 | A11y: target ≥24×24; tablist ARIA + roving tabindex; Learn dinamis per node; Esc mengembalikan fokus; `Hints (1)` hanya untuk node yang punya hint. |
+| P5-D7 | Tipografi token: title 16, section/body 13, caption 11, mono 12 — tidak ada ukuran produk baru; node card 168×72, badge kanan-atas. |
+| P5-D8 | Angka/preview: data statis dari fixture di prototipe; 15 frame + 18 crop + traceability ST-01…ST-44; apply mempertahankan hasil preview lama dengan label stale. |
+
+**Caveat yang dikunci saat FROZEN:**
+- Q1 (warna/ikon node) **belum diratifikasi** — implementasi `[UI]` wajib netral + label; perubahan token setelah ini butuh review owner eksplisit (C5).
+- Bukti implementasi (AX/VoiceOver native, snapshot [UI] 1280×820 + 1100×700 light/dark) tetap wajib di card `[UI]`; FROZEN ini adalah kontrak desain, bukan bukti implementasi.
+- Q4 (mixed-type string + warning) dan Q5 (`name` = provenance) mengikuti engine P5-002 yang sudah landed; Q6/Q7 (Learner OFF, dismiss session) diratifikasi bersama FROZEN.
+
+**Artefak terkunci:** `docs/design/p5/` (README, directions, flow, state-inventory, token-mapping,
+prototype-hooks, a11y-keyboard, review-checklist, `wireframes.html` 15 frame, `state-crops.html`
+18 crop, `prototype.html`, laporan review r1–r4 + response).
+
+**Card `[UI]` TASK-P5-004 dan TASK-P5-005 dibuka** setelah entri ini; bukti implementasi wajib
+(snapshot, keyboard, AX, `verify.sh` hijau). Perubahan visual setelah FROZEN memerlukan review owner (C5).

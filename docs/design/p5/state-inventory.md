@@ -4,7 +4,7 @@
 > Setiap state wajib punya bukti sekarang: frame/crop di `wireframes.html`, crop di `state-crops.html`,
 > atau layar di `prototype.html`. Peta lengkap ST-01…ST-44 ada di §8. Kolom **Source** = kontrak yang
 > membuat state itu nyata — bukan state palsu.
-> Status: REVISI 4 (review round 4 PASS-WITH-CAVEATS; 3 minor ditutup; menunggu owner sign-off), belum FROZEN.
+> Status: FROZEN (owner sign-off 2026-12-03; review r4 PASS-WITH-CAVEATS; Q1 netral sementara).
 
 ---
 

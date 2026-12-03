@@ -7,7 +7,7 @@
 
 | Item | Nilai |
 |---|---|
-| Milestone aktif | **P5 — Learning & Extended Transformations (breakdown 2026-12-03)** — **TASK-P5-001 + TASK-P5-002 + TASK-P5-003 DONE** (aggregate + unpivot engine + learning domain, schema v4, verify **434/434**); `P5-DESIGN` **review 4 PASS-WITH-CAVEATS (0B/0M, 3 minor ditutup)** — menunggu **owner visual sign-off + Q1** untuk FROZEN (belum FROZEN). **P4 CLOSED** (tag `p4-gate`). |
+| Milestone aktif | **P5 — Learning & Extended Transformations (breakdown 2026-12-03)** — **TASK-P5-001 + TASK-P5-002 + TASK-P5-003 DONE** (aggregate + unpivot engine + learning domain, schema v4, verify **434/434**); `P5-DESIGN` **FROZEN 2026-12-03** (owner sign-off; review r4 PASS-WITH-CAVEATS; Q1 node colour = netral sementara); `[UI]` P5-004/P5-005 **unblocked**. **P4 CLOSED** (tag `p4-gate`). |
 | Spek acuan | `DataPrep_Studio_Improved_Software_Specification_v2.md` + `docs/plan/01-implementation-plan.md` |
 | Phase 0 | SELESAI — Conditional Go; laporan `docs/phase-0/`; spike `spikes/` |
 | Protokol eksekusi | **NORMATIF** — `docs/EXECUTION_PROTOCOL.md` (diratifikasi owner) |
@@ -72,11 +72,11 @@
 
 ## Sedang di Tengah
 
-**P5-001 + P5-002 + P5-003 selesai 2026-12-03 (masing-masing satu card, mode coding)** — aggregate + unpivot engine + learning domain hijau **434/434**; tidak ada card coding IN-PROGRESS. **P5-003** menambah target `Learning` (content/hint/session state, model-only, tanpa UI) dengan bukti `docs/phase-5/p5-003-learning.md`. **P5-DESIGN review 4 PASS-WITH-CAVEATS (0 blocking/0 major; R4-01/02/03 minor dokumentasi ditutup)**, menunggu **owner visual sign-off + keputusan Q1**; **BELUM FROZEN**. Riwayat: r1 FAIL (5B/8M/4M) → r2 FAIL (2B/2M/2m) → r3 FAIL (1B/2M/1m+3m) → r4 PASS-WITH-CAVEATS. Artefak final: 15 frame + **18 crop** + prototype (Apply/Run jujur, Learner off, ARIA/target ≥24), traceability 44 state, tipografi token. Bukti: `design-review-round1..4.md` + `-response.md`. Card `[UI]` P5-004/005 terkunci sampai FROZEN (C1). **P4 CLOSED** (tag `p4-gate`, a11y 82/22, packaging PASS); P3 CLOSED (`p3-gate`).
+**P5-001 + P5-002 + P5-003 selesai 2026-12-03 (masing-masing satu card, mode coding)** — aggregate + unpivot engine + learning domain hijau **434/434**; tidak ada card coding IN-PROGRESS. **P5-003** menambah target `Learning` (content/hint/session state, model-only, tanpa UI) dengan bukti `docs/phase-5/p5-003-learning.md`. **P5-DESIGN FROZEN 2026-12-03 (owner sign-off).** Riwayat: r1 FAIL (5B/8M/4M) → r2 FAIL → r3 FAIL → **r4 PASS-WITH-CAVEATS (0B/0M; 3 minor dokumentasi ditutup)**. Kontrak terkunci di `docs/design/FROZEN.md` §P5; artefak final 15 frame + **18 crop** + prototype (Apply/Run jujur, Learner off, ARIA/target ≥24, node 168×72), traceability 44 state. **Q1 warna/ikon node = netral sementara** (proposal slate/plum tetap pending; `tokens.md` tidak diubah). **Tidak ada card IN-PROGRESS**; `[UI]` P5-004/P5-005 sudah unblocked dan menunggu sesi baru (satu card per sesi). **P4 CLOSED** (tag `p4-gate`, a11y 82/22, packaging PASS); P3 CLOSED (`p3-gate`).
 
 ## Keputusan Tertunda (DEC-BRIEF)
 
-**DEC-BRIEF-23 — MENUNGGU OWNER (P5-DESIGN).** Warna + SF Symbol node `aggregate` (slate `#4F6D8C`/`#8FB0CC`, `sum`) dan `unpivot` (plum `#9A4D8F`/`#C98BBF`, `rectangle.split.3x1`) adalah **proposal**; mapping 11 NodeKind FROZEN belum diubah. Q4 (tipe bentrok → string + warning `unpivot.mixedTypes`) dan Q5 (`name` = provenance, tanpa `_source`) sudah diimplementasikan P5-002 dan tinggal diratifikasi. Review independen §7 untuk spike belum dijalankan.
+**DEC-BRIEF-23 — SEBAGIAN DIRATIFIKASI (FROZEN 2026-12-03).** Q4 (mixed-type → string + warning) dan Q5 (`name` = provenance, tanpa `_source`) serta Q6/Q7 (Learner default OFF, dismiss session-only) diratifikasi bersama FROZEN. **Q1 warna/ikon node tetap MENUNGGU OWNER** — keputusan FROZEN: implementasi `[UI]` memakai **netral `text-secondary` + label/ikon**, proposal slate/plum di `token-mapping.md` §6 tetap PENDING dan `tokens.md` tidak diubah sampai owner memutuskan.
 
 **DEC-BRIEF-21 — DIRATIFIKASI OWNER 2026-12-03 (Opsi A).** Autosave **2,0 s** (drag hanya setelah gesture), undo depth **100**, recovery di `~/Library/Application Support/DataPrepStudio/Recovery/<projectID>.dataprep` + metadata, dibersihkan saat Save/New/Discard; semua terkonfigurasi. Acuan Spek §8.1–§8.2. Dicatat di `docs/plan/decision-log.md`.
 
@@ -192,5 +192,5 @@ r4 findings: 0 blocking/0 major/4 minor. N-19/N-20 dikoreksi; **N-21/N-22 ditutu
 
 ## Card Berikutnya
 
-1. **Owner visual sign-off `P5-DESIGN`** (1280×820 + 1100×700, light/dark) + keputusan **Q1** warna/ikon node → catat FROZEN di `docs/design/FROZEN.md`; setelah itu **P5-004/P5-005** boleh dibuka (C1). Domain learning P5-003 (`Sources/Learning/`) sudah siap dikonsumsi.
+1. **Card `[UI]` berikutnya (satu card): `TASK-P5-005` Aggregate/Unpivot slice** — FROZEN sudah aktif; node Aggregate/Unpivot wajib **netral + label** (Q1 pending), inspector staged + Preview/Apply/Run, before/after, diagnostics, snapshot 1280×820 + 1100×700 light/dark, AX/keyboard. Alternatif urutan: `TASK-P5-004` Learning panel (P5-003 siap). Jangan buka keduanya paralel di file UI yang sama.
 2. **DEC-BRIEF-22** (JSON scope), sisa polish non-risiko, dan P6 (benchmark 1M) tetap backlog sampai owner memutuskan. **TASK-P5-006/007/008** tetap non-goal sampai card-nya dibuka.

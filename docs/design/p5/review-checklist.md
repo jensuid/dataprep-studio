@@ -1,7 +1,7 @@
 # P5 — Review Checklist, Decisions & Owner Sign-off
 
-> **Card:** TASK-P5-DESIGN · **Status: REVISI 4 — review round 4 PASS-WITH-CAVEATS (3 minor ditutup); menunggu owner visual
-> sign-off + Q1. BELUM FROZEN.** Tidak ada entri FROZEN yang dibuat; `docs/design/FROZEN.md` tidak
+> **Card:** TASK-P5-DESIGN · **Status: FROZEN — owner visual sign-off 2026-12-03.** Review r4 PASS-WITH-CAVEATS; Q1 warna/ikon
+> netral sementara (proposal pending). Entri `docs/design/FROZEN.md` §P5. Tidak ada entri FROZEN yang dibuat; `docs/design/FROZEN.md` tidak
 > disentuh. Card `[UI]` TASK-P5-004/P5-005 tetap tertutup (C1).
 > Reviewer: gunakan §7 sebagai rubrik; tulis temuan di file review terpisah, jangan mengedit
 > artefak ini.

@@ -1,7 +1,8 @@
 # Design Spike — Learning & Aggregate/Unpivot (P5)
 
-> **Card:** TASK-P5-DESIGN · **Status: REVISI 4 — review round 4 PASS-WITH-CAVEATS (3 minor ditutup);
-> menunggu owner visual sign-off + keputusan Q1. BELUM FROZEN.** Card `[UI]` TASK-P5-004 dan
+> **Card:** TASK-P5-DESIGN · **Status: FROZEN — owner visual sign-off 2026-12-03.** Review r4 PASS-WITH-CAVEATS; Q1 warna/ikon
+> node diputuskan **NETRAL SEMENTARA** (proposal pending, `tokens.md` tidak diubah). Entri FROZEN:
+> `docs/design/FROZEN.md` §P5. Card `[UI]` P5-004/P5-005 dibuka; bukti implementasi tetap wajib. Card `[UI]` TASK-P5-004 dan
 > P5-005 tetap **tertutup** (C1) sampai review §7 selesai dan owner menandatangani FROZEN.
 > Respons per temuan: `design-review-round1-response.md`.
 > **Baseline:** commit `7bb0af9` (P5-001 aggregate engine, schema v3); P5-002 unpivot engine landed at
