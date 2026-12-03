@@ -500,13 +500,16 @@ public final class ExploreModel: ObservableObject {
     /// missing) without switching datasets or discarding the active page (M-01).
     public func reload(handle: ResultHandle) async {
         guard !isReloading else { return }
-        let isActive = (handle == activeHandle)
+        let wasActive = (handle == activeHandle)
         isReloading = true
-        if isActive { phase = .reloading }
+        if wasActive { phase = .reloading }
         defer { isReloading = false }
 
         do {
             _ = try await engine.reload(handle: handle)
+            // The user may have switched datasets while the reload was in
+            // flight; never apply the old active-state branches to the new one.
+            let isActive = (handle == activeHandle)
             guard !Task.isCancelled else {
                 isReloading = false
                 await refreshAllSources()
@@ -531,6 +534,7 @@ public final class ExploreModel: ObservableObject {
             refreshMemory()
             announce("\(displayName(for: handle)) reloaded from source.")
         } catch let error as EngineError {
+            let isActive = (handle == activeHandle)
             if isActive {
                 switch error {
                 case .sourceChangedOnReload(let path):
@@ -555,9 +559,10 @@ public final class ExploreModel: ObservableObject {
             await refreshAllSources()
             refreshMemory()
         } catch is CancellationError {
-            if isActive { phase = .evicted }
+            if handle == activeHandle { phase = .evicted }
             await refreshAllSources()
         } catch {
+            let isActive = (handle == activeHandle)
             if isActive {
                 phase = .evicted
                 statusMessage = StatusMessage(kind: .error, title: "Reload failed", detail: error.localizedDescription)

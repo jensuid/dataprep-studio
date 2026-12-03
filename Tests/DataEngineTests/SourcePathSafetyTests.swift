@@ -110,6 +110,24 @@ final class SourcePathSafetyTests: XCTestCase {
         XCTAssertEqual(try String(contentsOf: target, encoding: .utf8), "id\n1\n2\n")
     }
 
+    func testAtomicExclusiveCreateBranchRejectsRaceAppearingFile() throws {
+        let exporter = CSVExport()
+        var frame = DataFrame()
+        frame.append(column: Column<Int>(name: "id", contents: [1]))
+        let schema = [ColumnSpec(name: "id", type: .integer)]
+        let destination = workdir.appendingPathComponent("race.csv")
+
+        XCTAssertThrowsError(try exporter.export(
+            frame: frame, schema: schema, columnOrder: ["id"], to: destination,
+            settings: CSVExportSettings(), // failIfExists
+            beforeCommit: {
+                // Appears after the preflight check; RENAME_EXCL must refuse it.
+                try "raced".write(to: destination, atomically: true, encoding: .utf8)
+            }
+        ))
+        XCTAssertEqual(try String(contentsOf: destination, encoding: .utf8), "raced")
+    }
+
     func testPreviewExposesColumnTypesForDisplayFormatting() async throws {
         let source = try makeCSV()
         let engine = DataEngine()

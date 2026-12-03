@@ -36,7 +36,7 @@ The audit hosts the real `WorkspaceRootView` in an `NSWindow`, makes it key,
 sets first responder to a native control, then reads
 `AXUIElementCreateApplication(getpid())`. It fails (exit 1) when a required P4
 control is missing or an interactive element has no accessible name. Current
-result: **PASS** (76 AX nodes, 18 identified, focus `ws.projectMenu`).
+result: **PASS** (82 AX nodes, 22 identified, focus `ws.projectMenu`).
 
 ## 3. Residual F-21 closure
 

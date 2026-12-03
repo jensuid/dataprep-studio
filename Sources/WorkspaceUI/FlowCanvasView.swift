@@ -689,6 +689,8 @@ public enum WX {
     public static let projectTitle = "ws.projectTitle"
     public static let saveStatus = "ws.saveStatus"
     public static let recoveryBanner = "ws.recoveryBanner"
+    public static let recoverAction = "ws.recoverAction"
+    public static let discardRecoveryAction = "ws.discardRecoveryAction"
     public static let sourceBanner = "ws.sourceBanner"
     public static let autosaveBanner = "ws.autosaveBanner"
     public static func node(_ id: NodeID) -> String { "ws.node.\(id.uuidString)" }

@@ -140,6 +140,8 @@ public final class WorkspaceModel: ObservableObject {
     @Published public private(set) var isDirty = false
     @Published public private(set) var lastSavedAt: Date?
     @Published public private(set) var lastAutosavedAt: Date?
+    /// Number of successful recovery writes; proves coalescing in tests (A4).
+    @Published public private(set) var autosaveWriteCount = 0
     @Published public private(set) var autosaveError: String?
     @Published public private(set) var isRecovered = false
     /// False immediately after a recovery; becomes true on the first edit so
@@ -149,6 +151,8 @@ public final class WorkspaceModel: ObservableObject {
     /// Test seam for the unsaved-changes confirmation (NSAlert is not usable in
     /// headless tests). Production leaves this nil.
     public var discardConfirmationOverride: (() -> Bool)?
+    /// Test seam for the "recovery will be discarded" confirmation (G4R2-04).
+    public var openWithoutRecoveryConfirmationOverride: (() -> Bool)?
     @Published public private(set) var openWarnings: [GraphValidationError] = []
     @Published public private(set) var sourceLoadStates: [NodeID: SourceLoadState] = [:]
     @Published public private(set) var sourceReferences: [NodeID: SourceReference] = [:]
@@ -666,9 +670,11 @@ public final class WorkspaceModel: ObservableObject {
         guard built.missingSourceNodeIDs.isEmpty else {
             throw ProjectDocumentError.sourceWithoutFilePath(built.missingSourceNodeIDs)
         }
-        return try recoveryStore.write(built.snapshot,
-                                       originalURL: projectURL,
-                                       savedAt: Date())
+        let metadata = try recoveryStore.write(built.snapshot,
+                                               originalURL: projectURL,
+                                               savedAt: Date())
+        autosaveWriteCount += 1
+        return metadata
     }
 
     // MARK: - New / open / save
@@ -753,6 +759,9 @@ public final class WorkspaceModel: ObservableObject {
         }
 
         let snapshot = diagnostics.snapshot
+        if pendingRecovery?.metadata.projectID == snapshot.manifest.projectID {
+            guard confirmDiscardRecoveryForOpen() else { return false }
+        }
         await resetRuntimeForOpen()
         guard generation == projectOpenGeneration else { return false }
 
@@ -994,6 +1003,10 @@ public final class WorkspaceModel: ObservableObject {
         return true
     }
 
+    func resetAutosaveWriteCountForTesting() {
+        autosaveWriteCount = 0
+    }
+
     public func discardPendingRecovery() {
         if let record = pendingRecovery {
             recoveryStore.clear(projectID: record.metadata.projectID)
@@ -1152,6 +1165,20 @@ public final class WorkspaceModel: ObservableObject {
         alert.messageText = "Discard unsaved changes?"
         alert.informativeText = "The current flow has changes that are not saved to a project file."
         alert.addButton(withTitle: "Discard")
+        alert.addButton(withTitle: "Cancel")
+        alert.alertStyle = .warning
+        return alert.runModal() == .alertFirstButtonReturn
+    }
+
+    /// Opening the saved file of the project that also has a pending recovery
+    /// would discard that recovery. Ask explicitly instead of doing it silently
+    /// (G4R2-04).
+    private func confirmDiscardRecoveryForOpen() -> Bool {
+        if let override = openWithoutRecoveryConfirmationOverride { return override() }
+        let alert = NSAlert()
+        alert.messageText = "A recovery version of this project exists."
+        alert.informativeText = "Opening the saved version discards the autosaved recovery. Choose Cancel, then press Recover if you want the recovered edits instead."
+        alert.addButton(withTitle: "Open Saved Version")
         alert.addButton(withTitle: "Cancel")
         alert.alertStyle = .warning
         return alert.runModal() == .alertFirstButtonReturn

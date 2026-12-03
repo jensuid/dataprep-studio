@@ -69,13 +69,34 @@ struct WorkspaceCommands: Commands {
                 .keyboardShortcut("s", modifiers: [.command, .shift])
         }
         CommandGroup(replacing: .undoRedo) {
-            Button("Undo") { model.undo() }
+            Button("Undo") { undo() }
                 .keyboardShortcut("z", modifiers: .command)
-                .disabled(!model.canUndo)
-            Button("Redo") { model.redo() }
+                .disabled(!model.canUndo && !isEditingText)
+            Button("Redo") { redo() }
                 .keyboardShortcut("z", modifiers: [.command, .shift])
-                .disabled(!model.canRedo)
+                .disabled(!model.canRedo && !isEditingText)
         }
+    }
+
+    /// Standard text editing keeps its native undo while focus is in a text
+    /// field; otherwise the command drives the graph history (G4-11).
+    private var isEditingText: Bool {
+        guard let responder = NSApp.keyWindow?.firstResponder else { return false }
+        return responder is NSTextView
+    }
+
+    private func undo() {
+        if isEditingText, NSApp.sendAction(Selector(("undo:")), to: nil, from: nil) {
+            return
+        }
+        model.undo()
+    }
+
+    private func redo() {
+        if isEditingText, NSApp.sendAction(Selector(("redo:")), to: nil, from: nil) {
+            return
+        }
+        model.redo()
     }
 
     private func openProject() {

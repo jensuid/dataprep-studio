@@ -32,7 +32,8 @@ public struct CSVExport: Sendable {
         to url: URL,
         settings: CSVExportSettings,
         missingValueTokens: [String] = [],
-        protectedURLs: [URL] = []
+        protectedURLs: [URL] = [],
+        beforeCommit: (() throws -> Void)? = nil
     ) throws {
         try Self.validate(settings)
 
@@ -131,6 +132,9 @@ public struct CSVExport: Sendable {
         if SourcePathSafety.isProtected(url, by: protectedURLs) {
             throw EngineError.exportWouldOverwriteSource(url.path)
         }
+        // Test seam: simulate a destination appearing between the preflight and
+        // the atomic commit (executes the RENAME_EXCL branch below).
+        try beforeCommit?()
         if settings.overwritePolicy == .failIfExists {
             // Atomic exclusive rename: O_EXCL equivalent, never clobbers a file
             // that appeared between the preflight and the write.

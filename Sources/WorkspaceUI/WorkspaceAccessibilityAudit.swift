@@ -117,6 +117,24 @@ private final class WorkspaceAccessibilityAuditJob {
         model.updateDraft { draft in draft.value = "pending" }
         model.applyDraft()
 
+        // Exercise the P4 recovery banner (G4-09 coverage) with a real recovery
+        // package built from the current graph/sources.
+        let built = WorkspaceProjectIO.makeSnapshot(
+            projectID: model.projectID,
+            name: model.projectName,
+            createdAt: model.projectCreatedAt,
+            graph: model.graph,
+            sources: model.sources,
+            references: model.sourceReferences
+        )
+        do {
+            try recovery.write(built.snapshot, originalURL: nil)
+            print("a11y-audit: recovery package written for banner coverage")
+        } catch {
+            print("a11y-audit: recovery write failed: \(error)")
+        }
+        model.checkForRecovery()
+
         let host = NSHostingView(rootView: WorkspaceRootView(model: model)
             .frame(width: DesignTokens.Control.designWindow.width,
                    height: DesignTokens.Control.designWindow.height))
@@ -170,6 +188,9 @@ private final class WorkspaceAccessibilityAuditJob {
             WX.outlineRow(filter): "outline filter row",
             WX.node(input): "canvas input node",
             WX.node(filter): "canvas filter node",
+            WX.recoverAction: "Recover action",
+            WX.discardRecoveryAction: "Discard recovery action",
+            WX.recoveryBanner: "recovery banner",
         ]
 
         var failures: [String] = []

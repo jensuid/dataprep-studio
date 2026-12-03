@@ -239,12 +239,15 @@ public struct WorkspaceRootView: View {
                 detail: "\(record.metadata.projectName) · autosaved \(record.metadata.savedAt.formatted(date: .abbreviated, time: .shortened))"
             ) {
                 HStack(spacing: DesignTokens.Space.s1) {
+                    regionMarker(WX.recoveryBanner, label: "Recovery banner")
                     Button("Discard") { model.discardPendingRecovery() }
                         .buttonStyle(DSButtonStyle(kind: .quiet, height: DesignTokens.Control.height))
+                        .accessibilityIdentifier(WX.discardRecoveryAction)
                     Button("Recover") {
                         Task { await model.recoverPendingProject() }
                     }
                     .buttonStyle(DSButtonStyle(kind: .primary, height: DesignTokens.Control.height))
+                    .accessibilityIdentifier(WX.recoverAction)
                 }
             }
             .padding(.horizontal, DesignTokens.Space.s3)

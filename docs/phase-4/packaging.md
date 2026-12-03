@@ -38,18 +38,18 @@ from inside the signed bundle, so a broken resource/runtime link fails packaging
 
 ## 3. Results (2026-12-03)
 
-**Run:** 2026-12-03 07:04 WIB · **script:** `bash scripts/build-app.sh` · **exit 0**
+**Run:** 2026-12-03 08:12 WIB · **script:** `bash scripts/build-app.sh` · **exit 0**
 
 | Check | Result |
 |---|---|
-| `swift build -c release` | **PASS** (234 s incremental after remediation; warnings pre-existing) |
+| `swift build -c release` | **PASS** (release WMO; pre-existing warnings only; host was under load) |
 | Bundle structure | **PASS** — `dist/DataPrep Studio.app` (11 MB) |
 | `plutil -lint Info.plist` | **PASS** |
 | `codesign --verify --deep --strict` | **PASS** — "valid on disk", "satisfies its Designated Requirement" (ad-hoc) |
 | Mach-O | `Mach-O 64-bit executable x86_64` (host arch; see limitation 5) |
 | `LC_BUILD_VERSION/minos` | **13.0** |
 | Bundled `--self-check` | **PASS** — import 3 rows → filter 2 → export 2 → source unchanged → project v2 round-trip |
-| GUI launch smoke | **PASS** — bundled `--a11y-audit` opens a real NSWindow, 76 AX nodes, focus `ws.projectMenu`, verdict PASS |
+| GUI launch smoke | **PASS** — bundled `--a11y-audit` opens a real NSWindow, 82 AX nodes / 22 identified, focus `ws.projectMenu`, verdict PASS |
 | Result | **PASS** — packaging validation complete under C-2 |
 
 ## 4. Known limitations (honest)

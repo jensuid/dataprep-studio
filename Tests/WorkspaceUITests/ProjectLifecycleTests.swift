@@ -324,14 +324,23 @@ final class ProjectLifecycleTests: XCTestCase {
         let package = model.projectURL!
         let recovery = model.recoveryStore
 
+        model.resetAutosaveWriteCountForTesting()
         model.renameNode(model.graph.nodes.keys.first!, to: "Renamed A")
         model.renameNode(model.graph.nodes.keys.first!, to: "Renamed B")
         model.renameNode(model.graph.nodes.keys.first!, to: "Renamed C")
         XCTAssertTrue(model.isDirty)
-        await waitUntil { model.lastAutosavedAt != nil }
+        await waitUntil { model.autosaveWriteCount == 1 }
+        XCTAssertEqual(model.autosaveWriteCount, 1,
+                       "a burst of edits must coalesce into exactly one write")
         XCTAssertNotNil(model.lastAutosavedAt)
-        XCTAssertEqual(recovery.pendingRecoveries().count, 1,
-                       "coalescing must produce one recovery package, not one per edit")
+        XCTAssertEqual(recovery.pendingRecoveries().count, 1)
+
+        // Negative control: a second burst must produce exactly one more write,
+        // so the counter is not simply stuck at 1.
+        model.renameNode(model.graph.nodes.keys.first!, to: "Renamed D")
+        model.renameNode(model.graph.nodes.keys.first!, to: "Renamed E")
+        await waitUntil { model.autosaveWriteCount == 2 }
+        XCTAssertEqual(model.autosaveWriteCount, 2)
         XCTAssertEqual(model.saveStatusText.contains("Autosaved"), true)
 
         let savedAgain = await model.saveProject()
@@ -408,6 +417,27 @@ final class ProjectLifecycleTests: XCTestCase {
                        "undo after reload must keep a live source handle")
         XCTAssertNotNil(model.results[filter])
         XCTAssertEqual(model.results[filter]?.rowCount, 3)
+    }
+
+    func testOpenSameProjectWithRecoveryRequiresExplicitConfirmation() async throws {
+        let model = makeModel()
+        let package = try await makeSavedProject(model)
+        try model.recoveryStore.write(try ProjectStore().open(at: package),
+                                      originalURL: package)
+        let target = makeModel()
+        target.checkForRecovery()
+        XCTAssertNotNil(target.pendingRecovery)
+        target.openWithoutRecoveryConfirmationOverride = { false }
+        let opened = await target.openProject(at: package)
+        XCTAssertFalse(opened, "opening must abort when the recovery discard is not confirmed")
+        XCTAssertNotNil(target.pendingRecovery)
+        XCTAssertFalse(target.recoveryStore.pendingRecoveries().isEmpty)
+
+        target.openWithoutRecoveryConfirmationOverride = { true }
+        let openedAgain = await target.openProject(at: package)
+        XCTAssertTrue(openedAgain)
+        XCTAssertNil(target.pendingRecovery)
+        XCTAssertTrue(target.recoveryStore.pendingRecoveries().isEmpty)
     }
 
     func testRecoverPendingProjectRespectsDirtyConfirmation() async throws {

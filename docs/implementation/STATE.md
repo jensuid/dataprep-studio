@@ -7,7 +7,7 @@
 
 | Item | Nilai |
 |---|---|
-| Milestone aktif | **P4 — Reliability & UX Completion — GATE r2 PASS-WITH-CAVEATS (2026-12-03)** — P4-001..010 DONE; verify **354/354**; packaging + GUI smoke PASS; r2 0 blocking/0 major. **Menunggu ratifikasi owner + tag `p4-gate`.** P3 CLOSED (tag `p3-gate`). |
+| Milestone aktif | **P4 — SIAP DIRATIFIKASI 2026-12-03** — P4-001..010 + **P4-REM DONE**; verify **356/356**; a11y 82/22 PASS; packaging + GUI smoke PASS; gate r2 0 blocking/0 major + semua minor r1/r2 ditutup/diterima. DEC-BRIEF-21 Opsi A diratifikasi. Tersisa: ratifikasi gate + tag `p4-gate`. |
 | Spek acuan | `DataPrep_Studio_Improved_Software_Specification_v2.md` + `docs/plan/01-implementation-plan.md` |
 | Phase 0 | SELESAI — Conditional Go; laporan `docs/phase-0/`; spike `spikes/` |
 | Protokol eksekusi | **NORMATIF** — `docs/EXECUTION_PROTOCOL.md` (diratifikasi owner) |
@@ -60,7 +60,7 @@
 | TASK-P4-002 | **Project persistence v2**: `ImportConfiguration` now mirrors `CSVImportConfig` (quote/escape/decimal/thousands/date formats/locale/invalid policy/type overrides/preview limit/empty-string policy); schema **v2** + v1→v2 migration with recoverable sibling backup; Save/Open/New wired; source missing/changed detected with Reload/Locate. Tests: round-trip all fields, v1 migration + backup, save/open, changed/missing, relink. |
 | TASK-P4-003 | **Autosave + recovery** (`Sources/Persistence/RecoveryStore.swift`): 2 s coalescing (configurable), atomic recovery package + metadata under Application Support, `Autosaved`/`Unsaved`/`Recovered`/failure states, Recover/Discard banner, stale recovery cleanup, save clears recovery; drag commits only on gesture end. Tests: coalescing one write, crash recovery, discard, cleanup. |
 | TASK-P4-004 | **P4 shell**: Project menu (New/Open/Save/Save As), save-status text, recovery/source/autosave banners, enabled Undo/Redo, menu-bar commands + shortcuts; unsaved-change confirmation on New/Open/quit. |
-| TASK-P4-005 | **A11y native**: `--a11y-audit` hosts the real view, sets key focus, reads `AXUIElementCreateApplication(getpid())` and writes `docs/phase-4/a11y-evidence/{a11y-native-report.md,ax-tree.json}`. PASS: 76 nodes/18 identified, focus `ws.projectMenu`; required P4 controls + spoken names checked; exit 1 on regression. Checklist A1–A12. |
+| TASK-P4-005 | **A11y native**: `--a11y-audit` hosts the real view, sets key focus, reads `AXUIElementCreateApplication(getpid())` and writes `docs/phase-4/a11y-evidence/{a11y-native-report.md,ax-tree.json}`. PASS: 82 node/22 identified, focus `ws.projectMenu`; required P4 controls + spoken names checked; exit 1 on regression. Checklist A1–A12. |
 | TASK-P4-006 | **QA visual**: `--p4-snapshots` → **24 PNG** `docs/phase-4/ui-evidence/` (1280×820 + 1100×700, light/dark, saved/dirty/autosaved/undo/recovery/source changed/missing/long session) + README. Real model/engine/packages; no new tokens. |
 | TASK-P4-007 | **Packaging**: `scripts/build-app.sh` release build → `dist/DataPrep Studio.app` + Info.plist (13.0, `.dataprep` document type) + ad-hoc sign (C-2) + `plutil`/`codesign`/`minos` checks + bundled `--self-check` (import→filter→export→source unchanged→project v2 round-trip). Report `docs/phase-4/packaging.md`. |
 | TASK-P4-008 | **Residual P3 cancel/ABA**: deterministic `setBeforeNodeHookForTesting` + test (in-flight node finishes, rest cancelled, no partial result); `previewEpoch` + `commitPreviewOutcome` guard + ABA test. |
@@ -69,16 +69,11 @@
 
 ## Sedang di Tengah
 
-**P4 implemented 2026-12-03** — P4-001..010 DONE; `scripts/verify.sh` **354/354** (log `/tmp/verify-p4-rem.log` pada sesi ini); packaging `dist/DataPrep Studio.app` PASS (release/ad-hoc/minos 13.0/self-check). Baseline pra-P4: 330/330 (`bd80f35`). **Gate P4**: r1 PASS-WITH-CAVEATS (0 blocking/3 major) → remediasi (3 major + 8 minor FIXED; 4 minor DEFERRED) → **r2 PASS-WITH-CAVEATS (0 blocking/0 major, 4 minor bookkeeping/test-depth)** di `docs/phase-4/gate-report-round2.md`; respons `-round2-response.md` menutup G4R2-01/02/03. Verify ulang **354/354**; packaging + GUI smoke PASS. **Tinggal ratifikasi owner + tag `p4-gate`.** P3 CLOSED (DEC-BRIEF-20, tag `p3-gate`).
+**P4 implemented + P4-REM 2026-12-03** — P4-001..010 + P4-REM DONE; `scripts/verify.sh` **356/356** (log `/tmp/verify-p4-rem2.log`); packaging `dist/DataPrep Studio.app` PASS; a11y **82/22**. Baseline pra-P4: 330/330. **Gate P4**: r1 0B/3M/11m → major fixed → r2 0B/0M/4m → P4-REM menutup 4 minor + G4R2-04 (`docs/phase-4/p4-rem-response.md`). **Tinggal ratifikasi owner + tag `p4-gate`.** P3 CLOSED (DEC-BRIEF-20, tag `p3-gate`).
 
 ## Keputusan Tertunda (DEC-BRIEF)
 
-**DEC-BRIEF-21 — default kebijakan P4 (MENUNGGU OWNER).**
-Konteks: Spek §8.2 mewajibkan autosave "short coalescing interval" dan undo/redo tanpa angka pasti; §8.1 mewajibkan recovery tetapi tidak menetapkan lokasi/retensi.
-Opsi A (dipakai implementasi, terkonfigurasi): autosave **2,0 s** setelah perubahan bermakna (drag hanya setelah gesture selesai); undo depth **100** entri konfigurasi (bukan DataFrame); recovery di `~/Library/Application Support/DataPrepStudio/Recovery/<projectID>.dataprep` + metadata, dibersihkan saat Save/New/Discard; proyek yang belum pernah disimpan memakai `projectID` sesi.
-Opsi B: interval 5 s / history 50 / recovery di folder proyek.
-Implikasi: A sedikit lebih agresif menyimpan (lebih aman untuk crash), B lebih sedikit I/O.
-Acuan: Spek §8.1–§8.2, §13 Phase 4. **Status: MENUNGGU OWNER** (default A sudah berjalan dan teruji; mengganti nilai tidak mengubah kontrak).
+**DEC-BRIEF-21 — DIRATIFIKASI OWNER 2026-12-03 (Opsi A).** Autosave **2,0 s** (drag hanya setelah gesture), undo depth **100**, recovery di `~/Library/Application Support/DataPrepStudio/Recovery/<projectID>.dataprep` + metadata, dibersihkan saat Save/New/Discard; semua terkonfigurasi. Acuan Spek §8.1–§8.2. Dicatat di `docs/plan/decision-log.md`.
 
 **DEC-BRIEF-19 DIRATIFIKASI owner 2026-12-02**: Design Spike Workspace FROZEN (12 frame + prototype + S-1/S-2/S-3); **D10 node disabled = bypass**, **D13 union `_source` = `input_1..n`** (suffix `_source_2` bila tabrakan); N4–N8 → P4/future. DEC-BRIEF-8..18 + FROZEN P1/Explore juga sudah diratifikasi (lihat `docs/plan/decision-log.md`).
 
@@ -182,5 +177,5 @@ r4 findings: 0 blocking/0 major/4 minor. N-19/N-20 dikoreksi; **N-21/N-22 ditutu
 
 ## Card Berikutnya
 
-1. **Ratifikasi owner untuk gate P4** (`docs/phase-4/gate-report-round2.md`, PASS-WITH-CAVEATS) + DEC-BRIEF-21 (default autosave 2 s/undo 100/recovery dir); setelah disetujui buat tag `p4-gate`.
-2. Pilih satu card berikutnya: P5 (learning/aggregate/unpivot) **atau** P4-REM (G4-04/09/11/12 + G4R2-04 + C-03 polish). Jangan buka dua jalur sekaligus.
+1. **Ratifikasi owner gate P4** (`docs/phase-4/gate-report-round2.md` + `p4-rem-response.md`); setelah disetujui buat tag `p4-gate` (DEC-BRIEF-21 sudah diratifikasi Opsi A).
+2. Setelah tag: mulai **P5** (learning/aggregate/unpivot) sebagai satu card berikutnya; sisa polish C-03 non-risiko tetap backlog.

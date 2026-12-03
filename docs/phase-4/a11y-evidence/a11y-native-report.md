@@ -8,8 +8,8 @@
 
 ## Result
 
-- AX nodes in the window: **76**
-- Identified elements: **18**
+- AX nodes in the window: **82**
+- Identified elements: **22**
 - Focused element: `ws.projectMenu` role `AXPopUpButton`
 - Focused window: `DataPrep Studio — Accessibility Audit`
 - Verdict: **PASS**
@@ -21,14 +21,18 @@
 | `ws.addData` | AXButton | Add Data | Import a CSV or TSV file (⌘I) |
 | `ws.addStep` | AXPopUpButton | Add Step | Add a preparation step after the selected node (⌘⇧A) |
 | `ws.canvas` | AXGroup | Flow canvas, 2 steps. Use the flow outline for a keyboard-complete list. |  |
+| `ws.discardRecoveryAction` | AXButton | Discard |  |
 | `ws.export` | AXButton | Export | Export the selected step's result to a new CSV file (⌘E) |
 | `ws.inspector` | AXUnknown | Inspector |  |
-| `ws.node.E105E9DA-F3EB-45B7-BC15-049FF82E5C20` | AXButton | Filter Rows, Filter Rows, stale, 240 × 12 | Filter Rows · stale |
-| `ws.node.E77C3D83-8BBD-4DFB-93E6-B0CCCBEF9C43` | AXButton | orders.csv, Input, succeeded, 400 × 12 | Input · succeeded |
-| `ws.outline.E105E9DA-F3EB-45B7-BC15-049FF82E5C20` | AXButton | Filter Rows, Filter Rows, stale, inputs: orders.csv |  |
-| `ws.outline.E77C3D83-8BBD-4DFB-93E6-B0CCCBEF9C43` | AXButton | orders.csv, Input, succeeded, source |  |
+| `ws.node.733A61F0-0A7F-429C-A676-A10A17636A49` | AXButton | Filter Rows, Filter Rows, stale, 240 × 12 | Filter Rows · stale |
+| `ws.node.8CBA2B1F-CE3F-40F0-86AE-B02366A97E18` | AXButton | orders.csv, Input, succeeded, 400 × 12 | Input · succeeded |
+| `ws.outline.733A61F0-0A7F-429C-A676-A10A17636A49` | AXButton | Filter Rows, Filter Rows, stale, inputs: orders.csv |  |
+| `ws.outline.8CBA2B1F-CE3F-40F0-86AE-B02366A97E18` | AXButton | orders.csv, Input, succeeded, source |  |
 | `ws.projectMenu` | AXPopUpButton | Project actions | New, open, and save projects (⌘S saves; ⌘O opens) |
 | `ws.projectTitle` | AXStaticText | Flow — Untitled |  |
+| `ws.recoverAction` | AXButton | Recover |  |
+| `ws.recoveryBanner` | AXGroup | _(empty)_ |  |
+| `ws.recoveryBanner` | AXUnknown | Recovery banner |  |
 | `ws.redo` | AXButton | Redo the last undone change (⇧⌘Z) | Redo the last undone change (⇧⌘Z) |
 | `ws.root` | AXUnknown | Workspace |  |
 | `ws.run` | AXButton | Run 1 | Run stale steps and their downstream nodes (⌘R) |
@@ -57,6 +61,12 @@ AXWindow
       AXButton desc=Collapse sidebar help=Collapse sidebar
       AXPopUpButton desc=circle.lefthalf.filled help=Appearance
       AXButton desc=Collapse inspector help=Collapse inspector
+      AXGroup id=ws.recoveryBanner
+        AXStaticText value=Recover unsaved project?
+        AXStaticText value=Untitled · autosaved 3 Dec 2026 7.51
+        AXUnknown id=ws.recoveryBanner desc=Recovery banner
+        AXButton id=ws.discardRecoveryAction desc=Discard
+        AXButton id=ws.recoverAction desc=Recover
       AXGroup desc=Data sources and flow outline
         AXUnknown id=ws.sidebar desc=Sidebar
         AXStaticText value=Data Sources
@@ -68,12 +78,12 @@ AXWindow
         AXStaticText value=2
         AXButton desc=Fit canvas help=Fit canvas to the flow
         AXScrollArea
-          AXButton id=ws.outline.E77C3D83-8BBD-4DFB-93E6-B0CCCBEF9C43 desc=orders.csv, Input, succeeded, source
-          AXButton id=ws.outline.E105E9DA-F3EB-45B7-BC15-049FF82E5C20 desc=Filter Rows, Filter Rows, stale, inputs: orders.csv
+          AXButton id=ws.outline.8CBA2B1F-CE3F-40F0-86AE-B02366A97E18 desc=orders.csv, Input, succeeded, source
+          AXButton id=ws.outline.733A61F0-0A7F-429C-A676-A10A17636A49 desc=Filter Rows, Filter Rows, stale, inputs: orders.csv
         AXStaticText value=Every canvas action is available here: rename, duplicate, disable, delete, run from here, connect to…
       AXGroup id=ws.canvas desc=Flow canvas, 2 steps. Use the flow outline for a keyboard-complete list.
-        AXButton id=ws.node.E77C3D83-8BBD-4DFB-93E6-B0CCCBEF9C43 desc=orders.csv, Input, succeeded, 400 × 12 help=Input · succeeded
-        AXButton id=ws.node.E105E9DA-F3EB-45B7-BC15-049FF82E5C20 desc=Filter Rows, Filter Rows, stale, 240 × 12 help=Filter Rows · stale
+        AXButton id=ws.node.8CBA2B1F-CE3F-40F0-86AE-B02366A97E18 desc=orders.csv, Input, succeeded, 400 × 12 help=Input · succeeded
+        AXButton id=ws.node.733A61F0-0A7F-429C-A676-A10A17636A49 desc=Filter Rows, Filter Rows, stale, 240 × 12 help=Filter Rows · stale
         AXGroup
           AXStaticText value=Applied to Filter Rows.
           AXStaticText value=The step and its downstream nodes are stale. Run to update results.
