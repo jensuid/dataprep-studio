@@ -100,8 +100,8 @@ table.tbl td.null{font-family:var(--mono);color:var(--ds-text-secondary)}
 <div class="wrap">
   <header class="head">
     <div>
-      <h1>P5 State Crops — 15 state yang belum punya frame</h1>
-      <p>Bukti ringkas untuk state inventory ST-02, 06, 10, 11, 13, 19, 21, 22, 25, 30, 31, 33, 37, 41, 44.
+      <h1>P5 State Crops — 18 state yang belum punya frame</h1>
+      <p>Bukti ringkas untuk state inventory ST-02, 06, 10, 11, 13, 14, 17, 18, 19, 21, 22, 25, 30, 31, 33, 37, 41, 44.
       Crop adalah bagian dari artefak review: setiap crop menampilkan trigger nyata, tampilan, dan aksi.
       Semua ukuran/token memakai FROZEN; node colour Aggregate/Unpivot tetap proposal (Q1).</p>
     </div>
@@ -162,6 +162,51 @@ table.tbl td.null{font-family:var(--mono);color:var(--ds-text-secondary)}
           <div class="t">Aggregate</div><div class="s">cancelled</div><div class="f">9 × 5</div><span class="b">cancelled</span></div>
       </div>
       <div class="foot"><span class="note" style="margin:0">Completed results are still exportable.</span><span class="grow"></span><button class="btn primary">Run</button></div>
+    </section>
+
+    <!-- ST-14 -->
+    <section class="crop" id="crop-14">
+      <div class="crop-head"><span class="id">ST-14 · IA</span><h2>Aggregate — unsupported measure type</h2>
+        <p>Trigger: sum(string) / min(boolean). Validasi tipe, bukan error runtime.</p></div>
+      <div class="crop-body">
+        <div class="banner err"><span>×</span><div><b>Sum needs a number column.</b>"status" is string. Pick a numeric column or use count.<br><span class="mono">operation.invalidConfiguration</span></div></div>
+        <div class="sec">Measures</div>
+        <div class="row"><span class="mono">sum</span><span class="name">status</span><span class="type">rejected</span></div>
+        <div class="row"><span class="mono">min</span><span class="name">active (boolean)</span><span class="type">rejected</span></div>
+      </div>
+      <div class="foot"><button class="btn">Revert</button><span class="grow"></span>
+        <button class="btn" disabled>Preview changes</button><button class="btn primary" disabled>Apply</button></div>
+    </section>
+
+    <!-- ST-17 -->
+    <section class="crop" id="crop-17">
+      <div class="crop-head"><span class="id">ST-17 · IA</span><h2>Aggregate — output name collision</h2>
+        <p>Trigger: Group by punya kolom sum_total + measure sum(total). Auto-suffix, bukan error.</p></div>
+      <div class="crop-body">
+        <div class="banner info"><span>ⓘ</span><div><b>sum_total is already a Group by column.</b>The measure will be saved as <span class="mono">sum_total_2</span>; Apply stays enabled.</div></div>
+        <div class="sec">Output columns</div>
+        <div class="row"><span class="mono">sum_total</span><span class="name">group</span><span class="type">decimal</span></div>
+        <div class="row"><span class="mono">sum_total_2</span><span class="name">measure</span><span class="type">decimal</span></div>
+      </div>
+      <div class="foot"><button class="btn">Revert</button><span class="grow"></span>
+        <button class="btn">Preview changes</button><button class="btn primary">Apply</button></div>
+    </section>
+
+    <!-- ST-18 -->
+    <section class="crop" id="crop-18">
+      <div class="crop-head"><span class="id">ST-18 · P</span><h2>Aggregate — many groups (bounded preview)</h2>
+        <p>Trigger: Group by high-cardinality (1.240 grup). Bukan sample statistik.</p></div>
+      <div class="crop-body">
+        <div class="kv"><span class="v">1,240 groups</span><span>Showing 100 of 1,240</span></div>
+        <table class="tbl"><thead><tr><th>channel</th><th>status</th><th>count</th></tr></thead>
+          <tbody>
+            <tr><td>store</td><td>paid</td><td class="num">1,599</td></tr>
+            <tr><td>store</td><td>pending</td><td class="num">533</td></tr>
+            <tr><td>store</td><td>refunded</td><td class="num">532</td></tr>
+          </tbody></table>
+        <div class="note">Table bounded 100 rows; scroll/next untuk sisanya. Tidak ada label sampled/exact karena ini preview, bukan statistik.</div>
+      </div>
+      <div class="foot"><span class="note" style="margin:0">Preview only; Apply belum menulis hasil.</span><span class="grow"></span><button class="btn primary">Apply</button></div>
     </section>
 
     <!-- ST-13 -->

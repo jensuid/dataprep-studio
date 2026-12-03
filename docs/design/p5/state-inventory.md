@@ -136,29 +136,29 @@ memakai kontrak final (string fallback + `p5-002-unpivot.md`), bukan proposal en
 
 | ST | Bukti | ST | Bukti |
 |---|---|---|---|
-| ST-01 empty config | WF-01 | ST-23 preview clean unpivot | WF-10 + PROTOTYPE |
+| ST-01 empty config | WF-01 | ST-23 preview clean unpivot | PROTOTYPE |
 | ST-02 no input | **CROP-02** | ST-24 applied → stale | WF-10 + PROTOTYPE |
 | ST-03 preview loading | WF-04 | ST-25 running unpivot | **CROP-25** |
 | ST-04 preview clean | WF-02 | ST-26 type conflict | WF-11 |
 | ST-05 applied → stale | WF-08 + PROTOTYPE | ST-27 name suffix info | WF-12 |
 | ST-06 running | **CROP-06** | ST-28 missing selected column | WF-12 |
-| ST-07 succeeded | WF-05 | ST-29 long column list | WF-09 |
+| ST-07 succeeded | PROTOTYPE (aggregate run) | ST-29 long column list | WF-09 |
 | ST-08 NULL group keys | WF-05 | ST-30 empty input unpivot | **CROP-30** |
 | ST-09 all-NULL measure | CROP-41 | ST-31 disabled unpivot | **CROP-31** |
 | ST-10 overflow failure | **CROP-10** | ST-32 failed invalid config | WF-06 |
 | ST-11 cancelled | **CROP-11** | ST-33 NULL vs "" | **CROP-33** |
-| ST-12 missing group column | WF-06 | ST-34 card collapsed | WF-03 |
+| ST-12 missing group column | WF-06 | ST-34 card collapsed | WF-01 |
 | ST-13 empty group list | **CROP-13** | ST-35 card expanded | WF-03 |
-| ST-14 unsupported measure | WF-06 | ST-36 card dismissed | WF-13 |
+| ST-14 unsupported measure | **CROP-14** | ST-36 card dismissed | WF-13 |
 | ST-15 empty input | WF-07 | ST-37 Learner Mode off | **CROP-37** |
 | ST-16 disabled bypass | WF-08 | ST-38 quality hint warning | WF-03 |
-| ST-17 output name collision | WF-02 | ST-39 hint dismissed | WF-13 |
-| ST-18 many groups | WF-05 | ST-40 stale hint | WF-13 |
+| ST-17 output name collision | **CROP-17** | ST-39 hint dismissed | WF-13 |
+| ST-18 many groups | **CROP-18** | ST-40 stale hint | PROTOTYPE |
 | ST-19 incomplete measure | **CROP-19** | ST-41 new warning replaces hint | **CROP-41** |
 | ST-20 empty selection | WF-09 | ST-42 1100×700 | WF-14 |
 | ST-21 no input unpivot | **CROP-21** | ST-43 dark | WF-15 |
 | ST-22 preview loading unpivot | **CROP-22** | ST-44 keyboard-only | **CROP-44** |
 
-**Catatan bukti:** ST-14 memakai frame error WF-06 (jenis validasi yang sama) dan ST-23/24 memakai
-WF-10 + layar prototype; bila review round 2 menuntut crop khusus, crop dapat ditambah tanpa
-mengubah kontrak. **15 state yang diminta reviewer sudah punya crop khusus.**
+**Catatan bukti:** ST-07/23/40 memakai layar `prototype.html` (run aggregate, preview unpivot,
+stale hint); ST-24 memakai WF-10 + prototype; ST-01/34 memakai WF-01. Semua state lain punya frame
+atau crop khusus. **Tidak ada state tanpa bukti.**

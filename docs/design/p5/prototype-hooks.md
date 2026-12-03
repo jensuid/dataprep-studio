@@ -60,7 +60,7 @@ preview/run. `Learn more` hanya membaca konten.
 | `UN.columns.row` | Baris kolom | checkbox + nama + type chip + null rate (opsional) | `ColumnSpec` |
 | `UN.columns.selectAll` | Select all | pilih semua kolom yang terlihat (filter aktif) | draft |
 | `UN.columns.clear` | Clear | kosongkan pilihan | draft |
-| `UN.columns.count` | `2 of 12 selected` | mono 11 | draft |
+| `UN.columns.count` | `2 of 12 selected` | mono 12 | draft |
 | `UN.kept` | Kept columns | read-only chips: kolom yang tidak dipilih | `inputSchema - selected` |
 | `UN.name` | Name column | field default `name`; validasi bentrok | `UnpivotDraft.nameColumn` |
 | `UN.value` | Value column | field default `value`; validasi bentrok | `UnpivotDraft.valueColumn` |

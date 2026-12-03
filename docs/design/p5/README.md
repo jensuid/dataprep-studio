@@ -1,6 +1,6 @@
 # Design Spike — Learning & Aggregate/Unpivot (P5)
 
-> **Card:** TASK-P5-DESIGN · **Status: REVISI 1 — review round 1 FAIL (5B/8M/4M), remediasi selesai;
+> **Card:** TASK-P5-DESIGN · **Status: REVISI 2 — review round 2 FAIL (2B/2M/2m), remediasi selesai;
 > menunggu review round 2 + owner visual sign-off. BELUM FROZEN.** Card `[UI]` TASK-P5-004 dan
 > P5-005 tetap **tertutup** (C1) sampai review §7 selesai dan owner menandatangani FROZEN.
 > Respons per temuan: `design-review-round1-response.md`.
@@ -130,7 +130,7 @@ Q1 wajib sebelum `[UI]` P5-005 menyentuh rendering node. Q4/Q5 sudah diimplement
 | `directions.md` | 3 arah lengkap + trade-off + skor + konsekuensi | Review |
 | `flow.md` | Flow map, golden path, cabang state, lifecycle concept card/hint, copy deck | Review |
 | `wireframes.html` | 15 frame low-fi (aggregate, unpivot, learning, 1100×700, dark) | Review |
-| `state-crops.html` | 15 crop state tambahan (ST-02/06/10/11/13/19/21/22/25/30/31/33/37/41/44) | Review |
+| `state-crops.html` | 18 crop state tambahan (ST-02/06/10/11/13/14/17/18/19/21/22/25/30/31/33/37/41/44) | Review |
 | `prototype.html` | Hi-fi golden path 4 layar (Aggregate config/preview, Unpivot config/result); fixture `orders.csv`; light+dark toggle | Review |
 | `state-inventory.md` | Matriks state (ST-01…ST-44) + trigger + aksi + source kontrak | Review |
 | `token-mapping.md` | Elemen → token FROZEN; proposal warna/ikon node (PENDING) | Review |
@@ -138,7 +138,8 @@ Q1 wajib sebelum `[UI]` P5-005 menyentuh rendering node. Q4/Q5 sudah diimplement
 | `a11y-keyboard.md` | Focus order, label/value, announcement, target, key map | Review |
 | `review-checklist.md` | D1–D19, copy, prioritas, rubrik reviewer independen §7, bukti `[UI]` | **Revisi 1** |
 | `design-review-round1.md` | Laporan reviewer independen §7 round 1 (FAIL 5B/8M/4M) | **Remediasi** |
-| `design-review-round1-response.md` | Respons R-01…R-17 + bukti revisi 1 | **Siap review 2** |
+| `design-review-round1-response.md` | Respons R-01…R-17 + R2-01/R2-02 + bukti revisi 1/2 | **Siap review 3** |
+| `design-review-round2.md` | Laporan reviewer independen round 2 (FAIL 2B/2M/2m) | **Remediasi** |
 
 **Cara review (disarankan):**
 1. Buka `wireframes.html` — toggle tema; baca tabel state di atas; periksa setiap frame terhadap

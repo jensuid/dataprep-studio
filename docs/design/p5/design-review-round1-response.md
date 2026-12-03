@@ -62,3 +62,22 @@ tipografi dinormalisasi ke token, dan copy/angka diselaraskan dengan kontrak eng
   ST-23/24 memakai WF-10 + prototype, ST-40 memakai WF-13. Jika review round 2 menuntut crop
   khusus, crop dapat ditambah tanpa mengubah kontrak.
 - Semua angka prototipe adalah data statis hasil hitung fixture, bukan engine run.
+
+---
+
+## Round 2 response (`design-review-round2.md`, verdict FAIL 2B/2M/2m)
+
+| ID | Sev | Status | Perbaikan / bukti |
+|---|---|---|---|
+| R-03 | B | **Fixed** | Aggregate **Run** sekarang state run (banner "Run completed", node `ok` 9×5), bukan Preview; Aggregate Apply menandai Unpivot + Output `stale`; Unpivot Apply tidak menurunkan `18×5` dan menandai Output `stale`; Preview tetap `Preview only` + Output `—`. Diuji lewat skrip klik headless. |
+| R-04 | B | **Fixed** | Semua `mono 11` → `mono 12` di `token-mapping.md`, `prototype-hooks.md`, dan CSS wireframe; counts node 12 px. Ukuran produk kini hanya {11,12,13,16}; doc chrome 20 px di luar app. |
+| R-07 | M | **Fixed** | Tag WF-02/03/05/06/10/13 dikoreksi; crop **ST-14/17/18** ditambahkan (total 18 crop); ST-07/23/40 dibuktikan prototype; traceability 44 state tanpa klaim palsu. |
+| R-08 | M | **Fixed** | `30 × 4` dihapus dari semua frame (0); WF-05 downstream `—` (belum run); WF-05 tag ST-18 dihapus; Apply mempertahankan `18×5` stale; sidebar/outline 7.992; Diagnostics kosong pada golden path. |
+| R-14 | m | **Fixed** | `a11y-keyboard.md` §6: warning tint **5.64/7.64**, secondary di muted **5.82/5.34** (dihitung ulang WCAG). |
+| R-17 | m | **Fixed** | WF-09 tepat **8 baris**, container `max-height:224px`, copy "8 of 12 visible". |
+| R2-01 | m | **Fixed** | `canvasState` mempertahankan state kanvas terakhir saat Diagnostics dibuka (run `18×5` tidak reset ke draft). |
+| R2-02 | m | **Fixed** | Chip `Hints (1)` dipindah ke header inspector, hanya tampil saat Learner ON + hint dismissed; reopen tidak lagi menyalakan Learner Mode. |
+
+**Verifikasi round 2:** node 168×72 (2/2 diukur ulang), hit target small 24 px / remove 24×24,
+HTML+JS lolos parser/`node --check`, 18 crop, WF-09 8 baris, tidak ada `30 × 4`/`mono 11`,
+traceability 44 state. Status tetap **BELUM FROZEN** sampai review round 3 + owner sign-off.

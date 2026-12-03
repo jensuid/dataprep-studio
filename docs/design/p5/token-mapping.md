@@ -76,11 +76,11 @@
 |---|---|
 | Search field | `surface` + border, tinggi 22; placeholder `text-tertiary`; ikon `magnifyingglass` `text-secondary` |
 | Column list container | border 1px `border`, `radius/card`, maks. 8 baris (224 px) + scroll; **tidak ada nested scroll ganda** |
-| Column row | 28 px; checkbox 13 px dengan hit area 24; nama `type/body`; type chip mono 11; null hint `text-secondary` |
+| Column row | 28 px; checkbox 13 px dengan hit area 24; nama `type/body`; type chip mono 12; null hint `text-secondary` |
 | Column row checked | checkbox `accent-control` + checkmark `accent-contrast`; baris **tidak** di-fill penuh (hindari distraksi); hover `accent-muted` |
 | Select all / Clear | tombol teks 22 px `accent-text`; dipisah titik tengah |
 | Selection count | `type/mono` 11 `text-secondary` (`2 of 12 selected`) |
-| Kept columns | chip pill `surface-muted` + border, mono 11 `text-secondary` |
+| Kept columns | chip pill `surface-muted` + border, mono 12 `text-secondary` |
 | Name/Value field | seperti field FROZEN; default teks `name`/`value` |
 | Value type chip | pill `surface-muted`; aman = `text-secondary`; konflik = tint `warning` 12% + `warning-text` |
 | Type conflict banner | tint `warning` 12% + border 35% + `warning-text`; daftar tipe mono |

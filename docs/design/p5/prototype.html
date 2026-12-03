@@ -283,6 +283,7 @@ details.disclosure ul{margin:4px 0 0;padding-left:16px}
           <div class="r">
             <h3 id="inspTitle">Aggregate</h3>
             <button class="icon-btn" id="learnBtn" aria-expanded="false" aria-controls="agCard" title="Learn about Aggregate" aria-label="Learn about Aggregate">ⓘ</button>
+            <button class="link" id="hintReopen" hidden>Hints (1)</button>
             <span class="grow"></span>
             <button class="icon-btn" title="Collapse inspector" aria-label="Collapse inspector">×</button>
           </div>
@@ -370,7 +371,7 @@ details.disclosure ul{margin:4px 0 0;padding-left:16px}
         <!-- 2 · AGGREGATE PREVIEW -->
         <section class="panel" id="panel-ag-preview" data-panel="ag-preview" role="tabpanel" aria-labelledby="tabPreview" aria-label="Aggregate preview">
           <div class="body">
-            <div class="banner info"><span>ⓘ</span><div><b>Preview only</b> Nothing has run. Apply commits the step and marks downstream stale.</div></div>
+            <div class="banner info" id="agPreviewBanner"><span>ⓘ</span><div><b>Preview only</b> Nothing has run. Apply commits the step and marks downstream stale.</div></div>
             <div class="kpis">
               <div class="kpi"><span class="v">7,992 → 9</span><span>rows</span></div><span>·</span>
               <div class="kpi"><span class="v">12 → 5</span><span>columns</span></div><span>·</span>
@@ -411,7 +412,6 @@ details.disclosure ul{margin:4px 0 0;padding-left:16px}
               <span>▲</span><div class="t"><b>Upstream aggregate is stale.</b> Run to refresh results before relying on counts.</div>
               <button id="hintDismiss" aria-label="Dismiss stale hint">Dismiss</button>
             </div>
-            <button class="link" id="hintReopen" hidden>Hints (1) · show</button>
             <div class="learner-note" id="unLearnerNote">Learner Mode is off. Enable it in the toolbar, or use <b>Learn</b> to open the card.</div>
 
             <div class="card" id="unCard" data-learning="card" hidden>
@@ -555,9 +555,13 @@ details.disclosure ul{margin:4px 0 0;padding-left:16px}
   };
 
   let current = 'ag-config';
+  let canvasState = 'ag-config';   // last non-diagnostics screen, keeps canvas after Diagnostics
   let node = 'aggregate';          // aggregate | unpivot
-  let resultMode = 'preview';      // preview | run
+  let agMode = 'preview';          // aggregate preview | run
+  let resultMode = 'preview';      // unpivot preview | run
+  let aggApplied = false;
   let unpivotApplied = false;
+  let unPreviewed = false;
   let learnerOn = false;
   let cardDismissed = { ag: false, un: false };
 
@@ -584,20 +588,30 @@ details.disclosure ul{margin:4px 0 0;padding-left:16px}
   }
 
   function applyState() {
+    const view = current === 'diagnostics' ? canvasState : current;
     const agg = $('nodeAgg'), un = $('nodeUn'), out = $('nodeOut');
-    agg.classList.toggle('sel', node === 'aggregate' && current !== 'diagnostics');
-    un.classList.toggle('sel', node === 'unpivot' && current !== 'diagnostics');
+    agg.classList.toggle('sel', node === 'aggregate' && view !== 'diagnostics');
+    un.classList.toggle('sel', node === 'unpivot' && view !== 'diagnostics');
 
     let aggCounts = '7,992 × 12', aggBadge = ['', 'draft'];
     let unCounts = '9 × 5', unBadge = ['', 'draft'];
     let outCounts = '—', outBadge = ['', 'idle'];
 
-    if (current === 'ag-preview') {
-      aggCounts = '9 × 5'; aggBadge = ['ok', 'preview'];
-    } else if (current === 'un-config') {
+    if (view === 'ag-preview') {
+      if (agMode === 'run') {
+        aggCounts = '9 × 5'; aggBadge = ['ok', 'ok'];
+        outCounts = '9 × 5'; outBadge = ['ok', 'ok'];
+      } else {
+        aggCounts = '9 × 5'; aggBadge = ['ok', 'preview'];
+      }
+    } else if (view === 'un-config') {
       aggCounts = '9 × 5'; aggBadge = ['warn', 'stale'];
-      if (unpivotApplied) { unCounts = '9 × 5'; unBadge = ['warn', 'stale']; }
-    } else if (current === 'un-result') {
+      if (unpivotApplied || aggApplied) {
+        unCounts = unPreviewed ? '18 × 5' : '—';
+        unBadge = ['warn', 'stale'];
+        outBadge = ['warn', 'stale'];
+      }
+    } else if (view === 'un-result') {
       if (resultMode === 'run') {
         aggCounts = '9 × 5'; aggBadge = ['ok', 'ok'];
         unCounts = '18 × 5'; unBadge = ['ok', 'ok'];
@@ -618,10 +632,17 @@ details.disclosure ul{margin:4px 0 0;padding-left:16px}
     $('unOutlineK').textContent = unBadge[1];
     $('outOutlineK').textContent = outBadge[1];
 
-    $('unStateBanner').className = 'banner ' + (unpivotApplied ? 'warn' : 'info');
+    $('unStateBanner').className = 'banner ' + ((unpivotApplied || aggApplied) ? 'warn' : 'info');
     $('unStateBanner').innerHTML = unpivotApplied
       ? '<span>▲</span><div><b>Applied — run to update.</b> The step and downstream are stale. Nothing was executed.</div>'
-      : '<span>ⓘ</span><div><b>Unapplied changes</b> Preview them on the input, or Apply. Nothing has run.</div>';
+      : (aggApplied
+        ? '<span>▲</span><div><b>Upstream aggregate was applied.</b> This step is stale; run to refresh it.</div>'
+        : '<span>ⓘ</span><div><b>Unapplied changes</b> Preview them on the input, or Apply. Nothing has run.</div>');
+
+    $('agPreviewBanner').className = 'banner ' + (agMode === 'run' ? 'ok' : 'info');
+    $('agPreviewBanner').innerHTML = agMode === 'run'
+      ? '<span>✓</span><div><b>Run completed</b> 9 groups in 0.2 s. This is the last completed result.</div>'
+      : '<span>ⓘ</span><div><b>Preview only</b> Nothing has run. Apply commits the step and marks downstream stale.</div>';
 
     const rb = $('resultBanner');
     if (resultMode === 'run') {
@@ -645,6 +666,7 @@ details.disclosure ul{margin:4px 0 0;padding-left:16px}
         el.hidden = !(learnerOn && !hintDismissed);
       }
     });
+    $('hintReopen').hidden = !(hintDismissed && learnerOn);
     $('agLearnerNote').hidden = learnerOn || !$('agCard').hidden;
     $('unLearnerNote').hidden = learnerOn || !$('unCard').hidden;
     $('learnerBtn').setAttribute('aria-pressed', learnerOn ? 'true' : 'false');
@@ -657,6 +679,7 @@ details.disclosure ul{margin:4px 0 0;padding-left:16px}
 
   function show(panelId) {
     current = panelId;
+    if (panelId !== 'diagnostics') canvasState = panelId;
     node = panelId.startsWith('un') ? 'unpivot' : (panelId === 'diagnostics' ? node : 'aggregate');
     if (panelId === 'un-result') node = 'unpivot';
     panels.forEach(p => p.classList.toggle('active', p.dataset.panel === panelId));
@@ -685,12 +708,15 @@ details.disclosure ul{margin:4px 0 0;padding-left:16px}
   }
 
   navButtons.forEach(b => b.addEventListener('click', () => {
+    if (b.dataset.screen === 'ag-preview') agMode = 'preview';
     if (b.dataset.screen === 'un-result') resultMode = 'run';
     show(b.dataset.screen);
   }));
   tabs.forEach(t => t.addEventListener('click', () => {
     if (t.dataset.tab === 'diagnostics') return show('diagnostics');
     if (t.dataset.tab === 'config') return show(node === 'aggregate' ? 'ag-config' : 'un-config');
+    if (node === 'aggregate') agMode = 'preview';
+    else resultMode = 'preview';
     return show(node === 'aggregate' ? 'ag-preview' : 'un-result');
   }));
 
@@ -749,32 +775,30 @@ details.disclosure ul{margin:4px 0 0;padding-left:16px}
 
   $('hintDismiss').addEventListener('click', () => {
     hintDismissed = true;
-    $('hintReopen').hidden = false;
     updateLearningUI();
   });
   $('hintReopen').addEventListener('click', () => {
     hintDismissed = false;
-    $('hintReopen').hidden = true;
-    learnerOn = true;
     updateLearningUI();
   });
 
   // Golden path transitions: Preview, Apply and Run are distinct.
-  $('agPreview').addEventListener('click', () => show('ag-preview'));
-  $('agApply').addEventListener('click', () => { unpivotApplied = false; show('un-config'); });
-  $('agPreviewApply').addEventListener('click', () => { unpivotApplied = false; show('un-config'); });
+  $('agPreview').addEventListener('click', () => { agMode = 'preview'; show('ag-preview'); });
+  $('agApply').addEventListener('click', () => { aggApplied = true; unpivotApplied = false; unPreviewed = false; show('un-config'); });
+  $('agPreviewApply').addEventListener('click', () => { aggApplied = true; unpivotApplied = false; unPreviewed = false; show('un-config'); });
   $('agBack').addEventListener('click', () => show('ag-config'));
   $('agRevert').addEventListener('click', () => show('ag-config'));
 
-  $('unPreview').addEventListener('click', () => { resultMode = 'preview'; show('un-result'); });
+  $('unPreview').addEventListener('click', () => { unPreviewed = true; resultMode = 'preview'; show('un-result'); });
   $('unApply').addEventListener('click', () => { unpivotApplied = true; show('un-config'); });
   $('unBack').addEventListener('click', () => show('un-config'));
   $('resApply').addEventListener('click', () => { unpivotApplied = true; show('un-config'); });
   $('resRunAgain').addEventListener('click', () => { resultMode = 'run'; show('un-result'); });
   $('runBtn').addEventListener('click', () => {
-    if (node === 'aggregate' && current === 'ag-config') return show('ag-preview');
+    if (node === 'aggregate') { agMode = 'run'; return show('ag-preview'); }
     resultMode = 'run';
     unpivotApplied = true;
+    unPreviewed = true;
     show('un-result');
   });
 

@@ -155,9 +155,9 @@ Tidak ada announcement untuk perubahan fokus biasa. Spinner tidak diumumkan beru
 
 | Pasangan | Nilai | Status |
 |---|---|---|
-| `warning-text` pada tint warning 12% | 6.22 light / 9.64 dark (token) | AA teks ✓ |
+| `warning-text` pada tint warning 12% (permukaan efektif) | **5.64 light / 7.64 dark** (diukur ulang) | AA teks ✓ |
 | `accent-text` pada `accent-muted` | 4.97 light / 5.02 dark (token) | AA teks ✓ |
-| `text-secondary` pada `surface-muted` | 6.35 / 6.39 (token) | AA teks ✓ |
+| `text-secondary` pada `surface-muted` (permukaan efektif) | **5.82 light / 5.34 dark** (diukur ulang; 6.35/6.39 adalah di atas `surface`) | AA teks ✓ |
 | Proposal node colors (non-teks, bar 3 px + ikon 22 px) | 5.39 / 6.67 (aggregate), 5.48 / 5.71 (unpivot) | ≥3:1 non-teks ✓ (proposal, Q1) |
 | Focus ring 2 px `accent` offset 1 px | FROZEN | terlihat light+dark |
 
