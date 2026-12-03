@@ -18,6 +18,8 @@ enum DataPrepAppMain {
             WorkspaceP4SnapshotRunner.run()
         } else if CommandLine.arguments.contains("--p5-snapshots") {
             WorkspaceP5SnapshotRunner.run()
+        } else if CommandLine.arguments.contains("--p5-learning-snapshots") {
+            WorkspaceP5LearningSnapshotRunner.run()
         } else if CommandLine.arguments.contains("--a11y-audit") {
             WorkspaceAccessibilityAudit.run()
         } else if CommandLine.arguments.contains("--self-check") {

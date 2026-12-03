@@ -50,7 +50,7 @@ let package = Package(
         // Reuses the FROZEN ExploreUI tokens/components and the P2 sheets.
         .target(
             name: "WorkspaceUI",
-            dependencies: ["Domain", "DataEngine", "Execution", "ExploreUI"]
+            dependencies: ["Domain", "DataEngine", "Execution", "ExploreUI", "Learning"]
         ),
         .executableTarget(
             name: "DataPrepApp",
@@ -67,6 +67,6 @@ let package = Package(
             name: "LearningTests",
             dependencies: ["Learning", "Domain", "Persistence", "Execution", "DataEngine"]
         ),
-        .testTarget(name: "WorkspaceUITests", dependencies: ["WorkspaceUI", "Execution", "DataEngine", "Domain", "ExploreUI"]),
+        .testTarget(name: "WorkspaceUITests", dependencies: ["WorkspaceUI", "Learning", "Execution", "DataEngine", "Domain", "ExploreUI", "Persistence"]),
     ]
 )

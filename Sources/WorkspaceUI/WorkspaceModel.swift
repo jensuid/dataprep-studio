@@ -13,6 +13,7 @@ import Domain
 import DataEngine
 import Execution
 import ExploreUI
+import Learning
 import Persistence
 
 // MARK: - Value types
@@ -187,6 +188,16 @@ public final class WorkspaceModel: ObservableObject {
     @Published public var appearanceOverride: ColorScheme?
     @Published public var statusMessage: StatusMessage?
 
+    // P5 learning layer (TASK-P5-004). SESSION-ONLY (Q7): `LearningState` is
+    // not Codable and never reaches `ProjectSnapshot`/the project schema.
+    // `expandedLearningCardIDs` and `learnMoreCard` are pure view state.
+    @Published public private(set) var learning = LearningState()
+    @Published public private(set) var expandedLearningCardIDs: Set<String> = []
+    /// Cards opened with the header **Learn** action while Learner Mode is OFF.
+    /// Learn never changes the mode (FROZEN §P5 P5-D4); it is a one-shot bypass.
+    @Published public private(set) var explicitlyOpenedLearningCardIDs: Set<String> = []
+    @Published public var learnMoreCard: ConceptCard?
+
     // Internal
     private var savedDraft: OperationDraft = OperationDraft(kind: .filter)
     private var runTask: Task<Void, Never>?
@@ -249,6 +260,86 @@ public final class WorkspaceModel: ObservableObject {
     public var selectedSource: WorkspaceSource? {
         guard let selection else { return nil }
         return sources.first { $0.nodeID == selection }
+    }
+
+    // MARK: - Learning layer (P5-004)
+
+    /// Concept card for the selected node. Total: the Learning catalog returns
+    /// a per-kind generic fallback for kinds without dedicated copy, so every
+    /// selected node has a Learn path. No selection → no card.
+    public var selectedConceptCard: ConceptCard? {
+        guard let node = selectedNode else { return nil }
+        return ConceptCardCatalog.conceptCard(for: node.kind)
+    }
+
+    /// Auto-presented card: Learner Mode ON and not dismissed. An explicit Learn
+    /// action can show the card once without turning the mode on.
+    public var isLearningCardVisible: Bool {
+        guard let card = selectedConceptCard,
+              !learning.isConceptCardDismissed(id: card.id) else { return false }
+        return learning.isLearnerModeEnabled
+            || explicitlyOpenedLearningCardIDs.contains(card.id)
+    }
+
+    public var isLearningCardExpanded: Bool {
+        guard let card = selectedConceptCard, isLearningCardVisible else { return false }
+        return expandedLearningCardIDs.contains(card.id)
+    }
+
+    public var learnerModeAccessibilityValue: String {
+        learning.isLearnerModeEnabled ? "on" : "off"
+    }
+
+    public var learningCardAccessibilityValue: String {
+        isLearningCardExpanded ? "expanded" : "collapsed"
+    }
+
+    /// Exactly one quality hint per selected node, mapped from the REAL engine
+    /// diagnostics of the last completed result (error > warning > info, engine
+    /// order otherwise). `basis` is exact: the P5 engine always scans exactly.
+    public var selectedQualityHint: QualityHint? {
+        guard let node = selectedNode,
+              let diagnostics = results[node.id]?.diagnostics,
+              !diagnostics.isEmpty else { return nil }
+        let chosen = diagnostics.first { $0.severity == .error }
+            ?? diagnostics.first { $0.severity == .warning }
+            ?? diagnostics.first
+        guard let chosen else { return nil }
+        return QualityHintMapper.hint(for: QualityDiagnostic(
+            diagnosticID: chosen.id,
+            code: chosen.code,
+            severity: Self.hintSeverity(for: chosen.severity),
+            message: chosen.message,
+            column: chosen.column,
+            nodeID: node.id,
+            basis: .exact
+        ))
+    }
+
+    public var isQualityHintVisible: Bool {
+        guard let hint = selectedQualityHint else { return false }
+        return learning.isHintVisible(hint)
+    }
+
+    public var hasDismissedQualityHintForSelectedNode: Bool {
+        guard let hint = selectedQualityHint else { return false }
+        return learning.isHintDismissed(id: hint.id)
+    }
+
+    /// Header `Hints (1)` is only for a dismissed hint of the selected node.
+    /// The learning layer (including this chip) is hidden while Learner Mode is
+    /// off, per ST-37; re-opening never turns the mode on.
+    public var showsHintsChip: Bool {
+        learning.isLearnerModeEnabled && hasDismissedQualityHintForSelectedNode
+    }
+
+    private static func hintSeverity(for severity: ExecutionDiagnostic.Severity)
+        -> QualityHint.Severity {
+        switch severity {
+        case .info: return .info
+        case .warning: return .warning
+        case .error: return .error
+        }
     }
 
     /// Ordered inputs for a node, honouring `in-0`, `in-1`, ... port IDs.
@@ -747,6 +838,11 @@ public final class WorkspaceModel: ObservableObject {
         draftIsDirty = false
         previewOutcome = nil
         nodePreview = nil
+        // Learning mode and session dismissals survive a project switch (Q7);
+        // only transient card/sheet view state is cleared.
+        learnMoreCard = nil
+        expandedLearningCardIDs.removeAll()
+        explicitlyOpenedLearningCardIDs.removeAll()
         pendingRecovery = nil
         projectID = UUID()
         projectName = "Untitled"
@@ -919,6 +1015,9 @@ public final class WorkspaceModel: ObservableObject {
         draftIsDirty = false
         previewOutcome = nil
         nodePreview = nil
+        learnMoreCard = nil
+        expandedLearningCardIDs.removeAll()
+        explicitlyOpenedLearningCardIDs.removeAll()
     }
 
     /// Saves to the current project URL. Returns false when there is no URL
@@ -1633,6 +1732,92 @@ public final class WorkspaceModel: ObservableObject {
         if inspectorTab == .preview || inspectorTab == .diagnostics {
             Task { await loadNodePreview(nodeID) }
         }
+    }
+
+    // MARK: - Learning actions (P5-004)
+
+    /// Toolbar toggle. Default OFF for a new session (Q6).
+    public func toggleLearnerMode() {
+        setLearnerModeEnabled(!learning.isLearnerModeEnabled)
+    }
+
+    public func setLearnerModeEnabled(_ enabled: Bool) {
+        guard learning.setLearnerModeEnabled(enabled) else { return }
+        if !enabled {
+            // Turning learning aids off hides any card that Learn had opened
+            // once; the header Learn button itself stays (ST-37).
+            explicitlyOpenedLearningCardIDs.removeAll()
+        }
+        AccessibilityAnnouncer.announce(enabled ? "Learning aids on." : "Learning aids off.")
+    }
+
+    /// Header **Learn** action: opens the selected node's card without changing
+    /// Learner Mode. It also clears a session dismissal and expands the card so
+    /// one action always reveals the content.
+    public func learnAboutSelectedNode() {
+        guard let card = selectedConceptCard else { return }
+        learning.reopenConceptCard(id: card.id)
+        explicitlyOpenedLearningCardIDs.insert(card.id)
+        expandedLearningCardIDs.insert(card.id)
+        // The card lives at the top of Config; Learn from Preview/Diagnostics
+        // must actually reveal it (it never commits or runs anything).
+        inspectorTab = .config
+        AccessibilityAnnouncer.announce("Concept card opened: \(card.title).")
+    }
+
+    /// Collapsed-row disclosure. Expanding also clears a dismissal (a dismissed
+    /// card is not rendered, so this is the explicit re-open path as well).
+    public func toggleLearningCardExpansion() {
+        guard let card = selectedConceptCard else { return }
+        if expandedLearningCardIDs.contains(card.id) {
+            expandedLearningCardIDs.remove(card.id)
+        } else {
+            learning.reopenConceptCard(id: card.id)
+            explicitlyOpenedLearningCardIDs.insert(card.id)
+            expandedLearningCardIDs.insert(card.id)
+        }
+    }
+
+    /// Session-only dismissal (Q7). The graph, the operation and Diagnostics are
+    /// untouched; Learn re-opens the card.
+    public func dismissLearningCard() {
+        guard let card = selectedConceptCard else { return }
+        learning.dismissConceptCard(id: card.id)
+        expandedLearningCardIDs.remove(card.id)
+        explicitlyOpenedLearningCardIDs.remove(card.id)
+        AccessibilityAnnouncer.announce("Concept card dismissed. Learn reopens it.")
+    }
+
+    public func openLearnMore() {
+        guard let card = selectedConceptCard else { return }
+        learnMoreCard = card
+    }
+
+    public func closeLearnMore() {
+        learnMoreCard = nil
+    }
+
+    /// Hides only the hint row; the diagnostic stays on the node badge and in
+    /// the Diagnostics tab (design flow §4.2).
+    public func dismissQualityHint() {
+        guard let hint = selectedQualityHint else { return }
+        learning.dismissHint(id: hint.id)
+        AccessibilityAnnouncer.announce(
+            "Quality hint dismissed. 1 hint available in the inspector header.")
+    }
+
+    /// Re-opens the dismissed hint. Never enables Learner Mode and never runs.
+    public func reopenQualityHint() {
+        guard let hint = selectedQualityHint else { return }
+        learning.reopenHint(id: hint.id)
+        AccessibilityAnnouncer.announce("Quality hint reopened.")
+    }
+
+    /// `Show details` moves to the existing Diagnostics tab (not a dialog, no
+    /// operation/graph change).
+    public func showQualityHintDetails() {
+        inspectorTab = .diagnostics
+        AccessibilityAnnouncer.announce("Showing Diagnostics for this step.")
     }
 
     public func updateDraft(_ mutate: (inout OperationDraft) -> Void) {

@@ -9,6 +9,7 @@ import AppKit
 import Domain
 import DataEngine
 import Execution
+import Learning
 import ExploreUI
 
 public struct WorkspaceRootView: View {
@@ -67,6 +68,12 @@ public struct WorkspaceRootView: View {
         .sheet(item: $exportDraft) { draft in
             ExportSheetView(draft: draft, onClose: { exportDraft = nil })
         }
+        // P5 learning: the Learn-more reference is a sheet (never an inspector
+        // tab). Esc/Close clears the item and focus returns to the source
+        // button in the concept card.
+        .sheet(item: $model.learnMoreCard) { card in
+            LearningLearnMoreSheet(card: card, onClose: { model.closeLearnMore() })
+        }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(rootLabel)
     }
@@ -119,6 +126,7 @@ public struct WorkspaceRootView: View {
             addStepMenu
             runButton
             exportButton
+            learnerModeButton
 
             Rectangle().fill(palette.border).frame(width: 1, height: 22)
 
@@ -367,6 +375,38 @@ public struct WorkspaceRootView: View {
                 .accessibilityIdentifier(WX.run)
             }
         }
+    }
+
+    /// Learner Mode toggle (P5-D4/D6). Icon-only so the FROZEN 1100×700
+    /// toolbar keeps its fit; the accessible name/value carry the state and the
+    /// tooltip explains both directions. Default OFF (Q6).
+    private var learnerModeButton: some View {
+        Button {
+            model.toggleLearnerMode()
+        } label: {
+            Image(systemName: model.learning.isLearnerModeEnabled
+                  ? "graduationcap.fill" : "graduationcap")
+                .font(.system(size: 12, weight: .medium))
+                .foregroundColor(model.learning.isLearnerModeEnabled
+                                 ? palette.accentText : palette.textSecondary)
+                .frame(width: DesignTokens.Control.minHitTarget,
+                       height: DesignTokens.Control.minHitTarget)
+                .background(
+                    RoundedRectangle(cornerRadius: DesignTokens.Radius.control,
+                                     style: .continuous)
+                        .fill(model.learning.isLearnerModeEnabled
+                              ? palette.accentMuted : Color.clear))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(model.learning.isLearnerModeEnabled
+              ? "Hide learning aids (reopen with Learn)"
+              : "Show concept cards and quality hints")
+        .accessibilityLabel("Learner Mode")
+        .accessibilityValue(model.learnerModeAccessibilityValue)
+        .accessibilityAddTraits(model.learning.isLearnerModeEnabled ? .isSelected : [])
+        .accessibilityIdentifier(WX.learnerMode)
+        .keyboardShortcut("l", modifiers: [.command, .shift])
     }
 
     private var exportButton: some View {

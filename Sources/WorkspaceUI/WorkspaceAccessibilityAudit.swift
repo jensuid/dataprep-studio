@@ -112,7 +112,9 @@ private final class WorkspaceAccessibilityAuditJob {
         // in unit tests.
         guard let aggregate = model.addStep(kind: .aggregate) else { throw AuditError.noNode }
         model.updateDraft { draft in
-            draft.groupBy = ["status"]
+            // `discount` has NULL keys in the fixture: the real aggregate run
+            // produces `aggregate.nullGroupKeys`, which feeds the P5 hint slot.
+            draft.groupBy = ["discount"]
             draft.measures = [
                 AggregateMeasure(function: .countStar),
                 AggregateMeasure(function: .sum, column: "total")
@@ -195,6 +197,10 @@ private final class WorkspaceAccessibilityAuditJob {
             WX.recoverAction: "Recover action",
             WX.discardRecoveryAction: "Discard recovery action",
             WX.recoveryBanner: "recovery banner",
+            // P5 learning layer (TASK-P5-004): toolbar toggle and header Learn
+            // exist for every selection, so they are required in every pass.
+            WX.learnerMode: "Learner Mode toggle",
+            WX.learn: "Learn button",
         ]
         // Controls that only exist while the matching inspector is hosted.
         let aggregateRequired: [String: String] = [
@@ -219,9 +225,35 @@ private final class WorkspaceAccessibilityAuditJob {
             WX.unpivotOutput: "Unpivot output count",
         ]
 
-        let phases: [(name: String, selection: NodeID, required: [String: String])] = [
-            ("Aggregate", aggregate, aggregateRequired),
-            ("Unpivot", unpivot, unpivotRequired),
+        let learningRequired: [String: String] = [
+            WX.learningCard: "concept card container",
+            WX.learningCardToggle: "concept card disclosure",
+            WX.learningCardDismiss: "concept card Dismiss",
+            WX.learningLearnMore: "Learn more",
+            WX.qualityHint: "quality hint container",
+            WX.qualityHintDetails: "hint Show details",
+            WX.qualityHintDismiss: "hint Dismiss",
+        ]
+        let learningDismissedRequired: [String: String] = [
+            WX.hintsChip: "Hints (1) chip",
+            WX.learningCard: "concept card container",
+        ]
+
+        typealias Phase = (name: String, selection: NodeID,
+                           required: [String: String],
+                           prepare: (WorkspaceModel) -> Void)
+        let phases: [Phase] = [
+            ("Aggregate", aggregate, aggregateRequired, { _ in }),
+            ("Unpivot", unpivot, unpivotRequired, { _ in }),
+            ("Learning", aggregate, learningRequired, { model in
+                model.setLearnerModeEnabled(true)
+                model.learnAboutSelectedNode()
+                model.inspectorTab = .config
+            }),
+            ("Learning hint dismissed", aggregate, learningDismissedRequired, { model in
+                model.setLearnerModeEnabled(true)
+                model.dismissQualityHint()
+            }),
         ]
 
         let appElement = AXUIElementCreateApplication(getpid())
@@ -235,6 +267,7 @@ private final class WorkspaceAccessibilityAuditJob {
         for phase in phases {
             model.selectNode(phase.selection)
             model.inspectorTab = .config
+            phase.prepare(model)
             let host = NSHostingView(rootView: WorkspaceRootView(model: model)
                 .frame(width: DesignTokens.Control.designWindow.width,
                        height: DesignTokens.Control.designWindow.height))
@@ -261,9 +294,38 @@ private final class WorkspaceAccessibilityAuditJob {
                 .map { string($0, kAXRoleAttribute) } ?? ""
             focusedWindow = element(appElement, kAXFocusedWindowAttribute)
                 .map { string($0, kAXTitleAttribute) } ?? ""
-            coverage.append("\(phase.name) inspector pass — \(phaseNodes.count) AX nodes, "
-                            + "\(phase.required.count) reshape controls required")
+            coverage.append("\(phase.name) pass — \(phaseNodes.count) AX nodes, "
+                            + "\(phase.required.count) controls required")
             print("a11y-audit: \(phase.name) pass \(phaseNodes.count) AX nodes")
+        }
+
+        // Learn-more sheet pass: host the real sheet content and verify the
+        // Close control in the native tree. `LearningLearnMoreSheet` is the
+        // exact view the workspace presents with `.sheet(item:)`.
+        model.selectNode(aggregate)
+        model.inspectorTab = .config
+        model.setLearnerModeEnabled(true)
+        if let card = model.selectedConceptCard {
+            let sheetHost = NSHostingView(rootView: LearningLearnMoreSheet(card: card, onClose: {})
+                .frame(width: DesignTokens.Control.designWindow.width,
+                       height: DesignTokens.Control.designWindow.height))
+            window.contentView = sheetHost
+            sheetHost.layoutSubtreeIfNeeded()
+            try? await Task.sleep(nanoseconds: 1_200_000_000)
+            let windows = copy(appElement, kAXWindowsAttribute) as? [AXUIElement] ?? []
+            if let axWindow = windows.first {
+                var sheetNodes: [AXNode] = []
+                collect(axWindow, depth: 0, into: &sheetNodes)
+                allNodes.append(contentsOf: sheetNodes)
+                failures.append(contentsOf: verify(nodes: sheetNodes, required: [
+                    WX.learnMoreSheet: "Learn more sheet",
+                    WX.learnMoreClose: "Learn more Close",
+                    "ws.learning.sheet.reference": "Learn more reference",
+                ]))
+                coverage.append("Learn-more sheet pass — \(sheetNodes.count) AX nodes, "
+                                + "2 sheet controls required")
+                print("a11y-audit: Learn more sheet pass \(sheetNodes.count) AX nodes")
+            }
         }
 
         // Every interactive AX element with an identifier must have some
@@ -297,7 +359,7 @@ private final class WorkspaceAccessibilityAuditJob {
         try report.write(to: outputDirectory.appendingPathComponent("a11y-native-report.md"),
                          atomically: false, encoding: .utf8)
 
-        print("a11y-audit: \(allNodes.count) AX nodes (2 passes), \(identified.count) identified, focused=\(focusedIdentifier.isEmpty ? "(none)" : focusedIdentifier) role=\(focusedRole) window=\(focusedWindow)")
+        print("a11y-audit: \(allNodes.count) AX nodes (all passes), \(identified.count) identified, focused=\(focusedIdentifier.isEmpty ? "(none)" : focusedIdentifier) role=\(focusedRole) window=\(focusedWindow)")
         if failures.isEmpty {
             print("a11y-audit: PASS — every required P4/P5 control is in the native tree with a spoken name")
             return true
@@ -341,7 +403,7 @@ private final class WorkspaceAccessibilityAuditJob {
                           coverage: [String],
                           failures: [String]) -> String {
         var lines: [String] = []
-        lines.append("# Workspace — native accessibility evidence (TASK-P4-005 / TASK-P5-005)")
+        lines.append("# Workspace — native accessibility evidence (TASK-P4-005 / TASK-P5-004 / TASK-P5-005)")
         lines.append("")
         lines.append("> Generated by `swift run DataPrepApp --a11y-audit` against the real")
         lines.append("> `WorkspaceRootView` hosted in an NSWindow. The rows below are read from the")
@@ -351,7 +413,7 @@ private final class WorkspaceAccessibilityAuditJob {
         lines.append("")
         lines.append("## Result")
         lines.append("")
-        lines.append("- AX nodes in both passes: **\(nodes.count)**")
+        lines.append("- AX nodes across all passes: **\(nodes.count)**")
         lines.append("- Identified elements: **\(identified.count)**")
         lines.append("- Focused element: `\(focusedIdentifier.isEmpty ? "(none)" : focusedIdentifier)` role `\(focusedRole)`")
         lines.append("- Focused window: `\(focusedWindow)`")
@@ -378,7 +440,8 @@ private final class WorkspaceAccessibilityAuditJob {
         lines.append("")
         lines.append("## Full AX tree")
         lines.append("")
-        lines.append("> Two passes are concatenated: Aggregate inspector first, then Unpivot.")
+        lines.append("> Passes are concatenated: Aggregate inspector, Unpivot inspector, Learning")
+        lines.append("> (card + hint), Learning with a dismissed hint (chip), then the Learn-more sheet.")
         lines.append("")
         lines.append("```text")
         for node in nodes {

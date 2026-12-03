@@ -123,3 +123,13 @@ New identifiers (examples read from the AX tree): `ws.aggregate.groupBy`,
    in-flow; it is scroll-reachable, like the FROZEN inspector pattern.
 4. **No learning layer** in this card — concept cards/hints are TASK-P5-004 and were
    deliberately not implemented here.
+
+## 5. P5-004 learning evidence (separate card)
+
+TASK-P5-004 adds the Learner Mode layer (concept card, quality hint, Learn-more
+sheet) on top of this reshape slice. Its separate evidence set is
+`docs/phase-5/ui-evidence/learning/` (**18 PNG** + README) and the regenerated
+native AX report in `docs/phase-5/ui-evidence/a11y/` (**519 AX nodes / 67
+identified / PASS**, now with two Learning passes and a Learn-more sheet pass).
+The 25 reshape captures above remain the P5-005 card evidence; the P5-004
+captures intentionally start from the same real model/engine fixture.

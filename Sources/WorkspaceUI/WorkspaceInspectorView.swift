@@ -9,6 +9,7 @@ import SwiftUI
 import Domain
 import DataEngine
 import Execution
+import Learning
 import ExploreUI
 
 public struct WorkspaceInspectorView: View {
@@ -16,6 +17,7 @@ public struct WorkspaceInspectorView: View {
     @Environment(\.palette) private var palette
     @State private var renameNode: FlowNode?
     @State private var renameText = ""
+    @FocusState private var learnButtonFocused: Bool
 
     public init(model: WorkspaceModel) {
         self.model = model
@@ -30,6 +32,7 @@ public struct WorkspaceInspectorView: View {
                 .accessibilityIdentifier(WX.inspector)
             if let node = model.selectedNode {
                 header(node)
+                qualityHintSlot
                 tabs
                 DividerLine()
                 ScrollView {
@@ -96,6 +99,7 @@ public struct WorkspaceInspectorView: View {
                     .lineLimit(1)
                     .truncationMode(.tail)
                 Spacer(minLength: 0)
+                learnButton(node)
                 actionsMenu(node)
                 Button {
                     model.inspectorCollapsed = true
@@ -117,6 +121,25 @@ public struct WorkspaceInspectorView: View {
                         .font(DesignTokens.font(.caption))
                         .foregroundColor(palette.textTertiary)
                 }
+                if model.showsHintsChip {
+                    Button {
+                        model.reopenQualityHint()
+                    } label: {
+                        Text("Hints (1)")
+                            .font(DesignTokens.font(.caption))
+                            .foregroundColor(palette.textPrimary)
+                            .padding(.horizontal, DesignTokens.Space.s2)
+                            .frame(height: DesignTokens.Control.minHitTarget)
+                            .background(
+                                RoundedRectangle(cornerRadius: DesignTokens.Radius.pill,
+                                                 style: .continuous)
+                                    .fill(palette.accentMuted))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier(WX.hintsChip)
+                    .accessibilityLabel("Hints, 1 available")
+                    .help("Show the dismissed quality hint again (does not turn on Learner Mode)")
+                }
                 Spacer()
                 if model.stale.contains(node.id), status != .running, status != .queued {
                     Text("stale — run to update")
@@ -132,6 +155,56 @@ public struct WorkspaceInspectorView: View {
         .padding(.horizontal, DesignTokens.Space.s3)
         .padding(.top, DesignTokens.Space.s3)
         .padding(.bottom, DesignTokens.Space.s2)
+    }
+
+    /// Header **Learn** action: always present, even when Learner Mode is off
+    /// and even after a dismissal. It opens the card without changing the mode
+    /// (FROZEN §P5 P5-D4) and exposes its expanded state as the AX value.
+    private func learnButton(_ node: FlowNode) -> some View {
+        let card = model.selectedConceptCard
+        let title = card?.title ?? node.title
+        return Button {
+            model.learnAboutSelectedNode()
+        } label: {
+            HStack(spacing: 3) {
+                Image(systemName: "book")
+                    .font(.system(size: 10, weight: .medium))
+                Text("Learn")
+                    .font(DesignTokens.font(.caption))
+            }
+            .foregroundColor(palette.textPrimary)
+            .padding(.horizontal, DesignTokens.Space.s2)
+            .frame(minWidth: DesignTokens.Control.minHitTarget,
+                   minHeight: DesignTokens.Control.minHitTarget)
+            .background(
+                RoundedRectangle(cornerRadius: DesignTokens.Radius.control, style: .continuous)
+                    .fill(palette.surface))
+            .overlay(
+                RoundedRectangle(cornerRadius: DesignTokens.Radius.control, style: .continuous)
+                    .strokeBorder(palette.border))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .focused($learnButtonFocused)
+        .accessibilityIdentifier(WX.learn)
+        .accessibilityLabel("Learn about \(title), opens concept card")
+        .accessibilityValue(model.learningCardAccessibilityValue)
+        .help("Open the concept card for this step")
+        .onExitCommand {
+            if model.isLearningCardVisible { model.dismissLearningCard() }
+        }
+    }
+
+    /// Hint slot under the header (design flow §3/§4.2). It is in the header, so
+    /// it stays visible across Config/Preview/Diagnostics and never moves the
+    /// footer. Learner Mode off removes it entirely (ST-37).
+    @ViewBuilder
+    private var qualityHintSlot: some View {
+        if let hint = model.selectedQualityHint, model.isQualityHintVisible {
+            LearningQualityHintView(model: model, hint: hint)
+                .padding(.horizontal, DesignTokens.Space.s3)
+                .padding(.bottom, DesignTokens.Space.s2)
+        }
     }
 
     /// Keyboard-complete entry point for node actions (W4/A1). The canvas and
@@ -226,6 +299,13 @@ public struct WorkspaceInspectorView: View {
 
     @ViewBuilder
     private func configPane(_ node: FlowNode) -> some View {
+        // P5 learning layer: in-flow concept card above the form (never a
+        // modal/overlay). Visible only while Learner Mode is on or after the
+        // header Learn action; Dismiss hides it for the session.
+        if model.isLearningCardVisible, let card = model.selectedConceptCard {
+            LearningConceptCardView(model: model, card: card,
+                                    onExit: { learnButtonFocused = true })
+        }
         if node.kind == .input {
             inputConfig(node)
         } else if node.kind == .output {
