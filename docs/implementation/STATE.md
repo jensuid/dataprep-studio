@@ -7,7 +7,7 @@
 
 | Item | Nilai |
 |---|---|
-| Milestone aktif | **P4 — SIAP DIRATIFIKASI 2026-12-03** — P4-001..010 + **P4-REM DONE**; verify **356/356**; a11y 82/22 PASS; packaging + GUI smoke PASS; gate r2 0 blocking/0 major + semua minor r1/r2 ditutup/diterima. DEC-BRIEF-21 Opsi A diratifikasi. Tersisa: ratifikasi gate + tag `p4-gate`. |
+| Milestone aktif | **P4 — CLOSED 2026-12-03 (tag `p4-gate`)** — P4-001..010 + P4-REM DONE; verify **356/356**; a11y 82/22 PASS; packaging + GUI smoke PASS; gate r2 0 blocking/0 major + semua minor ditutup/diterima; owner ratifies. **Next: P5 breakdown.** |
 | Spek acuan | `DataPrep_Studio_Improved_Software_Specification_v2.md` + `docs/plan/01-implementation-plan.md` |
 | Phase 0 | SELESAI — Conditional Go; laporan `docs/phase-0/`; spike `spikes/` |
 | Protokol eksekusi | **NORMATIF** — `docs/EXECUTION_PROTOCOL.md` (diratifikasi owner) |
@@ -69,7 +69,7 @@
 
 ## Sedang di Tengah
 
-**P4 implemented + P4-REM 2026-12-03** — P4-001..010 + P4-REM DONE; `scripts/verify.sh` **356/356** (log `/tmp/verify-p4-rem2.log`); packaging `dist/DataPrep Studio.app` PASS; a11y **82/22**. Baseline pra-P4: 330/330. **Gate P4**: r1 0B/3M/11m → major fixed → r2 0B/0M/4m → P4-REM menutup 4 minor + G4R2-04 (`docs/phase-4/p4-rem-response.md`). **Tinggal ratifikasi owner + tag `p4-gate`.** P3 CLOSED (DEC-BRIEF-20, tag `p3-gate`).
+**P4 CLOSED 2026-12-03 (tag `p4-gate`)** — P4-001..010 + P4-REM DONE; verify **356/356** (`/tmp/verify-p4-rem2.log`); packaging `dist/DataPrep Studio.app` PASS; a11y **82/22**. Baseline pra-P4: 330/330. Gate r1 0B/3M/11m → remediasi → r2 0B/0M → P4-REM menutup 4 minor + G4R2-04; owner ratifies. **Next: P5 breakdown.** P3 CLOSED (DEC-BRIEF-20, tag `p3-gate`).
 
 ## Keputusan Tertunda (DEC-BRIEF)
 
@@ -177,5 +177,5 @@ r4 findings: 0 blocking/0 major/4 minor. N-19/N-20 dikoreksi; **N-21/N-22 ditutu
 
 ## Card Berikutnya
 
-1. **Ratifikasi owner gate P4** (`docs/phase-4/gate-report-round2.md` + `p4-rem-response.md`); setelah disetujui buat tag `p4-gate` (DEC-BRIEF-21 sudah diratifikasi Opsi A).
-2. Setelah tag: mulai **P5** (learning/aggregate/unpivot) sebagai satu card berikutnya; sisa polish C-03 non-risiko tetap backlog.
+1. **P5 breakdown** — pecah learning/aggregate/unpivot + join/JSON ke card; mulai design spike P5 (C1) + engine aggregate/unpivot (domain) secara paralel.
+2. Sisa polish C-03 non-risiko dan backlog P6 (benchmark 1M/performance) tetap tercatat.
