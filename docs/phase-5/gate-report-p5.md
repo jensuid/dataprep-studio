@@ -18,7 +18,7 @@
 > 2026-12-04 tetapi implementasinya sesi terpisah dan akan menaikkan schema ke
 > v6.
 
-## Verdict: **PASS-WITH-CAVEATS**
+## Verdict: **PASS-WITH-CAVEATS — CLOSED 2026-12-04, tag `p5-gate`**
 
 - **0 blocking** dari kedua reviewer.
 - **3 major contract + 4 major visual** semuanya **FIXED** dalam remediasi.
@@ -26,7 +26,7 @@
   §5; tidak ada major yang dibiarkan terbuka.
 - **497/497** tes hijau (`bash scripts/verify.sh`, exit 0), a11y native
   **899 AX / 98 identified / PASS**, packaging **PASS**.
-- Menunggu **ratifikasi owner** dan tag `p5-gate` (tidak dibuat otomatis).
+- **Owner meratifikasi PASS-WITH-CAVEATS dan tag `p5-gate` dibuat** (2026-12-04); P5 ditutup.
 
 ## 1. Metode & batas
 
