@@ -85,9 +85,11 @@ public actor DataEngine {
     private var protectedSourceURLs: [URL] = []
 
     private let csvImport = CSVImport()
+    private let jsonImport = JSONImport()
     private let profiler = DataProfiler()
     private let previewGenerator = PreviewPageGenerator()
     private let exporter = CSVExport()
+    private let jsonExporter = JSONExport()
 
     /// Policy budget, not a measured RAM ceiling (spec §5.6). `0` disables
     /// automatic budget eviction. Callers/UI may configure it explicitly.
@@ -109,7 +111,50 @@ public actor DataEngine {
         url: URL,
         config: CSVImportConfig
     ) async throws -> (handle: ResultHandle, result: ImportResult) {
+        guard config.format != .json else {
+            throw ImportError.invalidConfiguration(
+                "use importJSON for a .json source (format .json)"
+            )
+        }
         let imported = try csvImport.importCSV(url: url, config: config)
+        return try storeImported(imported, config: config, url: url)
+    }
+
+    /// Import a JSON array-of-objects file (DEC-BRIEF-22, TASK-P5-008).
+    /// The recorded settings always carry `format == .json`, so reload,
+    /// eviction replay and project persistence use the JSON contract.
+    public func importJSON(
+        url: URL,
+        config: CSVImportConfig
+    ) async throws -> (handle: ResultHandle, result: ImportResult) {
+        var effective = config
+        effective.format = .json
+        let imported = try jsonImport.importJSON(url: url, config: effective)
+        return try storeImported(imported, config: effective, url: url)
+    }
+
+    /// Import a source using its recorded format. Callers that replay persisted
+    /// settings (project open, source reload) should use this entry point so a
+    /// `.json` source never goes through the CSV tokenizer.
+    public func importSource(
+        url: URL,
+        config: CSVImportConfig
+    ) async throws -> (handle: ResultHandle, result: ImportResult) {
+        switch config.format {
+        case .json:
+            return try await importJSON(url: url, config: config)
+        case .csv, .tsv:
+            return try await importCSV(url: url, config: config)
+        }
+    }
+
+    /// Stores a parsed dataset and builds the shared import result. Kept
+    /// format-agnostic so CSV/TSV and JSON share one lifecycle contract.
+    private func storeImported(
+        _ imported: ImportedDataset,
+        config: CSVImportConfig,
+        url: URL
+    ) throws -> (handle: ResultHandle, result: ImportResult) {
         protectedSourcePaths.insert(SourcePathSafety.canonical(url).path)
         if !protectedSourceURLs.contains(where: { SourcePathSafety.sameFile($0, url) }) {
             protectedSourceURLs.append(url)
@@ -122,7 +167,10 @@ public actor DataEngine {
             schema: imported.schema,
             mode: .quick
         )
-        let diagnostics = Self.runtimeDiagnostics(from: imported.report)
+        let diagnostics = Self.runtimeDiagnostics(
+            from: imported.report,
+            format: config.format
+        )
         let profileKey = ProfileCacheKey(
             generation: 0,
             mode: .quick,
@@ -204,7 +252,13 @@ public actor DataEngine {
     /// The engine does not block the import on this signal; callers decide
     /// whether to preview first or load fully.
     public func preflightImport(url: URL, config: CSVImportConfig) throws -> ImportPreflight {
-        let sniff = try csvImport.sniff(url: url, config: config)
+        let sniff: ImportSniff
+        switch config.format {
+        case .json:
+            sniff = try jsonImport.sniff(url: url, config: config)
+        case .csv, .tsv:
+            sniff = try csvImport.sniff(url: url, config: config)
+        }
         let records = max(1, sniff.sampleRecordCount)
         let averageRowBytes = max(1, sniff.sampleBytes / records)
         let estimatedRows = max(1, sniff.fileSizeBytes / averageRowBytes)
@@ -650,31 +704,12 @@ public actor DataEngine {
         to url: URL,
         settings: CSVExportSettings
     ) throws -> ExportArtifact {
-        bumpAccess(handle)
-        guard let ds = datasets[handle.id] else {
-            throw unavailable(handle)
-        }
-
-        let destination = SourcePathSafety.canonical(url)
-        if protectedSourceURLs.contains(where: { SourcePathSafety.sameFile($0, url) })
-            || protectedSourcePaths.contains(where: {
-                $0.caseInsensitiveCompare(destination.path) == .orderedSame
-            }) {
-            throw EngineError.exportWouldOverwriteSource(url.path)
-        }
-        if let source = ds.sourceURL, SourcePathSafety.sameFile(source, url) {
-            throw EngineError.exportWouldOverwriteSource(url.path)
-        }
-
+        let ds = try exportDataset(
+            handle: handle,
+            to: url,
+            overwritePolicy: settings.overwritePolicy
+        )
         let fileManager = FileManager.default
-        var destinationIsDirectory: ObjCBool = false
-        if fileManager.fileExists(atPath: url.path, isDirectory: &destinationIsDirectory),
-           destinationIsDirectory.boolValue {
-            throw EngineError.invalidOperation("Export destination is a directory: \(url.path)")
-        }
-        if fileManager.fileExists(atPath: url.path), settings.overwritePolicy == .failIfExists {
-            throw EngineError.exportDestinationExists(url.path)
-        }
 
         let config = ds.sourceConfig ?? CSVImportConfig()
         let protected = protectedSourceURLs + (ds.sourceURL.map { [$0] } ?? [])
@@ -746,6 +781,75 @@ public actor DataEngine {
         )
     }
 
+    /// Export a stored dataset as a JSON array of objects (DEC-BRIEF-22).
+    /// Values keep their native JSON kinds; dates are ISO-8601 strings; the
+    /// document follows the dataset's column order.
+    public func exportJSON(
+        handle: ResultHandle,
+        to url: URL,
+        settings: JSONExportSettings
+    ) throws -> ExportArtifact {
+        let ds = try exportDataset(
+            handle: handle,
+            to: url,
+            overwritePolicy: settings.overwritePolicy
+        )
+        let protected = protectedSourceURLs + (ds.sourceURL.map { [$0] } ?? [])
+        try jsonExporter.export(
+            frame: ds.frame,
+            schema: ds.schema,
+            columnOrder: ds.columnOrder,
+            to: url,
+            settings: settings,
+            protectedURLs: protected
+        )
+
+        let attributes = try? FileManager.default.attributesOfItem(atPath: url.path)
+        let byteCount = (attributes?[.size] as? NSNumber)?.intValue ?? 0
+        return ExportArtifact(
+            destination: url.path,
+            rowCount: ds.frame.rows.count,
+            columnCount: ds.columnOrder.count,
+            byteCount: byteCount
+        )
+    }
+
+    /// Shared export destination contract for CSV and JSON: source files,
+    /// directories, and existing destinations are rejected before any writer
+    /// creates a temp file (spec §4.8; gate P3 G1C-01, UI-C02).
+    private func exportDataset(
+        handle: ResultHandle,
+        to url: URL,
+        overwritePolicy: ExportOverwritePolicy
+    ) throws -> Dataset {
+        bumpAccess(handle)
+        guard let ds = datasets[handle.id] else {
+            throw unavailable(handle)
+        }
+
+        let destination = SourcePathSafety.canonical(url)
+        if protectedSourceURLs.contains(where: { SourcePathSafety.sameFile($0, url) })
+            || protectedSourcePaths.contains(where: {
+                $0.caseInsensitiveCompare(destination.path) == .orderedSame
+            }) {
+            throw EngineError.exportWouldOverwriteSource(url.path)
+        }
+        if let source = ds.sourceURL, SourcePathSafety.sameFile(source, url) {
+            throw EngineError.exportWouldOverwriteSource(url.path)
+        }
+
+        let fileManager = FileManager.default
+        var destinationIsDirectory: ObjCBool = false
+        if fileManager.fileExists(atPath: url.path, isDirectory: &destinationIsDirectory),
+           destinationIsDirectory.boolValue {
+            throw EngineError.invalidOperation("Export destination is a directory: \(url.path)")
+        }
+        if fileManager.fileExists(atPath: url.path), overwritePolicy == .failIfExists {
+            throw EngineError.exportDestinationExists(url.path)
+        }
+        return ds
+    }
+
     // MARK: - Lifecycle
 
     /// Pin a resident result. This is the engine's "currently in use" contract
@@ -807,7 +911,13 @@ public actor DataEngine {
         var replayConfig = tombstone.sourceConfig
         replayConfig.columnTypeOverrides = [:]
         replayConfig.invalidValuePolicy = .convertToNull
-        let imported = try csvImport.importCSV(url: tombstone.sourceURL, config: replayConfig)
+        let imported: ImportedDataset
+        switch replayConfig.format {
+        case .json:
+            imported = try jsonImport.importJSON(url: tombstone.sourceURL, config: replayConfig)
+        case .csv, .tsv:
+            imported = try csvImport.importCSV(url: tombstone.sourceURL, config: replayConfig)
+        }
         let restored = try applyTransforms(imported: imported, tombstone: tombstone)
         let quick = try profiler.profile(
             frame: restored.frame,
@@ -881,11 +991,21 @@ public actor DataEngine {
 
     // MARK: - Private helpers
 
-    private static func runtimeDiagnostics(from report: ImportReport) -> [RuntimeDiagnostic] {
+    private static func runtimeDiagnostics(
+        from report: ImportReport,
+        format: ImportFileFormat
+    ) -> [RuntimeDiagnostic] {
         report.issues.prefix(100).map { issue in
-            RuntimeDiagnostic(
+            // JSON diagnostics carry an explicit `json.` namespace so the
+            // learning layer can key on stable codes (DEC-BRIEF-22:
+            // `json.nestedValue`; mixed/overflow codes are documented in
+            // docs/phase-5/p5-008-json.md).
+            let code = format == .json
+                ? "json.\(issue.kind.rawValue)"
+                : issue.kind.rawValue
+            return RuntimeDiagnostic(
                 severity: .warning,
-                code: issue.kind.rawValue,
+                code: code,
                 message: issue.message,
                 column: issue.column
             )

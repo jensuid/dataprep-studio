@@ -126,6 +126,53 @@ enum ColumnParsing {
         }
         return nil
     }
+
+    /// Canonical text for a JSON number that the shared locale-independent
+    /// parser can consume: no exponent, shortest round-trip digits, and a
+    /// decimal point retained for `.decimal` values (`8.0`, never `8`).
+    static func canonicalDecimalText(_ value: Double) -> String {
+        var text = String(value)
+        if text.lowercased().contains("e") {
+            text = expandExponent(text)
+        }
+        return text
+    }
+
+    /// Expands Swift's scientific notation into fixed-point without losing the
+    /// shortest-round-trip digits (gate N-12): `1e-05` -> `0.00001`,
+    /// `1.5e+03` -> `1500`. Shared by CSV export and JSON import so a JSON
+    /// number such as `1e+20` re-imports through the same parser.
+    static func expandExponent(_ text: String) -> String {
+        let lower = text.lowercased()
+        guard let marker = lower.firstIndex(of: "e") else { return text }
+        let mantissa = String(text[..<marker])
+        let exponentText = String(text[lower.index(after: marker)...])
+        guard let exponent = Int(exponentText) else { return text }
+
+        var sign = ""
+        var body = mantissa
+        if body.hasPrefix("-") || body.hasPrefix("+") {
+            sign = body.first == "-" ? "-" : ""
+            body.removeFirst()
+        }
+        let parts = body.split(separator: ".", maxSplits: 1, omittingEmptySubsequences: false)
+        let integerDigits = String(parts[0])
+        let fractionDigits = parts.count > 1 ? String(parts[1]) : ""
+        let digits = integerDigits + fractionDigits
+        guard !digits.isEmpty else { return text }
+
+        let decimalPosition = integerDigits.count + exponent
+        let expanded: String
+        if decimalPosition <= 0 {
+            expanded = "0." + String(repeating: "0", count: -decimalPosition) + digits
+        } else if decimalPosition >= digits.count {
+            expanded = digits + String(repeating: "0", count: decimalPosition - digits.count)
+        } else {
+            let split = digits.index(digits.startIndex, offsetBy: decimalPosition)
+            expanded = String(digits[..<split]) + "." + String(digits[split...])
+        }
+        return sign + expanded
+    }
 }
 
 /// Converts original string values to a requested column type, applying the

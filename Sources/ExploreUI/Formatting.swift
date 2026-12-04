@@ -456,6 +456,24 @@ public enum ErrorCopy {
                     detail: "\(Formatters.count(skipped)) skipped, \(Formatters.count(quarantined)) quarantined.",
                     field: nil
                 )
+            case .invalidJSON(let reason):
+                return ErrorPresentation(
+                    title: "This file isn’t valid JSON",
+                    detail: reason,
+                    field: .file
+                )
+            case .jsonTopLevelNotArray:
+                return ErrorPresentation(
+                    title: "JSON must be an array of objects",
+                    detail: "A top-level object and JSON Lines are not supported.",
+                    field: .file
+                )
+            case .jsonRowNotObject(let index):
+                return ErrorPresentation(
+                    title: "Unexpected value at array item \(Formatters.count(index))",
+                    detail: "Every array item must be a JSON object.",
+                    field: .file
+                )
             }
         }
         if let error = error as? EngineError {

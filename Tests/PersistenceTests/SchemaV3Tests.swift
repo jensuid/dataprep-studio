@@ -43,9 +43,9 @@ final class SchemaV3Tests: XCTestCase {
 
     // MARK: - Schema gate
 
-    func testCurrentSchemaIsV4() {
-        XCTAssertEqual(ProjectSchema.current, 5)
-        XCTAssertEqual(ProjectStore.schemaVersion, 5)
+    func testCurrentSchemaVersion() {
+        XCTAssertEqual(ProjectSchema.current, 6)
+        XCTAssertEqual(ProjectStore.schemaVersion, 6)
     }
 
     // MARK: - v2 → v4 migration
@@ -83,7 +83,7 @@ final class SchemaV3Tests: XCTestCase {
         XCTAssertEqual(originalManifest.schemaVersion, 2)
 
         let migrated = try store.open(at: package)
-        XCTAssertEqual(migrated.manifest.schemaVersion, 5)
+        XCTAssertEqual(migrated.manifest.schemaVersion, 6)
         XCTAssertEqual(migrated.workflow.nodes, workflow.nodes)
         XCTAssertEqual(migrated.workflow.edges, workflow.edges)
         XCTAssertTrue(migrated.sources.isEmpty)
@@ -107,7 +107,7 @@ final class SchemaV3Tests: XCTestCase {
 
         // Re-open is now a plain v4 open (no second migration, no new backup).
         let reopened = try store.open(at: package)
-        XCTAssertEqual(reopened.manifest.schemaVersion, 5)
+        XCTAssertEqual(reopened.manifest.schemaVersion, 6)
         XCTAssertEqual(reopened.workflow.nodes, workflow.nodes)
         let afterReopen = try FileManager.default.contentsOfDirectory(atPath: workdir.path)
             .filter { $0.hasPrefix(".LegacyV2.dataprep.pre-migration-") }
@@ -155,7 +155,7 @@ final class SchemaV3Tests: XCTestCase {
         XCTAssertTrue(workflowJSON.contains("\"aggregate\""), "aggregate must be persisted in v3")
 
         let migrated = try store.open(at: package)
-        XCTAssertEqual(migrated.manifest.schemaVersion, 5)
+        XCTAssertEqual(migrated.manifest.schemaVersion, 6)
         XCTAssertEqual(migrated.workflow.nodes, workflow.nodes)
         XCTAssertEqual(migrated.workflow.edges, workflow.edges)
         let reopenedAggregate = try XCTUnwrap(
@@ -180,7 +180,7 @@ final class SchemaV3Tests: XCTestCase {
 
         // Re-open is a plain v4 open; no second migration.
         let reopened = try store.open(at: package)
-        XCTAssertEqual(reopened.manifest.schemaVersion, 5)
+        XCTAssertEqual(reopened.manifest.schemaVersion, 6)
         let afterReopen = try FileManager.default.contentsOfDirectory(atPath: workdir.path)
             .filter { $0.hasPrefix(".AggregateV3.dataprep.pre-migration-") }
         XCTAssertEqual(afterReopen.count, 1)
@@ -208,7 +208,7 @@ final class SchemaV3Tests: XCTestCase {
             .write(to: package.appendingPathComponent("workflow.json"))
 
         let migrated = try store.open(at: package)
-        XCTAssertEqual(migrated.manifest.schemaVersion, 5)
+        XCTAssertEqual(migrated.manifest.schemaVersion, 6)
         let backups = try FileManager.default.contentsOfDirectory(atPath: workdir.path)
             .filter { $0.hasPrefix(".LegacyV1.dataprep.pre-migration-v1-") }
         XCTAssertEqual(backups.count, 1)

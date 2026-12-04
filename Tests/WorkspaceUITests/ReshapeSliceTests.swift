@@ -395,7 +395,7 @@ final class ReshapeSliceTests: XCTestCase {
         }
         model.applyDraft()
 
-        XCTAssertEqual(ProjectStore.schemaVersion, 5)
+        XCTAssertEqual(ProjectStore.schemaVersion, 6)
         let projectURL = FileManager.default.temporaryDirectory
             .appendingPathComponent("reshape-\(UUID().uuidString).dataprep", isDirectory: true)
         addTeardownBlock { try? FileManager.default.removeItem(at: projectURL) }

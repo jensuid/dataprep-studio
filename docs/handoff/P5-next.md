@@ -1,5 +1,15 @@
 # Handoff — sisa P5 (setelah P5-004/P5-005) · rencana sesi konkret
 
+> **Update 2026-12-04 (P5-008):** **DONE** — JSON import/export engine +
+> persistence per DEC-BRIEF-22: top-level array-of-objects, nested → compact
+> JSON string + `json.nestedValue`, kind-based inference, malformed policy,
+> native-type export with ISO dates, replayable `format`/`nestedValuePolicy`,
+> **schema v6** + migrasi v5→v6 backup. **20 tes baru**; `verify.sh`
+> **517/517**; bukti `docs/phase-5/p5-008-json.md`. S5 selesai; **tidak ada
+> card IN-PROGRESS**. P5-008 UI belum ada (stream B; butuh addendum desain
+> FROZEN). P5 tetap **CLOSED** (tag `p5-gate`; gate historis, P5-008 out of
+> scope saat itu). Blok di bawah bersifat historis.
+
 > **Update 2026-12-04 (setelah card `[UI]` P5-006/P5-007):** **DONE** — guided
 > challenges + validators (`docs/phase-5/p5-006-guided-challenges.md`, 18 tes,
 > 24 PNG) dan right/full join + schema **v5**

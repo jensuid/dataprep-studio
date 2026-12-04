@@ -976,7 +976,7 @@ public final class WorkspaceModel: ObservableObject {
             statuses[reference.id] = .queued
             do {
                 let config = WorkspaceProjectIO.importConfig(from: reference.importConfiguration)
-                let imported = try await dataEngine.importCSV(url: url, config: config)
+                let imported = try await dataEngine.importSource(url: url, config: config)
                 try? await dataEngine.pin(handle: imported.result.handle)
                 bindings[reference.id] = imported.result.handle
                 sources.append(WorkspaceSource(
@@ -1201,7 +1201,7 @@ public final class WorkspaceModel: ObservableObject {
             }
             do {
                 let config = WorkspaceProjectIO.importConfig(from: reference.importConfiguration)
-                let imported = try await dataEngine.importCSV(url: url, config: config)
+                let imported = try await dataEngine.importSource(url: url, config: config)
                 try? await dataEngine.pin(handle: imported.result.handle)
                 bindings[reference.id] = imported.result.handle
                 sources.append(WorkspaceSource(
@@ -1239,7 +1239,7 @@ public final class WorkspaceModel: ObservableObject {
         }
         do {
             let config = WorkspaceProjectIO.importConfig(from: reference.importConfiguration)
-            let imported = try await dataEngine.importCSV(url: reference.path, config: config)
+            let imported = try await dataEngine.importSource(url: reference.path, config: config)
             try? await dataEngine.pin(handle: imported.result.handle)
             if let old = bindings[nodeID] {
                 await dataEngine.unpin(handle: old)
@@ -1302,6 +1302,13 @@ public final class WorkspaceModel: ObservableObject {
         reference.path = url
         reference.displayName = url.lastPathComponent
         reference.fingerprint = projectStore.fingerprint(of: url)
+        // Relinking may cross formats (e.g. a missing CSV source replaced by a
+        // JSON export). Keep the persisted format vocabulary aligned with the
+        // new file extension so reload dispatches through the right importer.
+        reference.importConfiguration.format = WorkspaceProjectIO.format(
+            for: url,
+            delimiter: reference.importConfiguration.delimiter
+        )
         sourceReferences[nodeID] = reference
         if var node = graph.node(nodeID) {
             node.title = url.lastPathComponent
@@ -1401,14 +1408,14 @@ public final class WorkspaceModel: ObservableObject {
 
     public static func chooseDataSourceURL() -> URL? {
         let panel = NSOpenPanel()
-        panel.allowedContentTypes = ["csv", "tsv", "txt"].compactMap {
+        panel.allowedContentTypes = ["csv", "tsv", "json", "txt"].compactMap {
             UTType(filenameExtension: $0)
         }
         panel.canChooseDirectories = false
         panel.canChooseFiles = true
         panel.allowsMultipleSelection = false
         panel.title = "Locate Source File"
-        panel.message = "Choose the CSV or TSV file this source should use."
+        panel.message = "Choose the CSV, TSV, or JSON file this source should use."
         return panel.runModal() == .OK ? panel.url : nil
     }
 

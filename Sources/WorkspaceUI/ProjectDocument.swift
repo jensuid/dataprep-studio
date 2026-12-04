@@ -38,12 +38,14 @@ public enum WorkspaceProjectIO {
             localeIdentifier: config.localeIdentifier,
             invalidValuePolicy: config.invalidValuePolicy,
             columnTypeOverrides: config.columnTypeOverrides,
-            previewRowLimit: config.previewRowLimit
+            previewRowLimit: config.previewRowLimit,
+            nestedValuePolicy: nestedPolicy(config.nestedValuePolicy)
         )
     }
 
     public static func importConfig(from config: ImportConfiguration) -> CSVImportConfig {
         var replay = CSVImportConfig(
+            format: engineFormat(config.format),
             delimiter: config.delimiter,
             hasHeader: config.hasHeaderRow,
             encoding: encoding(from: config.encoding),
@@ -61,7 +63,8 @@ public enum WorkspaceProjectIO {
             malformedRowPolicy: malformedPolicy(config.malformedRowPolicy),
             invalidValuePolicy: config.invalidValuePolicy,
             columnTypeOverrides: config.columnTypeOverrides,
-            previewRowLimit: config.previewRowLimit
+            previewRowLimit: config.previewRowLimit,
+            nestedValuePolicy: nestedPolicy(config.nestedValuePolicy)
         )
         // v1 packages stored the empty-string intent only in the boolean; keep
         // the two fields consistent when the new key was absent.
@@ -74,8 +77,31 @@ public enum WorkspaceProjectIO {
     }
 
     public static func format(for url: URL, delimiter: String) -> SourceFormat {
+        if url.pathExtension.lowercased() == "json" { return .json }
         if url.pathExtension.lowercased() == "tsv" { return .tsv }
         return delimiter == "\t" ? .tsv : .csv
+    }
+
+    // MARK: - Format / nested-policy bridge
+
+    public static func engineFormat(_ format: SourceFormat) -> ImportFileFormat {
+        switch format {
+        case .csv: return .csv
+        case .tsv: return .tsv
+        case .json: return .json
+        }
+    }
+
+    public static func nestedPolicy(_ policy: NestedValuePolicy) -> ImportNestedValuePolicy {
+        switch policy {
+        case .compactJSONString: return .compactJSONString
+        }
+    }
+
+    public static func nestedPolicy(_ policy: ImportNestedValuePolicy) -> NestedValuePolicy {
+        switch policy {
+        case .compactJSONString: return .compactJSONString
+        }
     }
 
     // MARK: - Encoding

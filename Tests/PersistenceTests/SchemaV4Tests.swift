@@ -3,7 +3,7 @@
 // backup), §4.7 (unpivot operation becomes persisted vocabulary).
 //
 // v3→v4 adds `Operation.unpivot`. These tests author a real **v4** package and
-// prove it opens as the current v5 with a recoverable pre-migration-v4 backup
+// prove it opens as the current v6 with a recoverable pre-migration-v4 backup
 // (the v3 migration regression lives in SchemaV3Tests; v4→v5 itself is also
 // covered in SchemaV5Tests).
 
@@ -30,12 +30,12 @@ final class SchemaV4Tests: XCTestCase {
 
     // MARK: - Schema gate
 
-    func testCurrentSchemaIsV5() {
-        XCTAssertEqual(ProjectSchema.current, 5)
-        XCTAssertEqual(ProjectStore.schemaVersion, 5)
+    func testCurrentSchemaVersion() {
+        XCTAssertEqual(ProjectSchema.current, 6)
+        XCTAssertEqual(ProjectStore.schemaVersion, 6)
     }
 
-    // MARK: - v4 package -> current v5
+    // MARK: - v4 package -> current version
 
     func testV4UnpivotPackageMigratesToCurrent() throws {
         let input = FlowNode(title: "wide.csv", kind: .input)
@@ -72,7 +72,7 @@ final class SchemaV4Tests: XCTestCase {
         XCTAssertTrue(workflowJSON.contains("\"unpivot\""), "unpivot must be persisted in v4")
 
         let reopened = try store.open(at: package)
-        XCTAssertEqual(reopened.manifest.schemaVersion, 5)
+        XCTAssertEqual(reopened.manifest.schemaVersion, 6)
         XCTAssertEqual(reopened.workflow.nodes, workflow.nodes)
         XCTAssertEqual(reopened.workflow.edges, workflow.edges)
         let reopenedUnpivot = try XCTUnwrap(
@@ -129,7 +129,7 @@ final class SchemaV4Tests: XCTestCase {
         ), to: package)
 
         let reopened = try store.open(at: package)
-        XCTAssertEqual(reopened.manifest.schemaVersion, 5)
+        XCTAssertEqual(reopened.manifest.schemaVersion, 6)
         XCTAssertEqual(reopened.workflow.nodes, workflow.nodes)
         let backups = try FileManager.default.contentsOfDirectory(atPath: workdir.path)
             .filter { $0.hasPrefix(".MixedV4.dataprep.pre-migration-v4-") }

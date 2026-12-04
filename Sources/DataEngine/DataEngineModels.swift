@@ -27,12 +27,44 @@ public enum MalformedRowPolicy: String, Codable, CaseIterable, Sendable {
     case quarantine
 }
 
-/// Complete, replayable CSV/TSV import configuration (spec §4.2).
+/// Import file format recorded with the dataset (spec §4.2; P5-008 JSON).
+///
+/// `csv`/`tsv` are the MVP formats; `json` adds the DEC-BRIEF-22 contract
+/// (top-level array of objects). The enum is persisted through the project's
+/// `SourceFormat` (schema v6), so a future case is a schema change.
+public enum ImportFileFormat: String, Codable, CaseIterable, Sendable {
+    case csv
+    case tsv
+    case json
+}
+
+/// Policy for JSON values that are objects or arrays (DEC-BRIEF-22).
+///
+/// `compactJSONString` is the owner-decided behaviour: a nested value is stored
+/// as a compact JSON string in a string column and reported with the
+/// `json.nestedValue` warning. Flattening and relational modeling are
+/// explicitly out of scope. A single documented case keeps the persisted
+/// vocabulary honest: importing unknown policies fails instead of guessing.
+public enum NestedValuePolicy: String, Codable, CaseIterable, Sendable {
+    case compactJSONString
+}
+
+/// Complete, replayable import configuration (spec §4.2).
+///
+/// Historically CSV/TSV-only; TASK-P5-008 extends the same replayable object to
+/// JSON so reload, eviction replay and project persistence keep one contract.
+/// CSV-specific fields (delimiter/quote/escape/header/empty-string policy) are
+/// ignored for JSON; the shared fields (encoding, malformed policy, invalid
+/// value policy, overrides, preview limit, date formats/locale) apply as
+/// documented per format.
 ///
 /// Recorded with the dataset so reopening or refreshing is reproducible.
 /// `Codable` is implemented explicitly because `String.Encoding` and
 /// `Character` do not conform to `Codable`.
 public struct CSVImportConfig: Equatable, Sendable, Codable {
+    /// File format of the source. Defaults to `.csv` so existing callers keep
+    /// their behaviour; `DataEngine.importJSON` normalizes it to `.json`.
+    public var format: ImportFileFormat
     /// Single-character field separator (`,` for CSV, `\t` for TSV).
     public var delimiter: String
     /// Whether the first record holds column names.
@@ -67,8 +99,12 @@ public struct CSVImportConfig: Equatable, Sendable, Codable {
     /// When non-nil, import only this many data rows (preview mode). The
     /// report marks the result `isPartial` and counts omitted rows.
     public var previewRowLimit: Int?
+    /// Policy for nested JSON objects/arrays (DEC-BRIEF-22). Meaningful only
+    /// for `.json`; persisted so a replay never silently changes the policy.
+    public var nestedValuePolicy: NestedValuePolicy
 
     public init(
+        format: ImportFileFormat = .csv,
         delimiter: String = ",",
         hasHeader: Bool = true,
         encoding: String.Encoding = .utf8,
@@ -83,8 +119,10 @@ public struct CSVImportConfig: Equatable, Sendable, Codable {
         malformedRowPolicy: MalformedRowPolicy = .fail,
         invalidValuePolicy: InvalidValuePolicy = .convertToNull,
         columnTypeOverrides: [String: ColumnType] = [:],
-        previewRowLimit: Int? = nil
+        previewRowLimit: Int? = nil,
+        nestedValuePolicy: NestedValuePolicy = .compactJSONString
     ) {
+        self.format = format
         self.delimiter = delimiter
         self.hasHeader = hasHeader
         self.encoding = encoding
@@ -100,13 +138,15 @@ public struct CSVImportConfig: Equatable, Sendable, Codable {
         self.invalidValuePolicy = invalidValuePolicy
         self.columnTypeOverrides = columnTypeOverrides
         self.previewRowLimit = previewRowLimit
+        self.nestedValuePolicy = nestedValuePolicy
     }
 
     private enum CodingKeys: String, CodingKey {
-        case delimiter, hasHeader, encodingRawValue, quoteCharacter, escapeCharacter
+        case format, delimiter, hasHeader, encodingRawValue, quoteCharacter, escapeCharacter
         case decimalSeparator, thousandsSeparator, dateFormats, localeIdentifier
         case missingValueTokens, emptyStringPolicy, malformedRowPolicy
         case invalidValuePolicy, columnTypeOverrides, previewRowLimit
+        case nestedValuePolicy
     }
 
     public init(from decoder: Decoder) throws {
@@ -129,6 +169,7 @@ public struct CSVImportConfig: Equatable, Sendable, Codable {
         let thousands = try container.decodeIfPresent(String.self, forKey: .thousandsSeparator)
 
         self.init(
+            format: try container.decodeIfPresent(ImportFileFormat.self, forKey: .format) ?? .csv,
             delimiter: try container.decode(String.self, forKey: .delimiter),
             hasHeader: try container.decode(Bool.self, forKey: .hasHeader),
             encoding: String.Encoding(rawValue: try container.decode(UInt.self, forKey: .encodingRawValue)),
@@ -143,12 +184,15 @@ public struct CSVImportConfig: Equatable, Sendable, Codable {
             malformedRowPolicy: try container.decode(MalformedRowPolicy.self, forKey: .malformedRowPolicy),
             invalidValuePolicy: try container.decode(InvalidValuePolicy.self, forKey: .invalidValuePolicy),
             columnTypeOverrides: try container.decode([String: ColumnType].self, forKey: .columnTypeOverrides),
-            previewRowLimit: try container.decodeIfPresent(Int.self, forKey: .previewRowLimit)
+            previewRowLimit: try container.decodeIfPresent(Int.self, forKey: .previewRowLimit),
+            nestedValuePolicy: try container.decodeIfPresent(NestedValuePolicy.self, forKey: .nestedValuePolicy)
+                ?? .compactJSONString
         )
     }
 
     public func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(format, forKey: .format)
         try container.encode(delimiter, forKey: .delimiter)
         try container.encode(hasHeader, forKey: .hasHeader)
         try container.encode(encoding.rawValue, forKey: .encodingRawValue)
@@ -164,6 +208,7 @@ public struct CSVImportConfig: Equatable, Sendable, Codable {
         try container.encode(invalidValuePolicy, forKey: .invalidValuePolicy)
         try container.encode(columnTypeOverrides, forKey: .columnTypeOverrides)
         try container.encodeIfPresent(previewRowLimit, forKey: .previewRowLimit)
+        try container.encode(nestedValuePolicy, forKey: .nestedValuePolicy)
     }
 }
 
@@ -244,11 +289,21 @@ public struct ImportIssue: Equatable, Codable, Sendable {
         case unterminatedQuote
         case emptyRow
         case conversionFailed
+        /// A nested JSON object/array was stored as a compact JSON string
+        /// (DEC-BRIEF-22; runtime code `json.nestedValue`).
+        case nestedValue
+        /// A JSON column mixed incompatible value kinds and was stored as
+        /// strings (runtime code `json.mixedTypes`).
+        case mixedTypes
+        /// A JSON integer did not fit the engine's Int column and was kept as
+        /// its exact digit string (runtime code `json.numberOutOfRange`).
+        case numberOutOfRange
     }
 
     /// Issue category.
     public let kind: Kind
-    /// 1-based physical line in the source where the issue starts.
+    /// 1-based physical line in the source (CSV/TSV) or 1-based array index in
+    /// the document (JSON); `0` means document-scoped.
     public let line: Int
     /// Column name when the issue is column-scoped.
     public let column: String?

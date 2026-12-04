@@ -79,7 +79,11 @@ final class ProjectLifecycleTests: XCTestCase {
     // MARK: - TASK-P4-002: replayable import configuration
 
     func testImportConfigurationRoundTripsEveryEngineField() {
+        // TASK-P5-008 added `format`/`nestedValuePolicy` to the replayable
+        // engine config; the fixture carries the format it persists so the
+        // "every field" assertion stays exact rather than being weakened.
         let engineConfig = CSVImportConfig(
+            format: .tsv,
             delimiter: ";",
             hasHeader: false,
             encoding: .isoLatin1,
@@ -94,12 +98,15 @@ final class ProjectLifecycleTests: XCTestCase {
             malformedRowPolicy: .skip,
             invalidValuePolicy: .keepOriginal,
             columnTypeOverrides: ["id": .integer, "total": .decimal],
-            previewRowLimit: 50
+            previewRowLimit: 50,
+            nestedValuePolicy: .compactJSONString
         )
         let persisted = WorkspaceProjectIO.importConfiguration(from: engineConfig, format: .tsv)
         let replayed = WorkspaceProjectIO.importConfig(from: persisted)
         XCTAssertEqual(replayed, engineConfig)
         XCTAssertEqual(persisted.format, .tsv)
+        XCTAssertEqual(replayed.format, .tsv)
+        XCTAssertEqual(persisted.nestedValuePolicy, .compactJSONString)
         XCTAssertEqual(persisted.quoteCharacter, "'")
         XCTAssertEqual(persisted.escapeCharacter, "\\")
         XCTAssertEqual(persisted.dateFormats, ["yyyy-MM-dd", "dd/MM/yyyy"])

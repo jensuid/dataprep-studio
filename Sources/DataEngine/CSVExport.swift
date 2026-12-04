@@ -304,38 +304,10 @@ public struct CSVExport: Sendable {
     }
 
     /// Expands Swift's scientific notation into fixed-point without losing the
-    /// shortest-round-trip digits (gate N-12): `1e-05` -> `0.00001`,
-    /// `1.5e+03` -> `1500`.
+    /// shortest-round-trip digits (gate N-12). Delegates to the shared
+    /// `ColumnParsing` helper (also used by JSON import).
     private func expandExponent(_ text: String) -> String {
-        let lower = text.lowercased()
-        guard let marker = lower.firstIndex(of: "e") else { return text }
-        let mantissa = String(text[..<marker])
-        let exponentText = String(text[lower.index(after: marker)...])
-        guard let exponent = Int(exponentText) else { return text }
-
-        var sign = ""
-        var body = mantissa
-        if body.hasPrefix("-") || body.hasPrefix("+") {
-            sign = body.first == "-" ? "-" : ""
-            body.removeFirst()
-        }
-        let parts = body.split(separator: ".", maxSplits: 1, omittingEmptySubsequences: false)
-        let integerDigits = String(parts[0])
-        let fractionDigits = parts.count > 1 ? String(parts[1]) : ""
-        let digits = integerDigits + fractionDigits
-        guard !digits.isEmpty else { return text }
-
-        let decimalPosition = integerDigits.count + exponent
-        let expanded: String
-        if decimalPosition <= 0 {
-            expanded = "0." + String(repeating: "0", count: -decimalPosition) + digits
-        } else if decimalPosition >= digits.count {
-            expanded = digits + String(repeating: "0", count: decimalPosition - digits.count)
-        } else {
-            let split = digits.index(digits.startIndex, offsetBy: decimalPosition)
-            expanded = String(digits[..<split]) + "." + String(digits[split...])
-        }
-        return sign + expanded
+        ColumnParsing.expandExponent(text)
     }
 
     private func groupThousands(_ digits: String, separator: Character) -> String {

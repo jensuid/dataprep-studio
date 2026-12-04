@@ -5,7 +5,12 @@
 // v4→v5 adds `JoinKind.right` and `JoinKind.full`. The format change is
 // additive: a v4 package with inner/left joins, aggregate and unpivot steps
 // decodes unchanged, is rewritten as v5, and keeps a recoverable
-// `.pre-migration-v4-*` sibling backup. A v5 package round-trips right/full.
+// `.pre-migration-v4-*` sibling backup.
+//
+// A4 note (TASK-P5-008): the current schema advanced to v6 (JSON vocabulary), so
+// this regression now asserts migration from v4 lands on the current version and
+// still produces exactly one `.pre-migration-v4-*` backup. The join assertions
+// are unchanged (not weakened).
 
 import Foundation
 import XCTest
@@ -28,9 +33,9 @@ final class SchemaV5Tests: XCTestCase {
         try? FileManager.default.removeItem(at: workdir)
     }
 
-    func testCurrentSchemaIsV5() {
-        XCTAssertEqual(ProjectSchema.current, 5)
-        XCTAssertEqual(ProjectStore.schemaVersion, 5)
+    func testCurrentSchemaIsV6() {
+        XCTAssertEqual(ProjectSchema.current, 6)
+        XCTAssertEqual(ProjectStore.schemaVersion, 6)
     }
 
     // MARK: - v5 right/full round-trip
@@ -77,11 +82,11 @@ final class SchemaV5Tests: XCTestCase {
             contentsOf: package.appendingPathComponent("workflow.json"),
             encoding: .utf8
         )
-        XCTAssertTrue(workflowJSON.contains("\"right\""), "right join must persist in v5")
-        XCTAssertTrue(workflowJSON.contains("\"full\""), "full join must persist in v5")
+        XCTAssertTrue(workflowJSON.contains("\"right\""), "right join must persist")
+        XCTAssertTrue(workflowJSON.contains("\"full\""), "full join must persist")
 
         let reopened = try store.open(at: package)
-        XCTAssertEqual(reopened.manifest.schemaVersion, 5)
+        XCTAssertEqual(reopened.manifest.schemaVersion, 6)
         XCTAssertEqual(reopened.workflow.nodes, workflow.nodes)
         XCTAssertEqual(reopened.workflow.edges, workflow.edges)
         let reopenedJoinKinds = reopened.workflow.nodes.compactMap { node -> JoinKind? in
@@ -90,7 +95,7 @@ final class SchemaV5Tests: XCTestCase {
         }
         XCTAssertEqual(reopenedJoinKinds, [.right, .full])
 
-        // A package authored at v5 needs no migration backup.
+        // A package authored at the current version needs no migration backup.
         let backups = try FileManager.default.contentsOfDirectory(atPath: workdir.path)
             .filter { $0.contains("pre-migration") }
         XCTAssertTrue(backups.isEmpty, "unexpected migration backup: \(backups)")
@@ -146,7 +151,7 @@ final class SchemaV5Tests: XCTestCase {
         let originalSources = try Data(contentsOf: package.appendingPathComponent("sources.json"))
 
         let migrated = try store.open(at: package)
-        XCTAssertEqual(migrated.manifest.schemaVersion, 5)
+        XCTAssertEqual(migrated.manifest.schemaVersion, 6)
         XCTAssertEqual(migrated.workflow.nodes, workflow.nodes)
         XCTAssertEqual(migrated.workflow.edges, workflow.edges)
         let reopenedJoin = try XCTUnwrap(
@@ -177,9 +182,9 @@ final class SchemaV5Tests: XCTestCase {
             originalSources
         )
 
-        // Re-open is a plain v5 open; no second migration.
+        // Re-open is a plain current-version open; no second migration.
         let reopened = try store.open(at: package)
-        XCTAssertEqual(reopened.manifest.schemaVersion, 5)
+        XCTAssertEqual(reopened.manifest.schemaVersion, 6)
         let afterReopen = try FileManager.default.contentsOfDirectory(atPath: workdir.path)
             .filter { $0.hasPrefix(".InnerLeftV4.dataprep.pre-migration-") }
         XCTAssertEqual(afterReopen.count, 1)
@@ -204,7 +209,7 @@ final class SchemaV5Tests: XCTestCase {
         ), to: package)
 
         let migrated = try store.open(at: package)
-        XCTAssertEqual(migrated.manifest.schemaVersion, 5)
+        XCTAssertEqual(migrated.manifest.schemaVersion, 6)
         XCTAssertEqual(migrated.workflow.nodes, workflow.nodes)
     }
 }

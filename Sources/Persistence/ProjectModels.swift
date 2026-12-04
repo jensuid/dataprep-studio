@@ -36,7 +36,12 @@ public enum ProjectSchema {
     ///     unpivot steps) decodes unchanged, is rewritten to v5, and keeps a
     ///     recoverable `.pre-migration-v4-*` backup. A v5 package containing a
     ///     right/full join is intentionally unreadable by a v4 build.
-    public static let current: Int = 5
+    /// v6: P5-008 — JSON sources become persisted vocabulary: `SourceFormat.json`
+    ///     and `ImportConfiguration.nestedValuePolicy` (DEC-BRIEF-22). A v5
+    ///     package (CSV/TSV sources only) decodes unchanged, is rewritten to v6,
+    ///     and keeps a recoverable `.pre-migration-v5-*` backup. A v6 package
+    ///     with a `.json` source is intentionally unreadable by a v5 build.
+    public static let current: Int = 6
 }
 
 /// Top-level project metadata stored in `manifest.json`.
@@ -81,10 +86,12 @@ public struct SourceFingerprint: Codable, Hashable, Sendable {
     }
 }
 
-/// MVP import formats (spec §4.2).
+/// MVP import formats (spec §4.2) plus JSON (P5-008, DEC-BRIEF-22).
+/// Adding a case is a persisted-vocabulary change → schema v6.
 public enum SourceFormat: String, Codable, Sendable {
     case csv
     case tsv
+    case json
 }
 
 /// Policy for malformed rows — never silently discard rows (spec §4.2).
@@ -101,6 +108,13 @@ public enum ImportMalformedRowPolicy: String, Codable, Hashable, Sendable {
 public enum ImportEmptyStringPolicy: String, Codable, Hashable, Sendable {
     case missing
     case emptyString
+}
+
+/// Persisted policy for nested JSON values (v6, DEC-BRIEF-22). Mirrors the
+/// engine's `NestedValuePolicy`; the persistence layer deliberately does not
+/// depend on `DataEngine`, so the bridge lives in `WorkspaceProjectIO`.
+public enum ImportNestedValuePolicy: String, Codable, Hashable, Sendable {
+    case compactJSONString
 }
 
 /// Reproducible import settings for one source (spec §4.2 "record import
@@ -135,6 +149,8 @@ public struct ImportConfiguration: Codable, Hashable, Sendable {
     public var invalidValuePolicy: InvalidValuePolicy
     public var columnTypeOverrides: [String: ColumnType]
     public var previewRowLimit: Int?
+    /// v6: nested JSON object/array policy (meaningful for `.json` sources).
+    public var nestedValuePolicy: ImportNestedValuePolicy
 
     public init(format: SourceFormat,
                 delimiter: String = ",",
@@ -153,7 +169,8 @@ public struct ImportConfiguration: Codable, Hashable, Sendable {
                 localeIdentifier: String? = nil,
                 invalidValuePolicy: InvalidValuePolicy = .convertToNull,
                 columnTypeOverrides: [String: ColumnType] = [:],
-                previewRowLimit: Int? = nil) {
+                previewRowLimit: Int? = nil,
+                nestedValuePolicy: ImportNestedValuePolicy = .compactJSONString) {
         self.format = format
         self.delimiter = delimiter
         self.hasHeaderRow = hasHeaderRow
@@ -175,6 +192,7 @@ public struct ImportConfiguration: Codable, Hashable, Sendable {
         self.invalidValuePolicy = invalidValuePolicy
         self.columnTypeOverrides = columnTypeOverrides
         self.previewRowLimit = previewRowLimit
+        self.nestedValuePolicy = nestedValuePolicy
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -183,6 +201,7 @@ public struct ImportConfiguration: Codable, Hashable, Sendable {
         case emptyStringPolicy, quoteCharacter, escapeCharacter
         case decimalSeparator, thousandsSeparator, dateFormats, localeIdentifier
         case invalidValuePolicy, columnTypeOverrides, previewRowLimit
+        case nestedValuePolicy
     }
 
     public init(from decoder: Decoder) throws {
@@ -211,7 +230,9 @@ public struct ImportConfiguration: Codable, Hashable, Sendable {
                 ?? .convertToNull,
             columnTypeOverrides: try c.decodeIfPresent([String: ColumnType].self, forKey: .columnTypeOverrides)
                 ?? [:],
-            previewRowLimit: try c.decodeIfPresent(Int.self, forKey: .previewRowLimit)
+            previewRowLimit: try c.decodeIfPresent(Int.self, forKey: .previewRowLimit),
+            nestedValuePolicy: try c.decodeIfPresent(ImportNestedValuePolicy.self, forKey: .nestedValuePolicy)
+                ?? .compactJSONString
         )
     }
 
@@ -235,6 +256,7 @@ public struct ImportConfiguration: Codable, Hashable, Sendable {
         try c.encode(invalidValuePolicy, forKey: .invalidValuePolicy)
         try c.encode(columnTypeOverrides, forKey: .columnTypeOverrides)
         try c.encodeIfPresent(previewRowLimit, forKey: .previewRowLimit)
+        try c.encode(nestedValuePolicy, forKey: .nestedValuePolicy)
     }
 }
 

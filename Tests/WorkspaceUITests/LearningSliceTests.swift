@@ -416,8 +416,8 @@ final class LearningSliceTests: XCTestCase {
         model.dismissQualityHint()
         model.openLearnMore()
 
-        XCTAssertEqual(ProjectStore.schemaVersion, 5,
-                       "the learning layer does not own a schema bump (v5 is P5-007)")
+        XCTAssertEqual(ProjectStore.schemaVersion, 6,
+                       "the learning layer does not own a schema bump (v6 is P5-008)")
         let built = WorkspaceProjectIO.makeSnapshot(
             projectID: model.projectID,
             name: model.projectName,
@@ -426,7 +426,7 @@ final class LearningSliceTests: XCTestCase {
             sources: model.sources,
             references: model.sourceReferences
         )
-        XCTAssertEqual(built.snapshot.manifest.schemaVersion, 5)
+        XCTAssertEqual(built.snapshot.manifest.schemaVersion, 6)
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
         let json = try XCTUnwrap(String(data: encoder.encode(built.snapshot), encoding: .utf8))

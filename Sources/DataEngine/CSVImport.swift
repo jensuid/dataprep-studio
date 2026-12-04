@@ -18,6 +18,12 @@ public enum ImportError: Error, LocalizedError, Equatable {
     case unterminatedQuote(line: Int)
     case conversionRejected(column: String, failed: Int, examples: [String])
     case noValidRows(skipped: Int, quarantined: Int)
+    /// The JSON document could not be parsed at all.
+    case invalidJSON(reason: String)
+    /// The JSON root is not an array of objects (DEC-BRIEF-22).
+    case jsonTopLevelNotArray
+    /// A JSON array element is not an object.
+    case jsonRowNotObject(index: Int)
 
     public var errorDescription: String? {
         switch self {
@@ -40,6 +46,12 @@ public enum ImportError: Error, LocalizedError, Equatable {
             return "Type conversion for column '\(column)' rejected: \(failed) value(s) failed (examples: \(sample))"
         case let .noValidRows(skipped, quarantined):
             return "No valid data rows (skipped: \(skipped), quarantined: \(quarantined))"
+        case .invalidJSON(let reason):
+            return "Invalid JSON: \(reason)"
+        case .jsonTopLevelNotArray:
+            return "JSON root must be an array of objects (a top-level object or JSON Lines file is not supported)"
+        case .jsonRowNotObject(let index):
+            return "JSON array element \(index) is not an object"
         }
     }
 }
@@ -70,8 +82,9 @@ private struct RawRecord {
     let unterminatedQuote: Bool
 }
 
-/// Cap on retained diagnostics so the report stays bounded.
-private struct IssueCollector {
+/// Cap on retained diagnostics so the report stays bounded. Shared with
+/// `JSONImport` so both importers honour the same 1,000-issue cap.
+struct IssueCollector {
     static let limit = 1_000
 
     private(set) var issues: [ImportIssue] = []
@@ -596,7 +609,9 @@ public struct CSVImport: Sendable {
 
     // MARK: - DataFrame building
 
-    private static func append(_ values: ConvertedColumn, named name: String, to frame: inout DataFrame) {
+    /// Appends a converted column to a frame. Shared with `JSONImport` so both
+    /// importers produce identical storage types.
+    static func append(_ values: ConvertedColumn, named name: String, to frame: inout DataFrame) {
         switch values {
         case .string(let contents):
             frame.append(column: Column<String>(name: name, contents: contents))

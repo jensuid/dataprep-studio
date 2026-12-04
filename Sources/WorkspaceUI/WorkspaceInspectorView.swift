@@ -347,7 +347,7 @@ public struct WorkspaceInspectorView: View {
                 switch state {
                 case .missing:
                     InlineBanner(kind: .error, title: "Source file is missing.",
-                                 detail: "Locate the CSV/TSV file to restore this input.")
+                                 detail: "Locate the source file to restore this input.")
                 case .failed(let message):
                     InlineBanner(kind: .error, title: "Source could not be loaded.",
                                  detail: message)
@@ -370,8 +370,12 @@ public struct WorkspaceInspectorView: View {
                 KeyValueRow("File", source.name)
                 KeyValueRow("Rows × columns", "\(source.rowCount.formatted()) × \(source.columnCount)", mono: true)
                 if let config = source.config {
-                    KeyValueRow("Delimiter", config.delimiter)
-                    KeyValueRow("Header row", config.hasHeader ? "yes" : "no")
+                    if config.format == .json {
+                        KeyValueRow("Format", "JSON array of objects")
+                    } else {
+                        KeyValueRow("Delimiter", config.delimiter)
+                        KeyValueRow("Header row", config.hasHeader ? "yes" : "no")
+                    }
                 }
                 if let report = source.report {
                     KeyValueRow("Rows read", report.rowsRead.formatted(), mono: true)

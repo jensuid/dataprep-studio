@@ -302,9 +302,13 @@ public struct ProjectStore: Sendable {
     /// persisted vocabulary: a v2 workflow contains no aggregate case, so it
     /// decodes and re-encodes unchanged (TASK-P5-001). v3→v4 only adds
     /// `Operation.unpivot`: a v3 workflow — including one containing an
-    /// aggregate step — decodes unchanged (TASK-P5-002). The old package is
-    /// copied to a sibling `.pre-migration-v<old>-<uuid>` directory and kept on
-    /// disk.
+    /// aggregate step — decodes unchanged (TASK-P5-002). v4→v5 adds
+    /// `JoinKind.right`/`.full`; older joins decode unchanged (TASK-P5-007).
+    /// v5→v6 adds `SourceFormat.json` + `ImportConfiguration.nestedValuePolicy`
+    /// (TASK-P5-008): a v5 package has CSV/TSV sources only, so it decodes
+    /// unchanged and the decoder supplies the default nested policy. The old
+    /// package is copied to a sibling `.pre-migration-v<old>-<uuid>` directory
+    /// and kept on disk.
     private func migrate(_ snapshot: ProjectSnapshot, at packageURL: URL) throws -> ProjectSnapshot {
         let from = snapshot.manifest.schemaVersion
         let parent = packageURL.deletingLastPathComponent()
