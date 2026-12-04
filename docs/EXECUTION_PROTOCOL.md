@@ -1,6 +1,6 @@
 # DataPrep Studio — Protokol Eksekusi Implementasi
 
-> **Status:** DRAFT — menunggu ratifikasi owner. Setelah disetujui, dokumen ini MENGATUR semua sesi coding agent yang bekerja pada repo ini.
+> **Status:** **RATIFIED — owner 2026-12-04** (DEC-BRIEF-23). Dokumen ini MENGATUR semua sesi coding agent yang bekerja pada repo ini. Lapisan additif AIF (verifier adversarial untuk card high-risk, audit spec vs DoD A1, disiplin SPEC-CHANGE/traceability untuk slice baru) berlaku di atas protokol ini — tidak menggantikan loop, verify.sh, atau konvensi Task Card.
 > **Acuan teknis:** `docs/plan/01-implementation-plan.md` + `DataPrep_Studio_Improved_Software_Specification_v2.md` (selanjutnya "Spek").
 > **Prinsip emas:** `docs/implementation/STATE.md` adalah memori jangka panjang; konteks sesi adalah memori jangka pendek yang selalu dianggap buang. Semua yang penting hidup di file, tidak pernah hanya di percakapan.
 > **Asal:** adaptasi dari protokol teruji ClusterLab (lihat `docs/plan/02-harness-evaluation.md`).
