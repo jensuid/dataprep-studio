@@ -207,6 +207,10 @@ public final class WorkspaceModel: ObservableObject {
     var challengeCheckTask: Task<Void, Never>?
     var challengeLoadGeneration = 0
     var challengeCheckGeneration = 0
+    /// Incremented when the panel closes so the outline flag can take focus.
+    @Published public internal(set) var challengeFocusRequest = 0
+    /// Incremented when the panel opens so its first header action can take focus.
+    @Published public internal(set) var challengeOpenFocusRequest = 0
 
     // Internal
     private var savedDraft: OperationDraft = OperationDraft(kind: .filter)

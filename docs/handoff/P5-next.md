@@ -2,7 +2,7 @@
 
 > **Update 2026-12-04 (setelah card `[UI]` P5-006/P5-007):** **DONE** — guided
 > challenges + validators (`docs/phase-5/p5-006-guided-challenges.md`, 18 tes,
-> 20 PNG) dan right/full join + schema **v5**
+> 24 PNG) dan right/full join + schema **v5**
 > (`docs/phase-5/p5-007-join-kinds.md`, 16 tes, 11 PNG). `verify.sh`
 > **493/493** hijau. Sisa P5: **P5-008** menunggu DEC-BRIEF-22 (out of scope
 > bila tidak diputuskan) lalu **P5-GATE** (review independen + tag `p5-gate`).

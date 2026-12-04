@@ -22,15 +22,16 @@ public enum ChallengeCatalog {
 
     // MARK: - Configs
 
-    /// The raw retail export: mixed date formats stay strings until the user
-    /// converts the column; `N/A` is a NULL token; every row is well formed.
+    /// The repaired challenge export: 20,000 valid rows (the Phase 0 malformed
+    /// duplicate lines are written as their 5-column duplicate row), mixed date
+    /// formats stay strings until the user converts the column, and `N/A` is a
+    /// NULL token.
     public static var dirtyConfig: CSVImportConfig {
         var config = CSVImportConfig()
-        // The Phase 0 file carries 976 malformed duplicate rows (one extra
-        // text field). Skipping them is what makes the published 19,024-row
-        // starting table reproducible; the skipped count is surfaced by the
-        // import report, never silently dropped.
-        config.malformedRowPolicy = .skip
+        // The loader repairs the 976 malformed duplicate lines to 5 columns
+        // (same row values), so `.fail` guarantees no malformed line slips
+        // through and the 20,000-row starting table is real.
+        config.malformedRowPolicy = .fail
         config.dateFormats = []
         return config
     }
@@ -69,7 +70,7 @@ public enum ChallengeCatalog {
             expectedSummary: "19,024 rows × 5 columns · only apple and banana · 6,394 NULL dates · 1,938 NULL amounts",
             hints: [
                 "The same fruit is written three ways: APPLE, Apple, and \"  apple  \". Trim the spaces, then lowercase.",
-                "976 ids appear more than once. Deduplicate on id and keep the first occurrence.",
+                "976 rows repeat an earlier id. Deduplicate on id and keep the first occurrence.",
                 "Leave the 6,394 empty dates and 1,938 \"N/A\" amounts as NULL. Do not fill them with today or 0."
             ],
             checks: [
@@ -170,7 +171,10 @@ public enum ChallengeCatalog {
                     id: "unmatched-orders",
                     title: "Unmatched orders",
                     expected: "247 rows · name, email, region, signup_date, tier, active, lifetime_value are NULL",
-                    assertions: [.allNullCounts(columns: rightColumns, expected: 247)]
+                    assertions: [
+                        .allNullCounts(columns: rightColumns, expected: 247),
+                        .rowsAllNull(columns: rightColumns, expected: 247)
+                    ]
                 ),
                 ChallengeCheck(
                     id: "orders-kept",

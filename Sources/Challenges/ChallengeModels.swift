@@ -24,6 +24,9 @@ public enum ChallengeAssertion: Sendable, Equatable {
     case nonNullCount(column: String, expected: Int)
     case nullCount(column: String, expected: Int)
     case allNullCounts(columns: [String], expected: Int)
+    /// Rows where **every** listed column is NULL (co-occurrence, not just
+    /// per-column counts).
+    case rowsAllNull(columns: [String], expected: Int)
     case valueCounts(column: String, expected: [String: Int])
     case orderedValues(column: String, expected: [String])
     case decimalSum(column: String, expectedCents: Int)

@@ -356,6 +356,37 @@ private final class WorkspaceAccessibilityAuditJob {
         // Guided challenges pass (TASK-P5-006): start C2, build/run a left join,
         // check it, then read the real tray tree (passed state + check rows).
         await model.startChallenge("orders-customers")
+
+        // Ready state: Check result exists (before any run). This state is
+        // deliberately audited before the passed state, where the primary
+        // action is Next/Finish instead.
+        do {
+            let host = NSHostingView(rootView: WorkspaceRootView(model: model)
+                .frame(width: DesignTokens.Control.designWindow.width,
+                       height: DesignTokens.Control.designWindow.height))
+            window.contentView = host
+            host.layoutSubtreeIfNeeded()
+            try? await Task.sleep(nanoseconds: 1_000_000_000)
+            let windows = copy(appElement, kAXWindowsAttribute) as? [AXUIElement] ?? []
+            if let axWindow = windows.first {
+                var nodes: [AXNode] = []
+                collect(axWindow, depth: 0, into: &nodes)
+                allNodes.append(contentsOf: nodes)
+                failures.append(contentsOf: verify(nodes: nodes, required: [
+                    WX.challengePanel: "Guided challenges panel",
+                    WX.challengeStatus: "Guided challenges status",
+                    WX.challengeCheck: "Check result",
+                    WX.challengeHints: "Hints button",
+                    WX.challengeChange: "Change challenge",
+                    WX.challengeReset: "Reset challenge",
+                    WX.challengeCollapse: "Collapse panel",
+                    WX.challengeClose: "Close panel",
+                ]))
+                coverage.append("Guided challenges ready pass — \(nodes.count) AX nodes")
+                print("a11y-audit: Guided challenges ready pass \(nodes.count) AX nodes")
+            }
+        }
+
         if let ordersSource = model.sources.first(where: { $0.name == "orders_400.csv" })?.nodeID,
            let customersSource = model.sources.first(where: { $0.name == "customers.csv" })?.nodeID {
             model.selectNode(ordersSource)
@@ -389,13 +420,13 @@ private final class WorkspaceAccessibilityAuditJob {
             WX.challengePanel: "Guided challenges panel",
             WX.challengeTitle: "Guided challenges title",
             WX.challengeStatus: "Guided challenges status",
-            WX.challengeCheck: "Check result",
             WX.challengeHints: "Hints button",
             WX.challengeChange: "Change challenge",
             WX.challengeReset: "Reset challenge",
             WX.challengeCollapse: "Collapse panel",
             WX.challengeClose: "Close panel",
             WX.challengeNext: "Next challenge",
+            WX.challengeCheckAgain: "Check again",
             WX.challengeCheckRow("row-count"): "check row",
         ]
         do {

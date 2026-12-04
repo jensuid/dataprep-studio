@@ -2,10 +2,10 @@
 // Spec references: DPS-SSD-001 §8.1 (schema version, migration, recoverable
 // backup), §4.7 (unpivot operation becomes persisted vocabulary).
 //
-// v3→v4 adds `Operation.unpivot`. A v4 package containing an unpivot step must
-// round-trip exactly, and a v3 package (including aggregate) must still open as
-// v4 — the v3 regression lives in SchemaV3Tests. v1→v4 and v2→v4 are covered
-// there as well.
+// v3→v4 adds `Operation.unpivot`. These tests author a real **v4** package and
+// prove it opens as the current v5 with a recoverable pre-migration-v4 backup
+// (the v3 migration regression lives in SchemaV3Tests; v4→v5 itself is also
+// covered in SchemaV5Tests).
 
 import Foundation
 import XCTest
@@ -35,9 +35,9 @@ final class SchemaV4Tests: XCTestCase {
         XCTAssertEqual(ProjectStore.schemaVersion, 5)
     }
 
-    // MARK: - v4 unpivot round-trip
+    // MARK: - v4 package -> current v5
 
-    func testV4PackageRoundTripsUnpivotOperation() throws {
+    func testV4UnpivotPackageMigratesToCurrent() throws {
         let input = FlowNode(title: "wide.csv", kind: .input)
         let unpivot = FlowNode(
             title: "Months to rows",
@@ -59,7 +59,7 @@ final class SchemaV4Tests: XCTestCase {
 
         let package = workdir.appendingPathComponent("UnpivotV4.dataprep")
         let snapshot = ProjectSnapshot(
-            manifest: ProjectManifest(name: "Unpivot v4"),
+            manifest: ProjectManifest(name: "Unpivot v4", schemaVersion: 4),
             sources: [],
             workflow: workflow
         )
@@ -85,15 +85,15 @@ final class SchemaV4Tests: XCTestCase {
             valueColumn: "amount"
         ))
 
-        // No migration backup for a package authored at the current version.
+        // Authored v4 -> one recoverable pre-migration-v4 sibling.
         let backups = try FileManager.default.contentsOfDirectory(atPath: workdir.path)
-            .filter { $0.contains("pre-migration") }
-        XCTAssertTrue(backups.isEmpty, "unexpected migration backup: \(backups)")
+            .filter { $0.hasPrefix(".UnpivotV4.dataprep.pre-migration-v4-") }
+        XCTAssertEqual(backups.count, 1, "expected one pre-migration-v4 backup: \(backups)")
     }
 
-    /// A v4 package may mix operations from both P5 engine cards; v4 is their
-    /// common persisted vocabulary.
-    func testV4PackageRoundTripsAggregateAndUnpivotTogether() throws {
+    /// A real v4 package may mix operations from both P5 engine cards; it
+    /// migrates to v5 unchanged.
+    func testV4AggregateAndUnpivotPackageMigratesTogether() throws {
         let input = FlowNode(title: "wide.csv", kind: .input)
         let aggregate = FlowNode(
             title: "By region",
@@ -123,7 +123,7 @@ final class SchemaV4Tests: XCTestCase {
 
         let package = workdir.appendingPathComponent("MixedV4.dataprep")
         try store.save(ProjectSnapshot(
-            manifest: ProjectManifest(name: "Mixed v4"),
+            manifest: ProjectManifest(name: "Mixed v4", schemaVersion: 4),
             sources: [],
             workflow: workflow
         ), to: package)
@@ -131,5 +131,8 @@ final class SchemaV4Tests: XCTestCase {
         let reopened = try store.open(at: package)
         XCTAssertEqual(reopened.manifest.schemaVersion, 5)
         XCTAssertEqual(reopened.workflow.nodes, workflow.nodes)
+        let backups = try FileManager.default.contentsOfDirectory(atPath: workdir.path)
+            .filter { $0.hasPrefix(".MixedV4.dataprep.pre-migration-v4-") }
+        XCTAssertEqual(backups.count, 1)
     }
 }

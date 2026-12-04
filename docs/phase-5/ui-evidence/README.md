@@ -33,6 +33,11 @@ P5 FROZEN prototype basis (C4). Recovery is redirected to the temporary fixture
 directory so the captures never show a headless `Application Support` autosave
 error.
 
+> **Catatan regenerasi 2026-12-04 (gate P5):** `a11y/` sekarang berasal dari
+> audit terbaru seluruh P5 (Learning + Aggregate/Unpivot + Join + Guided
+> Challenges): **903 AX nodes / 100 identified / PASS**. Angka 215/52 di bawah
+> adalah bukti historis card P5-005, bukan angka terkini.
+
 ## 2. Snapshot list (25 PNG)
 
 | # | File | State | Size / theme |

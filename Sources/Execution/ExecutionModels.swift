@@ -238,6 +238,7 @@ public struct NodeExecutionResult: Sendable {
             diagnostics: diagnostics,
             summary: summary,
             joinDiagnostics: joinDiagnostics,
+            joinKind: joinKind,
             durationMilliseconds: durationMilliseconds,
             isCached: isCached
         )

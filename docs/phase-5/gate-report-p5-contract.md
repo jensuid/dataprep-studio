@@ -1,0 +1,51 @@
+Verdict: PASS-WITH-CAVEATS
+
+Blocking: **tidak ada (0)**. Tidak ditemukan source overwrite, data loss, atau kegagalan jalur utama: `bash scripts/verify.sh` hijau, source tidak berubah, dan output aggregate/unpivot/join C1/C2/C3 cocok dengan fixture. Tiga temuan major di bawah adalah defect/klaim kontrak yang belum tertutup, bukan kegagalan data-loss.
+
+Major:
+1. **M1 — result right/full yang di-cache kehilangan `joinKind`, sehingga diagnostics/copy right/full berubah menjadi inner.**  
+   `withCacheMarker` menyalin `NodeExecutionResult` tanpa `joinKind` (`Sources/Execution/ExecutionModels.swift:230-243`; initializer default `joinKind: JoinKind? = nil` di `:211`). Jalur cache-hit memakai fungsi itu (`Sources/Execution/ExecutionEngine.swift:184`). Akibatnya, setelah Run pertama right/full, Run kedua tanpa perubahan (cache hit) menghasilkan `result.joinKind == nil`. Inspector memakai `kind: result.joinKind ?? .inner` (`Sources/WorkspaceUI/WorkspaceInspectorView.swift:502`), jadi grid 8 baris right/full berubah menjadi grid inner/left 7 baris. `appliedJoinDiagnostics` juga mensyaratkan `result.joinKind == model.draft.joinKind` (`Sources/WorkspaceUI/OperationEditorView.swift:362-365`), sehingga copy exact right/full jatuh ke copy generik. Ini bertentangan dengan klaim `docs/phase-5/p5-007-join-kinds.md:22` bahwa `joinKind` mencatat kind yang menghasilkan result. Tidak ada tes cache right/full: `Tests/WorkspaceUITests/JoinSliceTests.swift:84-99` selalu mengganti kind (cache miss), sedangkan `Tests/ExecutionTests/ExecutionGraphTests.swift:103-126` adalah cache chain non-join.
+
+2. **M2 — C1: angka duplikat di hint salah, dan langkah dedupe tidak pernah diuji karena sudah no-op.**  
+   `spikes/fixtures/dirty.csv` berisi 20.000 baris data: **19.024 baris valid 5-field + 976 baris malformed**. Setelah import dengan `.skip` (`Sources/Challenges/ChallengeCatalog.swift:33`), tabel awal sudah **19.024 id unik, 0 duplikat**. Bahkan pada file mentah, jumlah **id** yang berulang adalah **927** (881 id muncul 2×, 43 id 3×, 3 id 4×) dan **976 adalah jumlah baris ekstra/duplikat**, bukan jumlah id. Hint `ChallengeCatalog.swift:72` berbunyi “976 ids appear more than once”; itu salah untuk file mentah dan salah lagi untuk tabel awal. Laporan card sendiri mencatat dedupe no-op (`docs/phase-5/p5-006-guided-challenges.md:106-112`). Validator hanya memeriksa row count/unique/keySet (tidak membuktikan dedupe), dan `Tests/ChallengesTests/ChallengeValidatorTests.swift:87-94` hanya menukar urutan cleanup/dedupe — kedua urutan lulus, tetapi tidak ada tes yang menghapus dedupe. Dampak: objective “remove duplicate ids” tidak dieksekusi; hint menyesatkan. Output dan angka C1 lain tetap benar (19.024; 6.394 NULL date; 1.938 NULL amount; sum 849.040,38; apple 14.336 / banana 4.688).
+
+3. **M3 — copy formula full join bisa menampilkan persamaan angka yang salah pada many-to-many; copy edge “all keys NULL” untuk full tidak ada.**  
+   `Sources/WorkspaceUI/OperationEditorView.swift:390-408` menampilkan `"<matchedLeft> matched + <left-only> + <right-only> = <output> rows"`, dengan `matchedLeft = leftRows − unmatchedLeftRows` (`:404`). Itu bukan jumlah matched pairs. Contoh nyata dari `Tests/ExecutionTests/JoinRightFullTests.swift:192-216`: left 2 baris key 1, right 2 baris key 1 → `matchedLeft=2`, `leftOnly=0`, `rightOnly=0`, `output=4`; copy akan berbunyi “2 matched + 0 left-only + 0 right-only = 4 rows”, padahal matched pairs = 4. FROZEN `docs/design/p5/addendum/join-selector.md:154-163` secara eksplisit melarang formula sebagai persamaan angka bila `matched pairs` tidak tersedia. Selain itu FROZEN `join-selector.md:121` mewajibkan copy “All keys are NULL…” untuk right/full; kode hanya menambahkannya untuk right (`OperationEditorView.swift:383-386`), tidak untuk full. Dampak: diagnostics/copy menyesatkan pada state duplicate/all-NULL yang didukung; tidak mengubah data.
+
+Minor:
+1. **C3 12×14 vs 3 identifier.** `spikes/fixtures/monthly_expenses.csv:1` memiliki 14 kolom (`expense_id, team` + 12 bulan), sehingga hanya 2 identifier. FROZEN P5-A4 dan keputusan owner Q-C1 menyebut 12×14, tetapi artifact addendum `docs/design/p5/addendum/challenge-content.md:236,269` masih menyebut `region` (3 identifier) dan 144×5. Implementasi memilih 12×14 dan hint `ChallengeCatalog.swift:214` hanya meminta `expense_id` + `team`; hal ini dicatat di `docs/phase-5/p5-006-guided-challenges.md:115-120`. Output dan total C3 benar (12×14 → 144 → 12×3; total 76.458,22), jadi ini konflik dokumen/copy, bukan kegagalan engine/validator. Owner perlu meratifikasi copy 2-identifier atau memperbarui artifact FROZEN.
+
+2. **`SchemaV4Tests` tidak lagi menguji package v4.** `Tests/PersistenceTests/SchemaV4Tests.swift:33` bernama `testCurrentSchemaIsV5`; `:40` bernama `testV4PackageRoundTripsUnpivotOperation`, tetapi package dibuat dengan `ProjectManifest(name:)` yang default ke schema 5 (`Sources/Persistence/ProjectModels.swift:51`), lalu `:75` mengharapkan v5. Tidak ada package v4-authored untuk unpivot di file itu. Membuka package v4 yang berisi unpivot/aggregate/inner-left sebenarnya dicakup `Tests/PersistenceTests/SchemaV5Tests.swift:101-200`, tetapi nama/klaim “v4 round-trip” di file v4 tidak terbukti.
+
+3. **Klaim backup “byte-identik” diuji sebagian.** `Tests/PersistenceTests/SchemaV5Tests.swift:155-196` membandingkan `workflow.json` backup dan schemaVersion manifest, bukan seluruh isi package (manifest/sources/byte tree). Implementasi `ProjectStore.swift:308-327` memakai `copyItem` seluruh package, jadi risiko rendah, tetapi assertion belum membuktikan byte-identik secara literal.
+
+4. **`allNullCounts` C2 tidak membuktikan baris yang sama.** `Sources/Challenges/ChallengeValidator.swift:115-130` menghitung null per kolom secara terpisah; tujuh kolom masing-masing 247 NULL bisa berasal dari baris berbeda dan tetap lulus. Desain check memang menyebut “nullCount per right column” (`challenge-content.md` §3 validator row 4), jadi ini kelemahan kekuatan validator, bukan deviasi implementasi; klaim “247 orders with NULL customer fields” sedikit lebih kuat daripada bukti.
+
+5. **Komentar `ChallengeCatalog.swift:26` salah.** Kalimat “every row is well formed” bertentangan langsung dengan `:29` yang mengakui 976 baris malformed; seharusnya komentar menyebut 976 malformed/skip.
+
+6. **Tes order-independence C1 lemah.** `Tests/ChallengesTests/ChallengeValidatorTests.swift:87-94` membandingkan dua urutan cleanup/dedupe, tetapi kedua urutan selalu menyertakan dedupe dan dedupe no-op; tidak ada negative control “tanpa dedupe”. Ini terkait M2.
+
+Caveats (diterima/tidak):
+- **C1 (976 baris malformed → skip; dedupe no-op): TIDAK diterima apa adanya.** Bukan blocking karena output/validator tetap benar, tetapi hint salah (976 id vs 927 id / 0 duplikat setelah import) dan objective dedupe tidak diuji. Perlu keputusan owner: perbaiki fixture/copy atau re-scope eksplisit (mis. ubah hint menjadi “976 duplicate rows were skipped by import; dedupe is already satisfied”).
+- **C3 (12×14 vs 3 identifier): diterima sebagai minor** hanya jika Q-C1/12×14 dianggap otoritatif; artifact FROZEN `challenge-content.md` dan hint harus diperbarui/diratifikasi owner. Jika owner menganggap copy 3-identifier yang FROZEN, maka ini menjadi major/blocking copy.
+- **M1/M3: tidak diterima**; perlu fix kode (cache `joinKind`; copy full formula/all-NULL) dan tes regresi. Tidak perlu perubahan desain.
+- **Minor schema/test-depth:** diterima sebagai deferred, tetapi nama tes/klaim harus dikoreksi agar tidak menyesatkan gate berikutnya.
+- **Q1 netral dan bukti visual** tidak dinilai dalam gate kontrak ini; tidak ada perubahan `docs/design`/tokens dari sesi ini.
+
+Reproduksi verify:
+- Dari cwd `/Volumes/JensuData/Jensu-Projects/swift-data-prep`, HEAD `5ba62bcd9212de93210b32774d9f170003ef4b8b`, tanggal 2026-12-04 (WIB).
+- Dijalankan sekali: `bash scripts/verify.sh` (tanpa build/test lain bersamaan).
+- `swift build` selesai; `swift test` berakhir:
+  `Test Suite 'DataPrepStudioPackageTests.xctest' passed ... Executed 493 tests, with 0 failures (0 unexpected) in 515.281 (515.525) seconds`
+  dan `EXIT_CODE=0`. Jumlah final: **493 tes, 0 failure, exit 0**.
+- `git status --porcelain` kosong sebelum/sesudah (hanya build artifacts SwiftPM di `.build`, ignored); tidak ada file repo yang diubah oleh review. Satu-satunya output reviewer: `/tmp/p5-gate-contract.md`.
+- Angka fixture diverifikasi ulang di luar Swift: C1 19.024 valid / 976 malformed / 19.024 id unik / 6.394 tanggal NULL / 1.938 amount NULL / sum 849.040,38 / apple 14.336 + banana 4.688; C2 400/180/153/247/27/180/427/19 kolom; C3 12×14, total 76.458,22 (7.197,87…7.752,08).
+
+Klaim yang tidak terbukti:
+- **P5-007:** `docs/phase-5/p5-007-join-kinds.md:22` — “`NodeExecutionResult.joinKind` records the kind…” hanya benar pada run uncached; cache-hit menghapusnya (M1). Klaim “8-row right/full diagnostics” juga gagal pada result cached.
+- **P5-006 C1:** `Sources/Challenges/ChallengeCatalog.swift:72` — “976 ids appear more than once” tidak benar: 927 id berulang dan 0 id duplikat pada tabel awal; dedupe tidak dibuktikan (M2). `docs/phase-5/p5-006-guided-challenges.md:106-112` sudah mengakui no-op, tetapi hint tetap dipakai.
+- **P5-006 C3:** `ChallengeCatalog.swift:214` vs `docs/design/p5/addendum/challenge-content.md:269` — hint implementasi tidak sama dengan copy FROZEN (2 vs 3 identifier). Angka 12×14/76.458,22 sendiri terbukti.
+- **P5-002 schema evidence:** `Tests/PersistenceTests/SchemaV4Tests.swift:40` tidak lagi membuat package v4 (default manifest = v5), jadi “v4 unpivot round-trip” di file itu tidak terbukti; bukti v4 yang nyata ada di `SchemaV5Tests`.
+- **P5-007 backup byte-identik:** `SchemaV5Tests.swift:155-196` hanya memeriksa `workflow.json` + schemaVersion manifest, bukan seluruh package; implementasi `copyItem` mendukung, tetapi assertion test belum menutup klaim literal.
+- **P5-006 order independence:** `ChallengeValidatorTests.swift:87-94` tidak membuktikan dedupe diperlukan karena kedua flow selalu memuat dedupe yang no-op.
+- **P5-006 C2 “247 orders with NULL customer fields”:** validator per-kolom (`ChallengeValidator.swift:115-130`) tidak membuktikan null terjadi pada 247 baris yang sama; angka total 247 per kolom benar, ko-okurensi tidak diuji.

@@ -28,6 +28,7 @@ public extension WorkspaceModel {
         guard !challenge.isOpen else { return }
         challenge.isOpen = true
         challenge.isCollapsed = false
+        challengeOpenFocusRequest &+= 1
         if let active = challenge.activeChallenge {
             AccessibilityAnnouncer.announce("Challenge in progress: \(active.title).")
         } else {
@@ -36,7 +37,9 @@ public extension WorkspaceModel {
     }
 
     func closeChallengePanel() {
+        guard challenge.isOpen else { return }
         challenge.isOpen = false
+        challengeFocusRequest &+= 1
     }
 
     func toggleChallengeCollapsed() {
@@ -186,7 +189,7 @@ public extension WorkspaceModel {
             guard generation == challengeCheckGeneration else { return }
             challenge.loadState = .failed(error.localizedDescription)
             challenge.lastError = error.localizedDescription
-            AccessibilityAnnouncer.announce("Couldn't load the starting dataset.")
+            AccessibilityAnnouncer.announceAssertive("Couldn't load the starting dataset.")
         }
     }
 

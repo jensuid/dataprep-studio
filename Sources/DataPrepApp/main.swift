@@ -77,7 +77,7 @@ struct WorkspaceCommands: Commands {
                 .keyboardShortcut("s", modifiers: [.command, .shift])
         }
         CommandMenu("Learn") {
-            Button("Guided challenges…") { model.openChallengePanel() }
+            Button("Guided challenges…") { model.toggleChallengePanel() }
                 .keyboardShortcut("g", modifiers: [.command, .shift])
         }
         CommandGroup(replacing: .undoRedo) {

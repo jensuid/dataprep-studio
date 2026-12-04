@@ -99,10 +99,16 @@ final class ChallengeSliceTests: XCTestCase {
         XCTAssertEqual(model.challenge.hintsShown, 3, "no fourth hint")
 
         // Panel/close survives hints; Change clears them but not the flow.
+        let focusToken = model.challengeFocusRequest
         model.closeChallengePanel()
         XCTAssertFalse(model.challenge.isOpen)
+        XCTAssertEqual(model.challengeFocusRequest, focusToken + 1,
+                       "closing requests focus back on the outline flag")
         XCTAssertEqual(model.challenge.hintsShown, 3)
+        let openToken = model.challengeOpenFocusRequest
         model.openChallengePanel()
+        XCTAssertEqual(model.challengeOpenFocusRequest, openToken + 1,
+                       "opening requests focus inside the tray")
         XCTAssertEqual(model.challenge.hintsShown, 3)
         model.showChallengePicker()
         XCTAssertNil(model.challenge.activeChallengeID)

@@ -710,6 +710,7 @@ public enum WX {
     public static let challengeCollapse = "ws.challenge.collapse"
     public static let challengeClose = "ws.challenge.close"
     public static let challengeNext = "ws.challenge.next"
+    public static let challengeCheckAgain = "ws.challenge.checkAgain"
     public static let challengeFinish = "ws.challenge.finish"
     public static let challengeRetry = "ws.challenge.retry"
     public static let challengeChooseAnother = "ws.challenge.chooseAnother"

@@ -70,9 +70,10 @@ full all-NULL keys; right/full many-to-many warning; right different key name +
 aggregate/unpivot migrates to v5 with one byte-identical pre-migration-v4
 backup and no second migration; plain v4 without joins opens.
 
-`JoinSliceTests` (3): real model/engine fixture counts for all four kinds and
-`joinKind`; staged kind change does not run or mutate the applied node; node
-subtitles + `JoinKind.allCases`.
+`JoinSliceTests` (4): real model/engine fixture counts for all four kinds and
+`joinKind` (including a **cache-hit run** preserving kind/diagnostics); staged
+kind change does not run or mutate the applied node; full/right copy equations
+(many-to-many and all-NULL fallbacks); node subtitles + `JoinKind.allCases`.
 
 Plus the C2 challenge validator tests use right/full as negative cases
 (`ChallengesTests.testOrdersCustomersFailsWithRightOrFullJoin`),
@@ -87,8 +88,9 @@ proving the shared semantics across cards.
   draft, right join with a real 0-row left input.
 - Native AX (`--a11y-audit`): `ws.join.kind` is an `AXRadioGroup` with
   `Inner / Left / Right / Full` radio children and value `Right join` /
-  `Left join`; see `docs/phase-5/ui-evidence/a11y/`.
-- `bash scripts/verify.sh`: **493/493** tests pass (P5-006 + P5-007 together).
+  `Left join`; see `docs/phase-5/ui-evidence/a11y/` (**903 AX / 100 identified
+  / PASS** after gate remediation).
+- `bash scripts/verify.sh`: **495/495** tests pass (P5-006 + P5-007 together).
 
 ## 6. Caveats / residual
 
@@ -96,9 +98,12 @@ proving the shared semantics across cards.
   `Matched left rows` label and 7-row grid rather than renaming it to
   `Matched rows`; the FROZEN rule "inner/left do not change" wins.
 - **`_right` visual example:** fixture C2 only exercises the dropped right join
-  key (no non-key collision). The `_right` collision is covered by
-  `testRightKeepsDifferentKeyNameAndCollisionSuffix` and the existing inner/left
-  collision test, not claimed by the addendum (R1-08).
+  key (no non-key collision). `_right` is covered by
+  `testRightKeepsDifferentKeyNameAndCollisionSuffix`; gate accepts the lack of
+  a visual frame (R1-08).
+- **Inner/left netral:** `Matched left rows` label and 7-row grid are the
+  baseline implementation, not renamed to the addendum's `Matched rows`; gate
+  accepts A-B7 (inner/left unchanged) over the prose mismatch.
 - **No owner notice for schema v5:** per Q-C10, saving a project with right/full
   uses v5 silently; migration/backup is covered by tests, not a modal.
 - **Cross join / fuzzy join / compare mode** remain non-goals.

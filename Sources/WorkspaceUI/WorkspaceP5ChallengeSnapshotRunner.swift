@@ -100,6 +100,8 @@ private final class WorkspaceP5ChallengeSnapshotJob {
         model.showNextChallengeHint()
         model.showNextChallengeHint()
         await capture(name: "07-hints-1280x820-light.png", scheme: .light)
+        model.showNextChallengeHint()
+        await capture(name: "07b-all-hints-1280x820-light.png", scheme: .light)
 
         // Build and run the real left join.
         let join = try await makeLeftJoin()
@@ -128,7 +130,13 @@ private final class WorkspaceP5ChallengeSnapshotJob {
         await capture(name: "11-passed-c2-1280x820-dark.png", scheme: .dark)
         await capture(name: "12-passed-c2-1100x700-light.png", scheme: .light, size: minSize)
 
-        // 13/14 — not yet: apply Right and run (180 rows fails row count).
+        // 13 — result changed after a pass: applying a new kind bumps the
+        // epoch, so the last pass becomes "Check again" without a new check.
+        model.updateDraft { $0.joinKind = .full }
+        model.applyDraft()
+        await capture(name: "13-result-changed-1280x820-light.png", scheme: .light)
+
+        // 14/15 — not yet: apply Right and run (180 rows fails row count).
         model.updateDraft { $0.joinKind = .right }
         model.applyDraft()
         model.selectNode(join)
@@ -139,34 +147,43 @@ private final class WorkspaceP5ChallengeSnapshotJob {
         print("p5-challenge-snapshot: not-yet \(model.challenge.checkState) "
               + "failed=\(model.challenge.report?.checks.filter { !$0.passed }.count ?? -1)")
         XCTAssertState(.notYet)
-        await capture(name: "13-not-yet-c2-1280x820-light.png", scheme: .light)
-        await capture(name: "14-not-yet-c2-1100x700-dark.png", scheme: .dark, size: minSize)
+        await capture(name: "14-not-yet-c2-1280x820-light.png", scheme: .light)
+        await capture(name: "15-not-yet-c2-1100x700-dark.png", scheme: .dark, size: minSize)
 
         // 15 — cancelled, previous result kept as `Previous result`.
         model.challenge.previousReport = model.challenge.report
         model.challenge.report = nil
         model.challenge.checkState = .cancelled
-        await capture(name: "15-cancelled-c2-1280x820-light.png", scheme: .light)
+        await capture(name: "16-cancelled-c2-1280x820-light.png", scheme: .light)
 
         // 16 — collapsed header keeps state.
         model.toggleChallengeCollapsed()
-        await capture(name: "16-collapsed-1280x820-light.png", scheme: .light)
+        await capture(name: "17-collapsed-1280x820-light.png", scheme: .light)
         model.toggleChallengeCollapsed()
 
         // 17/18 — reset confirmation copy (native alert in the app; this
         // evidence view renders the exact title/message/buttons offscreen).
         await captureView(ChallengeResetConfirmationEvidence(model: model),
                           size: designSize, scheme: .light,
-                          name: "17-reset-confirmation-1280x820-light.png")
+                          name: "18-reset-confirmation-1280x820-light.png")
         await captureView(ChallengeResetConfirmationEvidence(model: model),
                           size: minSize, scheme: .dark,
-                          name: "18-reset-confirmation-1100x700-dark.png")
+                          name: "19-reset-confirmation-1100x700-dark.png")
 
         // 19 — C3 is a real challenge now: 12 × 14 fixture, ready state.
         await model.startChallenge("monthly-expenses")
         print("p5-challenge-snapshot: c3 \(model.sources.first?.rowCount ?? -1) × "
               + "\(model.sources.first?.columnCount ?? -1)")
-        await capture(name: "19-ready-c3-1280x820-light.png", scheme: .light)
+        await capture(name: "20-ready-c3-1280x820-light.png", scheme: .light)
+
+        // 21/22 — start confirmation copy (native alert in the app) and C1
+        // active with the repaired 20,000-row Phase 0 fixture.
+        await captureView(ChallengeStartConfirmationEvidence(model: model),
+                          size: designSize, scheme: .light,
+                          name: "21-start-confirmation-1280x820-light.png")
+        await model.startChallenge("retail-clean")
+        print("p5-challenge-snapshot: c1 \(model.sources.first?.rowCount ?? -1) rows")
+        await capture(name: "22-ready-c1-1280x820-light.png", scheme: .light)
 
         print("p5-challenge-snapshot: wrote \(written.count) images to \(outputDirectory.path)")
         for name in written { print("  • \(name)") }
@@ -257,6 +274,51 @@ private final class WorkspaceP5ChallengeSnapshotJob {
 
     private enum SnapshotError: Error {
         case noNode
+    }
+}
+
+/// Offscreen evidence for the native `Replace the current flow?` alert (same
+/// disclaimer as the reset replica: never product UI).
+private struct ChallengeStartConfirmationEvidence: View {
+    let model: WorkspaceModel
+    @Environment(\.palette) private var palette
+
+    var body: some View {
+        ZStack {
+            WorkspaceRootView(model: model)
+            Color.black.opacity(0.18)
+            VStack(alignment: .leading, spacing: DesignTokens.Space.s3) {
+                Text("Replace the current flow?")
+                    .font(DesignTokens.font(.title))
+                    .foregroundColor(palette.textPrimary)
+                Text("Starting “Clean the retail orders” loads its starting dataset and replaces the current flow. The previous flow stays in undo history.")
+                    .font(DesignTokens.font(.body))
+                    .foregroundColor(palette.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                HStack {
+                    Spacer()
+                    Text("Cancel")
+                        .font(DesignTokens.font(.body))
+                        .foregroundColor(palette.textSecondary)
+                        .padding(.horizontal, 12)
+                        .frame(height: 28)
+                    Text("Start challenge")
+                        .font(DesignTokens.font(.body))
+                        .foregroundColor(palette.accentText)
+                        .padding(.horizontal, 12)
+                        .frame(height: 28)
+                        .background(RoundedRectangle(cornerRadius: DesignTokens.Radius.control)
+                            .fill(palette.accentMuted))
+                }
+            }
+            .padding(20)
+            .frame(width: 440)
+            .background(RoundedRectangle(cornerRadius: DesignTokens.Radius.panel)
+                .fill(palette.surfaceElevated))
+            .overlay(RoundedRectangle(cornerRadius: DesignTokens.Radius.panel)
+                .strokeBorder(palette.border))
+            .shadow(color: .black.opacity(0.25), radius: 18, y: 6)
+        }
     }
 }
 

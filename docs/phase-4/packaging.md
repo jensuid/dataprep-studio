@@ -50,7 +50,7 @@ from inside the signed bundle, so a broken resource/runtime link fails packaging
 | `LC_BUILD_VERSION/minos` | **13.0** |
 | Bundled `--self-check` | **PASS** — import 3 rows → filter 2 → export 2 → source unchanged → project v2 round-trip |
 | GUI launch smoke | **PASS** — bundled `--a11y-audit` opens a real NSWindow, 82 AX nodes / 22 identified, focus `ws.projectMenu`, verdict PASS |
-| Result | **PASS** — packaging validation complete under C-2; re-run 2026-12-04 with the P5 resources: ad-hoc signature still valid, self-check reports **project v5** round-trip, bundled `--a11y-audit` 789 AX/97 identified PASS. |
+| Result | **PASS** — packaging validation complete under C-2; re-run 2026-12-04 with the P5 resources: ad-hoc signature still valid, self-check reports **project v5** round-trip, bundled `--a11y-audit` PASS (897 AX/98 identified on the final P5 run; counts vary with the audit pass set). |
 
 ## 4. Known limitations (honest)
 

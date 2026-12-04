@@ -142,6 +142,8 @@ final class SchemaV5Tests: XCTestCase {
         ), to: package)
 
         let originalWorkflow = try Data(contentsOf: package.appendingPathComponent("workflow.json"))
+        let originalManifest = try Data(contentsOf: package.appendingPathComponent("manifest.json"))
+        let originalSources = try Data(contentsOf: package.appendingPathComponent("sources.json"))
 
         let migrated = try store.open(at: package)
         XCTAssertEqual(migrated.manifest.schemaVersion, 5)
@@ -165,6 +167,14 @@ final class SchemaV5Tests: XCTestCase {
         XCTAssertEqual(
             try Data(contentsOf: backup.appendingPathComponent("workflow.json")),
             originalWorkflow
+        )
+        XCTAssertEqual(
+            try Data(contentsOf: backup.appendingPathComponent("manifest.json")),
+            originalManifest
+        )
+        XCTAssertEqual(
+            try Data(contentsOf: backup.appendingPathComponent("sources.json")),
+            originalSources
         )
 
         // Re-open is a plain v5 open; no second migration.

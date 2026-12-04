@@ -270,7 +270,7 @@ public struct OperationEditorView: View {
                 // FROZEN P5-A5: segmented Inner / Left / Right / Full. Inner and
                 // Left keep their exact label, copy and stats; the two new
                 // options only add copy/diagnostics for right/full.
-                Picker("Join type", selection: $model.draft.joinKind) {
+                Picker("", selection: $model.draft.joinKind) {
                     Text("Inner").tag(JoinKind.inner)
                     Text("Left").tag(JoinKind.left)
                     Text("Right").tag(JoinKind.right)
@@ -334,7 +334,9 @@ public struct OperationEditorView: View {
                 InlineBanner(kind: .warning, title: "Needs 2 inputs",
                              detail: "Connect a second input to the right port, or pick it above.")
             }
-            Text("NULL keys never match. Right key columns are omitted when the left has the same name; other collisions get _right.")
+            Text(model.draft.joinKind == .right || model.draft.joinKind == .full
+                 ? "NULL keys never match. A NULL key row is kept as unmatched on its side."
+                 : "NULL keys never match. Right key columns are omitted when the left has the same name; other collisions get _right.")
                 .font(DesignTokens.font(.caption))
                 .foregroundColor(palette.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -367,46 +369,9 @@ public struct OperationEditorView: View {
         return result.joinDiagnostics
     }
 
-    private var joinKindCopy: (semantics: String, nullability: String)? {
-        switch model.draft.joinKind {
-        case .inner, .left:
-            return nil
-        case .right:
-            guard let diagnostics = appliedJoinDiagnostics else {
-                return ("Right join keeps every row from the right input. "
-                        + "Right-only rows get NULL left columns.",
-                        "Left columns become nullable.")
-            }
-            if diagnostics.leftRows == 0 {
-                return ("The left input has 0 rows. Every right row is kept with NULL left columns.",
-                        "Left columns become nullable.")
-            }
-            var text = "Right join keeps every row from the right input. "
-                + "\(diagnostics.unmatchedRightRows.formatted()) right-only rows get NULL left columns."
-            if diagnostics.matchedLeftRows == 0 && diagnostics.leftRows > 0 {
-                text += " All keys are NULL. NULL keys never match, so every row is unmatched on its side."
-            }
-            return (text, "Left columns become nullable.")
-        case .full:
-            guard let diagnostics = appliedJoinDiagnostics else {
-                return ("Full outer join keeps every row from both inputs. "
-                        + "Missing columns are NULL on either side.",
-                        "Every output column becomes nullable.")
-            }
-            if diagnostics.leftRows == 0 && diagnostics.rightRows == 0 {
-                return ("Both inputs have 0 rows. The output has 0 rows.",
-                        "Every output column becomes nullable.")
-            }
-            if diagnostics.leftRows == 0 || diagnostics.rightRows == 0 {
-                return ("One input has 0 rows. Every row from the other side is kept; missing columns are NULL.",
-                        "Every output column becomes nullable.")
-            }
-            let matchedLeft = diagnostics.leftRows - diagnostics.unmatchedLeftRows
-            let text = "Full outer join keeps every row from both inputs. "
-                + "\(matchedLeft.formatted()) matched + \(diagnostics.unmatchedLeftRows.formatted()) left-only + "
-                + "\(diagnostics.unmatchedRightRows.formatted()) right-only = \(diagnostics.outputRows.formatted()) rows."
-            return (text, "Every output column becomes nullable.")
-        }
+    private var joinKindCopy: JoinKindCopy? {
+        JoinKindCopy.make(kind: model.draft.joinKind,
+                          diagnostics: appliedJoinDiagnostics)
     }
 
     private var secondInputPicker: some View {
@@ -1305,5 +1270,82 @@ public struct WSTextField: View {
             .frame(height: DesignTokens.Control.height)
             .background(RoundedRectangle(cornerRadius: DesignTokens.Radius.control).fill(palette.surface))
             .overlay(RoundedRectangle(cornerRadius: DesignTokens.Radius.control).strokeBorder(palette.border))
+    }
+}
+
+// MARK: - Join kind copy
+
+/// Right/full copy deck. Extracted so the exact equations (and the many-to-many
+/// fallback that must not invent a wrong equation) are unit-tested, not only
+/// visible in a snapshot.
+struct JoinKindCopy: Equatable {
+    let semantics: String
+    let nullability: String
+
+    private static let allNullSentence =
+        " All keys are NULL. NULL keys never match, so every row is unmatched on its side."
+
+    static func make(kind: JoinKind, diagnostics: JoinDiagnostics?) -> JoinKindCopy? {
+        switch kind {
+        case .inner, .left:
+            return nil
+        case .right:
+            guard let diagnostics else {
+                return JoinKindCopy(
+                    semantics: "Right join keeps every row from the right input. "
+                        + "Right-only rows get NULL left columns.",
+                    nullability: "Left columns become nullable."
+                )
+            }
+            if diagnostics.leftRows == 0 {
+                return JoinKindCopy(
+                    semantics: "The left input has 0 rows. Every right row is kept with NULL left columns.",
+                    nullability: "Left columns become nullable."
+                )
+            }
+            var text = "Right join keeps every row from the right input. "
+                + "\(diagnostics.unmatchedRightRows.formatted()) right-only rows get NULL left columns."
+            if diagnostics.matchedLeftRows == 0 {
+                text += allNullSentence
+            }
+            return JoinKindCopy(semantics: text, nullability: "Left columns become nullable.")
+
+        case .full:
+            guard let diagnostics else {
+                return JoinKindCopy(
+                    semantics: "Full outer join keeps every row from both inputs. "
+                        + "Missing columns are NULL on either side.",
+                    nullability: "Every output column becomes nullable."
+                )
+            }
+            if diagnostics.leftRows == 0 && diagnostics.rightRows == 0 {
+                return JoinKindCopy(semantics: "Both inputs have 0 rows. The output has 0 rows.",
+                                    nullability: "Every output column becomes nullable.")
+            }
+            if diagnostics.leftRows == 0 || diagnostics.rightRows == 0 {
+                return JoinKindCopy(
+                    semantics: "One input has 0 rows. Every row from the other side is kept; missing columns are NULL.",
+                    nullability: "Every output column becomes nullable."
+                )
+            }
+            let matchedLeft = diagnostics.leftRows - diagnostics.unmatchedLeftRows
+            var text = "Full outer join keeps every row from both inputs. "
+            let sum = matchedLeft + diagnostics.unmatchedLeftRows + diagnostics.unmatchedRightRows
+            if sum == diagnostics.outputRows {
+                text += "\(matchedLeft.formatted()) matched + "
+                    + "\(diagnostics.unmatchedLeftRows.formatted()) left-only + "
+                    + "\(diagnostics.unmatchedRightRows.formatted()) right-only = "
+                    + "\(diagnostics.outputRows.formatted()) rows."
+            } else {
+                // Many-to-many: matched pairs are not the same as matched left
+                // rows, so the addendum forbids presenting the numeric equation.
+                text += "Duplicate keys can expand the output beyond both inputs."
+            }
+            if diagnostics.matchedLeftRows == 0 {
+                text += allNullSentence
+            }
+            return JoinKindCopy(semantics: text,
+                                nullability: "Every output column becomes nullable.")
+        }
     }
 }

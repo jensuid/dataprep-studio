@@ -40,6 +40,15 @@ final class ChallengeValidatorTests: XCTestCase {
         let expected = try String(contentsOf: fixture, encoding: .utf8)
         XCTAssertEqual(ChallengeFixtures.dirtyCSV(), expected,
                        "generated dirty.csv must be byte-identical to the Phase 0 fixture")
+
+        // The challenge loader repairs the 976 malformed duplicate lines to
+        // their first five fields: 20,000 valid rows, 19,024 ids.
+        let repaired = ChallengeFixtures.dirtyChallengeCSV()
+            .split(separator: "\n", omittingEmptySubsequences: true)
+        XCTAssertEqual(repaired.count, 20_001, "header + 20,000 data rows")
+        XCTAssertEqual(repaired.filter { $0.split(separator: ",", omittingEmptySubsequences: false).count != 5 }.count, 0)
+        let ids = Set(repaired.dropFirst().map { $0.split(separator: ",")[0] })
+        XCTAssertEqual(ids.count, 19_024)
     }
 
     func testMonthlyExpenseFixtureIs12x14WithExactTotals() throws {
@@ -118,6 +127,37 @@ final class ChallengeValidatorTests: XCTestCase {
         let dates = try XCTUnwrap(report.checks.first { $0.id == "dates" })
         XCTAssertFalse(dates.passed)
         XCTAssertTrue(dates.actual.contains("string"), "actual: \(dates.actual)")
+    }
+
+    /// Negative control for the repaired fixture: without dedupe the table is
+    /// 20,000 rows, so row count and unique-id checks must fail.
+    func testRetailChallengeFailsWithoutDedupe() async throws {
+        let challenge = try XCTUnwrap(ChallengeCatalog.challenge(id: "retail-clean"))
+        let handle = try await importFirstDataset(of: challenge)
+        let cleanup = try await execution.executeOperation(
+            .stringCleanup(column: "category", modes: [.trim, .lowercase]),
+            on: handle, nodeID: UUID()
+        )
+        let num = try await execution.executeOperation(
+            .typeConversion(column: "num", targetType: .decimal,
+                            invalidPolicy: .convertToNull, dateFormat: nil),
+            on: cleanup.handle, nodeID: UUID()
+        )
+        let date = try await execution.executeOperation(
+            .typeConversion(column: "date", targetType: .date,
+                            invalidPolicy: .convertToNull, dateFormat: "d/M/yyyy"),
+            on: num.handle, nodeID: UUID()
+        )
+        let report = ChallengeValidator.validate(
+            snapshot: try await execution.snapshot(for: date),
+            challenge: challenge
+        )
+        XCTAssertFalse(report.allPassed)
+        let row = try XCTUnwrap(report.checks.first { $0.id == "row-count" })
+        XCTAssertFalse(row.passed)
+        XCTAssertEqual(row.actual, "20,000")
+        let unique = try XCTUnwrap(report.checks.first { $0.id == "unique-ids" })
+        XCTAssertFalse(unique.passed)
     }
 
     func testRetailChallengeFailsWhenCategoryIsNotNormalised() async throws {

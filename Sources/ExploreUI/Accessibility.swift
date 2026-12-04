@@ -106,6 +106,16 @@ public enum AccessibilityAnnouncer {
     /// Polite live announcement. Never steals focus; No-op outside a running app
     /// (for example when rendering snapshots offscreen).
     public static func announce(_ message: String) {
+        post(message, priority: .medium)
+    }
+
+    /// Assertive announcement for failures that must interrupt (P5 load error).
+    public static func announceAssertive(_ message: String) {
+        post(message, priority: .high)
+    }
+
+    private static func post(_ message: String,
+                             priority: NSAccessibilityPriorityLevel) {
         let application = NSApplication.shared
         guard application.isRunning, let window = application.mainWindow else { return }
         NSAccessibility.post(
@@ -113,7 +123,7 @@ public enum AccessibilityAnnouncer {
             notification: .announcementRequested,
             userInfo: [
                 NSAccessibility.NotificationUserInfoKey.announcement: message,
-                .priority: NSAccessibilityPriorityLevel.medium.rawValue,
+                .priority: priority.rawValue,
             ]
         )
     }

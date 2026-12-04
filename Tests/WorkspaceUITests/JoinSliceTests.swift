@@ -92,6 +92,16 @@ final class JoinSliceTests: XCTestCase {
         XCTAssertEqual(right.joinKind, .right)
         XCTAssertEqual(right.columnCount, 19)
         XCTAssertEqual(right.joinDiagnostics?.unmatchedRightRows, 27)
+        // Cache hit must preserve the join kind and its 8-row diagnostics.
+        model.selectNode(join)
+        model.run()
+        await waitForRun(model)
+        let cachedRight = try XCTUnwrap(model.results[join])
+        XCTAssertTrue(cachedRight.isCached)
+        XCTAssertEqual(cachedRight.joinKind, .right)
+        XCTAssertEqual(cachedRight.rowCount, 180)
+        XCTAssertEqual(cachedRight.joinDiagnostics?.unmatchedRightRows, 27)
+
         let full = try await run(model, join: join, kind: .full)
         XCTAssertEqual(full.rowCount, 427)
         XCTAssertEqual(full.joinKind, .full)
@@ -116,6 +126,52 @@ final class JoinSliceTests: XCTestCase {
         } else {
             XCTFail("join operation missing")
         }
+    }
+
+    func testJoinCopyDoesNotInventFullEquationOnManyToManyOrAllNull() {
+        func diagnostics(left: Int, right: Int, matchedLeft: Int,
+                         unmatchedLeft: Int, unmatchedRight: Int,
+                         duplicateLeft: Int, duplicateRight: Int,
+                         output: Int) -> JoinDiagnostics {
+            JoinDiagnostics(leftRows: left, rightRows: right,
+                            matchedLeftRows: matchedLeft,
+                            unmatchedLeftRows: unmatchedLeft,
+                            unmatchedRightRows: unmatchedRight,
+                            duplicateLeftKeys: duplicateLeft,
+                            duplicateRightKeys: duplicateRight,
+                            outputRows: output,
+                            isManyToMany: duplicateLeft > 0 && duplicateRight > 0)
+        }
+
+        // C2 normal full outer: exact equation.
+        let c2 = diagnostics(left: 400, right: 180, matchedLeft: 153,
+                             unmatchedLeft: 247, unmatchedRight: 27,
+                             duplicateLeft: 0, duplicateRight: 0, output: 427)
+        let full = JoinKindCopy.make(kind: .full, diagnostics: c2)
+        XCTAssertEqual(full?.semantics,
+                       "Full outer join keeps every row from both inputs. 153 matched + 247 left-only + 27 right-only = 427 rows.")
+        XCTAssertEqual(full?.nullability, "Every output column becomes nullable.")
+
+        // 2×2 duplicate keys: matched pairs = 4, not matched left rows = 2.
+        let many = diagnostics(left: 2, right: 2, matchedLeft: 2,
+                               unmatchedLeft: 0, unmatchedRight: 0,
+                               duplicateLeft: 1, duplicateRight: 1, output: 4)
+        let manyCopy = JoinKindCopy.make(kind: .full, diagnostics: many)
+        XCTAssertFalse(manyCopy?.semantics.contains("= 4 rows") ?? true)
+        XCTAssertTrue(manyCopy?.semantics.contains("Duplicate keys can expand") ?? false)
+
+        // All keys NULL: every row unmatched on its side.
+        let nulls = diagnostics(left: 2, right: 3, matchedLeft: 0,
+                                unmatchedLeft: 2, unmatchedRight: 3,
+                                duplicateLeft: 0, duplicateRight: 0, output: 5)
+        let nullCopy = JoinKindCopy.make(kind: .full, diagnostics: nulls)
+        XCTAssertTrue(nullCopy?.semantics.contains("All keys are NULL") ?? false)
+
+        // Right join keeps the side-specific NULL sentence.
+        let right = JoinKindCopy.make(kind: .right, diagnostics: c2)
+        XCTAssertEqual(right?.semantics,
+                       "Right join keeps every row from the right input. 27 right-only rows get NULL left columns.")
+        XCTAssertNil(JoinKindCopy.make(kind: .inner, diagnostics: c2))
     }
 
     func testNodeSubtitleShowsAllFourKinds() {

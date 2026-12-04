@@ -16,9 +16,9 @@
 
 | DoD | Result |
 |---|---|
-| 3 curated challenges | C1 `clean the retail orders` (Phase 0 `dirty.csv`), C2 `match orders to customers` (Phase 0 `orders_400` + `customers`), C3 `monthly expenses` (owner Q-C1 data-only 12 × 14 fixture, no longer pending). Objective/expected outcome/hints/copy follow the addendum; C3 hint 1 keeps `expense_id` + `team` (see caveat §6). |
+| 3 curated challenges | C1 `clean the retail orders` (Phase 0 `dirty.csv`, repaired to 20,000 valid duplicate rows by the challenge loader — owner GATE-P5-C1), C2 `match orders to customers` (Phase 0 `orders_400` + `customers`), C3 `monthly expenses` (owner Q-C1 data-only 12 × 14 fixture, no longer pending). Objective/expected outcome/hints/copy follow the addendum; C3 hint 1 keeps `expense_id` + `team` (see caveat §6). |
 | Validator = output only | New `Challenges` target: declarative checks over `Execution.ResultSnapshot` (row/column count, names, types, unique, NULLs, sums in exact cents, value/key sets, group counts/sums/order). It cannot read graph, node names, operation kind or click history. Two different valid orderings of the same table both pass (`testRetailChallengeOrderIndependence`). |
-| Panel/entry | `flag.checkered` 24×24 in the Flow Outline header (+ status dot) and `Learn ▸ Guided challenges…` (`⌘⇧G`). Bottom tray: 32 pt header, expanded body ≤ 40 % of the 1100×700 minimum, scrolls internally; canvas/inspector stay visible. |
+| Panel/entry | `flag.checkered` 24×24 in the Flow Outline header (+ status dot) and `Learn ▸ Guided challenges…` (`⌘⇧G`). Bottom tray: 32 pt header, expanded tray (header + body) ≤ 40 % of the 1100×700 minimum, scrolls internally; canvas/inspector stay visible. |
 | Lifecycle | Empty → loading → ready (Not checked) → checking → passed / not yet / cancelled / result changed; collapsed keeps state; close keeps the challenge and the flag badge; Change returns to the picker without touching the flow; Finish closes on C3. |
 | Start/Reset | Replace the flow as **one undo step**; native confirmation alerts (`Replace the current flow?`, `Reset this challenge?`) with the FROZEN copy and Cancel default. No auto-start, auto-apply or auto-run. |
 | Hints | 3 progressive, session-only, no timer, no per-hint dismiss; header `Hints (n of 3)` and body `Show hint n of 3`; reset clears them. |
@@ -78,11 +78,12 @@ asserted from the checked-in CSV in `ChallengeValidatorTests`.
 
 ## 5. Tests & verification
 
-`ChallengeValidatorTests` (10): dirty bytes match Phase 0; monthly fixture is
-12×14 with exact totals; C1 pass; C1 order independence; C1 fails when dates
-are not converted; C1 fails when category is not normalised; C2 pass with left
-join; C2 fails with right (180) and full (427); C3 pass with unpivot+aggregate;
-C3 fails without aggregate (144 rows).
+`ChallengeValidatorTests` (11): dirty bytes match Phase 0 **and** the repaired
+challenge file is 20,000 valid rows / 19,024 ids; monthly fixture is 12×14 with
+exact totals; C1 pass; C1 order independence; C1 fails without dedupe
+(20,000 rows); C1 fails when dates are not converted; C1 fails when category is
+not normalised; C2 pass with left join; C2 fails with right (180) and full
+(427); C3 pass with unpivot+aggregate; C3 fails without aggregate (144 rows).
 
 `ChallengeSliceTests` (8): C2 start loads two inputs and is one undo step; hints
 progressive/capped/cleared by Change without touching the flow; left join passes
@@ -93,42 +94,46 @@ C3 starts with the 12×14 fixture.
 
 Evidence:
 
-- **20 PNG** `docs/phase-5/ui-evidence/challenges/` — empty (light/dark/1100),
-  C2 ready (light/dark/1100), hints, checking, passed (light/dark/1100),
-  not-yet (light/dark), cancelled, collapsed, reset confirmation (light/dark),
-  C3 ready.
-- Native AX: `--a11y-audit` challenge pass 142 nodes; panel/title/status/check
-  row labels present; overall **789 AX nodes / 97 identified / PASS**.
-- `bash scripts/verify.sh`: **493/493** (34 new tests across both cards).
+- **24 PNG** `docs/phase-5/ui-evidence/challenges/` — empty (light/dark/1100),
+  C2 ready (light/dark/1100), 2 hints / all hints, checking, loading, load error,
+  passed (light/dark/1100), result changed, not-yet (light/dark), cancelled,
+  collapsed, reset confirmation (light/dark), C3 ready, start confirmation,
+  C1 active (20,000-row repaired fixture).
+- Native AX: `--a11y-audit` challenge ready + passed passes; panel/title/status/
+  check/next/check-again/check-row labels present; overall **903 AX nodes /
+  100 identified / PASS**.
+- `bash scripts/verify.sh`: **495/495** (36 new tests across both cards).
 
 ## 6. Caveats (honest deviations)
 
-1. **C1 duplicate mechanism.** The Phase 0 `dirty.csv` encodes its 976 duplicate
-   rows as *malformed* lines (6 fields instead of 5). Importing with
-   `malformedRowPolicy = .skip` is the only way to obtain the published
-   19,024-row table, and that skip already removes the duplicates. The
-   `Deduplicate on id` step remains part of the objective/validator but is a
-   no-op on this fixture. Hint 2 ("976 ids appear more than once") describes the
-   raw file, not the imported starting table. Changing the Phase 0 bytes or the
-   FROZEN copy needs owner review; documented here rather than silently
-   re-scoping.
-2. **C3 12×14 vs 3 identifiers.** The FROZEN decisions/Q-C1 say 12×14, while
+1. **C1 duplicate mechanism (owner-remediated).** Phase 0 `dirty.csv` encodes
+   its 976 duplicate rows as *malformed* 6-field lines. Gate P5 found that
+   importing with `.skip` already removed them, making dedupe a no-op and hint 2
+   inaccurate. Owner decision **GATE-P5-C1**: the challenge loader repairs those
+   lines to their first five fields (exactly the repeated row; values unchanged),
+   so the starting table is **20,000 valid rows**, import uses `.fail`, and
+   keep-first dedupe really removes 976 rows. Hint 2 is now “976 rows repeat an
+   earlier id…”. Raw Phase 0 bytes stay bundled/unchanged and are still covered
+   by the byte-parity test.
+2. **C3 12×14 vs 3 identifiers (owner-ratified).** FROZEN/Q-C1 say 12×14, while
    the addendum prose lists `expense_id, team, region` + 12 months (= 15
-   columns) and a 144×5 long table. This card follows the FROZEN count:
-   `expense_id, team` + 12 months = **14 columns**, long table **144×4**,
-   aggregate **12×3**. Hint 1 therefore says "Keep expense_id and team as
-   identifiers" (drops `region`). Totals and final shape are unchanged.
+   columns) and a 144×5 long table. Owner decision **GATE-P5-C3** ratifies
+   **12×14 with `expense_id` + `team`**: long table **144×4**, aggregate
+   **12×3**, hint 1 keeps 2 identifiers. Totals and final shape are unchanged;
+   `FROZEN.md` is not edited.
 3. **Native alerts in evidence.** Start/Reset use native `.alert`s; the headless
-   reset-confirmation frames are an evidence-only replica of the exact FROZEN
-   title/message/buttons (never product UI).
+   reset/start-confirmation frames are an evidence-only replica of the exact
+   FROZEN title/message/buttons (never product UI). Native alert Tab-trapping
+   cannot be captured headlessly; this remains an accepted gate caveat.
 4. **Checking/Cancelled evidence frames** render the real session state for the
    capture; the transitions are covered by `ChallengeSliceTests` (state
    assertions) and the real checker run.
-5. **Panel height** is capped at 40 % of the 1100×700 minimum (280 pt) in both
-   window sizes; long check lists scroll inside the Expected column.
+5. **Panel height** caps the whole expanded tray (32 pt header + 247 pt body +
+   1 pt divider = 280 pt) at 40 % of the 1100×700 minimum; long check lists
+   scroll inside the columns. 1100 uses 2 columns + full-width hints (P5-A1).
 6. **Packaging:** the bundled C1 bytes live in
    `Contents/Resources/DataPrepStudio_Challenges.bundle`; `build-app.sh` copies
    SwiftPM resource bundles there before signing, and `ChallengeFixtures` uses
    an explicit lookup (not `Bundle.module`) so the `.app` code signature stays
-   sealed. `build-app.sh` re-run 2026-12-04: **PASS** (self-check project v5,
-   bundled a11y 789/97).
+   sealed. `build-app.sh` re-run after gate remediation: **PASS** (self-check
+   project v5; bundled `--a11y-audit` PASS).

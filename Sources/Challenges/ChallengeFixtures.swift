@@ -31,7 +31,7 @@ public enum ChallengeFixtures {
 
     public static func csv(for fileName: String) -> String {
         switch fileName {
-        case "dirty.csv": return dirtyCSV()
+        case "dirty.csv": return dirtyChallengeCSV()
         case "orders_400.csv": return ordersCSV(rows: 400)
         case "customers.csv": return customersCSV(rows: 180)
         case "monthly_expenses.csv": return monthlyExpensesCSV()
@@ -81,10 +81,30 @@ public enum ChallengeFixtures {
         return ""
     }
 
+    /// The Phase 0 file encodes its 976 duplicate rows as malformed 6-column
+    /// lines (the duplicate row plus one extra text field). The challenge loader
+    /// repairs those lines to their first five fields, which are exactly the
+    /// repeated row, so the starting table is 20,000 valid rows and keep-first
+    /// dedupe really removes 976 rows. Raw Phase 0 bytes themselves stay
+    /// untouched (and are still what `dirtyCSV()` returns).
+    public static func dirtyChallengeCSV() -> String {
+        let raw = dirtyCSV()
+        let lines = raw.split(separator: "\n", omittingEmptySubsequences: false)
+        guard let header = lines.first else { return raw }
+        var repaired: [String] = [String(header)]
+        repaired.reserveCapacity(20_001)
+        for line in lines.dropFirst() where !line.isEmpty {
+            let fields = line.split(separator: ",", omittingEmptySubsequences: false)
+            guard fields.count >= 5 else { continue }
+            repaired.append(fields.prefix(5).joined(separator: ","))
+        }
+        return repaired.joined(separator: "\n") + "\n"
+    }
+
     /// Set of ids kept by a first-occurrence dedupe — the C1 "Rows kept" check.
     public static func dirtyFirstOccurrenceIDs() -> Set<String> {
         var seen = Set<String>()
-        for line in dirtyCSV().split(separator: "\n", omittingEmptySubsequences: true).dropFirst() {
+        for line in dirtyChallengeCSV().split(separator: "\n", omittingEmptySubsequences: true).dropFirst() {
             guard let id = line.split(separator: ",", maxSplits: 1,
                                       omittingEmptySubsequences: false).first
             else { continue }

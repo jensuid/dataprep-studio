@@ -17,6 +17,7 @@ public struct WorkspaceSidebarView: View {
     @State private var renameNode: FlowNode?
     @State private var renameText = ""
     @FocusState private var focusedNode: NodeID?
+    @FocusState private var challengeEntryFocused: Bool
 
     public init(model: WorkspaceModel, onAddData: @escaping () -> Void) {
         self.model = model
@@ -40,6 +41,9 @@ public struct WorkspaceSidebarView: View {
         .accessibilityLabel("Data sources and flow outline")
         .onChange(of: model.selection) { selection in
             focusedNode = selection
+        }
+        .onChange(of: model.challengeFocusRequest) { _ in
+            challengeEntryFocused = true
         }
         .alert("Rename step", isPresented: Binding(
             get: { renameNode != nil },
@@ -144,7 +148,12 @@ public struct WorkspaceSidebarView: View {
     // MARK: - Outline
 
     private var challengeEntryValue: String {
-        guard let active = model.challenge.activeChallenge else { return "closed" }
+        if !model.challenge.isOpen && model.challenge.activeChallenge == nil {
+            return "closed"
+        }
+        guard let active = model.challenge.activeChallenge else {
+            return model.challenge.isOpen ? "open" : "closed"
+        }
         switch model.challenge.checkState {
         case .passed: return "challenge in progress: \(active.title), passed"
         case .notYet: return "challenge in progress: \(active.title), not yet"
@@ -190,10 +199,11 @@ public struct WorkspaceSidebarView: View {
                     }
                 }
                 .buttonStyle(.plain)
-                .help(model.challenge.isOpen ? "Close Guided challenges" : "Guided challenges (⌘⇧G)")
+                .help("Practise on a curated dataset (⌘⇧G)")
                 .accessibilityIdentifier(WX.challengeEntry)
                 .accessibilityLabel("Guided challenges")
                 .accessibilityValue(challengeEntryValue)
+                .focused($challengeEntryFocused)
                 Button {
                     model.requestFit()
                 } label: {

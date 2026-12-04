@@ -130,6 +130,17 @@ public enum ChallengeValidator {
                 .joined(separator: " · ")
             return Outcome(text: detail, passed: false)
 
+        case .rowsAllNull(let columns, let expected):
+            let indices = columns.compactMap { snapshot.columnIndex(named: $0) }
+            guard indices.count == columns.count else {
+                return failure("missing columns \(columns.joined(separator: ", "))")
+            }
+            let count = snapshot.rows.filter { row in
+                indices.allSatisfy { row[$0].isNull }
+            }.count
+            return Outcome(text: "\(formatted(count)) rows with all \(columns.count) NULL",
+                           passed: count == expected)
+
         case .valueCounts(let column, let expected):
             guard let index = snapshot.columnIndex(named: column) else {
                 return failure("missing column \(column)")
