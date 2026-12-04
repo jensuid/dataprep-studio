@@ -644,8 +644,20 @@ public final class WorkspaceModel: ObservableObject {
         _ = try? performAutosaveSync()
     }
 
+    /// Cached formatter: `Date.formatted` resolves `NSLocale.autoupdatingCurrent`
+    /// on every call and registers an observer, which is both slow inside a
+    /// SwiftUI body and can feed render loops (HANG-1 stress).
+    private static let timeFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = .current
+        formatter.dateStyle = .none
+        formatter.timeStyle = .short
+        return formatter
+    }()
+
     private static func timeText(_ date: Date) -> String {
-        date.formatted(date: .omitted, time: .shortened)
+        timeFormatter.string(from: date)
     }
 
     // MARK: - Undo / redo
@@ -1671,12 +1683,17 @@ public final class WorkspaceModel: ObservableObject {
 
     public func moveNode(_ nodeID: NodeID, to position: PointCodable) {
         guard var node = graph.node(nodeID) else { return }
+        // A zero-delta update (e.g. a click that the DragGesture recognises
+        // with a modifier held) must not invalidate the view again, or the
+        // canvas can enter a render loop (HANG-1).
+        guard node.position != position else { return }
         if draggingNodeID != nodeID {
-            recordHistory()
-            documentDidChange(autosave: false)
+            guard draggingNodeID == nil else { return }
+            beginNodeDrag(nodeID)
         }
         node.position = position
         graph.updateNode(node)
+        documentDidChange(autosave: false)
         // Display-only: MUST NOT invalidate results (GraphChange.positionChanged).
     }
 

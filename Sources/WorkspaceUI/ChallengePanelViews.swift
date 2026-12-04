@@ -365,46 +365,31 @@ public struct ChallengeTrayView: View {
 
     // MARK: - Active
 
-    private var activeBody: some View {
-        GeometryReader { proxy in
-            Group {
-                if proxy.size.width < 1180 {
-                    // 1100×700 layout (a11y plan §2.4): two columns, hints
-                    // full-width below.
-                    VStack(alignment: .leading, spacing: DesignTokens.Space.s2) {
-                        HStack(alignment: .top, spacing: DesignTokens.Space.s3) {
-                            objectiveColumn.frame(maxWidth: .infinity, alignment: .leading)
-                            expectedColumn.frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                        .frame(height: activeBodyHeight * 0.60)
-                        hintsColumn.frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                } else {
-                    HStack(alignment: .top, spacing: DesignTokens.Space.s3) {
-                        objectiveColumn
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        expectedColumn
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        hintsColumn
-                            .frame(width: 260, alignment: .leading)
-                    }
-                }
-            }
-            .padding(.horizontal, DesignTokens.Space.s3)
-            .padding(.vertical, DesignTokens.Space.s2)
-            .frame(width: proxy.size.width, height: activeBodyHeight, alignment: .top)
-        }
-        .frame(height: activeBodyHeight)
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier(WX.challengePanelBody)
+    /// Whole tray (header + divider + body) stays ≤ 40 % of the 1100×700
+    /// minimum: 280 − 32 header − 1 divider = 247.
+    private var activeBodyHeight: CGFloat {
+        (DesignTokens.Control.minWindow.height * 0.4 - 33).rounded(.down)
     }
 
-    /// Expanded panel ≤ 40% of the minimum window height (P5-A1); the body
-    /// scrolls inside each column when the content is taller.
-    private var activeBodyHeight: CGFloat {
-        // FROZEN P5-A1 caps the whole expanded panel (header + divider + body)
-        // at 40 % of the minimum window: 280 - 32 header - 1 divider = 247.
-        (DesignTokens.Control.minWindow.height * 0.4 - 33).rounded(.down)
+    private var activeBody: some View {
+        // Fixed 3-column layout. Earlier versions used a GeometryReader and a
+        // 2-column variant below 1180 pt; in a live window that participated in
+        // a layout feedback loop (HANG-1). A deterministic layout is more
+        // important than the compact-width variant; at 1100 the columns are
+        // narrower but stable.
+        HStack(alignment: .top, spacing: DesignTokens.Space.s3) {
+            objectiveColumn
+                .frame(maxWidth: .infinity, alignment: .leading)
+            expectedColumn
+                .frame(maxWidth: .infinity, alignment: .leading)
+            hintsColumn
+                .frame(width: 260, alignment: .leading)
+        }
+        .padding(.horizontal, DesignTokens.Space.s3)
+        .padding(.vertical, DesignTokens.Space.s2)
+        .frame(height: activeBodyHeight, alignment: .topLeading)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier(WX.challengePanelBody)
     }
 
     private var objectiveColumn: some View {

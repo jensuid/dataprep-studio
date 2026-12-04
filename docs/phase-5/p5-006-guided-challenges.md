@@ -100,9 +100,9 @@ Evidence:
   collapsed, reset confirmation (light/dark), C3 ready, start confirmation,
   C1 active (20,000-row repaired fixture).
 - Native AX: `--a11y-audit` challenge ready + passed passes; panel/title/status/
-  check/next/check-again/check-row labels present; overall **903 AX nodes /
-  100 identified / PASS**.
-- `bash scripts/verify.sh`: **495/495** (36 new tests across both cards).
+  check/next/check-again/check-row labels present; overall **899 AX nodes /
+  98 identified / PASS**.
+- `bash scripts/verify.sh`: **497/497** (36 card tests + 2 HANG-1 regression tests).
 
 ## 6. Caveats (honest deviations)
 

@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Gate P5 — Visual sign-off (12 frames)</title>
+<style>
+  :root { color-scheme: light dark; --bg:#fff; --fg:#1d1d1f; --muted:#5f5f64; --line:#d9d9de; --card:#f7f7f8; --accent:#0a66c2; --ok:#1a6b2b; --bad:#a1260d; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#262626; --fg:#f2f2f4; --muted:#b8b8bf; --line:#444; --card:#2f2f31; --accent:#5cb0ff; --ok:#7bd88f; --bad:#ff8a7a; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
+  header { position:sticky; top:0; z-index:5; background:var(--bg); border-bottom:1px solid var(--line); padding:14px 24px; }
+  h1 { margin:0 0 4px; font-size:18px; }
+  .meta { color:var(--muted); font-size:12px; }
+  .toolbar { margin-top:10px; display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  button { font:inherit; padding:6px 10px; border:1px solid var(--line); border-radius:6px; background:var(--card); color:var(--fg); cursor:pointer; }
+  button:hover { border-color:var(--accent); }
+  main { padding:20px 24px 120px; max-width:1500px; margin:0 auto; }
+  .intro { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:14px 16px; margin-bottom:20px; }
+  .intro ol { margin:8px 0 0 18px; padding:0; }
+  .frame { border:1px solid var(--line); border-radius:10px; margin:0 0 22px; overflow:hidden; background:var(--card); scroll-margin-top:120px; }
+  .frame-head { display:flex; gap:12px; align-items:baseline; padding:10px 14px; border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  .num { font-weight:700; color:var(--accent); font-variant-numeric:tabular-nums; }
+  .title { font-weight:600; }
+  .path { font:11px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace; color:var(--muted); }
+  .frame img { display:block; width:100%; height:auto; background:#fff; }
+  .checks { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:6px 16px; padding:10px 14px; }
+  .checks label { display:flex; gap:7px; align-items:flex-start; font-size:13px; }
+  .checks input { margin-top:3px; }
+  .notes { width:100%; min-height:44px; margin:0; padding:8px 14px 12px; border:0; border-top:1px dashed var(--line); background:transparent; color:var(--fg); font:inherit; resize:vertical; }
+  .status { margin-left:auto; font-size:12px; color:var(--muted); }
+  .badge { padding:2px 7px; border-radius:999px; border:1px solid var(--line); font-size:11px; }
+  .badge.fail { color:var(--bad); border-color:var(--bad); }
+  .badge.pass { color:var(--ok); border-color:var(--ok); }
+  .to-top { position:fixed; right:20px; bottom:20px; }
+  #summary { position:fixed; inset:auto 0 0 0; max-height:45vh; overflow:auto; background:var(--bg); border-top:1px solid var(--line); padding:12px 24px; display:none; }
+  #summary pre { white-space:pre-wrap; font:12px/1.4 ui-monospace,Menlo,monospace; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Gate P5 — Visual sign-off (12 frame prioritas)</h1>
+  <div class="meta">Baseline <code>5ba62bc</code> + gate remediation <code>8fe0b0f</code>.
+    Kontrak: <code>docs/design/FROZEN.md</code> §P5 Addendum · Evidence: <code>docs/phase-5/ui-evidence/</code>.
+    Buka dengan browser (disarankan) atau Preview; gambar ditampilkan ukuran penuh, klik dua kali untuk zoom.</div>
+  <div class="toolbar">
+    <button onclick="copySummary()">Copy hasil review</button>
+    <button onclick="window.print()">Print / Save as PDF</button>
+    <span class="status" id="progress">0 / 12 frame ditandai</span>
+  </div>
+</header>
+
+<main>
+  <div class="intro">
+    <strong>Cara review:</strong>
+    <ol>
+      <li>Baca copy FROZEN yang relevan (flow-copy / join-selector) sebelum menilai; jangan menilai selera pribadi.</li>
+      <li>Tandai satu status per frame: <em>Pass</em> atau <em>Fail</em>; tulis alasan singkat di Notes bila Fail.</li>
+      <li>Perhatikan: copy persis, tidak ada teks terpotong/tumpang tindih, target ≥24 pt, hierarchy jelas, dark mode terbaca.</li>
+      <li>Klik “Copy hasil review” lalu tempel ke sesi ini; saya akan masukkan ke laporan gate.</li>
+    </ol>
+  </div>
+
+  <!-- 01 -->
+  <section class="frame" id="f01">
+    <div class="frame-head"><span class="num">01</span><span class="title">Empty picker — header bersih</span>
+      <span class="path">challenges/01-empty-1280x820-light.png</span><span class="status"></span></div>
+    <img loading="lazy" src="challenges/01-empty-1280x820-light.png" alt="empty picker">
+    <div class="checks">
+      <label><input type="radio" name="s01" value="pass"> Pass</label>
+      <label><input type="radio" name="s01" value="fail"> Fail</label>
+      <label><input type="checkbox" data-check="01" value="header-only"> Header hanya title + “3 curated challenges” + Close (tanpa status/Hints/Reset/Collapse)</label>
+      <label><input type="checkbox" data-check="01" value="three-rows"> 3 baris challenge + Start, tidak terpotong</label>
+      <label><input type="checkbox" data-check="01" value="copy"> Helper “Challenges are optional…” persis</label>
+    </div>
+    <textarea class="notes" placeholder="Catatan untuk frame 01…"></textarea>
+  </section>
+
+  <!-- 02 -->
+  <section class="frame" id="f02">
+    <div class="frame-head"><span class="num">02</span><span class="title">C2 ready — objective / dataset / expected</span>
+      <span class="path">challenges/04-ready-c2-1280x820-light.png</span></div>
+    <img loading="lazy" src="challenges/04-ready-c2-1280x820-light.png" alt="C2 ready">
+    <div class="checks">
+      <label><input type="radio" name="s02" value="pass"> Pass</label>
+      <label><input type="radio" name="s02" value="fail"> Fail</label>
+      <label><input type="checkbox" data-check="02" value="copy"> Objective + Expected + dataset persis FROZEN</label>
+      <label><input type="checkbox" data-check="02" value="check-disabled"> Check result disabled + alasan spesifik</label>
+      <label><input type="checkbox" data-check="02" value="hints"> Hints (0 of 3), Change/Reset/Collapse/Close utuh</label>
+    </div>
+    <textarea class="notes" placeholder="Catatan untuk frame 02…"></textarea>
+  </section>
+
+  <!-- 03 -->
+  <section class="frame" id="f03">
+    <div class="frame-head"><span class="num">03</span><span class="title">Passed — aksi primary/secondary</span>
+      <span class="path">challenges/10-passed-c2-1280x820-light.png</span></div>
+    <img loading="lazy" src="challenges/10-passed-c2-1280x820-light.png" alt="passed">
+    <div class="checks">
+      <label><input type="radio" name="s03" value="pass"> Pass</label>
+      <label><input type="radio" name="s03" value="fail"> Fail</label>
+      <label><input type="checkbox" data-check="03" value="actions"> Hanya “Next challenge” + “Check again” (tidak ada Check result)</label>
+      <label><input type="checkbox" data-check="03" value="list"> Check list expected→actual terbaca, “Passed”</label>
+      <label><input type="checkbox" data-check="03" value="target"> Target line “Checking: Join customers · 400 × 19”</label>
+    </div>
+    <textarea class="notes" placeholder="Catatan untuk frame 03…"></textarea>
+  </section>
+
+  <!-- 04 -->
+  <section class="frame" id="f04">
+    <div class="frame-head"><span class="num">04</span><span class="title">1100×700 — tray ≤40 %, 2 kolom + hints</span>
+      <span class="path">challenges/12-passed-c2-1100x700-light.png</span></div>
+    <img loading="lazy" src="challenges/12-passed-c2-1100x700-light.png" alt="1100 passed">
+    <div class="checks">
+      <label><input type="radio" name="s04" value="pass"> Pass</label>
+      <label><input type="radio" name="s04" value="fail"> Fail</label>
+      <label><input type="checkbox" data-check="04" value="height"> Tinggi tray ≤ 40 % (280 px) dari 700; footer inspector tetap terlihat</label>
+      <label><input type="checkbox" data-check="04" value="columns"> Objective/Expected 2 kolom, Hints full-width di bawah</label>
+      <label><input type="checkbox" data-check="04" value="no-clip"> Tidak ada clipping/overlap; header actions utuh</label>
+    </div>
+    <textarea class="notes" placeholder="Catatan untuk frame 04…"></textarea>
+  </section>
+
+  <!-- 05 -->
+  <section class="frame" id="f05">
+    <div class="frame-head"><span class="num">05</span><span class="title">Result changed — copy persis, bukan Passed palsu</span>
+      <span class="path">challenges/13-result-changed-1280x820-light.png</span></div>
+    <img loading="lazy" src="challenges/13-result-changed-1280x820-light.png" alt="result changed">
+    <div class="checks">
+      <label><input type="radio" name="s05" value="pass"> Pass</label>
+      <label><input type="radio" name="s05" value="fail"> Fail</label>
+      <label><input type="checkbox" data-check="05" value="copy"> “Result changed during the check. Check again.” persis</label>
+      <label><input type="checkbox" data-check="05" value="state"> Status chip “Check again”, bukan “Passed”</label>
+      <label><input type="checkbox" data-check="05" value="actions"> Check result tersedia; tidak ada Next/Finish</label>
+    </div>
+    <textarea class="notes" placeholder="Catatan untuk frame 05…"></textarea>
+  </section>
+
+  <!-- 06 -->
+  <section class="frame" id="f06">
+    <div class="frame-head"><span class="num">06</span><span class="title">Collapsed — header 32 pt</span>
+      <span class="path">challenges/17-collapsed-1280x820-light.png</span></div>
+    <img loading="lazy" src="challenges/17-collapsed-1280x820-light.png" alt="collapsed">
+    <div class="checks">
+      <label><input type="radio" name="s06" value="pass"> Pass</label>
+      <label><input type="radio" name="s06" value="fail"> Fail</label>
+      <label><input type="checkbox" data-check="06" value="content"> Title + “· Match orders…” + status + Hints + Change + Expand + Close</label>
+      <label><input type="checkbox" data-check="06" value="no-progress"> Tidak ada progress “Challenge 2 of 3” / Reset</label>
+      <label><input type="checkbox" data-check="06" value="height"> Tinggi ±32 pt; canvas bertambah tinggi</label>
+    </div>
+    <textarea class="notes" placeholder="Catatan untuk frame 06…"></textarea>
+  </section>
+
+  <!-- 07 -->
+  <section class="frame" id="f07">
+    <div class="frame-head"><span class="num">07</span><span class="title">Reset confirmation — copy + tombol</span>
+      <span class="path">challenges/18-reset-confirmation-1280x820-light.png</span></div>
+    <img loading="lazy" src="challenges/18-reset-confirmation-1280x820-light.png" alt="reset confirmation">
+    <div class="checks">
+      <label><input type="radio" name="s07" value="pass"> Pass</label>
+      <label><input type="radio" name="s07" value="fail"> Fail</label>
+      <label><input type="checkbox" data-check="07" value="copy"> “Reset this challenge?” + message persis; ⌘Z disebut</label>
+      <label><input type="checkbox" data-check="07" value="buttons"> “Reset challenge” destructive, “Cancel”</label>
+      <label><input type="checkbox" data-check="07" value="native-note"> Catatan: ini replica evidence; native alert diuji manual</label>
+    </div>
+    <textarea class="notes" placeholder="Catatan untuk frame 07…"></textarea>
+  </section>
+
+  <!-- 08 -->
+  <section class="frame" id="f08">
+    <div class="frame-head"><span class="num">08</span><span class="title">Start confirmation — copy + tombol</span>
+      <span class="path">challenges/21-start-confirmation-1280x820-light.png</span></div>
+    <img loading="lazy" src="challenges/21-start-confirmation-1280x820-light.png" alt="start confirmation">
+    <div class="checks">
+      <label><input type="radio" name="s08" value="pass"> Pass</label>
+      <label><input type="radio" name="s08" value="fail"> Fail</label>
+      <label><input type="checkbox" data-check="08" value="copy"> “Replace the current flow?” + message persis (undo history)</label>
+      <label><input type="checkbox" data-check="08" value="buttons"> “Cancel” + “Start challenge”</label>
+      <label><input type="checkbox" data-check="08" value="native-note"> Catatan: replica evidence; Tab-trap native diuji manual</label>
+    </div>
+    <textarea class="notes" placeholder="Catatan untuk frame 08…"></textarea>
+  </section>
+
+  <!-- 09 -->
+  <section class="frame" id="f09">
+    <div class="frame-head"><span class="num">09</span><span class="title">C1 active — repaired 20.000 baris</span>
+      <span class="path">challenges/22-ready-c1-1280x820-light.png</span></div>
+    <img loading="lazy" src="challenges/22-ready-c1-1280x820-light.png" alt="C1 active">
+    <div class="checks">
+      <label><input type="radio" name="s09" value="pass"> Pass</label>
+      <label><input type="radio" name="s09" value="fail"> Fail</label>
+      <label><input type="checkbox" data-check="09" value="rows"> Source card menampilkan 20,000 × 5 (bukan 19,024)</label>
+      <label><input type="checkbox" data-check="09" value="copy"> Objective/hint C1 tidak menyebut data Phase 0 secara menyesatkan</label>
+      <label><input type="checkbox" data-check="09" value="hints"> Hints (0 of 3), Check disabled sampai run</label>
+    </div>
+    <textarea class="notes" placeholder="Catatan untuk frame 09…"></textarea>
+  </section>
+
+  <!-- 10 -->
+  <section class="frame" id="f10">
+    <div class="frame-head"><span class="num">10</span><span class="title">Right join — selector 4 opsi + copy</span>
+      <span class="path">join/04-right-1280x820-light.png</span></div>
+    <img loading="lazy" src="join/04-right-1280x820-light.png" alt="right join">
+    <div class="checks">
+      <label><input type="radio" name="s10" value="pass"> Pass</label>
+      <label><input type="radio" name="s10" value="fail"> Fail</label>
+      <label><input type="checkbox" data-check="10" value="selector"> Inner / Left / Right / Full muat dalam 280 px; Inner tidak terpotong</label>
+      <label><input type="checkbox" data-check="10" value="copy"> “Right join keeps every row…” + “Left columns become nullable.”</label>
+      <label><input type="checkbox" data-check="10" value="inner-left"> Inner/Left copy &amp; 7 stats tidak berubah</label>
+    </div>
+    <textarea class="notes" placeholder="Catatan untuk frame 10…"></textarea>
+  </section>
+
+  <!-- 11 -->
+  <section class="frame" id="f11">
+    <div class="frame-head"><span class="num">11</span><span class="title">Right preview — 8 stats</span>
+      <span class="path">join/05-right-preview-1280x820-light.png</span></div>
+    <img loading="lazy" src="join/05-right-preview-1280x820-light.png" alt="right preview">
+    <div class="checks">
+      <label><input type="radio" name="s11" value="pass"> Pass</label>
+      <label><input type="radio" name="s11" value="fail"> Fail</label>
+      <label><input type="checkbox" data-check="11" value="stats"> Left 400 · Right 180 · Matched left/right 153 · Unmatched 247/27 · Duplicate 0/0</label>
+      <label><input type="checkbox" data-check="11" value="output"> “Output rows (all right)” = 180; formula text</label>
+      <label><input type="checkbox" data-check="11" value="null"> NULL-key sentence “unmatched on its side”</label>
+    </div>
+    <textarea class="notes" placeholder="Catatan untuk frame 11…"></textarea>
+  </section>
+
+  <!-- 12 -->
+  <section class="frame" id="f12">
+    <div class="frame-head"><span class="num">12</span><span class="title">Full preview — “both sides” 427</span>
+      <span class="path">join/08-full-preview-1280x820-light.png</span></div>
+    <img loading="lazy" src="join/08-full-preview-1280x820-light.png" alt="full preview">
+    <div class="checks">
+      <label><input type="radio" name="s12" value="pass"> Pass</label>
+      <label><input type="radio" name="s12" value="fail"> Fail</label>
+      <label><input type="checkbox" data-check="12" value="stats"> 8 stats; Full 427; Matched 153/153; 247/27</label>
+      <label><input type="checkbox" data-check="12" value="output"> “Output rows (both sides)” = 427</label>
+      <label><input type="checkbox" data-check="12" value="copy"> Copy full memakai “Every output column becomes nullable.”</label>
+    </div>
+    <textarea class="notes" placeholder="Catatan untuk frame 12…"></textarea>
+  </section>
+
+  <div class="intro">
+    <strong>Opsional (bila ada waktu):</strong> <code>join/10-right-draft-dirty</code>,
+    <code>join/11-right-empty-left</code>, <code>challenges/20-ready-c3</code>,
+    <code>challenges/07b-all-hints</code>, <code>challenges/09b-load-error</code>.
+    Untuk regresi: <code>challenges/11-passed-dark</code> dan <code>join/09-full-dark</code>.
+  </div>
+</main>
+
+<button class="to-top" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑ Atas</button>
+<div id="summary"><h3>Hasil review</h3><pre id="summaryText"></pre><div class="toolbar"><button onclick="document.getElementById('summary').style.display='none'">Tutup</button></div></div>
+
+<script>
+const frames = 12;
+function updateProgress() {
+  const done = [...document.querySelectorAll('input[type=radio]:checked')].length;
+  document.getElementById('progress').textContent = `${done} / ${frames} frame ditandai`;
+}
+document.addEventListener('change', updateProgress);
+updateProgress();
+
+function summaryText() {
+  const lines = [`Gate P5 visual sign-off — ${new Date().toISOString().slice(0,10)}`];
+  for (let i = 1; i <= frames; i++) {
+    const n = String(i).padStart(2, '0');
+    const status = document.querySelector(`input[name="s${n}"]:checked`)?.value || 'not-checked';
+    const notes = document.querySelector(`#f${n} textarea`)?.value.trim().replace(/\s+/g, ' ') || '';
+    const failedChecks = [...document.querySelectorAll(`input[data-check="${n}"]:not(:checked)`)].map(x => x.value);
+    lines.push(`Frame ${n}: ${status}${notes ? ' — ' + notes : ''}${failedChecks.length ? ' [unchecked: ' + failedChecks.join(', ') + ']' : ''}`);
+  }
+  const finalNotes = prompt('Catatan keseluruhan (opsional):', '') || '';
+  if (finalNotes) lines.push(`Overall: ${finalNotes}`);
+  return lines.join('\n');
+}
+
+async function copySummary() {
+  const text = summaryText();
+  try {
+    await navigator.clipboard.writeText(text);
+    alert('Hasil review disalin ke clipboard.');
+  } catch (e) {
+    const summary = document.getElementById('summary');
+    document.getElementById('summaryText').textContent = text;
+    summary.style.display = 'block';
+  }
+}
+</script>
+</body>
+</html>

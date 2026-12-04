@@ -346,31 +346,40 @@ public extension WorkspaceModel {
 
     private func challengeFixtureDirectory(for challenge: GuidedChallenge) throws -> URL {
         let fileManager = FileManager.default
-        var base: URL?
+        var bases: [URL] = []
         if let support = try? fileManager.url(
             for: .applicationSupportDirectory, in: .userDomainMask,
             appropriateFor: nil, create: true
         ) {
-            let candidate = support.appendingPathComponent("DataPrepStudio", isDirectory: true)
-            if (try? fileManager.createDirectory(at: candidate,
-                                                 withIntermediateDirectories: true)) != nil {
-                base = candidate
+            bases.append(support.appendingPathComponent("DataPrepStudio", isDirectory: true))
+        }
+        // Sandboxed/headless environments may deny Application Support; probe
+        // with a real file so an existing-but-read-only directory is detected
+        // (the previous code only checked directory creation).
+        bases.append(fileManager.temporaryDirectory
+            .appendingPathComponent("DataPrepStudio", isDirectory: true))
+
+        for base in bases {
+            let directory = base
+                .appendingPathComponent("Challenges", isDirectory: true)
+                .appendingPathComponent(challenge.id, isDirectory: true)
+            do {
+                try fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
+                let probe = directory.appendingPathComponent(".write-probe")
+                try Data("probe".utf8).write(to: probe, options: .atomic)
+                try? fileManager.removeItem(at: probe)
+                return directory
+            } catch {
+                continue
             }
         }
-        // Sandboxed/headless environments may deny Application Support; the
-        // fixtures still need a stable in-session home (never silently no-op).
-        let root = base ?? fileManager.temporaryDirectory
-            .appendingPathComponent("DataPrepStudio", isDirectory: true)
-        let directory = root
-            .appendingPathComponent("Challenges", isDirectory: true)
-            .appendingPathComponent(challenge.id, isDirectory: true)
-        try fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
-        return directory
+        throw ChallengeError.fixtureDirectoryUnavailable
     }
 
     private enum ChallengeError: LocalizedError {
         case missingFixture(String)
         case flowNotReplaced
+        case fixtureDirectoryUnavailable
 
         var errorDescription: String? {
             switch self {
@@ -378,6 +387,8 @@ public extension WorkspaceModel {
                 return "Fixture \(name) is missing."
             case .flowNotReplaced:
                 return "The current flow could not be replaced."
+            case .fixtureDirectoryUnavailable:
+                return "No writable folder is available for challenge fixtures."
             }
         }
     }

@@ -6,6 +6,7 @@
 // click-port → click-port, with the keyboard/menu alternative in Flow Outline.
 
 import SwiftUI
+import AppKit
 import Domain
 import ExploreUI
 
@@ -563,6 +564,11 @@ public struct NodeCardView: View {
         .gesture(
             DragGesture(minimumDistance: 3)
                 .onChanged { value in
+                    // HANG-1: a Command-click was being recognised as a drag;
+                    // every tiny delta mutated the graph and re-rendered the
+                    // card under the pointer indefinitely. Command is not a
+                    // node-drag modifier in this app, so ignore it here.
+                    guard !NSEvent.modifierFlags.contains(.command) else { return }
                     let delta = CGSize(
                         width: value.translation.width - lastDrag.width,
                         height: value.translation.height - lastDrag.height
@@ -571,6 +577,7 @@ public struct NodeCardView: View {
                     onMove(delta)
                 }
                 .onEnded { _ in
+                    guard !NSEvent.modifierFlags.contains(.command) else { return }
                     lastDrag = .zero
                     onMoveEnded()
                 }
@@ -587,11 +594,10 @@ public struct NodeCardView: View {
         HStack(spacing: 3) {
             if status == .running {
                 ProgressView().controlSize(.mini).scaleEffect(0.7)
-            } else {
-                Circle()
-                    .fill(statusStyle.color.map { palette.color($0) } ?? palette.textTertiary)
-                    .frame(width: 7, height: 7)
             }
+            // No leading dot for static states: a 7 pt circle next to the node
+            // looked like a fourth port (owner feedback 2026-12-04). The text
+            // and its colour already carry the status.
             Text(statusStyle.shortLabel)
                 .font(.system(size: 11, weight: .medium))
                 .foregroundColor(palette.color(statusStyle.textColor))
@@ -628,8 +634,10 @@ public struct NodeCardView: View {
         Group {
             if node.kind.mayHaveIncomingConnections {
                 if hasSecondInput {
-                    inputPort(index: 0, connected: primaryInputConnected, offsetY: WorkspaceModel.nodeHeight / 2 - 12 - 13)
-                    inputPort(index: 1, connected: secondInputConnected, offsetY: WorkspaceModel.nodeHeight / 2 - 12 + 13)
+                    inputPort(index: 0, connected: primaryInputConnected,
+                              offsetY: WorkspaceModel.nodeHeight / 3 - 12)
+                    inputPort(index: 1, connected: secondInputConnected,
+                              offsetY: 2 * WorkspaceModel.nodeHeight / 3 - 12)
                 } else {
                     inputPort(index: 0, connected: primaryInputConnected, offsetY: WorkspaceModel.nodeHeight / 2 - 12)
                 }
@@ -654,9 +662,18 @@ public struct NodeCardView: View {
         }
         .buttonStyle(.plain)
         .frame(width: DesignTokens.Control.minHitTarget, height: DesignTokens.Control.minHitTarget)
+        .overlay(alignment: .leading) {
+            if hasSecondInput {
+                Text(index == 0 ? "L" : "2")
+                    .font(.system(size: 9, weight: .semibold))
+                    .foregroundColor(palette.textSecondary)
+                    .offset(x: -9)
+                    .accessibilityHidden(true)
+            }
+        }
         .offset(x: -5, y: offsetY)
-        .help(index == 0 ? "Left input" : "Second input")
-        .accessibilityLabel(index == 0 ? "Input" : "Second input")
+        .help(index == 0 ? "Left input (connect the left side here)" : "Second input (connect the right side here)")
+        .accessibilityLabel(index == 0 ? "Left input" : "Second input")
         .accessibilityHint(isConnectTarget ? "Click to connect the pending step here" : "")
     }
 

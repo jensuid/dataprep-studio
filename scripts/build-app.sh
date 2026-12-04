@@ -26,8 +26,8 @@ if ! sandbox-exec -p '(version 1)(allow default)' true >/dev/null 2>&1; then
 fi
 
 echo "build-app: release build"
-swift build -c release "${SWIFT_FLAGS[@]}"
-BIN_DIR="$(swift build -c release "${SWIFT_FLAGS[@]}" --show-bin-path)"
+swift build -c release ${SWIFT_FLAGS[@]+"${SWIFT_FLAGS[@]}"}
+BIN_DIR="$(swift build -c release ${SWIFT_FLAGS[@]+"${SWIFT_FLAGS[@]}"} --show-bin-path)"
 
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"

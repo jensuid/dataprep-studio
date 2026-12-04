@@ -88,9 +88,9 @@ proving the shared semantics across cards.
   draft, right join with a real 0-row left input.
 - Native AX (`--a11y-audit`): `ws.join.kind` is an `AXRadioGroup` with
   `Inner / Left / Right / Full` radio children and value `Right join` /
-  `Left join`; see `docs/phase-5/ui-evidence/a11y/` (**903 AX / 100 identified
+  `Left join`; see `docs/phase-5/ui-evidence/a11y/` (**899 AX / 98 identified
   / PASS** after gate remediation).
-- `bash scripts/verify.sh`: **495/495** tests pass (P5-006 + P5-007 together).
+- `bash scripts/verify.sh`: **497/497** tests pass (P5-006 + P5-007 + HANG-1 regression).
 
 ## 6. Caveats / residual
 

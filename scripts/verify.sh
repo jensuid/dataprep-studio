@@ -21,7 +21,7 @@ if ! sandbox-exec -p '(version 1)(allow default)' true >/dev/null 2>&1; then
 fi
 
 echo "verify: swift build"
-swift build "${SWIFT_FLAGS[@]}"
+swift build ${SWIFT_FLAGS[@]+"${SWIFT_FLAGS[@]}"}
 
 echo "verify: swift test"
-swift test "${SWIFT_FLAGS[@]}"
+swift test ${SWIFT_FLAGS[@]+"${SWIFT_FLAGS[@]}"}

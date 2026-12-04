@@ -356,6 +356,9 @@ private final class WorkspaceAccessibilityAuditJob {
         // Guided challenges pass (TASK-P5-006): start C2, build/run a left join,
         // check it, then read the real tray tree (passed state + check rows).
         await model.startChallenge("orders-customers")
+        if case .failed(let reason) = model.challenge.loadState {
+            print("a11y-audit: challenge load FAILED: \(reason)")
+        }
 
         // Ready state: Check result exists (before any run). This state is
         // deliberately audited before the passed state, where the primary

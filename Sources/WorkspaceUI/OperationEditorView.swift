@@ -15,6 +15,7 @@ public struct OperationEditorView: View {
     @Environment(\.palette) private var palette
     @State private var nullSemanticsOpen = false
     @State private var columnSearch = ""
+    @FocusState private var focusedJoinKind: JoinKind?
 
     public init(model: WorkspaceModel, node: FlowNode) {
         self.model = model
@@ -270,19 +271,18 @@ public struct OperationEditorView: View {
                 // FROZEN P5-A5: segmented Inner / Left / Right / Full. Inner and
                 // Left keep their exact label, copy and stats; the two new
                 // options only add copy/diagnostics for right/full.
-                Picker("", selection: $model.draft.joinKind) {
-                    Text("Inner").tag(JoinKind.inner)
-                    Text("Left").tag(JoinKind.left)
-                    Text("Right").tag(JoinKind.right)
-                    Text("Full").tag(JoinKind.full)
-                }
-                .labelsHidden()
-                .pickerStyle(.segmented)
-                .accessibilityIdentifier(WX.joinKind)
-                .accessibilityLabel("Join type")
-                .accessibilityValue(joinKindAccessibilityValue)
-                .frame(minHeight: DesignTokens.Control.minHitTarget)
+                //
+                // HANG-1 candidate: a custom button group replaces
+                // `Picker(.segmented)` (NSSegmentedControl) in the live
+                // inspector. It keeps the same 24 pt segmented look, exposes a
+                // full accessible name per option ("Inner join" … "Full outer
+                // join"), and supports ←/→ from the focused option.
+                joinKindSelector
             }
+            Text("Ports: top-left L = left input · bottom-left 2 = second input · right = output.")
+                .font(DesignTokens.font(.caption))
+                .foregroundColor(palette.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
             if let copy = joinKindCopy {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(copy.semantics)
@@ -340,6 +340,71 @@ public struct OperationEditorView: View {
                 .font(DesignTokens.font(.caption))
                 .foregroundColor(palette.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private var joinKindSelector: some View {
+        HStack(spacing: 0) {
+            ForEach(JoinKind.allCases, id: \.self) { kind in
+                let selected = model.draft.joinKind == kind
+                Button {
+                    model.updateDraft { $0.joinKind = kind }
+                    focusedJoinKind = kind
+                } label: {
+                    Text(joinKindShortLabel(kind))
+                        .font(DesignTokens.font(.caption))
+                        .foregroundColor(selected ? palette.textPrimary : palette.textSecondary)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: DesignTokens.Control.minHitTarget)
+                        .background(selected ? palette.accentMuted : palette.surface)
+                        .overlay(alignment: .trailing) {
+                            if kind != JoinKind.allCases.last {
+                                Rectangle().fill(palette.border).frame(width: 1)
+                            }
+                        }
+                }
+                .buttonStyle(.plain)
+                .focused($focusedJoinKind, equals: kind)
+                .accessibilityLabel(joinKindAccessibilityLabel(kind))
+                .accessibilityValue(selected ? "selected" : "")
+                .accessibilityAddTraits(selected ? [.isSelected] : [])
+                .onMoveCommand { direction in
+                    guard direction == .left || direction == .right else { return }
+                    let all = JoinKind.allCases
+                    guard let index = all.firstIndex(of: kind) else { return }
+                    let nextIndex = direction == .left
+                        ? max(0, index - 1)
+                        : min(all.count - 1, index + 1)
+                    let next = all[nextIndex]
+                    model.updateDraft { $0.joinKind = next }
+                    focusedJoinKind = next
+                }
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: DesignTokens.Radius.control))
+        .overlay(RoundedRectangle(cornerRadius: DesignTokens.Radius.control)
+            .strokeBorder(palette.border))
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier(WX.joinKind)
+        .accessibilityLabel("Join type")
+        .accessibilityValue(joinKindAccessibilityValue)
+    }
+
+    private func joinKindShortLabel(_ kind: JoinKind) -> String {
+        switch kind {
+        case .inner: return "Inner"
+        case .left: return "Left"
+        case .right: return "Right"
+        case .full: return "Full"
+        }
+    }
+
+    private func joinKindAccessibilityLabel(_ kind: JoinKind) -> String {
+        switch kind {
+        case .inner: return "Inner join"
+        case .left: return "Left join"
+        case .right: return "Right join"
+        case .full: return "Full outer join"
         }
     }
 

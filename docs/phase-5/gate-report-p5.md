@@ -3,6 +3,9 @@
 > **Tanggal:** 2026-12-04 · **Baseline yang direview:** `5ba62bc` (P5-006/007).
 > **Remediasi:** diterapkan setelah review (commit gate-remediation pada hari yang
 > sama); laporan reviewer asli tetap apa adanya di dua lampiran.
+> **Owner visual sign-off:** 12/12 frame PASS (2026-12-04,
+> `docs/phase-5/gate-visual-signoff.md`), statis/PNG; runtime native deferred
+> karena `HANG-1`.
 > **Reviewer independen §7:** dua agent/sesi berbeda — contract/engine
 > (`docs/phase-5/gate-report-p5-contract.md`) dan UI/visual/a11y
 > (`docs/phase-5/gate-report-p5-visual.md`). Keduanya read-only, tidak
@@ -21,8 +24,8 @@
 - **3 major contract + 4 major visual** semuanya **FIXED** dalam remediasi.
 - **Minor** yang tidak menutup kontrak/keselamatan diterima sebagai caveat di
   §5; tidak ada major yang dibiarkan terbuka.
-- **495/495** tes hijau (`bash scripts/verify.sh`, exit 0), a11y native
-  **903 AX / 100 identified / PASS**, packaging **PASS**.
+- **497/497** tes hijau (`bash scripts/verify.sh`, exit 0), a11y native
+  **899 AX / 98 identified / PASS**, packaging **PASS**.
 - Menunggu **ratifikasi owner** dan tag `p5-gate` (tidak dibuat otomatis).
 
 ## 1. Metode & batas
@@ -69,7 +72,7 @@ berbasis OCR/piksel/AX/kode dan sudah dicocokkan ke string sumber.
 | V-m9 | Announcement load-failure tidak assertive | **FIXED** | `AccessibilityAnnouncer.announceAssertive` (`.high`) untuk load error |
 | V-m10 | 1100 tetap 3 kolom | **FIXED** | `GeometryReader`: <1180 → 2 kolom + hints full-width |
 | V-m12 | C1 tidak pernah aktif; “All hints shown” tidak ada frame | **FIXED** | Frame `22-ready-c1` (20.000 baris) + `07b-all-hints` |
-| V-m14 | Angka AX README stale | **FIXED** | `ui-evidence/README.md` mencatat regenerasi 903/100 |
+| V-m14 | Angka AX README stale | **FIXED** | `ui-evidence/README.md` mencatat regenerasi 899/98 |
 | V-m15 | p5-006 §5 hanya 18 dari 20 PNG | **FIXED** | §5 sekarang 24 PNG lengkap |
 | V-m17 | Config right/full memakai kalimat NULL-key lama | **FIXED** | Config memakai versi sisi untuk right/full; Diagnostics tetap |
 | V-m19 | Label header AX tidak sesuai plan | **FIXED (sebagian)** | Label header memuat challenge/progress/title; label agregat check list tetap minor |
@@ -78,9 +81,10 @@ berbasis OCR/piksel/AX/kode dan sudah dicocokkan ke string sumber.
 
 | Bukti | Hasil |
 |---|---|
-| `bash scripts/verify.sh` | **495/495**, 0 failure, exit 0 |
-| Tes baru | 36 (P5-006: 11 validator + 8 lifecycle; P5-007: 9 engine + 4 persistence + 4 UI) |
-| A11y native | **903 AX nodes / 100 identified / PASS** (Join, Aggregate, Unpivot, Learning, Challenge ready, Challenge passed, sheet) |
+| Owner visual sign-off | **12/12 PASS** (`gate-visual-signoff.md`); Frame 12 copy note = tidak diverifikasi independen |
+| `bash scripts/verify.sh` | **497/497**, 0 failure, exit 0 |
+| Tes baru | 38 (P5-006: 11 validator + 8 lifecycle; P5-007: 9 engine + 4 persistence + 4 UI; HANG-1: 2 regressions) |
+| A11y native | **899 AX nodes / 98 identified / PASS** (Join, Aggregate, Unpivot, Learning, Challenge ready, Challenge passed, sheet) |
 | Evidence | **24 PNG** challenges + **11 PNG** join + 18 learning + 25 reshape + a11y tree/report |
 | Packaging | `bash scripts/build-app.sh --keep` **PASS**; self-check project v5; bundled a11y PASS |
 | Source safety | Tidak ada perubahan/regresi; join tidak menulis source; export tetap file baru |
@@ -88,9 +92,10 @@ berbasis OCR/piksel/AX/kode dan sudah dicocokkan ke string sumber.
 
 ## 5. Caveat yang diterima
 
-1. **Visual reviewer tanpa image input.** Penilaian visual berbasis OCR/piksel/
-   AX/kode; kontras estetika, focus ring, audio VoiceOver, dan Tab-trap alert
-   native tidak diverifikasi visual.
+1. **Visual reviewer model tanpa image input.** Reviewer model memakai OCR/
+   piksel/AX/kode; owner kemudian melakukan sign-off statis pada 12 frame
+   (**12/12 PASS**, `gate-visual-signoff.md`). Kontras estetika, focus ring,
+   audio VoiceOver, dan Tab-trap alert native tetap tidak diverifikasi visual.
 2. **Native alert Start/Reset** hanya diuji lewat replica evidence; Tab-trap dan
    focus-return alert native tetap wajib diuji manual/VoiceOver pada gate
    berikutnya atau release QA. (Replica tidak diklaim sebagai produk.)
@@ -111,6 +116,17 @@ berbasis OCR/piksel/AX/kode dan sudah dicocokkan ke string sumber.
 
 ## 6. Rekomendasi
 
-**Ratifikasi PASS-WITH-CAVEATS + tag `p5-gate`**, dengan caveat §5 dicatat di
-`STATE.md`/decision log. P5-008 dibuka sebagai sesi baru setelah keputusan
-DEC-BRIEF-22 (sudah ada) dan tidak menghalangi penutupan P5.
+**Owner visual sign-off statis: PASS (12/12).** **`HANG-1` CLOSED** setelah
+owner memverifikasi `dist` tidak hang lagi; root cause dan regression test
+tercatat di §3/§4. Gate kontrak/visual statis = PASS-WITH-CAVEATS.
+**Rekomendasi: ratifikasi + tag `p5-gate`**, dengan caveat native alert dan
+port-UX delta dicatat.
+
+Urutan penutupan:
+1. ~~diagnosa `HANG-1` + fix + regression test~~ — **DONE**: NodeCard/port/drag
+   + panel GeometryReader; `HangRegressionTests`; owner verified `dist`.
+2. uji native Start/Reset alert (Tab-trap, Esc, focus return) via XCUITest atau
+   manual checklist — tetap deferred (bukan blocker P5).
+3. ratifikasi + tag `p5-gate`.
+
+P5-008 tetap sesi terpisah (DEC-BRIEF-22 sudah diputuskan).
