@@ -38,7 +38,7 @@ Urutan tab mengikuti DOM FROZEN; section yang disembunyikan untuk JSON hilang da
 1  Choose file…            (fokus awal, FROZEN)
 2  (file row: nama + fingerprint — teks)
 3  Structure group         (teks statis; bukan stop kecuali group diberi label)
-4  Encoding picker
+4  Encoding picker         (group `Decoding` — JSON saja; CSV memakai Encoding di Parsing FROZEN)
 5  Date format picker
 6  Locale picker
 7  Malformed policy radios (3 stop)
@@ -95,7 +95,7 @@ Tidak ada shortcut baru. `⌘E`/menu tidak disentuh.
 | Date format | `Date format` | nilai terpilih |
 | Malformed radios | `Malformed rows` (group) | `Fail` / `Skip` / `Quarantine` |
 | Column types note (nested) | `customer column type` | `text — nested values kept as JSON text` |
-| Column types note (range) | `event_id column type` | `text — 3 values beyond 64-bit kept as text` |
+| Column types note (range) | `event_id column type` | `text — 4 values beyond 64-bit kept as text` |
 | Column types note (mixed) | `label column type` | `text — mixed value kinds` |
 | Report chip nested | `Nested values report` | `2 columns with nested values` |
 | Export format segmented | `Export format` | `CSV` / `JSON` |

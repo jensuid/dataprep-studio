@@ -690,7 +690,7 @@ table.sample td.mono { font-size: 12px; }
       <li><b>Structure</b> — teks statis, tanpa kontrol (JI6): `NestedValuePolicy` punya satu case
         (`compactJSONString`, DEC-BRIEF-22). Tidak ada picker/radio.</li>
       <li><b>Encoding</b> — field FROZEN yang tetap berlaku (engine honour `config.encoding`;
-        RFC 8259 mengizinkan UTF-8/16/32). Q-J1 menunggu owner untuk cakupan opsi.</li>
+        RFC 8259 mengizinkan UTF-8/16/32). Q-J1 diputuskan DEC-BRIEF-24: tiga opsi, UTF-8 default.</li>
       <li><b>Dates</b> — `dateFormats` tetap otoritatif untuk JSON; inferensi ISO hanya bila semua
         nilai kolom parse (P5-008 §2).</li>
       <li><b>Banner null info</b> — menggantikan group Missing values (JI3); copy menjelaskan
@@ -730,10 +730,10 @@ table.sample td.mono { font-size: 12px; }
             <table class="sample">
               <thead><tr><th>order_id</th><th>placed_at</th><th>customer</th><th>amount</th><th>event_id</th></tr></thead>
               <tbody>
-                <tr><td class="mono">1001</td><td class="mono">2026-11-02T09:14:00Z</td><td class="mono">{"id":7,"name":"Ayu","tier":"gold"}</td><td class="mono">129.90</td><td class="mono">9007199254740993</td></tr>
-                <tr><td class="mono">1002</td><td class="mono">2026-11-02T09:15:12Z</td><td class="mono">{"id":8,"name":"Ben"}</td><td class="mono">64.00</td><td class="mono">9007199254740994</td></tr>
-                <tr><td class="mono">1003</td><td class="mono">2026-11-02T09:17:48Z</td><td class="mono">NULL</td><td class="mono">18.25</td><td class="mono">9007199254740995</td></tr>
-                <tr><td class="mono">1004</td><td class="mono">2026-11-02T09:21:03Z</td><td class="mono">{"id":9,"name":"Cio","tags":["new"]}</td><td class="mono">242.10</td><td class="mono">9007199254740996</td></tr>
+                <tr><td class="mono">1001</td><td class="mono">2026-11-02T09:14:00Z</td><td class="mono">{"id":7,"name":"Ayu","tier":"gold"}</td><td class="mono">129.90</td><td class="mono">9223372036854775808</td></tr>
+                <tr><td class="mono">1002</td><td class="mono">2026-11-02T09:15:12Z</td><td class="mono">{"id":8,"name":"Ben"}</td><td class="mono">64.00</td><td class="mono">9223372036854775809</td></tr>
+                <tr><td class="mono">1003</td><td class="mono">2026-11-02T09:17:48Z</td><td><span class="cell-null">⊘ NULL</span></td><td class="mono">18.25</td><td class="mono">9223372036854775810</td></tr>
+                <tr><td class="mono">1004</td><td class="mono">2026-11-02T09:21:03Z</td><td class="mono">{"id":9,"name":"Cio","tags":["new"]}</td><td class="mono">242.10</td><td class="mono">9223372036854775811</td></tr>
               </tbody>
             </table>
             <div class="report">
@@ -743,18 +743,20 @@ table.sample td.mono { font-size: 12px; }
             </div>
             <div class="report" data-ex-id="EX-IMP-JSON-CHIPS">
               <span class="chip warn">2 columns with nested values</span>
-              <span class="chip warn">3 values beyond 64-bit kept as text</span>
+              <span class="chip warn">4 values beyond 64-bit kept as text</span>
             </div>
 
             <div style="margin-top:12px">
               <div class="group-head"><span class="group-title">Column types</span><span class="chip">overrides recorded</span></div>
+              <!-- Note peringatan JSON dirender sebagai baris kedua di sel nama kolom (R1-03);
+                   kolom glyph ketiga grid FROZEN (16 px) kembali untuk tanda ✓/⚠. -->
               <div style="border:1px solid var(--ds-border);border-radius:6px;overflow:hidden">
-                <div class="type-row"><span class="type-name">order_id</span><span class="mini-select">integer <span class="chev">⌄</span></span><span class="ok-mark">—</span></div>
-                <div class="type-row"><span class="type-name">placed_at</span><span class="mini-select">datetime <span class="chev">⌄</span></span><span class="hint">ISO-8601</span></div>
-                <div class="type-row" data-ex-id="EX-IMP-JSON-NESTED"><span class="type-name">customer</span><span class="mini-select">text <span class="chev">⌄</span></span><span class="warn-mark">nested → JSON text</span></div>
-                <div class="type-row"><span class="type-name">amount</span><span class="mini-select">decimal <span class="chev">⌄</span></span><span class="ok-mark">—</span></div>
-                <div class="type-row" data-ex-id="EX-IMP-JSON-RANGE"><span class="type-name">event_id</span><span class="mini-select">text <span class="chev">⌄</span></span><span class="warn-mark">3 beyond 64-bit → text</span></div>
-                <div class="type-row" data-ex-id="EX-IMP-JSON-NESTED2"><span class="type-name">tags</span><span class="mini-select">text <span class="chev">⌄</span></span><span class="warn-mark">nested → JSON text</span></div>
+                <div class="type-row"><span style="min-width:0"><span class="type-name">order_id</span></span><span class="mini-select">integer <span class="chev">⌄</span></span><span class="ok-mark">✓</span></div>
+                <div class="type-row"><span style="min-width:0"><span class="type-name">placed_at</span><span class="hint" style="display:block">ISO-8601</span></span><span class="mini-select">datetime <span class="chev">⌄</span></span><span class="ok-mark">✓</span></div>
+                <div class="type-row" data-ex-id="EX-IMP-JSON-NESTED"><span style="min-width:0"><span class="type-name">customer</span><span class="warn-mark" style="display:block">nested → JSON text</span></span><span class="mini-select">text <span class="chev">⌄</span></span><span class="warn-mark">⚠</span></div>
+                <div class="type-row"><span style="min-width:0"><span class="type-name">amount</span></span><span class="mini-select">decimal <span class="chev">⌄</span></span><span class="ok-mark">✓</span></div>
+                <div class="type-row" data-ex-id="EX-IMP-JSON-RANGE"><span style="min-width:0"><span class="type-name">event_id</span><span class="warn-mark" style="display:block">4 beyond 64-bit → text</span></span><span class="mini-select">text <span class="chev">⌄</span></span><span class="warn-mark">⚠</span></div>
+                <div class="type-row" data-ex-id="EX-IMP-JSON-NESTED2"><span style="min-width:0"><span class="type-name">tags</span><span class="warn-mark" style="display:block">nested → JSON text</span></span><span class="mini-select">text <span class="chev">⌄</span></span><span class="warn-mark">⚠</span></div>
               </div>
               <div class="hint" style="margin-top:6px">Inferred types can be overridden per column. An override never destroys the original source values. Warning notes describe what happens to the values; codes stay visible in Diagnostics.</div>
             </div>
@@ -769,9 +771,12 @@ table.sample td.mono { font-size: 12px; }
       </div>
     </div>
     <p class="frame-caption"><b>Konsistensi angka (A-B7):</b> 5.000 loaded + 1.240 not loaded =
-    6.240 total; chip nested = 2 kolom (`customer`, `tags`); out-of-range = 3 nilai (`event_id`
-    memakai angka di luar Int64 sebagai contoh nilai). Angka adalah data desain yang konsisten,
-    bukan hasil engine; card `[UI]` wajib mengganti dengan `ImportReport` nyata (B-02 lesson).</p>
+    6.240 total; chip nested = 2 kolom (`customer`, `tags`); out-of-range = 4 nilai (`event_id`
+    memakai keempat nilai contoh <span class="mono">9223372036854775808…811</span>, semuanya &gt; Int64 max
+    9223372036854775807 — kolom all-largeInteger → `string` + `json.numberOutOfRange` saja,
+    tanpa `json.mixedTypes`; kontrak JSONContractTests `testJSONMixedTypesAndLargeIntegersStayStrings`).
+    Angka adalah data desain yang konsisten, bukan hasil engine; card `[UI]` wajib mengganti
+    dengan `ImportReport` nyata (B-02 lesson).</p>
   </section>
 
   <!-- =====================================================================
@@ -849,18 +854,18 @@ table.sample td.mono { font-size: 12px; }
         <div class="gh"><span>CROP-JI1 — Column types notes (JI-05/06/07)</span><span class="chip">light</span></div>
         <div class="gb">
           <div style="border:1px solid var(--ds-border);border-radius:6px;overflow:hidden">
-            <div class="type-row"><span class="type-name">customer</span><span class="mini-select">text <span class="chev">⌄</span></span><span class="warn-mark">nested → JSON text</span></div>
-            <div class="type-row"><span class="type-name">event_id</span><span class="mini-select">text <span class="chev">⌄</span></span><span class="warn-mark">3 beyond 64-bit → text</span></div>
-            <div class="type-row"><span class="type-name">label</span><span class="mini-select">text <span class="chev">⌄</span></span><span class="warn-mark">mixed kinds → text</span></div>
-            <div class="type-row"><span class="type-name">placed_at</span><span class="mini-select">datetime <span class="chev">⌄</span></span><span class="hint">ISO-8601</span></div>
-            <div class="type-row"><span class="type-name">order_id</span><span class="mini-select">integer <span class="chev">⌄</span></span><span class="ok-mark">—</span></div>
+            <div class="type-row"><span style="min-width:0"><span class="type-name">customer</span><span class="warn-mark" style="display:block">nested → JSON text</span></span><span class="mini-select">text <span class="chev">⌄</span></span><span class="warn-mark">⚠</span></div>
+            <div class="type-row"><span style="min-width:0"><span class="type-name">event_id</span><span class="warn-mark" style="display:block">4 beyond 64-bit → text</span></span><span class="mini-select">text <span class="chev">⌄</span></span><span class="warn-mark">⚠</span></div>
+            <div class="type-row"><span style="min-width:0"><span class="type-name">label</span><span class="warn-mark" style="display:block">mixed kinds → text</span></span><span class="mini-select">text <span class="chev">⌄</span></span><span class="warn-mark">⚠</span></div>
+            <div class="type-row"><span style="min-width:0"><span class="type-name">placed_at</span><span class="hint" style="display:block">ISO-8601</span></span><span class="mini-select">datetime <span class="chev">⌄</span></span><span class="ok-mark">✓</span></div>
+            <div class="type-row"><span style="min-width:0"><span class="type-name">order_id</span></span><span class="mini-select">integer <span class="chev">⌄</span></span><span class="ok-mark">✓</span></div>
           </div>
           <div class="report" style="margin-top:8px">
             <span class="chip warn">2 columns with nested values</span>
-            <span class="chip warn">3 values beyond 64-bit kept as text</span>
+            <span class="chip warn">4 values beyond 64-bit kept as text</span>
             <span class="chip warn">1 column with mixed value kinds</span>
           </div>
-          <div class="hint" style="margin-top:6px">Note menjelaskan akibat pada nilai (`→ text`), bukan kode mentah; kode tetap di Diagnostics (JI7).</div>
+          <div class="hint" style="margin-top:6px">Note menjelaskan akibat pada nilai (`→ text`), bukan kode mentah; kode tetap di Diagnostics (JI7). Note dirender di bawah nama kolom; kolom glyph ketiga grid FROZEN tidak diubah (R1-03).</div>
         </div>
       </div>
 
@@ -869,19 +874,22 @@ table.sample td.mono { font-size: 12px; }
         <div class="gb">
           <div class="banner err" style="padding:7px 9px">
             <span class="bicon">⚠</span>
-            <span class="grow"><b>Row 214 is not a JSON object.</b><br>Every array item must be a JSON object. No dataset was created (fail policy).</span>
+            <span class="grow"><b>Unexpected value at array item 214</b><br>Every array item must be a JSON object.</span>
           </div>
           <div class="banner err" style="padding:7px 9px;margin-top:8px">
             <span class="bicon">⚠</span>
-            <span class="grow"><b>This file isn't valid JSON.</b><br>The file could not be parsed. Choose a different file or fix the source.</span>
+            <span class="grow"><b>This file isn’t valid JSON.</b><br>The data couldn’t be read because it is in the wrong format.</span>
           </div>
           <div class="banner err" style="padding:7px 9px;margin-top:8px">
             <span class="bicon">⚠</span>
             <span class="grow"><b>JSON must be an array of objects.</b><br>A top-level object and JSON Lines are not supported.</span>
           </div>
-          <div class="hint" style="margin-top:8px">Copy ketiga banner sudah ada di
-            <span class="mono">Sources/ExploreUI/Formatting.swift</span> (JI9) — addendum hanya
-            menempatkannya; fokus pindah ke error summary (FROZEN A3).</div>
+          <div class="hint" style="margin-top:8px">Ketiga banner memakai copy persis
+            <span class="mono">Sources/ExploreUI/Formatting.swift</span> (JI9): judul + detail
+            `jsonRowNotObject` / `invalidJSON` / `jsonTopLevelNotArray`. Detail `invalidJSON` di
+            engine adalah `reason` dari JSONSerialization (`localizedDescription`) — string yang
+            digambar adalah contoh reason nyata, bukan copy tambahan. Fokus pindah ke error
+            summary (FROZEN A3).</div>
         </div>
       </div>
     </div>
@@ -936,7 +944,7 @@ table.sample td.mono { font-size: 12px; }
                 <span class="k">Dates</span><span class="v">ISO-8601</span>
                 <span class="k">Encoding</span><span class="v">UTF-8</span>
               </div>
-              <div class="hint" style="margin-top:6px">Only recorded null tokens become JSON null. An empty string stays &quot;&quot;. Values that cannot be JSON numbers — not-a-number, infinity — stop the export with an error instead of writing invalid JSON.</div>
+              <div class="hint" style="margin-top:6px">Cells that are null are written as JSON null. An empty string stays &quot;&quot;. Values that cannot be JSON numbers — not-a-number, infinity — stop the export with an error instead of writing invalid JSON.</div>
               <div class="hint" style="margin-top:4px">Sub-second precision is not written: dates use ISO-8601, the same as the CSV ISO export.</div>
             </div>
 

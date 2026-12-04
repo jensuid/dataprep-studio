@@ -34,12 +34,12 @@
 | JE4 | Overwrite/source-protection/artifact **tidak berubah** (referensi FROZEN) | Guard engine dipakai bersama; tidak ada polisi baru | Konfirmasi terpisah khusus JSON (duplikasi) |
 | JE5 | Tidak ada entry point JSON lain (menu/drag-drop/toolbar) | Import/export sheet = satu-satunya jalur I/O FROZEN | Drag-drop `.json` ke sidebar (scope baru) |
 
-### 1.3 Open questions untuk owner (Q-J1/Q-J2)
+### 1.3 Open questions untuk owner (Q-J1/Q-J2) — **diputuskan DEC-BRIEF-24, keduanya Opsi A**
 
-| # | Pertanyaan | Rekomendasi |
+| # | Pertanyaan | Keputusan (DEC-BRIEF-24, 2026-12-05) |
 |---|---|---|
-| Q-J1 | Encoding JSON: 3 opsi vs UTF-8 saja | 3 opsi (engine-support nyata) |
-| Q-J2 | Chip report nested + note per-kolom, atau salah satu | Keduanya (counted + lokasi) |
+| Q-J1 | Encoding JSON: 3 opsi vs UTF-8 saja | **3 opsi** (engine-support nyata; salah pilih gagal clean) |
+| Q-J2 | Chip report nested + note per-kolom, atau salah satu | **Keduanya** (counted + lokasi + akibat) |
 
 ---
 

@@ -651,8 +651,10 @@ table.sample td.mono { font-size: 12px; }
                 </div>
               </div>
 
-              <!-- Shared: Encoding (JSON variant widens options) -->
-              <div class="group" id="p-enc-group">
+              <!-- JSON only: Encoding + Date format + Locale (R1-02: group ini json-only —
+                   varian CSV/TSV memakai group FROZEN persis: Encoding di Parsing, dates di
+                   Numbers & dates; tanpa duplikasi field) -->
+              <div class="group json-only hidden" id="p-enc-group">
                 <div class="group-head"><span class="group-title">Decoding</span><span class="chip">shared</span></div>
                 <div class="form-grid">
                   <div class="field">
@@ -663,7 +665,6 @@ table.sample td.mono { font-size: 12px; }
                   <div class="field"><span class="lab">Date format</span><span class="input mono" style="font-size:12px">yyyy-MM-dd <span class="chev">⌄</span></span></div>
                   <div class="field"><span class="lab">Locale</span><span class="input">en_US_POSIX <span class="chev">⌄</span></span></div>
                 </div>
-                <div class="hint csv-only" style="margin-top:6px">Dates are only inferred when a format is declared; ambiguous formats are never guessed.</div>
                 <div class="hint json-only hidden" style="margin-top:6px">Dates are inferred only when <b>every value in a column</b> parses — ISO-8601, or a declared format. Numeric-looking strings such as <span class="mono">00123</span> stay text.</div>
               </div>
 
@@ -821,7 +822,7 @@ table.sample td.mono { font-size: 12px; }
                 <span class="k">Dates</span><span class="v">ISO-8601</span>
                 <span class="k">Encoding</span><span class="v">UTF-8</span>
               </div>
-              <div class="hint" style="margin-top:6px">Only recorded null tokens become JSON null. An empty string stays &quot;&quot;. Values that cannot be JSON numbers — not-a-number, infinity — stop the export with an error instead of writing invalid JSON.</div>
+              <div class="hint" style="margin-top:6px">Cells that are null are written as JSON null. An empty string stays &quot;&quot;. Values that cannot be JSON numbers — not-a-number, infinity — stop the export with an error instead of writing invalid JSON.</div>
               <div class="hint" style="margin-top:4px">Sub-second precision is not written: dates use ISO-8601, the same as the CSV ISO export.</div>
             </div>
 
@@ -835,12 +836,13 @@ table.sample td.mono { font-size: 12px; }
             </div>
 
             <!-- demo error: non-finite -->
-            <div class="banner err hidden" id="p-exp-nonfinite" style="padding:7px 9px">
+            <div class="banner err hidden" id="p-exp-nonfinite" data-ex-id="CROP-JE1" style="padding:7px 9px">
               <span class="bicon">⚠</span>
               <span class="grow"><b>This dataset cannot be written as JSON.</b><br>A decimal column contains not-a-number or infinity. JSON has no representation for these values.</span>
             </div>
             <label class="row" style="margin-top:8px;font-size:11px;color:var(--ds-text-secondary)">
               <input type="checkbox" id="p-nonfinite-toggle" onchange="nonFiniteDemo()"> demo: dataset contains non-finite decimals (error path JE-08)
+              <span class="hint" id="p-demo-note" style="margin-left:8px"></span>
             </label>
           </div>
         </div>
@@ -873,10 +875,10 @@ table.sample td.mono { font-size: 12px; }
   };
 
   var JSON_ROWS = [
-    ['1001','2026-11-02T09:14:00Z','{"id":7,"name":"Ayu","tier":"gold"}','129.90','9007199254740993'],
-    ['1002','2026-11-02T09:15:12Z','{"id":8,"name":"Ben"}','64.00','9007199254740994'],
-    ['1003','2026-11-02T09:17:48Z','NULL','18.25','9007199254740995'],
-    ['1004','2026-11-02T09:21:03Z','{"id":9,"name":"Cio","tags":["new"]}','242.10','9007199254740996']
+    ['1001','2026-11-02T09:14:00Z','{"id":7,"name":"Ayu","tier":"gold"}','129.90','9223372036854775808'],
+    ['1002','2026-11-02T09:15:12Z','{"id":8,"name":"Ben"}','64.00','9223372036854775809'],
+    ['1003','2026-11-02T09:17:48Z','NULL','18.25','9223372036854775810'],
+    ['1004','2026-11-02T09:21:03Z','{"id":9,"name":"Cio","tags":["new"]}','242.10','9223372036854775811']
   ];
   var CSV_ROWS = [
     ['1001','2026-11-02 09:14','Ayu','129.90','E-771'],
@@ -890,7 +892,7 @@ table.sample td.mono { font-size: 12px; }
     ['placed_at','datetime','ISO-8601',''],
     ['customer','text','nested → JSON text','warn'],
     ['amount','decimal','—',''],
-    ['event_id','text','3 beyond 64-bit → text','warn'],
+    ['event_id','text','4 beyond 64-bit → text','warn'],
     ['tags','text','nested → JSON text','warn']
   ];
   var CSV_TYPES = [
@@ -943,7 +945,11 @@ table.sample td.mono { font-size: 12px; }
       : ['order_id','placed_at','customer','amount','event_id'];
     var html = '<thead><tr>' + head.map(function(h){return '<th>'+h+'</th>';}).join('') + '</tr></thead><tbody>';
     rows.forEach(function(r){
-      html += '<tr>' + r.map(function(c){ return '<td class="mono">'+c+'</td>'; }).join('') + '</tr>';
+      html += '<tr>' + r.map(function(c){
+        // Sel null memakai badge FROZEN ⊘ NULL (R1-07) — teks polos "NULL" ambigu dengan
+        // string literal, persis makna yang dipisahkan banner info JI3.
+        return '<td>'+(c==='NULL' ? '<span class="cell-null">⊘ NULL</span>' : '<span class="mono">'+c+'</span>')+'</td>';
+      }).join('') + '</tr>';
     });
     html += '</tbody>';
     document.getElementById('p-sample-table').innerHTML = html;
@@ -954,18 +960,25 @@ table.sample td.mono { font-size: 12px; }
     document.getElementById('p-report').innerHTML = rep;
 
     var chips = isJson
-      ? '<span class="chip warn">2 columns with nested values</span><span class="chip warn">3 values beyond 64-bit kept as text</span>'
+      ? '<span class="chip warn">2 columns with nested values</span><span class="chip warn">4 values beyond 64-bit kept as text</span>'
       : '';
     document.getElementById('p-report-chips').innerHTML = chips;
 
     var types = isJson ? JSON_TYPES : CSV_TYPES;
     var thtml = '';
     types.forEach(function(t){
-      var mark = t[3]==='warn' ? '<span class="warn-mark">'+t[2]+'</span>'
-               : t[2]==='—' ? '<span class="ok-mark">—</span>'
-               : '<span class="hint">'+t[2]+'</span>';
-      thtml += '<div class="type-row"><span class="type-name">'+t[0]+'</span>'+
-               '<span class="mini-select">'+t[1]+' <span class="chev">⌄</span></span>'+mark+'</div>';
+      // Note peringatan dirender sebagai baris kedua di sel nama kolom; kolom glyph
+      // ketiga grid FROZEN (16 px) kembali untuk tanda ✓/⚠ (R1-03).
+      var glyph = t[3]==='warn' ? '<span class="warn-mark">⚠</span>' : '<span class="ok-mark">✓</span>';
+      var first = '<span style="min-width:0"><span class="type-name">'+t[0]+'</span>';
+      if(t[2]!=='—'){
+        first += t[3]==='warn'
+          ? '<span class="warn-mark" style="display:block">'+t[2]+'</span>'
+          : '<span class="hint" style="display:block">'+t[2]+'</span>';
+      }
+      first += '</span>';
+      thtml += '<div class="type-row">'+first+
+               '<span class="mini-select">'+t[1]+' <span class="chev">⌄</span></span>'+glyph+'</div>';
     });
     document.getElementById('p-types').innerHTML = thtml;
   };
@@ -1001,7 +1014,8 @@ table.sample td.mono { font-size: 12px; }
       announce('Export blocked by the non-finite error banner (JE-08). No file is written.');
       return;
     }
-    announce('Demo selesai di sini: guard destination, overwrite 2-step, dan artifact panel persis FROZEN W7a/W7b/W7c — tidak didemokan ulang.');
+    // Meta demo tidak masuk channel announcement AX (R1-10) — hanya status visible.
+    document.getElementById('p-demo-note').textContent = 'Demo selesai di sini: guard destination, overwrite 2-step, dan artifact panel persis FROZEN W7a/W7b/W7c — tidak didemokan ulang.';
   };
 
   window.showTab = function(which){

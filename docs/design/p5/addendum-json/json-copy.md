@@ -21,7 +21,7 @@ Sample parsed (JI-02) — report + Column types + note peringatan JSON
   │                                    │
   │ dokumen tidak valid / bukan array  │ array item bukan object + policy fail
   ▼                                    ▼
-Banner error (JI-08, copy ada)      Banner error malformed (JI-07)
+Banner error (JI-09, copy ada)      Banner error malformed (JI-08)
   │  Load full file
   ▼
 Dataset masuk project (identik FROZEN W2; report final, types override tetap berlaku)
@@ -38,6 +38,12 @@ Dataset masuk project (identik FROZEN W2; report final, types override tetap ber
 - Error banner memakai pola FROZEN (`InlineBanner` + fokus ke error); tidak ada dialog baru.
 
 ## 2. Copy deck — Import sheet, varian JSON
+
+### 2.0 Grup field varian JSON
+
+| Lokasi | String | Catatan |
+|---|---|---|
+| Group title | `Decoding` + chip `shared` | **Baru untuk varian JSON**: membungkus Encoding + Date format + Locale (field FROZEN yang tetap berlaku, R1-06). Varian CSV/TSV tidak mengenal group ini — ia memakai group FROZEN persis (Encoding di dalam `Parsing`; Date format/Locale di dalam `Numbers & dates`), tanpa duplikasi field. |
 
 ### 2.1 Judul & chip
 
@@ -62,6 +68,7 @@ Dataset masuk project (identik FROZEN W2; report final, types override tetap ber
 
 | Lokasi | String | Catatan |
 |---|---|---|
+| Group | `Decoding` + chip `shared` | Lihat §2.0 — grup baru varian JSON; CSV/TSV tetap FROZEN |
 | Label | `Encoding` | Field FROZEN, tetap tampil |
 | Opsi | `UTF-8` (default) · `UTF-16` · `UTF-32` | Engine honour `config.encoding`; RFC 8259 |
 | Hint | `JSON files are commonly UTF-8. The recorded encoding is replayed on reload.` | — |
@@ -70,6 +77,7 @@ Dataset masuk project (identik FROZEN W2; report final, types override tetap ber
 
 | Lokasi | String | Catatan |
 |---|---|---|
+| Group | `Decoding` (sama dengan §2.3) | — |
 | Label | `Date format` / `Locale` | Field FROZEN, tetap tampil |
 | Hint | `Dates are inferred only when every value in a column parses — ISO-8601, or a declared format. Numeric-looking strings such as 00123 stay text.` | Inferensi all-values-parse (`p5-008-json.md` §2) |
 
@@ -89,12 +97,14 @@ Dataset masuk project (identik FROZEN W2; report final, types override tetap ber
 
 ### 2.7 Report & Column types (note peringatan JSON)
 
-Tabel Column types memakai grid FROZEN; kolom note memakai string pendek ini:
+Tabel Column types memakai grid FROZEN (kolom glyph ketiga 16 px tetap); note peringatan
+dirender sebagai **baris kedua di sel nama kolom** — bukan di kolom 16 px, yang hanya muat
+glyph (R1-03, terukur). String note:
 
 | Kondisi kolom | Note di baris kolom | Warning engine |
 |---|---|---|
 | Semua nilai object/array | `nested → JSON text` | `json.nestedValue` |
-| Ada integer di luar Int64 | `3 beyond 64-bit → text` (angka = count nyata) | `json.numberOutOfRange` |
+| Ada integer di luar Int64 | `4 beyond 64-bit → text` (angka = count nyata) | `json.numberOutOfRange` |
 | Kind campur (tak disimpulkan) | `mixed kinds → text` | `json.mixedTypes` |
 | ISO date/datetime tersimpulkan | `ISO-8601` (tanpa warning) | — |
 | Bersih | `—` (tanda kosong, bukan teks "ok") | — |
@@ -103,8 +113,8 @@ Chip report (counted, area report yang sudah ada):
 
 | Kondisi | Chip | Catatan |
 |---|---|---|
-| ≥1 kolom nested | `2 columns with nested values` | Q-J2; angka = count nyata |
-| Ada out-of-range | `3 values beyond 64-bit kept as text` | — |
+| ≥1 kolom nested | `2 columns with nested values` | Q-J2 → DEC-BRIEF-24 (chip + note keduanya); angka = count nyata |
+| Ada out-of-range | `4 values beyond 64-bit kept as text` | — |
 | Ada mixed | `1 column with mixed value kinds` | — |
 | Preview limit | `1,240 rows not loaded (preview limit)` | Copy FROZEN W2, tidak berubah |
 | Skipped/quarantined | copy FROZEN W2 (`rows skipped · quarantined`) | Tidak berubah |
@@ -113,6 +123,17 @@ Chip report (counted, area report yang sudah ada):
 (`→ text`), bukan kode diagnostik mentah; kode tetap terlihat di Diagnostics/Dataset
 inspector seperti biasa (FROZEN). Chip report memakai angka dari `ImportReport`, bukan
 angka karangan (pelajaran B-02 gate P2).
+
+### 2.8 Banner error (copy engine persis — `Formatting.swift`)
+
+Ketiga banner memakai title + detail persis `Sources/ExploreUI/Formatting.swift` (JI9);
+addendum hanya menempatkannya (R1-05):
+
+| Kondisi | Title | Detail |
+|---|---|---|
+| Dokumen tidak valid (`invalidJSON`) | `This file isn’t valid JSON` | `reason` dari JSONSerialization (`localizedDescription`) — contoh: `The data couldn’t be read because it is in the wrong format.` |
+| Top-level bukan array (`jsonTopLevelNotArray`) | `JSON must be an array of objects` | `A top-level object and JSON Lines are not supported.` |
+| Array item bukan object + fail (`jsonRowNotObject`) | `Unexpected value at array item N` | `Every array item must be a JSON object.` |
 
 ## 3. Lifecycle — Export sheet dengan JSON
 
@@ -153,7 +174,7 @@ Destination guard + overwrite 2-step + artifact (FROZEN W7a/W7b/W7c — tidak be
 | Judul group | `JSON values` + chip `fixed semantics` | — |
 | Baris 1 | `The file is a top-level array of objects, in dataset column order.` | `JSONExport` |
 | Baris 2 (kv) | `Null → JSON null · "" → "" (quoted) · true/false → native · numbers → native · dates → ISO-8601` | DEC-BRIEF-22 |
-| Hint | `Only recorded null tokens become JSON null. An empty string stays "". Values that cannot be JSON numbers — not-a-number, infinity — stop the export with an error instead of writing invalid JSON.` | `invalidOperation` non-finite |
+| Hint | `Cells that are null are written as JSON null. An empty string stays "". Values that cannot be JSON numbers — not-a-number, infinity — stop the export with an error instead of writing invalid JSON.` | `invalidOperation` non-finite; **setiap sel null** → JSON null (bukan hanya sel dari null token — R1-04) |
 | Hint 2 | `Sub-second precision is not written: dates use ISO-8601, the same as the CSV ISO export.` | Caveat P5-008 |
 
 ### 4.3 Destination & footer

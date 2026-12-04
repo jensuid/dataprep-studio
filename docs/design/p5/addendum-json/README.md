@@ -61,7 +61,7 @@ Addendum ini kecil dan **tidak mendesain ulang** sheet Explore:
    yang diklaim harus punya frame/crop atau **referensi FROZEN eksplisit** — state yang tidak
    berubah sengaja tidak digambar ulang agar diff terlihat).
 2. Buka `prototype.html`; klik file `orders.json` di import sheet dan amati section Parsing/
-   Numbers/Missing hilang, Structure + Encoding + Dates + Malformed tersisa; lalu tab Export
+   Numbers/Missing hilang, Structure + Decoding (Encoding + Dates) + Malformed tersisa; lalu tab Export
    dan ganti CSV → JSON sambil memeriksa copy value semantics. Toggle tema.
 3. Baca `json-copy.md`; cocokkan setiap string dengan perilaku engine nyata
    (`docs/phase-5/p5-008-json.md` §1–§2, `Sources/DataEngine/JSONImport.swift`,
@@ -90,15 +90,15 @@ Addendum ini kecil dan **tidak mendesain ulang** sheet Explore:
 | JE4 | Overwrite 2-step, source protection, artifact panel **tidak berubah** — referensi FROZEN W7a/W7b/W7c | Destination guard engine dipakai bersama (`exportJSON` reuse guard); tidak ada polisi baru |
 | JE5 | Tidak ada entry point JSON baru di tempat lain (menu, drag-drop, toolbar) | Import/export sheet adalah satu-satunya jalur I/O di Explore (FROZEN); menambah jalur lain = scope baru |
 
-## 4. Open questions untuk owner (tidak memblokir review)
+## 4. Open questions untuk owner — **DIPUTUSKAN DEC-BRIEF-24 (2026-12-05)**
 
-| # | Pertanyaan | Rekomendasi addendum |
+| # | Pertanyaan | Keputusan owner |
 |---|---|---|
-| Q-J1 | Encoding picker JSON: tiga opsi (UTF-8/16/32, engine-support) atau UTF-8 saja? | **Tiga opsi** — engine sudah honour encoding; menyembunyikan UTF-16/32 berarti membatasi engine tanpa alasan UI |
-| Q-J2 | Chip report nested: teks `2 columns with nested values` vs daftar nama kolom di note per-kolom saja? | **Keduanya** — chip counted di report + note per-kolom; murah dan konsisten dengan pola report FROZEN |
+| Q-J1 | Encoding picker JSON: tiga opsi (UTF-8/16/32, engine-support) atau UTF-8 saja? | **Tiga opsi (Opsi A)** — engine sudah honour encoding; menyembunyikan UTF-16/32 berarti membatasi engine tanpa alasan UI. Salah pilih gagal clean via `unsupportedEncoding` (never silent). |
+| Q-J2 | Chip report nested: teks `2 columns with nested values` vs daftar nama kolom di note per-kolom saja? | **Keduanya (Opsi A)** — chip counted di report + note per-kolom; murah dan konsisten dengan pola report FROZEN. |
 
-Keduanya tidak mengubah layout; keputusan owner hanya memilih antara copy yang sudah
-disiapkan di `json-copy.md`.
+Kedua keputusan = **nol perubahan artefak** (addendum sudah ditulis untuk Opsi A).
+Riwayat: `docs/plan/decision-log.md` DEC-BRIEF-24.
 
 ## 5. Yang **tidak** diklaim addendum ini
 
@@ -120,8 +120,9 @@ Import sheet (920×668, FROZEN Explore W1/W2)
   file .json     → title/chip JSON
                  ├─ File            (tetap)
                  ├─ Structure       (BARU: top-level fixed + nested copy)  ← menggantikan Parsing
-                 ├─ Encoding        (tetap, opsi UTF-8/16/32)
-                 ├─ Dates           (tetap: format + locale)
+                 ├─ Decoding        (BARU grupnya, JSON saja: Encoding + Date format + Locale;
+                 │                   CSV/TSV memakai group FROZEN — Encoding di Parsing,
+                 │                   dates di Numbers & dates)
                  ├─ Missing values  → banner info tetap (JI3)
                  ├─ Malformed rows  (tetap + hint JSON)
                  └─ Sample/report/Column types (tetap + note peringatan JSON)

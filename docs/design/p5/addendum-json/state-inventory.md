@@ -16,7 +16,7 @@
 |---|---|---|---|
 | JI | Import sheet, varian JSON | judul/chip + Structure group + banner info missing + note peringatan di Column types/report | Sheet 920×668 FROZEN; dua kolom & footer tidak berubah |
 | JI-ST | Structure group | 2 baris copy + info banner key order | Menggantikan group Parsing saat `.json` |
-| JI-W | Warning surface | note per-kolom (Column types) + chip counted (report) | Tanpa kind banner baru |
+| JI-W | Warning surface | note per-kolom di bawah nama kolom + glyph ⚠ (Column types) + chip counted (report) | Tanpa kind banner baru; kolom glyph grid FROZEN tidak diubah (R1-03) |
 | JE | Export sheet, varian JSON | segmented Format + blok JSON values + destination ekstensi | Sheet 720×660 FROZEN |
 | JE-F | Format selector | segmented `CSV · JSON` | Menggantikan chip statis `CSV` |
 
@@ -27,9 +27,9 @@ Import sheet (FROZEN Explore W1/W2)
 │  ├─ kolom form (420 px, FROZEN)
 │  │  ├─ File                 (tetap)
 │  │  ├─ Structure            (BARU, JSON saja)
-│  │  ├─ Parsing              (CSV/TSV saja — FROZEN)
-│  │  ├─ Encoding             (tetap; opsi UTF-8/16/32)
-│  │  ├─ Numbers & dates      → Dates saja (JSON); CSV/TSV tetap FROZEN
+│  │  ├─ Parsing              (CSV/TSV saja — FROZEN; termasuk Encoding)
+│  │  ├─ Decoding             (JSON saja: Encoding + Date format + Locale, chip `shared`)
+│  │  ├─ Numbers & dates      (CSV/TSV saja — FROZEN; CSV/TSV tidak mengenal Decoding)
 │  │  ├─ Missing values       (CSV/TSV FROZEN) → banner info (JSON)
 │  │  └─ Malformed rows       (tetap + hint JSON)
 │  └─ kolom sample (FROZEN) + report/Column types (+ note JSON)
@@ -51,11 +51,11 @@ Export sheet (FROZEN Explore W7)
 | ID | Region | State | Trigger nyata | Yang tampil | Aksi | Source | Bukti |
 |---|---|---|---|---|---|---|---|
 | JI-01 | JI | CSV/TSV baseline (unchanged) | file `.csv`/`.tsv` dipilih | sheet FROZEN W1/W2 persis | preview/load | FROZEN Explore | **reference FROZEN** |
-| JI-02 | JI | File `.json` dipilih, belum preview | `Choose file…` → `.json` | title `Import JSON`; chip `JSON`; Parsing/Numbers/Missing **tidak dirender**; Structure + Encoding + Dates + Malformed tampil; sample empty state FROZEN | preview/load/cancel | `ImportFileFormat.json`; deteksi ekstensi | **JI-01 frame** |
+| JI-02 | JI | File `.json` dipilih, belum preview | `Choose file…` → `.json` | title `Import JSON`; chip `JSON`; Parsing/Numbers/Missing **tidak dirender**; Structure + Decoding (Encoding + Dates) + Malformed tampil; sample empty state FROZEN | preview/load/cancel | `ImportFileFormat.json`; deteksi ekstensi | **JI-01 frame** |
 | JI-03 | JI-ST | Structure copy | bagian dari JI-02 | `Top level: array of objects` + nested copy + info banner key order | baca saja (tanpa kontrol) | DEC-BRIEF-22; `JSONKeyOrder` | **JI-01 frame** |
 | JI-04 | JI | Sample parsed, kolom bersih | `Preview first 5,000 rows` sukses | sample grid FROZEN; report counts FROZEN; Column types tanpa note JSON | load/override | `JSONImport` | **JI-02 frame** |
 | JI-05 | JI-W | Nested warning | kolom berisi object/array | note `nested → JSON text` di baris kolom; chip `2 columns with nested values` | review/override | `json.nestedValue` sekali per kolom | **JI-02 frame + CROP-JI1** |
-| JI-06 | JI-W | Number out of range | integer > Int64 di kolom | note `3 beyond 64-bit → text`; chip counted | review/override | `json.numberOutOfRange` | **CROP-JI1** |
+| JI-06 | JI-W | Number out of range | integer > Int64 di kolom | note `4 beyond 64-bit → text`; chip counted | review/override | `json.numberOutOfRange` | **CROP-JI1** |
 | JI-07 | JI-W | Mixed kinds | kolom campur kind | note `mixed kinds → text`; chip counted | review/override | `json.mixedTypes` | **CROP-JI1** |
 | JI-08 | JI | Malformed policy JSON | radio fail/skip/quarantine | radio FROZEN + hint `Applies to array items that are not objects.`; fail → banner error `jsonRowNotObject` | pilih policy/preview | `MalformedRowPolicy` (shared) | **CROP-JI2** |
 | JI-09 | JI | Dokumen tidak valid / bukan array | file rusak / top-level object | banner error copy `Formatting.swift` yang sudah ada (`This file isn't valid JSON` / `JSON must be an array of objects`); fokus ke error | dismiss/choose | `invalidJSON` / `jsonTopLevelNotArray` | **CROP-JI2** |
@@ -140,7 +140,7 @@ Export
 | JI-05 nested warning | JI-02 + CROP-JI1 | JE-05 destination .json | JE-01 frame |
 | JI-06 out of range | CROP-JI1 | JE-06 overwrite | **FROZEN reference** |
 | JI-07 mixed kinds | CROP-JI1 | JE-07 source protection | **FROZEN reference** |
-| JI-08 malformed JSON | CROP-JI2 | JE-08 non-finite error | CROP-JE1 |
+| JI-08 malformed JSON | CROP-JI2 | JE-08 non-finite error | CROP-JE1 (prototype, banner demo `p-exp-nonfinite`) |
 | JI-09 invalid document | CROP-JI2 | JE-09 artifact | **FROZEN reference** |
 | JI-10 type override | **FROZEN reference** | JE-10 dark | JE-02 frame |
 | JI-11 preview limit | **FROZEN reference** | JE-11 keyboard/AX | prototype |
@@ -149,3 +149,9 @@ Export
 
 **Tidak ada state tanpa bukti.** State FROZEN yang tidak berubah dirujuk eksplisit; hanya
 enam frame + tiga crop yang digambar baru, karena itu saja yang berubah.
+
+**Catatan penamaan (R1-09):** nomor pada section `wireframes.html` (JI-01/JI-02/JI-03,
+JE-01/JE-02) adalah **ordinal frame**, bukan ID state — state JI-01 (CSV baseline) misalnya
+adalah reference FROZEN, sedangkan frame "JI-01" menggambarkan state JI-02. Pemetaan resmi
+adalah tabel traceability di atas; label ganda ini dipertahankan agar diff terhadap FROZEN
+mudah dibaca, jangan dibaca sebagai ID state.
