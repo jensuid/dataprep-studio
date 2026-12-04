@@ -1,0 +1,1029 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DataPrep Studio — P5 addendum JSON prototype (import/export chrome)</title>
+<style>
+/* =========================================================================
+   Token — disalin dari docs/design/tokens.md (FROZEN). Tidak ada token baru.
+   Setiap warna di wireframe ini berasal dari var(--ds-*).
+   ========================================================================= */
+:root {
+  --ds-background: #ECECEC;
+  --ds-surface: #FFFFFF;
+  --ds-surface-elevated: #FFFFFF;
+  --ds-surface-muted: #F5F5F5;
+  --ds-border: #D9D9D9;
+  --ds-text-primary: #1D1D1F;
+  --ds-text-secondary: #5F5F64;
+  --ds-text-tertiary: #98989D;
+  --ds-accent: #007AFF;
+  --ds-accent-text: #0062CC;
+  --ds-accent-control: #0064D2;
+  --ds-accent-contrast: #FFFFFF;
+  --ds-accent-muted: rgba(0,122,255,.12);
+  --ds-success: #34C759;
+  --ds-warning: #FF9500;
+  --ds-error: #FF3B30;
+  --ds-success-text: #1A6B2B;
+  --ds-warning-text: #8F5200;
+  --ds-error-text: #C21F14;
+
+  --ds-chart-1: #0A84FF;
+  --ds-chart-2: #FF9500;
+  --ds-chart-3: #34C759;
+
+  --ds-space-1: 4px; --ds-space-2: 8px; --ds-space-3: 12px;
+  --ds-space-4: 16px; --ds-space-5: 24px; --ds-space-6: 32px;
+  --ds-radius-control: 4px;
+  --ds-radius-card: 6px;
+  --ds-radius-panel: 10px;
+  --ds-radius-pill: 999px;
+  --ds-shadow: 0 1px 3px rgba(0,0,0,.10);
+  --ds-control-h: 22px;
+  --ds-toolbar-h: 52px;
+  --ds-sidebar-w: 240px;
+  --ds-inspector-w: 320px;
+  --ds-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+  --ds-mono: ui-monospace, "SF Mono", Menlo, monospace;
+}
+html[data-theme="dark"] {
+  --ds-background: #1E1E1E;
+  --ds-surface: #262626;
+  --ds-surface-elevated: #2C2C2C;
+  --ds-surface-muted: #333333;
+  --ds-border: #3A3A3A;
+  --ds-text-primary: #F2F2F2;
+  --ds-text-secondary: #A8A8AD;
+  --ds-text-tertiary: #7C7C81;
+  --ds-accent: #0A84FF;
+  --ds-accent-text: #5CB0FF;
+  --ds-accent-control: #0069E0;
+  --ds-accent-muted: rgba(10,132,255,.22);
+  --ds-success: #30D158;
+  --ds-warning: #FF9F0A;
+  --ds-error: #FF453A;
+  --ds-success-text: #7BE39A;
+  --ds-warning-text: #FFC46E;
+  --ds-error-text: #FF8F88;
+  --ds-chart-1: #409CFF;
+  --ds-chart-2: #FFB340;
+  --ds-chart-3: #5CD65C;
+  --ds-shadow: 0 1px 3px rgba(0,0,0,.40);
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0; padding: 24px 24px 64px;
+  font-family: var(--ds-font);
+  font-size: 13px; line-height: 1.35;
+  color: var(--ds-text-primary);
+  background: var(--ds-background);
+  -webkit-font-smoothing: antialiased;
+}
+.mono { font-family: var(--ds-mono); font-size: 12px; }
+.wrap { max-width: 1340px; margin: 0 auto; }
+
+/* ---------- Review header ---------- */
+.doc-head {
+  display: flex; align-items: flex-start; gap: var(--ds-space-4);
+  padding-bottom: var(--ds-space-4); margin-bottom: var(--ds-space-4);
+  border-bottom: 1px solid var(--ds-border);
+}
+.doc-head h1 { font-size: 20px; line-height: 1.2; margin: 0 0 4px; letter-spacing: -.01em; }
+.doc-head .sub { color: var(--ds-text-secondary); max-width: 760px; }
+.doc-head .meta { margin-top: 6px; font-size: 11px; color: var(--ds-text-secondary); }
+.doc-head .spacer { flex: 1; }
+.badge-status {
+  flex: none; display: inline-flex; align-items: center; gap: 6px;
+  border: 1px dashed var(--ds-warning-text); color: var(--ds-warning-text);
+  background: color-mix(in srgb, var(--ds-warning) 12%, transparent);
+  padding: 5px 9px; border-radius: var(--ds-radius-pill);
+  font-size: 11px; font-weight: 600; white-space: nowrap;
+}
+.theme-toggle {
+  flex: none; font: inherit; font-size: 11px; height: 28px; padding: 0 10px;
+  border: 1px solid var(--ds-border); border-radius: var(--ds-radius-control);
+  background: var(--ds-surface); color: var(--ds-text-primary); cursor: pointer;
+}
+.theme-toggle:focus-visible, a:focus-visible {
+  outline: 2px solid var(--ds-accent); outline-offset: 1px;
+}
+
+/* ---------- Legend & TOC ---------- */
+.legend {
+  display: flex; flex-wrap: wrap; gap: var(--ds-space-2) var(--ds-space-4);
+  align-items: center; padding: 10px 12px; margin-bottom: var(--ds-space-4);
+  background: var(--ds-surface); border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-card);
+}
+.legend .item { display: inline-flex; align-items: center; gap: 6px; color: var(--ds-text-secondary); font-size: 11.5px; }
+.toc { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 var(--ds-space-5); }
+.toc a {
+  color: var(--ds-accent-text); text-decoration: none; font-size: 11.5px;
+  border: 1px solid var(--ds-border); background: var(--ds-surface);
+  padding: 4px 8px; border-radius: var(--ds-radius-pill);
+}
+.toc a:hover { background: var(--ds-accent-muted); }
+
+/* ---------- Screen section ---------- */
+.screen { margin: 0 0 52px; scroll-margin-top: 16px; }
+.screen-head { display: flex; gap: 12px; align-items: baseline; margin-bottom: 10px; }
+.screen-num {
+  flex: none; font-family: var(--ds-mono); font-size: 11px; font-weight: 600;
+  color: var(--ds-accent-text); border: 1px solid var(--ds-border);
+  background: var(--ds-surface); border-radius: var(--ds-radius-control);
+  padding: 3px 7px;
+}
+.screen-head h2 { font-size: 16px; margin: 0; letter-spacing: -.01em; }
+.screen-head .purpose { color: var(--ds-text-secondary); font-size: 12px; margin-left: auto; max-width: 52%; text-align: right; }
+.frame-wrap { overflow-x: auto; padding-bottom: 6px; }
+.frame-wrap::-webkit-scrollbar { height: 8px; }
+.frame-wrap::-webkit-scrollbar-thumb { background: var(--ds-border); border-radius: 4px; }
+
+/* ---------- App window frame ---------- */
+.frame {
+  width: 1100px; height: 700px; flex: none; background: var(--ds-surface);
+  border: 1px solid var(--ds-border); border-radius: var(--ds-radius-panel);
+  box-shadow: var(--ds-shadow); overflow: hidden; color: var(--ds-text-primary);
+  position: relative; display: flex; flex-direction: column;
+}
+.frame.wide { width: 1280px; height: 820px; }
+.frame.sheet-frame { width: 920px; }
+.frame.narrow { width: 720px; }
+.frame.mid { width: 760px; }
+.app-toolbar {
+  height: var(--ds-toolbar-h); flex: none; display: flex; align-items: center; gap: 8px;
+  padding: 0 12px; border-bottom: 1px solid var(--ds-border); background: var(--ds-surface);
+}
+.app-toolbar .project { font-size: 15px; font-weight: 600; white-space: nowrap; }
+.save-state { font-size: 11px; color: var(--ds-text-secondary); white-space: nowrap; }
+.app-toolbar .grow { flex: 1 1 auto; min-width: 0; }
+.app-toolbar .divider { width: 1px; height: 22px; background: var(--ds-border); flex: none; }
+
+.workspace {
+  display: grid;
+  grid-template-columns: var(--ds-sidebar-w) minmax(0, 1fr) var(--ds-inspector-w);
+  flex: 1 1 0; height: auto; min-height: 0; overflow: hidden;
+}
+.sidebar { background: var(--ds-surface); border-right: 1px solid var(--ds-border); display: flex; flex-direction: column; min-height: 0; }
+.center { background: var(--ds-surface); display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.inspector { background: var(--ds-surface); border-left: 1px solid var(--ds-border); display: flex; flex-direction: column; min-height: 0; }
+
+.pane-head {
+  height: 40px; flex: none; display: flex; align-items: center; gap: 8px;
+  padding: 0 12px; border-bottom: 1px solid var(--ds-border);
+}
+.pane-title { font-size: 13px; font-weight: 600; }
+.pane-sub { font-size: 11px; color: var(--ds-text-secondary); }
+.pane-body { padding: 12px; overflow: auto; min-height: 0; }
+.pane-body.flush { padding: 0; }
+
+/* ---------- Mock controls (non-interactive in wireframe) ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  height: 22px; padding: 0 9px; border-radius: var(--ds-radius-control);
+  border: 1px solid var(--ds-border); background: var(--ds-surface);
+  color: var(--ds-text-primary); font-size: 12px; white-space: nowrap; flex: none;
+}
+.btn.primary { background: var(--ds-accent-control); border-color: var(--ds-accent-control); color: var(--ds-accent-contrast); font-weight: 500; }
+.btn.quiet { border-color: transparent; background: transparent; color: var(--ds-accent-text); padding: 0 6px; }
+.btn.danger { border-color: color-mix(in srgb, var(--ds-error) 45%, transparent); color: var(--ds-error-text); background: color-mix(in srgb, var(--ds-error) 12%, transparent); }
+.btn.sm { height: 20px; font-size: 11px; padding: 0 7px; }
+.btn.lg { height: 28px; font-size: 12px; padding: 0 12px; }
+.btn.disabled { color: var(--ds-text-tertiary); border-color: var(--ds-border); background: var(--ds-surface-muted); }
+.icon-btn {
+  width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid var(--ds-border); border-radius: var(--ds-radius-control);
+  background: var(--ds-surface); color: var(--ds-text-secondary); font-size: 12px; flex: none;
+}
+.kbd {
+  font-family: var(--ds-mono); font-size: 10px; color: var(--ds-text-secondary);
+  border: 1px solid var(--ds-border); border-bottom-width: 2px; border-radius: 3px;
+  padding: 0 3px; background: var(--ds-surface-muted);
+}
+.input {
+  height: 22px; display: flex; align-items: center; gap: 6px;
+  border: 1px solid var(--ds-border); border-radius: var(--ds-radius-control);
+  background: var(--ds-surface); padding: 0 7px; font-size: 12px;
+  color: var(--ds-text-primary); min-width: 0;
+}
+.input .ph { color: var(--ds-text-tertiary); }
+.input .chev { margin-left: auto; color: var(--ds-text-secondary); font-size: 10px; }
+.input.grow { flex: 1 1 auto; }
+.field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.field > .lab { font-size: 11px; color: var(--ds-text-secondary); }
+.hint { font-size: 11px; color: var(--ds-text-secondary); }
+.tiny { font-size: 10.5px; color: var(--ds-text-secondary); }
+
+.seg { display: inline-flex; border: 1px solid var(--ds-border); border-radius: var(--ds-radius-control); overflow: hidden; flex: none; }
+.seg > span { padding: 2px 8px; font-size: 11px; color: var(--ds-text-secondary); border-right: 1px solid var(--ds-border); background: var(--ds-surface); }
+.seg > span:last-child { border-right: 0; }
+.seg > span.on { background: var(--ds-accent-muted); color: var(--ds-accent-text); font-weight: 600; }
+
+.toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; }
+.toggle .track { width: 26px; height: 15px; border-radius: 999px; background: var(--ds-accent-control); position: relative; flex: none; }
+.toggle .track::after { content: ""; position: absolute; right: 2px; top: 2px; width: 11px; height: 11px; border-radius: 50%; background: var(--ds-accent-contrast); }
+.toggle.off .track { background: var(--ds-surface-muted); border: 1px solid var(--ds-border); }
+.toggle.off .track::after { right: auto; left: 2px; background: var(--ds-text-secondary); }
+.radio { display: flex; gap: 7px; align-items: flex-start; font-size: 12px; }
+.radio .dot { width: 13px; height: 13px; border-radius: 50%; border: 1.5px solid var(--ds-border); flex: none; margin-top: 1px; background: var(--ds-surface); }
+.radio.on .dot { border-color: var(--ds-accent); box-shadow: inset 0 0 0 3px var(--ds-surface), inset 0 0 0 8px var(--ds-accent); }
+.cb { width: 13px; height: 13px; border-radius: 3px; border: 1px solid var(--ds-border); background: var(--ds-surface); flex: none; display: inline-block; }
+.cb.on { background: var(--ds-accent-control); border-color: var(--ds-accent-control); color: var(--ds-accent-contrast); font-size: 9px; line-height: 11px; text-align: center; }
+
+/* ---------- Chips & status ---------- */
+.chip {
+  display: inline-flex; align-items: center; gap: 4px; height: 18px; padding: 0 6px;
+  border-radius: var(--ds-radius-pill); border: 1px solid var(--ds-border);
+  background: var(--ds-surface-muted); font-size: 10.5px; color: var(--ds-text-secondary);
+  white-space: nowrap; flex: none;
+}
+.chip.ok { color: var(--ds-success-text); background: color-mix(in srgb, var(--ds-success) 12%, transparent); border-color: color-mix(in srgb, var(--ds-success) 35%, transparent); }
+.chip.warn { color: var(--ds-warning-text); background: color-mix(in srgb, var(--ds-warning) 12%, transparent); border-color: color-mix(in srgb, var(--ds-warning) 35%, transparent); }
+.chip.err { color: var(--ds-error-text); background: color-mix(in srgb, var(--ds-error) 12%, transparent); border-color: color-mix(in srgb, var(--ds-error) 35%, transparent); }
+.chip.accent { color: var(--ds-accent-text); background: var(--ds-accent-muted); border-color: color-mix(in srgb, var(--ds-accent) 30%, transparent); }
+.chip.mono { font-family: var(--ds-mono); font-size: 10px; }
+.chip .x { color: var(--ds-text-secondary); font-size: 11px; margin-left: 1px; }
+
+/* ---------- Banners ---------- */
+.banner {
+  display: flex; gap: 8px; align-items: flex-start;
+  padding: 8px 10px; border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-card); background: var(--ds-surface-muted);
+  font-size: 12px; color: var(--ds-text-primary);
+}
+.banner .bicon { flex: none; font-size: 13px; line-height: 1.2; margin-top: 1px; color: var(--ds-text-secondary); }
+.banner.warn { background: color-mix(in srgb, var(--ds-warning) 12%, transparent); border-color: color-mix(in srgb, var(--ds-warning) 35%, transparent); }
+.banner.warn .bicon { color: var(--ds-warning-text); }
+.banner.err { background: color-mix(in srgb, var(--ds-error) 12%, transparent); border-color: color-mix(in srgb, var(--ds-error) 35%, transparent); }
+.banner.err .bicon { color: var(--ds-error-text); }
+.banner.ok { background: color-mix(in srgb, var(--ds-success) 12%, transparent); border-color: color-mix(in srgb, var(--ds-success) 35%, transparent); }
+.banner.ok .bicon { color: var(--ds-success-text); }
+.banner .grow { flex: 1 1 auto; min-width: 0; }
+.banner .title { font-weight: 600; }
+.banner .actions { display: flex; gap: 6px; align-items: center; flex: none; }
+
+/* ---------- Sidebar sources ---------- */
+.src {
+  width: 100%; display: flex; align-items: flex-start; gap: 8px;
+  padding: 8px 10px; border: 0; border-bottom: 1px solid var(--ds-border);
+  background: transparent; text-align: left; color: var(--ds-text-primary);
+  position: relative;
+}
+.src.selected { background: var(--ds-accent-muted); box-shadow: inset 2px 0 0 var(--ds-accent); }
+.src .glyph {
+  width: 18px; height: 18px; flex: none; margin-top: 1px;
+  border: 1px solid var(--ds-border); border-radius: var(--ds-radius-control);
+  background: var(--ds-surface-muted); color: var(--ds-text-secondary);
+  font-size: 10px; display: flex; align-items: center; justify-content: center;
+}
+.src .body { flex: 1 1 auto; min-width: 0; }
+.src .name { display: block; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.src .meta { display: block; font-size: 10.5px; color: var(--ds-text-secondary); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.src .side { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
+.sidebar-foot { margin-top: auto; border-top: 1px solid var(--ds-border); padding: 8px 10px; font-size: 10.5px; color: var(--ds-text-secondary); }
+.meter { height: 4px; border-radius: 999px; background: var(--ds-surface-muted); margin-top: 5px; overflow: hidden; }
+.meter > i { display: block; height: 100%; width: 72%; background: var(--ds-accent); }
+
+/* ---------- Preview header / tools ---------- */
+.grid-head { padding: 10px 12px 8px; border-bottom: 1px solid var(--ds-border); flex: none; }
+.grid-title-row { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.grid-title { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.grid-counts { display: flex; align-items: center; gap: 8px; margin-top: 3px; font-size: 11px; color: var(--ds-text-secondary); }
+.grid-tools { display: flex; flex-wrap: wrap; gap: 6px; padding: 7px 12px; border-bottom: 1px solid var(--ds-border); flex: none; }
+.search { display: flex; align-items: center; gap: 5px; height: 22px; width: 188px; border: 1px solid var(--ds-border); border-radius: var(--ds-radius-control); padding: 0 6px; background: var(--ds-surface); font-size: 11.5px; color: var(--ds-text-primary); }
+.search .ph { color: var(--ds-text-tertiary); }
+.view-strip { display: flex; align-items: center; gap: 6px; padding: 5px 12px; border-bottom: 1px solid var(--ds-border); font-size: 11px; color: var(--ds-text-secondary); background: var(--ds-surface-muted); flex: none; }
+.view-strip .tag { color: var(--ds-warning-text); border: 1px dashed color-mix(in srgb, var(--ds-warning) 50%, transparent); padding: 0 5px; border-radius: 3px; font-size: 11px; }
+
+/* ---------- Table ---------- */
+.table-scroll { flex: 1 1 auto; overflow: auto; min-height: 0; background: var(--ds-surface); }
+table.grid { border-collapse: separate; border-spacing: 0; min-width: 820px; width: 100%; font-size: 12px; }
+table.grid th, table.grid td { border-bottom: 1px solid var(--ds-border); padding: 0 8px; height: 28px; text-align: left; white-space: nowrap; }
+table.grid thead th {
+  position: sticky; top: 0; z-index: 2; height: 30px;
+  background: var(--ds-surface-muted); color: var(--ds-text-secondary);
+  font-size: 11px; font-weight: 600; border-bottom: 1px solid var(--ds-border);
+}
+table.grid thead th.col-selected {
+  background: var(--ds-accent-muted); color: var(--ds-accent-text);
+  box-shadow: inset 0 -2px 0 var(--ds-accent);
+}
+table.grid td.num, table.grid th.num { text-align: right; font-family: var(--ds-mono); font-size: 11.5px; }
+table.grid th.sel, table.grid td.sel { width: 30px; padding: 0 0 0 8px; position: sticky; left: 0; z-index: 1; background: var(--ds-surface); }
+table.grid thead th.sel { z-index: 3; background: var(--ds-surface-muted); }
+table.grid td.rid { font-family: var(--ds-mono); font-size: 11px; color: var(--ds-text-secondary); width: 44px; position: sticky; left: 30px; z-index: 1; background: var(--ds-surface); }
+table.grid thead th.rid { z-index: 3; background: var(--ds-surface-muted); }
+table.grid tr.sel-row td { background: var(--ds-accent-muted); }
+table.grid tr.sel-row td.sel, table.grid tr.sel-row td.rid { background: color-mix(in srgb, var(--ds-accent) 12%, var(--ds-surface)); }
+table.grid tr.focus-row td.total { outline: 2px solid var(--ds-accent); outline-offset: -2px; }
+.cell-null { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; letter-spacing: .04em; color: var(--ds-text-secondary); border: 1px dashed var(--ds-border); border-radius: 3px; padding: 0 4px; line-height: 15px; }
+.cell-empty { font-family: var(--ds-mono); font-size: 11px; color: var(--ds-text-secondary); border: 1px solid var(--ds-border); border-radius: 3px; padding: 0 3px; }
+.cell-invalid { color: var(--ds-error-text); font-weight: 500; border-bottom: 1px dotted var(--ds-error-text); }
+.cell-invalid .w { font-size: 11px; }
+.csv-quoted { font-family: var(--ds-mono); font-size: 11px; color: var(--ds-text-secondary); }
+
+/* ---------- Pagination / status bar ---------- */
+.pager { flex: none; height: 38px; display: flex; align-items: center; gap: 8px; padding: 0 12px; border-top: 1px solid var(--ds-border); font-size: 11px; color: var(--ds-text-secondary); background: var(--ds-surface); }
+.pager .pages { display: flex; gap: 3px; align-items: center; }
+.pager .pg { min-width: 20px; height: 20px; display: inline-flex; align-items: center; justify-content: center; border-radius: 3px; border: 1px solid transparent; font-family: var(--ds-mono); font-size: 10.5px; }
+.pager .pg.on { border-color: var(--ds-accent); color: var(--ds-accent-text); background: var(--ds-accent-muted); font-weight: 600; }
+.pager .grow { flex: 1; }
+.statusbar { flex: none; height: 24px; display: flex; align-items: center; gap: 10px; padding: 0 12px; border-top: 1px solid var(--ds-border); font-size: 10.5px; color: var(--ds-text-secondary); background: var(--ds-surface-muted); white-space: nowrap; overflow: hidden; }
+
+/* ---------- Inspector: profile ---------- */
+.tabs { display: flex; gap: 2px; flex: 1 1 auto; min-width: 0; }
+.tab { padding: 4px 7px; font-size: 11.5px; color: var(--ds-text-secondary); border-radius: var(--ds-radius-control); white-space: nowrap; }
+.tab.on { color: var(--ds-accent-text); background: var(--ds-accent-muted); font-weight: 600; }
+.profile-top { padding: 10px 12px; border-bottom: 1px solid var(--ds-border); flex: none; }
+.basis-line { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 7px; font-size: 10.5px; color: var(--ds-text-secondary); }
+.col-list { border-bottom: 1px solid var(--ds-border); flex: none; }
+.col-row { display: flex; align-items: flex-start; gap: 6px; padding: 7px 12px; border-bottom: 1px solid var(--ds-border); }
+.col-row:last-child { border-bottom: 0; }
+.col-row.on { background: var(--ds-accent-muted); box-shadow: inset 2px 0 0 var(--ds-accent); }
+.col-row .cb { margin-top: 2px; }
+.col-name { font-size: 12px; font-weight: 500; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.col-meta { font-size: 10.5px; color: var(--ds-text-secondary); margin-top: 1px; }
+.col-stat { margin-left: auto; text-align: right; flex: none; }
+.col-stat .mono { font-size: 10.5px; color: var(--ds-text-secondary); }
+.detail { padding: 10px 12px; overflow: auto; min-height: 0; }
+.detail h3 { font-size: 11px; margin: 0 0 6px; color: var(--ds-text-secondary); font-weight: 600; letter-spacing: .02em; text-transform: uppercase; }
+.kv { display: grid; grid-template-columns: 1fr auto; gap: 3px 8px; font-size: 11.5px; }
+.kv .k { color: var(--ds-text-secondary); }
+.kv .v { font-family: var(--ds-mono); font-size: 11px; text-align: right; }
+.bars { display: flex; flex-direction: column; gap: 5px; margin-top: 6px; }
+.bar-row { display: grid; grid-template-columns: 92px 1fr 44px; gap: 6px; align-items: center; font-size: 10.5px; }
+.bar-row .lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ds-text-primary); }
+.bar-row .bar { height: 6px; border-radius: 3px; background: var(--ds-surface-muted); overflow: hidden; }
+.bar-row .bar > i { display: block; height: 100%; background: var(--ds-chart-1); border-radius: 3px; }
+.bar-row .n { font-family: var(--ds-mono); font-size: 10px; color: var(--ds-text-secondary); text-align: right; }
+.progress { height: 6px; border-radius: 3px; background: var(--ds-surface-muted); overflow: hidden; margin: 7px 0 5px; }
+.progress > i { display: block; height: 100%; background: var(--ds-accent); width: 33%; }
+.diag-item { display: flex; gap: 6px; padding: 7px 0; border-bottom: 1px solid var(--ds-border); font-size: 11px; }
+.diag-item:last-child { border-bottom: 0; }
+.diag-item .sev { flex: none; font-size: 11px; margin-top: 1px; }
+.diag-item .sev.w { color: var(--ds-warning-text); }
+.diag-item .sev.e { color: var(--ds-error-text); }
+.diag-item .sev.i { color: var(--ds-text-secondary); }
+.diag-item .msg { min-width: 0; }
+.diag-item .code { font-family: var(--ds-mono); font-size: 9.5px; color: var(--ds-text-secondary); display: block; margin-top: 1px; }
+
+/* ---------- Sheet (dialog) ---------- */
+.sheet {
+  width: 920px; flex: none; background: var(--ds-surface-elevated);
+  border: 1px solid var(--ds-border); border-radius: var(--ds-radius-panel);
+  box-shadow: var(--ds-shadow); overflow: hidden; color: var(--ds-text-primary);
+  display: flex; flex-direction: column;
+}
+/* Final measured sizes (F-13): 920x668 import, 720x660 export. Body scrolls
+   rather than overflowing the 700-pt minimum window. */
+.sheet.import-sheet { width: 920px; height: 668px; }
+.sheet.export-sheet { width: 720px; height: 660px; }
+.sheet.import-sheet .sheet-body,
+.sheet.export-sheet .sheet-body { flex: 1 1 auto; min-height: 0; overflow: hidden; }
+.sheet.import-sheet .sheet-col,
+.sheet.export-sheet .sheet-col { overflow: auto; }
+.sheet.import-sheet .sheet-scroll { max-height: none; overflow: visible; }
+.sheet > .sheet-head, .sheet > .sheet-foot { flex: none; }
+.sheet.narrow { width: 720px; }
+.sheet.mid { width: 760px; }
+.sheet-head { padding: 14px 16px 10px; border-bottom: 1px solid var(--ds-border); }
+.sheet-head h3 { margin: 0; font-size: 16px; font-weight: 600; }
+.sheet-head .sub { margin-top: 3px; font-size: 11.5px; color: var(--ds-text-secondary); }
+.sheet-body { display: grid; grid-template-columns: 420px minmax(0, 1fr); min-height: 0; }
+.sheet-body.single { grid-template-columns: minmax(0, 1fr); }
+.sheet-col { padding: 12px 16px; min-width: 0; }
+.sheet-col.left { border-right: 1px solid var(--ds-border); background: var(--ds-surface); }
+.sheet-col.right { background: var(--ds-surface); }
+.sheet-scroll { max-height: 560px; overflow: auto; }
+.group { padding-bottom: 11px; margin-bottom: 11px; border-bottom: 1px solid var(--ds-border); }
+.group:last-child { border-bottom: 0; margin-bottom: 0; padding-bottom: 0; }
+.group-head { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+.group-title { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; color: var(--ds-text-secondary); }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; }
+.form-grid .full { grid-column: 1 / -1; }
+.row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.stack { display: flex; flex-direction: column; gap: 6px; }
+.sheet-foot {
+  display: flex; align-items: center; gap: 8px; padding: 10px 16px;
+  border-top: 1px solid var(--ds-border); background: var(--ds-surface-muted);
+}
+.sheet-foot .grow { flex: 1; }
+.sheet-foot .note { font-size: 10.5px; color: var(--ds-text-secondary); }
+
+/* ---------- Sample / report ---------- */
+.sample-head { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+table.sample { border-collapse: collapse; width: 100%; font-size: 11px; }
+table.sample th, table.sample td { border: 1px solid var(--ds-border); padding: 3px 5px; text-align: left; white-space: nowrap; }
+table.sample th { background: var(--ds-surface-muted); font-weight: 600; color: var(--ds-text-secondary); font-size: 10px; }
+table.sample td.mono { font-size: 10.5px; }
+.report { display: flex; flex-wrap: wrap; gap: 4px 8px; margin-top: 7px; font-size: 10.5px; color: var(--ds-text-secondary); }
+.report b { font-family: var(--ds-mono); color: var(--ds-text-primary); font-weight: 500; }
+.type-row { display: grid; grid-template-columns: 1fr 104px 16px; gap: 6px; align-items: center; padding: 3px 0; border-bottom: 1px solid var(--ds-border); font-size: 11px; }
+.type-row:last-child { border-bottom: 0; }
+.type-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.type-row .mini-select { height: 20px; display: flex; align-items: center; gap: 4px; border: 1px solid var(--ds-border); border-radius: 3px; padding: 0 5px; font-size: 10.5px; background: var(--ds-surface); }
+.type-row .mini-select .chev { margin-left: auto; color: var(--ds-text-secondary); font-size: 9px; }
+.ok-mark { color: var(--ds-success-text); font-size: 11px; }
+.warn-mark { color: var(--ds-warning-text); font-size: 11px; }
+
+/* ---------- Small panels gallery ---------- */
+.gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+.gpanel { background: var(--ds-surface); border: 1px solid var(--ds-border); border-radius: var(--ds-radius-card); overflow: hidden; box-shadow: var(--ds-shadow); }
+.gpanel .gh { padding: 8px 12px; border-bottom: 1px solid var(--ds-border); font-size: 11px; font-weight: 600; color: var(--ds-text-secondary); background: var(--ds-surface-muted); display: flex; justify-content: space-between; gap: 8px; }
+.gpanel .gb { padding: 10px 12px; }
+.gpanel.wide { grid-column: 1 / -1; }
+.panel-320 { width: 320px; flex: none; }
+.stack-panels { display: flex; gap: 16px; flex-wrap: wrap; }
+
+/* ---------- Annotations & notes ---------- */
+.anno {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 16px; height: 16px; border-radius: 50%; flex: none;
+  background: var(--ds-accent-control); color: var(--ds-accent-contrast);
+  font-family: var(--ds-mono); font-size: 9px; font-weight: 700;
+  vertical-align: 2px; margin-left: 3px;
+}
+.notes {
+  margin: 10px 0 0; padding: 10px 12px 10px 28px;
+  background: var(--ds-surface); border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-card); font-size: 11.5px; color: var(--ds-text-primary);
+}
+.notes li { margin: 0 0 4px; }
+.notes li:last-child { margin-bottom: 0; }
+.notes b { color: var(--ds-accent-text); }
+.frame-caption { margin-top: 7px; font-size: 11px; color: var(--ds-text-secondary); }
+.frame-caption b { color: var(--ds-text-primary); font-weight: 600; }
+
+/* ---------- A11y section ---------- */
+.doc-section { margin: 0 0 48px; }
+.doc-section h2 { font-size: 18px; margin: 0 0 4px; }
+.doc-section > .lede { color: var(--ds-text-secondary); margin: 0 0 14px; max-width: 820px; }
+table.matrix { border-collapse: collapse; width: 100%; background: var(--ds-surface); font-size: 11.5px; border: 1px solid var(--ds-border); border-radius: var(--ds-radius-card); overflow: hidden; }
+table.matrix th, table.matrix td { border-bottom: 1px solid var(--ds-border); border-right: 1px solid var(--ds-border); padding: 6px 8px; text-align: left; vertical-align: top; }
+table.matrix th { background: var(--ds-surface-muted); color: var(--ds-text-secondary); font-size: 10.5px; font-weight: 600; }
+table.matrix tr:last-child td { border-bottom: 0; }
+table.matrix td:last-child, table.matrix th:last-child { border-right: 0; }
+table.matrix .mono { font-size: 10.5px; }
+.note-box { border-left: 3px solid var(--ds-accent); background: var(--ds-surface); padding: 10px 12px; border-radius: 0 var(--ds-radius-card) var(--ds-radius-card) 0; font-size: 11.5px; }
+.note-box.warn { border-left-color: var(--ds-warning); }
+.note-box.err { border-left-color: var(--ds-error); }
+.small-list { margin: 6px 0 0 18px; padding: 0; font-size: 11.5px; }
+.small-list li { margin-bottom: 3px; }
+hr.rule { border: 0; border-top: 1px solid var(--ds-border); margin: 24px 0; }
+.footer { color: var(--ds-text-secondary); font-size: 11px; border-top: 1px solid var(--ds-border); padding-top: 12px; }
+
+
+/* =========================================================================
+   Typography normalization — product frames only.
+   Foundation roles: title 16/600 · section 13/600 · body 13/400 ·
+   caption 11/400 · mono 12. Documentation chrome (header, notes, tables
+   below) is not part of the app UI and is not tokenized.
+   ========================================================================= */
+.frame, .sheet { font-size: 13px; line-height: 1.35; }
+.frame .project, .frame .grid-title, .sheet-head h3 { font-size: 16px; font-weight: 600; line-height: 1.25; }
+.frame .pane-title, .frame .tab.on, .frame .detail h3,
+.frame .banner .title, .sheet .group-title, .sheet .banner .title { font-size: 13px; font-weight: 600; }
+.frame .save-state, .frame .pane-sub, .frame .src .meta, .frame .sidebar-foot,
+.frame .grid-counts, .frame .view-strip, .frame .statusbar, .frame .pager,
+.frame .basis-line, .frame .col-meta, .frame .bar-row, .frame .report,
+.frame .hint, .frame .tiny, .frame .code, .frame .sev,
+.sheet .hint, .sheet .tiny, .sheet .sub, .sheet .lab, .sheet .note,
+.sheet .report, .sheet .code, table.sample th, table.sample td,
+.frame .chip, .sheet .chip, .frame .kbd, .sheet .kbd {
+  font-size: 11px;
+}
+.frame .btn, .frame .input, .frame .search, .frame .toggle, .frame .radio,
+.frame .tab, .frame .col-name, .frame .kv, .frame .diag-item, .frame .banner,
+.sheet .btn, .sheet .input, .sheet .toggle, .sheet .radio, .sheet .field,
+.sheet .type-row, .sheet .form-grid, .sheet .banner, .sheet .kv,
+.sheet .mini-select, .sheet .type-name, .sheet .stack, .sheet .row {
+  font-size: 13px;
+}
+.frame .btn.sm, .sheet .btn.sm, .sheet .mini-select, .seg > span { font-size: 11px; }
+.frame .chip.mono, .sheet .chip.mono { font-size: 12px; }
+.frame .mono, .sheet .mono, table.grid td.num, table.grid td.rid,
+.frame .kv .v, .frame .bar-row .n, .frame .pager .pg { font-size: 12px; }
+table.grid { font-size: 13px; }
+table.grid thead th { font-size: 11px; }
+.frame .banner .title, .sheet .banner .title { font-size: 13px; }
+.frame .sheet-head h3 { font-size: 16px; }
+
+/* State panels (.gpanel) are product surfaces too — same type roles. */
+.gpanel { font-size: 13px; line-height: 1.35; }
+.gpanel .gh { font-size: 13px; font-weight: 600; }
+.gpanel .grid-title { font-size: 16px; font-weight: 600; }
+.gpanel .chip, .gpanel .hint, .gpanel .code, .gpanel .basis-line, .gpanel .kv .k { font-size: 11px; }
+.gpanel .mono, .gpanel .kv .v { font-size: 12px; }
+.gpanel .kv, .gpanel .search, .gpanel .btn, .gpanel .input, .gpanel .radio, .gpanel .stack { font-size: 13px; }
+.gpanel .btn.sm { font-size: 11px; }
+table.grid th.num { font-size: 11px; }
+table.grid td.num { font-size: 12px; }
+table.sample { font-size: 13px; }
+table.sample th { font-size: 11px; }
+table.sample td { font-size: 13px; line-height: 1.2; }
+table.sample td.mono { font-size: 12px; }
+
+.sheet table.matrix th, .sheet table.matrix td { font-size: 11px; }
+.sheet table.matrix td.mono { font-size: 12px; }
+
+@media print {
+  body { background: var(--ds-surface); padding: 0; }
+  .theme-toggle, .toc { display: none; }
+  .screen { break-inside: avoid; }
+  .frame, .sheet { box-shadow: none; }
+}
+
+/* --- prototype-only chrome (bukan token produk) --- */
+.proto-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 18px;padding:10px 12px;
+  background:var(--ds-surface);border:1px solid var(--ds-border);border-radius:var(--ds-radius-card)}
+.proto-bar .ttl{font-weight:600;font-size:13px}
+.proto-bar .sp{flex:1}
+.tabbtn{font:inherit;font-size:12px;min-height:24px;padding:2px 12px;border-radius:var(--ds-radius-control);
+  border:1px solid var(--ds-border);background:var(--ds-surface);cursor:pointer}
+.tabbtn.on{background:var(--ds-accent-muted);color:var(--ds-accent-text);border-color:var(--ds-accent);font-weight:600}
+.filechip{font:inherit;font-size:11px;min-height:22px;padding:1px 9px;border-radius:var(--ds-radius-pill);
+  border:1px solid var(--ds-border);background:var(--ds-surface);cursor:pointer;font-family:var(--ds-mono)}
+.filechip.on{background:var(--ds-accent-muted);color:var(--ds-accent-text);border-color:var(--ds-accent);font-weight:600}
+.segbtn{cursor:pointer}
+.segbtn.on{cursor:default}
+.demo-note{font-size:11px;color:var(--ds-text-secondary);max-width:900px;margin:0 0 14px}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="doc-head">
+    <div>
+      <h1>P5 addendum JSON — prototype</h1>
+      <p class="sub">Chrome JSON untuk import/export sheet Explore. Semua data adalah
+      <b>data desain</b> yang konsisten (bukan hasil engine); card `[UI]` wajib memakai
+      `ImportReport`/`ExportArtifact` nyata. State FROZEN CSV tidak digambar ulang penuh —
+      varian CSV di sini hanya untuk membandingkan section yang hilang/tampil.</p>
+      <div class="meta">Card TASK-P5-008-UI-DESIGN · Status: DRAFT — BUKAN FROZEN ·
+      Interaksi: pilih file → section menyesuaikan; preview; export CSV↔JSON; theme toggle</div>
+    </div>
+    <div class="spacer"></div>
+    <button class="btn" id="themeBtn" onclick="toggleTheme()">Dark</button>
+  </div>
+
+  <div class="proto-bar">
+    <span class="ttl">Prototype</span>
+    <button class="tabbtn on" id="tabImport" onclick="showTab('import')">Import sheet</button>
+    <button class="tabbtn" id="tabExport" onclick="showTab('export')">Export sheet</button>
+    <span class="sp"></span>
+    <span class="hint" id="filePickerLabel">Pilih file (demo):</span>
+    <button class="filechip on" id="fc-csv" onclick="pickFile('csv')">orders.csv</button>
+    <button class="filechip" id="fc-tsv" onclick="pickFile('tsv')">orders.tsv</button>
+    <button class="filechip" id="fc-json" onclick="pickFile('json')">orders.json</button>
+  </div>
+  <p class="demo-note" id="announce" role="status" aria-live="polite"></p>
+
+  <!-- ==================== IMPORT ==================== -->
+  <section id="paneImport">
+    <div class="frame-wrap">
+      <div class="sheet import-sheet" role="dialog" aria-modal="true" aria-labelledby="p-imp-title">
+        <div class="sheet-head">
+          <h3 id="p-imp-title">Import CSV</h3>
+          <div class="sub" id="p-imp-sub">Choose a file, confirm how it is parsed, then preview before loading the full dataset.</div>
+        </div>
+        <div class="sheet-body">
+          <div class="sheet-col left">
+            <div class="sheet-scroll">
+              <div class="group">
+                <div class="group-head"><span class="group-title">File</span><span class="chip mono" id="p-imp-chip">CSV</span></div>
+                <div class="row" style="margin-bottom:6px">
+                  <span class="glyph" style="width:18px;height:18px;border:1px solid var(--ds-border);border-radius:4px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;color:var(--ds-text-secondary)" id="p-imp-glyph">▤</span>
+                  <span style="font-weight:600" id="p-imp-fname">orders.csv</span>
+                  <span class="hint" id="p-imp-fmeta">41.2 MB · modified 12 Nov 2026 09:14</span>
+                </div>
+                <div class="hint mono" style="font-size:12px;word-break:break-all" id="p-imp-fpath">/Users/jensu/Data/orders.csv</div>
+                <div class="row" style="margin-top:6px">
+                  <span class="btn sm">Choose file…</span>
+                  <span class="chip">fingerprint: size + mtime</span>
+                </div>
+                <div class="hint" style="margin-top:5px">The source file is never modified. Import settings are recorded with this dataset.</div>
+              </div>
+
+              <!-- CSV/TSV only: Parsing (FROZEN, ringkas) -->
+              <div class="group csv-only">
+                <div class="group-head"><span class="group-title">Parsing</span><span class="chip">required</span></div>
+                <div class="form-grid">
+                  <div class="field full">
+                    <span class="lab">Delimiter</span>
+                    <div class="row"><span class="seg" id="p-delim-seg"><span class="on">,</span><span>;</span><span>Tab</span><span>|</span><span>Other</span></span></div>
+                    <span class="hint">CSV defaults to comma; TSV defaults to Tab. Choose the character actually used by this file.</span>
+                  </div>
+                  <div class="field"><span class="lab">Header row</span><span class="toggle"><span class="track"></span> First row contains column names</span></div>
+                  <div class="field"><span class="lab">Encoding</span><span class="input">UTF-8 <span class="chev">⌄</span></span></div>
+                  <div class="field"><span class="lab">Quote character</span><span class="input"><span class="mono">&quot;</span> <span class="chev">⌄</span></span></div>
+                  <div class="field"><span class="lab">Escape character</span><span class="input">Doubled quote <span class="chev">⌄</span></span></div>
+                </div>
+              </div>
+
+              <!-- CSV/TSV only: Numbers & dates (FROZEN, ringkas) -->
+              <div class="group csv-only">
+                <div class="group-head"><span class="group-title">Numbers &amp; dates</span><span class="chip">from file</span></div>
+                <div class="form-grid">
+                  <div class="field"><span class="lab">Decimal separator</span><span class="input">. <span class="chev">⌄</span></span></div>
+                  <div class="field"><span class="lab">Thousands separator</span><span class="input">, <span class="chev">⌄</span></span></div>
+                  <div class="field"><span class="lab">Date format</span><span class="input mono" style="font-size:12px">yyyy-MM-dd <span class="chev">⌄</span></span></div>
+                  <div class="field"><span class="lab">Locale</span><span class="input">en_US_POSIX <span class="chev">⌄</span></span></div>
+                </div>
+                <div class="hint" style="margin-top:6px">Dates are only inferred when a format is declared; ambiguous formats are never guessed.</div>
+              </div>
+
+              <!-- JSON only: Structure -->
+              <div class="group json-only hidden" data-ex-id="EX-IMP-STRUCTURE">
+                <div class="group-head"><span class="group-title">Structure</span><span class="chip">fixed by format</span></div>
+                <div class="stack">
+                  <span style="font-size:12px"><b>Top level: array of objects</b>
+                    <span class="hint"> — a top-level object and JSON Lines are not supported.</span></span>
+                  <span style="font-size:12px">Nested objects and arrays are kept as <b>compact JSON text</b> in a string column.
+                    <span class="hint">Each column that contains nested values is counted once in the report.</span></span>
+                </div>
+                <div class="banner" style="margin-top:7px;padding:6px 8px">
+                  <span class="bicon">i</span>
+                  <span class="grow">Key order follows the file. Duplicate keys keep the last value.</span>
+                </div>
+              </div>
+
+              <!-- Shared: Encoding (JSON variant widens options) -->
+              <div class="group" id="p-enc-group">
+                <div class="group-head"><span class="group-title">Decoding</span><span class="chip">shared</span></div>
+                <div class="form-grid">
+                  <div class="field">
+                    <span class="lab">Encoding</span>
+                    <span class="input" id="p-enc-value">UTF-8 <span class="chev">⌄</span></span>
+                    <span class="hint" id="p-enc-hint">The recorded encoding is replayed on reload.</span>
+                  </div>
+                  <div class="field"><span class="lab">Date format</span><span class="input mono" style="font-size:12px">yyyy-MM-dd <span class="chev">⌄</span></span></div>
+                  <div class="field"><span class="lab">Locale</span><span class="input">en_US_POSIX <span class="chev">⌄</span></span></div>
+                </div>
+                <div class="hint csv-only" style="margin-top:6px">Dates are only inferred when a format is declared; ambiguous formats are never guessed.</div>
+                <div class="hint json-only hidden" style="margin-top:6px">Dates are inferred only when <b>every value in a column</b> parses — ISO-8601, or a declared format. Numeric-looking strings such as <span class="mono">00123</span> stay text.</div>
+              </div>
+
+              <!-- CSV/TSV only: Missing values (FROZEN, ringkas) -->
+              <div class="group csv-only">
+                <div class="group-head"><span class="group-title">Missing values</span><span class="chip warn">affects null</span></div>
+                <div class="field">
+                  <span class="lab">Null tokens</span>
+                  <div class="row">
+                    <span class="chip mono">NA</span><span class="chip mono">N/A</span><span class="chip mono">null</span>
+                    <span class="chip mono">NULL</span><span class="chip mono">nil</span><span class="chip mono">NaN</span>
+                    <span class="btn quiet sm">Edit…</span>
+                  </div>
+                </div>
+                <div class="stack" style="margin-top:7px">
+                  <span class="radio on"><span class="dot"></span><span>Empty unquoted field = <b>null</b></span></span>
+                  <span class="radio"><span class="dot"></span><span>Empty unquoted field is kept as <b>empty string</b></span></span>
+                </div>
+                <div class="banner" style="margin-top:7px;padding:6px 8px">
+                  <span class="bicon">i</span>
+                  <span class="grow">Quoted values are literal: <span class="mono">&quot;NA&quot;</span> is the text NA, and <span class="mono">&quot;&quot;</span> is an empty string.</span>
+                </div>
+              </div>
+
+              <!-- JSON only: null info banner -->
+              <div class="banner json-only hidden" style="padding:7px 9px" data-ex-id="EX-IMP-JSON-NULLINFO">
+                <span class="bicon">i</span>
+                <span class="grow"><b>Null tokens and the empty-string policy do not apply to JSON.</b>
+                  Only JSON <span class="mono">null</span> — or a missing key — is null; <span class="mono">&quot;&quot;</span> stays an
+                  empty string, and the text <span class="mono">NA</span> stays NA.</span>
+              </div>
+
+              <!-- Shared: Malformed rows -->
+              <div class="group">
+                <div class="group-head"><span class="group-title">Malformed rows</span><span class="chip">never silent</span></div>
+                <div class="stack">
+                  <span class="radio on"><span class="dot"></span><span><b>Fail</b><span class="hint"> — stop at the first malformed row. No dataset is created (default).</span></span></span>
+                  <span class="radio"><span class="dot"></span><span><b>Skip</b><span class="hint"> — drop the row, count it, and list it in the import report.</span></span></span>
+                  <span class="radio"><span class="dot"></span><span><b>Quarantine</b><span class="hint"> — drop the row, count it, and keep its raw text for inspection.</span></span></span>
+                </div>
+                <div class="hint csv-only" style="margin-top:6px">A malformed row is a row the tokenizer cannot split into the declared columns.</div>
+                <div class="hint json-only hidden" style="margin-top:6px">Applies to array items that are not objects.</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="sheet-col right">
+            <div class="sample-head">
+              <span style="font-size:13px;font-weight:600">Sample</span>
+              <span class="chip" id="p-sample-chip">no preview yet</span>
+              <span class="grow" style="flex:1"></span>
+            </div>
+
+            <!-- empty state -->
+            <div id="p-sample-empty">
+              <div class="banner" style="padding:8px 10px">
+                <span class="bicon">▤</span>
+                <span class="grow">A preview is a <b>partial</b> dataset. All rows are scanned; the first 5,000 well-formed rows are loaded,
+                  and the rest are counted as <b>not loaded</b> (preview limit). Run it before choosing <b>Load full file</b>.</span>
+              </div>
+              <div style="margin-top:12px;border:1px dashed var(--ds-border);border-radius:6px;padding:22px 12px;text-align:center">
+                <div style="font-size:13px;font-weight:600;margin-bottom:3px">No sample parsed yet</div>
+                <div class="hint" style="max-width:300px;margin:0 auto">Set parsing and missing-value policy, then preview. A preview builds a temporary dataset; nothing is added to the project until you load one.</div>
+              </div>
+            </div>
+
+            <!-- parsed state -->
+            <div id="p-sample-parsed" class="hidden">
+              <table class="sample" id="p-sample-table"></table>
+              <div class="report" id="p-report"></div>
+              <div class="report" id="p-report-chips"></div>
+              <div style="margin-top:12px">
+                <div class="group-head"><span class="group-title">Column types</span><span class="chip">overrides recorded</span></div>
+                <div style="border:1px solid var(--ds-border);border-radius:6px;overflow:hidden" id="p-types"></div>
+                <div class="hint" style="margin-top:6px">Inferred types can be overridden per column. An override never destroys the original source values. Warning notes describe what happens to the values; codes stay visible in Diagnostics.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="sheet-foot">
+          <span class="note">Nothing is written to the project until you load a dataset.</span>
+          <span class="grow"></span>
+          <span class="btn">Cancel</span>
+          <span class="btn primary" id="p-preview-btn" onclick="runPreview()">Preview first 5,000 rows</span>
+        </div>
+      </div>
+    </div>
+    <p class="demo-note">Demo: memilih <span class="mono">orders.json</span> menyembunyikan
+    Parsing/Numbers/Missing (hilang dari DOM) dan menampilkan Structure + banner null info.
+    Preview mengisi sample + report + note peringatan JSON dengan data desain yang konsisten
+    (5.000 loaded + 1.240 not loaded = 6.240; 2 kolom nested; 3 nilai beyond 64-bit).</p>
+  </section>
+
+  <!-- ==================== EXPORT ==================== -->
+  <section id="paneExport" class="hidden">
+    <div class="frame-wrap">
+      <div class="sheet export-sheet" role="dialog" aria-modal="true" aria-labelledby="p-exp-title">
+        <div class="sheet-head">
+          <h3 id="p-exp-title">Export data</h3>
+          <div class="row" style="justify-content:space-between">
+            <div class="sub">orders_clean · <b class="mono">248,310</b> rows × <b class="mono">12</b> columns</div>
+            <span class="chip ok">✓ exact counts</span>
+          </div>
+        </div>
+        <div class="sheet-body single">
+          <div class="sheet-col">
+            <div class="group">
+              <div class="group-head"><span class="group-title">Destination</span><span class="chip">new file by default</span></div>
+              <div class="row">
+                <span class="input grow mono" style="font-size:12px" id="p-exp-dest">~/Documents/orders_clean.csv</span>
+                <span class="btn">Choose…</span>
+              </div>
+              <div class="hint" style="margin-top:5px">Source: <span class="mono">/Users/jensu/Data/orders.csv</span> — it will never be modified or overwritten.</div>
+            </div>
+
+            <div class="group">
+              <div class="group-head"><span class="group-title">Format</span><span class="chip mono" id="p-exp-chip">CSV</span></div>
+              <div class="row" data-ex-id="EX-EXP-FORMAT-SEG">
+                <span class="seg">
+                  <span class="segbtn on" id="p-fmt-csv" onclick="pickFormat('csv')" role="radio" aria-checked="true" tabindex="0">CSV</span>
+                  <span class="segbtn" id="p-fmt-json" onclick="pickFormat('json')" role="radio" aria-checked="false" tabindex="0">JSON</span>
+                </span>
+              </div>
+              <div class="hint" style="margin-top:6px" id="p-exp-fmt-hint">Delimiter, encoding, and quote inherit from this dataset's import. An explicit value overrides.</div>
+            </div>
+
+            <!-- CSV only: format fields (FROZEN ringkas) -->
+            <div class="group csv-only" id="p-exp-csv-fields">
+              <div class="form-grid">
+                <div class="field"><span class="lab">Delimiter</span><span class="input">, <span class="hint" style="margin-left:2px">from import</span> <span class="chev">⌄</span></span></div>
+                <div class="field"><span class="lab">Encoding</span><span class="input">UTF-8 <span class="hint" style="margin-left:2px">inherited</span> <span class="chev">⌄</span></span></div>
+                <div class="field"><span class="lab">Quote character</span><span class="input"><span class="mono">&quot;</span> <span class="hint" style="margin-left:2px">effective</span> <span class="chev">⌄</span></span></div>
+                <div class="field"><span class="lab">Header row</span><span class="toggle"><span class="track"></span> Include column names</span></div>
+              </div>
+            </div>
+
+            <!-- CSV only: Values (FROZEN ringkas) -->
+            <div class="group csv-only" id="p-exp-csv-values">
+              <div class="group-head"><span class="group-title">Values</span><span class="chip">round-trip</span></div>
+              <div class="form-grid">
+                <div class="field full"><span class="lab">Null representation</span><span class="input">Automatic — recorded null policy <span class="chev">⌄</span></span></div>
+                <div class="field"><span class="lab">Date format</span><span class="input mono" style="font-size:12px">yyyy-MM-dd <span class="hint" style="margin-left:2px">inherited</span> <span class="chev">⌄</span></span></div>
+                <div class="field"><span class="lab">Decimal / thousands</span><span class="input">. / , <span class="chev">⌄</span></span></div>
+              </div>
+            </div>
+
+            <!-- JSON only: JSON values -->
+            <div class="group json-only hidden" data-ex-id="EX-EXP-JSON-VALUES">
+              <div class="group-head"><span class="group-title">JSON values</span><span class="chip">fixed semantics</span></div>
+              <div style="font-size:12px;margin-bottom:6px">The file is a <b>top-level array of objects</b>, in dataset column order.</div>
+              <div class="kv" style="font-size:11px">
+                <span class="k">Null</span><span class="v">JSON null</span>
+                <span class="k">Empty string</span><span class="v">&quot;&quot; (quoted)</span>
+                <span class="k">Booleans / numbers</span><span class="v">native</span>
+                <span class="k">Dates</span><span class="v">ISO-8601</span>
+                <span class="k">Encoding</span><span class="v">UTF-8</span>
+              </div>
+              <div class="hint" style="margin-top:6px">Only recorded null tokens become JSON null. An empty string stays &quot;&quot;. Values that cannot be JSON numbers — not-a-number, infinity — stop the export with an error instead of writing invalid JSON.</div>
+              <div class="hint" style="margin-top:4px">Sub-second precision is not written: dates use ISO-8601, the same as the CSV ISO export.</div>
+            </div>
+
+            <div class="group">
+              <div class="group-head"><span class="group-title">Estimate &amp; warnings</span></div>
+              <div class="kv" style="font-size:11px">
+                <span class="k">Rows to export</span><span class="v">248,310 <span class="chip ok" style="height:18px;font-size:11px">exact</span></span>
+                <span class="k">Columns</span><span class="v">12 <span class="chip ok" style="height:18px;font-size:11px">exact</span></span>
+                <span class="k">Output size</span><span class="v">reported after write</span>
+              </div>
+            </div>
+
+            <!-- demo error: non-finite -->
+            <div class="banner err hidden" id="p-exp-nonfinite" style="padding:7px 9px">
+              <span class="bicon">⚠</span>
+              <span class="grow"><b>This dataset cannot be written as JSON.</b><br>A decimal column contains not-a-number or infinity. JSON has no representation for these values.</span>
+            </div>
+            <label class="row" style="margin-top:8px;font-size:11px;color:var(--ds-text-secondary)">
+              <input type="checkbox" id="p-nonfinite-toggle" onchange="nonFiniteDemo()"> demo: dataset contains non-finite decimals (error path JE-08)
+            </label>
+          </div>
+        </div>
+        <div class="sheet-foot">
+          <span class="note">New file by default · overwrite asks first · source protected</span>
+          <span class="grow"></span>
+          <span class="btn">Cancel</span>
+          <span class="btn primary" id="p-exp-primary" onclick="runExport()">Export CSV</span>
+        </div>
+      </div>
+    </div>
+    <p class="demo-note">Demo: segmented CSV·JSON menggantikan chip statis FROZEN W7. Memilih
+    JSON menyembunyikan delimiter/encoding/quote/header dan Values, menampilkan blok JSON
+    values, mengganti destination default ke <span class="mono">.json</span>, dan tombol primary
+    menjadi <span class="mono">Export JSON</span>. Overwrite/source protection tidak
+    didemokan di sini — persis FROZEN W7a/W7b/W7c.</p>
+  </section>
+
+</div>
+
+<script>
+(function(){
+  var fmt = 'csv';
+  var previewed = false;
+
+  var FILES = {
+    csv:  {name:'orders.csv',  meta:'41.2 MB · modified 12 Nov 2026 09:14', path:'/Users/jensu/Data/orders.csv',  glyph:'▤', chip:'CSV',  title:'Import CSV',  sub:'Choose a file, confirm how it is parsed, then preview before loading the full dataset.'},
+    tsv:  {name:'orders.tsv',  meta:'38.9 MB · modified 12 Nov 2026 09:14', path:'/Users/jensu/Data/orders.tsv',  glyph:'▤', chip:'TSV',  title:'Import TSV',  sub:'Choose a file, confirm how it is parsed, then preview before loading the full dataset.'},
+    json: {name:'orders.json', meta:'8.9 MB · modified 2 Dec 2026 16:40',   path:'/Users/jensu/Data/orders.json', glyph:'{ }', chip:'JSON', title:'Import JSON', sub:'Choose a JSON file, confirm how it is decoded, then preview before loading the full dataset.'}
+  };
+
+  var JSON_ROWS = [
+    ['1001','2026-11-02T09:14:00Z','{"id":7,"name":"Ayu","tier":"gold"}','129.90','9007199254740993'],
+    ['1002','2026-11-02T09:15:12Z','{"id":8,"name":"Ben"}','64.00','9007199254740994'],
+    ['1003','2026-11-02T09:17:48Z','NULL','18.25','9007199254740995'],
+    ['1004','2026-11-02T09:21:03Z','{"id":9,"name":"Cio","tags":["new"]}','242.10','9007199254740996']
+  ];
+  var CSV_ROWS = [
+    ['1001','2026-11-02 09:14','Ayu','129.90','E-771'],
+    ['1002','2026-11-02 09:15','Ben','64.00','E-772'],
+    ['1003','2026-11-02 09:17','NULL','18.25','E-773'],
+    ['1004','2026-11-02 09:21','Cio','242.10','E-774']
+  ];
+
+  var JSON_TYPES = [
+    ['order_id','integer','—',''],
+    ['placed_at','datetime','ISO-8601',''],
+    ['customer','text','nested → JSON text','warn'],
+    ['amount','decimal','—',''],
+    ['event_id','text','3 beyond 64-bit → text','warn'],
+    ['tags','text','nested → JSON text','warn']
+  ];
+  var CSV_TYPES = [
+    ['order_id','integer','—',''],
+    ['placed_at','datetime','—',''],
+    ['customer','string','—',''],
+    ['amount','decimal','—',''],
+    ['event_id','string','—','']
+  ];
+
+  function announce(msg){ document.getElementById('announce').textContent = msg; }
+
+  window.pickFile = function(kind){
+    fmt = kind; previewed = false;
+    ['csv','tsv','json'].forEach(function(k){
+      document.getElementById('fc-'+k).classList.toggle('on', k===kind);
+    });
+    var f = FILES[kind];
+    document.getElementById('p-imp-title').textContent = f.title;
+    document.getElementById('p-imp-sub').textContent = f.sub;
+    document.getElementById('p-imp-chip').textContent = f.chip;
+    document.getElementById('p-imp-fname').textContent = f.name;
+    document.getElementById('p-imp-fmeta').textContent = f.meta;
+    document.getElementById('p-imp-fpath').textContent = f.path;
+    document.getElementById('p-imp-glyph').textContent = f.glyph;
+    document.querySelectorAll('.csv-only').forEach(function(el){ el.classList.toggle('hidden', kind==='json'); });
+    document.querySelectorAll('.json-only').forEach(function(el){ el.classList.toggle('hidden', kind!=='json'); });
+    document.getElementById('p-sample-chip').textContent = 'no preview yet';
+    document.getElementById('p-sample-empty').classList.remove('hidden');
+    document.getElementById('p-sample-parsed').classList.add('hidden');
+    if(kind==='json'){
+      announce('JSON file selected. Delimiter, quote, header, and null token options are not used for JSON.');
+    } else {
+      announce((kind==='tsv'?'TSV':'CSV')+' file selected.');
+    }
+  };
+
+  window.runPreview = function(){
+    previewed = true;
+    document.getElementById('p-sample-empty').classList.add('hidden');
+    document.getElementById('p-sample-parsed').classList.remove('hidden');
+    var isJson = fmt==='json';
+    var chip = document.getElementById('p-sample-chip');
+    chip.textContent = isJson ? 'partial — 5,000 of 6,240' : 'partial — 5,000 of 20,000';
+    chip.className = 'chip warn';
+
+    var rows = isJson ? JSON_ROWS : CSV_ROWS;
+    var head = isJson
+      ? ['order_id','placed_at','customer','amount','event_id']
+      : ['order_id','placed_at','customer','amount','event_id'];
+    var html = '<thead><tr>' + head.map(function(h){return '<th>'+h+'</th>';}).join('') + '</tr></thead><tbody>';
+    rows.forEach(function(r){
+      html += '<tr>' + r.map(function(c){ return '<td class="mono">'+c+'</td>'; }).join('') + '</tr>';
+    });
+    html += '</tbody>';
+    document.getElementById('p-sample-table').innerHTML = html;
+
+    var rep = isJson
+      ? '<span><b>5,000</b> rows loaded</span><span><b>1,240</b> rows not loaded (preview limit)</span><span><b>0</b> skipped · <b>0</b> quarantined</span>'
+      : '<span><b>5,000</b> rows loaded</span><span><b>15,000</b> rows not loaded (preview limit)</span><span><b>12</b> skipped · <b>34</b> quarantined</span>';
+    document.getElementById('p-report').innerHTML = rep;
+
+    var chips = isJson
+      ? '<span class="chip warn">2 columns with nested values</span><span class="chip warn">3 values beyond 64-bit kept as text</span>'
+      : '';
+    document.getElementById('p-report-chips').innerHTML = chips;
+
+    var types = isJson ? JSON_TYPES : CSV_TYPES;
+    var thtml = '';
+    types.forEach(function(t){
+      var mark = t[3]==='warn' ? '<span class="warn-mark">'+t[2]+'</span>'
+               : t[2]==='—' ? '<span class="ok-mark">—</span>'
+               : '<span class="hint">'+t[2]+'</span>';
+      thtml += '<div class="type-row"><span class="type-name">'+t[0]+'</span>'+
+               '<span class="mini-select">'+t[1]+' <span class="chev">⌄</span></span>'+mark+'</div>';
+    });
+    document.getElementById('p-types').innerHTML = thtml;
+  };
+
+  var expFmt = 'csv';
+  window.pickFormat = function(kind){
+    expFmt = kind;
+    document.getElementById('p-fmt-csv').classList.toggle('on', kind==='csv');
+    document.getElementById('p-fmt-json').classList.toggle('on', kind==='json');
+    document.getElementById('p-fmt-csv').setAttribute('aria-checked', kind==='csv');
+    document.getElementById('p-fmt-json').setAttribute('aria-checked', kind==='json');
+    document.getElementById('p-exp-chip').textContent = kind==='json' ? 'JSON' : 'CSV';
+    document.getElementById('p-exp-dest').textContent = kind==='json' ? '~/Documents/orders_clean.json' : '~/Documents/orders_clean.csv';
+    document.getElementById('p-exp-fmt-hint').textContent = kind==='json'
+      ? 'JSON has no delimiter, quote, or header options. The file is written as UTF-8.'
+      : "Delimiter, encoding, and quote inherit from this dataset's import. An explicit value overrides.";
+    document.querySelectorAll('#paneExport .csv-only').forEach(function(el){ el.classList.toggle('hidden', kind==='json'); });
+    document.querySelectorAll('#paneExport .json-only').forEach(function(el){ el.classList.toggle('hidden', kind!=='json'); });
+    document.getElementById('p-exp-primary').textContent = kind==='json' ? 'Export JSON' : 'Export CSV';
+    announce(kind==='json'
+      ? 'JSON format selected. Delimiter, encoding, quote, header, and null options are not used; the file is written as UTF-8.'
+      : 'CSV format selected.');
+  };
+
+  window.nonFiniteDemo = function(){
+    var on = document.getElementById('p-nonfinite-toggle').checked;
+    document.getElementById('p-exp-nonfinite').classList.toggle('hidden', !on);
+    if(on){ announce('Export stopped: a decimal column contains not-a-number or infinity.'); }
+  };
+
+  window.runExport = function(){
+    if(expFmt==='json' && document.getElementById('p-nonfinite-toggle').checked){
+      announce('Export blocked by the non-finite error banner (JE-08). No file is written.');
+      return;
+    }
+    announce('Demo selesai di sini: guard destination, overwrite 2-step, dan artifact panel persis FROZEN W7a/W7b/W7c — tidak didemokan ulang.');
+  };
+
+  window.showTab = function(which){
+    document.getElementById('paneImport').classList.toggle('hidden', which!=='import');
+    document.getElementById('paneExport').classList.toggle('hidden', which!=='export');
+    document.getElementById('tabImport').classList.toggle('on', which==='import');
+    document.getElementById('tabExport').classList.toggle('on', which==='export');
+  };
+
+  window.toggleTheme = function(){
+    var b = document.body;
+    var dark = b.getAttribute('data-theme')==='dark';
+    if(dark){ b.removeAttribute('data-theme'); document.getElementById('themeBtn').textContent='Dark'; }
+    else { b.setAttribute('data-theme','dark'); document.getElementById('themeBtn').textContent='Light'; }
+  };
+
+  // keyboard for segmented demo
+  document.addEventListener('keydown', function(e){
+    if(e.target.id==='p-fmt-csv' && e.key==='ArrowRight'){ pickFormat('json'); e.target.blur(); document.getElementById('p-fmt-json').focus(); }
+    if(e.target.id==='p-fmt-json' && e.key==='ArrowLeft'){ pickFormat('csv'); e.target.blur(); document.getElementById('p-fmt-csv').focus(); }
+  });
+})();
+</script>
+</body>
+</html>
