@@ -10,6 +10,26 @@ import UniformTypeIdentifiers
 import Domain
 import DataEngine
 
+/// Section visibility per import format (addendum-json state-inventory §2).
+/// The single source the JSON chrome test asserts; `ImportSheetView.form`
+/// implements exactly this mapping — CSV-only sections are not rendered for
+/// `.json` (not disabled, not collapsed), so they cannot receive focus.
+enum ImportSheetSection: String, CaseIterable {
+    case preflight, parsing, numbers, missing, malformed, structure, decoding, nullInfo, types
+
+    static func visible(for format: ImportFileFormat) -> [ImportSheetSection] {
+        switch format {
+        case .json:
+            return [.structure, .decoding, .nullInfo, .malformed, .types]
+        case .csv, .tsv:
+            return [.preflight, .parsing, .numbers, .missing, .malformed, .types]
+        }
+    }
+
+    /// Sections that only exist for CSV/TSV (FROZEN W1/W2).
+    static var csvOnly: [ImportSheetSection] { [.parsing, .numbers, .missing] }
+}
+
 public struct ImportSheetView: View {
     @Environment(\.palette) private var palette
     @ObservedObject var draft: ImportDraft
@@ -48,8 +68,7 @@ public struct ImportSheetView: View {
     }
 
     private var title: String {
-        guard let info = draft.fileInfo else { return "Import CSV" }
-        return info.name.lowercased().hasSuffix(".tsv") ? "Import TSV" : "Import CSV"
+        draft.sheetTitle
     }
 
     public var body: some View {
@@ -141,11 +160,20 @@ public struct ImportSheetView: View {
         .padding(.horizontal, DesignTokens.Space.s4)
         .frame(height: 62)
         .background(palette.surface)
-        .accessibilityIdentifier(EX.importSheet)
         .accessibilityElement(children: .combine)
+        .accessibilityIdentifier(EX.importSheet)
     }
 
     private var subtitle: String {
+        if draft.isJSONFormat {
+            if let info = draft.fileInfo, let result = draft.previewResult {
+                return "\(info.name) · preview parsed with \(result.columnCount) columns, \(ImportConfigSummary(result.settings).encodingLabel)."
+            }
+            if let info = draft.fileInfo {
+                return "\(info.name) · \(Formatters.bytes(info.sizeBytes)) · \(Formatters.relativeModified(info.modified)). Nothing is written until you load a dataset."
+            }
+            return JSONCopy.importSubtitleEmpty
+        }
         if let info = draft.fileInfo, let result = draft.previewResult {
             return "\(info.name) · preview parsed with \(result.columnCount) columns, \(ImportConfigSummary(result.settings).delimiterLabel) delimiter, \(ImportConfigSummary(result.settings).encodingLabel)."
         }
@@ -162,11 +190,18 @@ public struct ImportSheetView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: DesignTokens.Space.s3) {
                     fileSection.id("form-top")
-                    preflightSection
-                    parsingSection
-                    numbersSection
-                    missingSection.id("form-missing")
-                    malformedSection.id("form-malformed")
+                    if draft.isJSONFormat {
+                        structureSection
+                        decodingSection.id("form-decoding")
+                        nullInfoBanner
+                        malformedSection.id("form-malformed")
+                    } else {
+                        preflightSection
+                        parsingSection
+                        numbersSection
+                        missingSection.id("form-missing")
+                        malformedSection.id("form-malformed")
+                    }
                     VStack(alignment: .leading, spacing: DesignTokens.Space.s2) {
                         typeSection
                     }
@@ -187,7 +222,7 @@ public struct ImportSheetView: View {
 
     private var fileSection: some View {
         VStack(alignment: .leading, spacing: DesignTokens.Space.s2) {
-            SectionHeading("File")
+            SectionHeading("File", badge: draft.isJSONFormat ? JSONCopy.importFileChip : nil)
             Button {
                 chooseFile()
             } label: {
@@ -280,6 +315,67 @@ public struct ImportSheetView: View {
         }
     }
 
+    // MARK: JSON variant sections (addendum-json JI2–JI6; copy verbatim)
+
+    /// Structure group: static copy only — `NestedValuePolicy` has a single
+    /// case, so there is deliberately no picker/radio (no fake controls).
+    private var structureSection: some View {
+        VStack(alignment: .leading, spacing: DesignTokens.Space.s2) {
+            DividerLine()
+            SectionHeading("Structure", badge: JSONCopy.structureChip)
+                .accessibilityIdentifier(EX.importStructure)
+            VStack(alignment: .leading, spacing: DesignTokens.Space.s2) {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(JSONCopy.structureTopLevel)
+                        .font(DesignTokens.font(.body))
+                        .foregroundColor(palette.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(JSONCopy.structureTopLevelHint)
+                        .font(DesignTokens.font(.caption))
+                        .foregroundColor(palette.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(JSONCopy.structureNested)
+                        .font(DesignTokens.font(.body))
+                        .foregroundColor(palette.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(JSONCopy.structureNestedHint)
+                        .font(DesignTokens.font(.caption))
+                        .foregroundColor(palette.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .accessibilityElement(children: .combine)
+            InlineBanner(kind: .info, title: JSONCopy.structureKeyOrderBanner)
+        }
+    }
+
+    /// Decoding group (JSON only): the FROZEN fields that still apply, in one
+    /// group. CSV/TSV keep the FROZEN groups (Encoding inside Parsing; dates
+    /// inside Numbers & dates) — no duplicated fields.
+    private var decodingSection: some View {
+        VStack(alignment: .leading, spacing: DesignTokens.Space.s2) {
+            DividerLine()
+            SectionHeading("Decoding", badge: JSONCopy.decodingChip)
+                .accessibilityIdentifier(EX.importDecoding)
+            encodingPickerRow(hint: JSONCopy.encodingHint)
+            datePickerRow
+            localeRow
+            Text(JSONCopy.datesHint)
+                .font(DesignTokens.font(.caption))
+                .foregroundColor(palette.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    /// Missing values replacement (JI3): a standing info banner explains why
+    /// the CSV-only fields are absent instead of hiding them silently.
+    private var nullInfoBanner: some View {
+        InlineBanner(kind: .info, title: JSONCopy.nullInfoBanner)
+            .accessibilityIdentifier(EX.importJSONNullInfo)
+    }
+
     private var parsingSection: some View {
         VStack(alignment: .leading, spacing: DesignTokens.Space.s2) {
             DividerLine()
@@ -330,23 +426,9 @@ public struct ImportSheetView: View {
             .help("First row contains column names")
 
             FormRow(label: "Encoding", error: draft.fieldError(.encoding)) {
-                Picker("", selection: Binding(
-                    get: { EncodingChoice.matching(draft.config.encoding) },
-                    set: { choice in
-                        guard choice.encoding != draft.config.encoding else { return }
-                        draft.config.encoding = choice.encoding
-                        draft.configChanged()
-                    }
-                )) {
-                    ForEach(EncodingChoice.allCases) { choice in
-                        Text(choice.rawValue).tag(choice)
-                    }
-                }
-                .labelsHidden()
-                .pickerStyle(.menu)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityIdentifier(EX.importEncoding)
+                encodingPicker
             }
+            .accessibilityIdentifier(EX.importEncoding)
 
             HStack(alignment: .top, spacing: DesignTokens.Space.s2) {
                 FormRow(label: "Quote character", error: draft.fieldError(.quote)) {
@@ -450,35 +532,85 @@ public struct ImportSheetView: View {
                 hint: "Dates are only inferred when a format is declared; ambiguous formats are never guessed.",
                 error: draft.fieldError(.dates)
             ) {
-                Picker("", selection: Binding(
-                    get: { draft.dateChoice },
-                    set: { draft.setDateChoice($0) }
-                )) {
-                    ForEach(DateFormatChoice.allCases) { choice in
-                        Text(choice.rawValue).tag(choice)
-                    }
-                }
-                .labelsHidden()
-                .pickerStyle(.menu)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityIdentifier(EX.importDate)
+                datePickerPicker
             }
+            .accessibilityIdentifier(EX.importDate)
             FormRow(label: "Locale") {
-                FieldSurface {
-                    TextField("en_US_POSIX", text: Binding(
-                        get: { draft.config.localeIdentifier ?? "en_US_POSIX" },
-                        set: { newValue in
-                            let identifier = newValue.isEmpty ? nil : newValue
-                            guard identifier != draft.config.localeIdentifier else { return }
-                            draft.config.localeIdentifier = identifier
-                            draft.configChanged()
-                        }
-                    ))
-                    .textFieldStyle(.plain)
-                    .font(DesignTokens.font(.mono))
-                }
-                .accessibilityIdentifier(EX.importLocale)
+                localeField
             }
+            .accessibilityIdentifier(EX.importLocale)
+        }
+    }
+
+    // MARK: Shared field controls (CSV Parsing / Numbers & dates and the JSON
+    // Decoding group render the same FROZEN fields)
+
+    private var encodingPicker: some View {
+        Picker("", selection: Binding(
+            get: { EncodingChoice.matching(draft.config.encoding) },
+            set: { choice in
+                guard choice.encoding != draft.config.encoding else { return }
+                draft.config.encoding = choice.encoding
+                draft.configChanged()
+            }
+        )) {
+            ForEach(EncodingChoice.allCases) { choice in
+                Text(choice.rawValue).tag(choice)
+            }
+        }
+        .labelsHidden()
+        .pickerStyle(.menu)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func encodingPickerRow(hint: String?) -> some View {
+        FormRow(label: "Encoding", hint: hint, error: draft.fieldError(.encoding)) {
+            encodingPicker
+        }
+        .accessibilityIdentifier(EX.importEncoding)
+    }
+
+    private var datePickerPicker: some View {
+        Picker("", selection: Binding(
+            get: { draft.dateChoice },
+            set: { draft.setDateChoice($0) }
+        )) {
+            ForEach(DateFormatChoice.allCases) { choice in
+                Text(choice.rawValue).tag(choice)
+            }
+        }
+        .labelsHidden()
+        .pickerStyle(.menu)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var datePickerRow: some View {
+        FormRow(label: "Date format", error: draft.fieldError(.dates)) {
+            datePickerPicker
+        }
+        .accessibilityIdentifier(EX.importDate)
+    }
+
+    private var localeField: some View {
+        FieldSurface {
+            TextField("en_US_POSIX", text: Binding(
+                get: { draft.config.localeIdentifier ?? "en_US_POSIX" },
+                set: { newValue in
+                    let identifier = newValue.isEmpty ? nil : newValue
+                    guard identifier != draft.config.localeIdentifier else { return }
+                    draft.config.localeIdentifier = identifier
+                    draft.configChanged()
+                }
+            ))
+            .textFieldStyle(.plain)
+            .font(DesignTokens.font(.mono))
+        }
+        .accessibilityIdentifier(EX.importLocale)
+    }
+
+    private var localeRow: some View {
+        FormRow(label: "Locale") {
+            localeField
         }
     }
 
@@ -542,6 +674,13 @@ public struct ImportSheetView: View {
             }
             .accessibilityIdentifier(EX.importMalformed)
 
+            if draft.isJSONFormat {
+                Text(JSONCopy.malformedJSONHint)
+                    .font(DesignTokens.font(.caption))
+                    .foregroundColor(palette.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
             FormRow(
                 label: "Invalid values",
                 hint: "Only used when an explicit type override cannot convert a value."
@@ -599,17 +738,29 @@ public struct ImportSheetView: View {
                 .foregroundColor(palette.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
             ForEach(result.schema, id: \.name) { spec in
+                let jsonNote = draft.isJSONFormat
+                    ? draft.jsonColumnNote(column: spec.name, type: spec.type)
+                    : nil
                 HStack(spacing: DesignTokens.Space.s2) {
-                    Text(spec.name)
-                        .font(DesignTokens.font(.body))
-                        .foregroundColor(palette.textPrimary)
-                        .lineLimit(1)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    if draft.conversionWarnings.contains(where: { $0.column == spec.name && $0.failed > 0 }) {
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(spec.name)
+                            .font(DesignTokens.font(.body))
+                            .foregroundColor(palette.textPrimary)
+                            .lineLimit(1)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        if let jsonNote {
+                            Text(jsonNote.text)
+                                .font(DesignTokens.font(.caption))
+                                .foregroundColor(jsonNote.isWarning ? palette.warningText : palette.textSecondary)
+                                .lineLimit(1)
+                        }
+                    }
+                    if draft.conversionWarnings.contains(where: { $0.column == spec.name && $0.failed > 0 })
+                        || (jsonNote?.isWarning ?? false) {
                         Image(systemName: "exclamationmark.triangle")
                             .font(.system(size: 10))
                             .foregroundColor(palette.warningText)
-                            .accessibilityLabel("conversion failures")
+                            .accessibilityLabel(jsonNote?.isWarning == true ? "column warning" : "conversion failures")
                     }
                     Picker("", selection: Binding(
                         get: { draft.config.columnTypeOverrides[spec.name] ?? spec.type },
@@ -743,7 +894,9 @@ public struct ImportSheetView: View {
             }
             .overlay(RoundedRectangle(cornerRadius: DesignTokens.Radius.card).strokeBorder(palette.border, style: StrokeStyle(lineWidth: 1, dash: [3, 3])))
 
-            Text("Set parsing and missing-value policy, then preview. A preview builds a temporary dataset; nothing is added to the project until you load one.")
+            Text(draft.isJSONFormat
+                ? JSONCopy.emptySampleGuidance
+                : "Set parsing and missing-value policy, then preview. A preview builds a temporary dataset; nothing is added to the project until you load one.")
                 .font(DesignTokens.font(.caption))
                 .foregroundColor(palette.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -767,6 +920,17 @@ public struct ImportSheetView: View {
                     kind: report.isPartial ? .warning : .success,
                     icon: report.isPartial ? "exclamationmark.triangle" : "checkmark"
                 )
+                if draft.isJSONFormat, let warnings = draft.jsonReportWarnings, !warnings.isEmpty {
+                    if !warnings.nestedColumns.isEmpty {
+                        StatusChip(JSONCopy.nestedChip(columns: warnings.nestedColumns.count), kind: .warning, icon: "exclamationmark.triangle")
+                    }
+                    if !warnings.outOfRangeColumns.isEmpty {
+                        StatusChip(JSONCopy.outOfRangeChip, kind: .warning, icon: "exclamationmark.triangle")
+                    }
+                    if !warnings.mixedColumns.isEmpty {
+                        StatusChip(JSONCopy.mixedChip(columns: warnings.mixedColumns.count), kind: .warning, icon: "exclamationmark.triangle")
+                    }
+                }
                 Spacer()
                 if report.issuesTruncated {
                     StatusChip("issues truncated", kind: .warning, icon: "exclamationmark.triangle")
@@ -927,9 +1091,9 @@ public struct ImportSheetView: View {
         panel.allowsMultipleSelection = false
         panel.canChooseDirectories = false
         panel.canChooseFiles = true
-        panel.allowedContentTypes = [.commaSeparatedText, .tabSeparatedText, .plainText]
+        panel.allowedContentTypes = [.commaSeparatedText, .tabSeparatedText, .plainText, .json]
         panel.allowsOtherFileTypes = true
-        panel.message = "Choose a CSV or TSV file. The source file is never modified."
+        panel.message = "Choose a CSV, TSV, or JSON file. The source file is never modified."
         if panel.runModal() == .OK, let url = panel.url {
             draft.chooseFile(url)
             if url.pathExtension.lowercased() == "tsv" {

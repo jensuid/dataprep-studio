@@ -734,7 +734,11 @@ public enum A11y {
     }
 
     public static func exportPrimaryLabel(rows: Int, columns: Int) -> String {
-        "Export CSV, \(Formatters.count(rows)) rows, \(columns) columns"
+        exportPrimaryLabel(format: .csv, rows: rows, columns: columns)
+    }
+
+    public static func exportPrimaryLabel(format: ExportFormat, rows: Int, columns: Int) -> String {
+        "Export \(format == .json ? "JSON" : "CSV"), \(Formatters.count(rows)) rows, \(columns) columns"
     }
 
     public static func profileBasisLabel(basis: ProfileBasis) -> String {
@@ -747,4 +751,81 @@ public enum A11y {
         let percent = Int((progress.fraction * 100).rounded())
         return "\(progress.completedColumns) of \(progress.totalColumns) columns, \(percent) percent"
     }
+}
+
+/// Copy deck for the JSON import/export chrome (TASK-P5-008-UI).
+///
+/// Every string is verbatim from the FROZEN addendum `docs/design/p5/addendum-json/
+/// json-copy.md`; paraphrasing requires an owner review (FROZEN caveat). Engine
+/// behaviour behind each string is documented in `docs/phase-5/p5-008-json.md`.
+public enum JSONCopy {
+    // MARK: Import sheet — JSON variant
+
+    public static let importTitle = "Import JSON"
+    public static let importFileChip = "JSON"
+    public static let importSubtitleEmpty =
+        "Choose a JSON file, confirm how it is decoded, then preview before loading the full dataset."
+    public static let structureChip = "fixed by format"
+    public static let structureTopLevel = "Top level: array of objects"
+    public static let structureTopLevelHint = "A top-level object and JSON Lines are not supported."
+    public static let structureNested =
+        "Nested objects and arrays are kept as compact JSON text in a string column."
+    public static let structureNestedHint =
+        "Each column that contains nested values is counted once in the report."
+    public static let structureKeyOrderBanner =
+        "Key order follows the file. Duplicate keys keep the last value."
+    public static let decodingChip = "shared"
+    public static let encodingHint =
+        "JSON files are commonly UTF-8. The recorded encoding is replayed on reload."
+    public static let datesHint =
+        "Dates are inferred only when every value in a column parses — ISO-8601, or a declared format. Numeric-looking strings such as 00123 stay text."
+    public static let nullInfoBanner =
+        "Null tokens and the empty-string policy do not apply to JSON. Only JSON null — or a missing key — is null; \"\" stays an empty string, and the text NA stays NA."
+    public static let malformedJSONHint = "Applies to array items that are not objects."
+    public static let emptySampleGuidance =
+        "Set decoding and malformed policy, then preview. A preview builds a temporary dataset; nothing is added to the project until you load one."
+
+    // Column types notes (per column; `→ text` says what happens to the values).
+    public static let nestedNote = "nested → JSON text"
+    public static let outOfRangeNote = "beyond 64-bit → text"
+    public static let mixedNote = "mixed kinds → text"
+    public static let isoNote = "ISO-8601"
+    public static let cleanNote = "—"
+
+    // Report chips (counted from the real ImportReport; DEC-BRIEF-24).
+    public static func nestedChip(columns: Int) -> String {
+        columns == 1 ? "1 column with nested values" : "\(Formatters.count(columns)) columns with nested values"
+    }
+    public static let outOfRangeChip = "values beyond 64-bit kept as text"
+    public static func mixedChip(columns: Int) -> String {
+        columns == 1 ? "1 column with mixed value kinds" : "\(Formatters.count(columns)) columns with mixed value kinds"
+    }
+
+    // MARK: Export sheet — JSON variant
+
+    public static let exportFormatJSON = "JSON"
+    public static let exportFormatCSV = "CSV"
+    public static let exportFormatHintJSON =
+        "JSON has no delimiter, quote, or header options. The file is written as UTF-8."
+    public static let exportValuesChip = "fixed semantics"
+    public static let exportValuesLine =
+        "The file is a top-level array of objects, in dataset column order."
+    public static let exportValuesSemantics =
+        "Null → JSON null · \"\" → \"\" (quoted) · true/false → native · numbers → native · dates → ISO-8601"
+    public static let exportValuesHint =
+        "Cells that are null are written as JSON null. An empty string stays \"\". Values that cannot be JSON numbers — not-a-number, infinity — stop the export with an error instead of writing invalid JSON."
+    public static let exportValuesHint2 =
+        "Sub-second precision is not written: dates use ISO-8601, the same as the CSV ISO export."
+    public static let exportPrimaryJSON = "Export JSON"
+    public static let exportNonFiniteTitle = "This dataset cannot be written as JSON"
+    public static let exportNonFiniteDetail =
+        "A decimal column contains not-a-number or infinity. JSON has no representation for these values."
+
+    // MARK: Announcements (json-copy.md §5, verbatim)
+
+    public static let announceJSONFileSelected =
+        "JSON file selected. Delimiter, quote, header, and null token options are not used for JSON."
+    public static let announceJSONFormatSelected =
+        "JSON format selected. Delimiter, encoding, quote, header, and null options are not used; the file is written as UTF-8."
+    public static let announceCSVFormatSelected = "CSV format selected."
 }

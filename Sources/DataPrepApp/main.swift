@@ -24,6 +24,10 @@ enum DataPrepAppMain {
             WorkspaceP5ChallengeSnapshotRunner.run()
         } else if CommandLine.arguments.contains("--p5-learning-snapshots") {
             WorkspaceP5LearningSnapshotRunner.run()
+        } else if CommandLine.arguments.contains("--json-snapshots") {
+            JSONSheetsSnapshotRunner.run()
+        } else if CommandLine.arguments.contains("--json-a11y-audit") {
+            JSONSheetsAccessibilityAudit.run()
         } else if CommandLine.arguments.contains("--a11y-audit") {
             WorkspaceAccessibilityAudit.run()
         } else if CommandLine.arguments.contains("--self-check") {

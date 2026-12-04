@@ -42,6 +42,10 @@ public enum EX {
     public static let importError = "EX-IMP-ERROR"
     public static let importTypes = "EX-IMP-TYPES"
     public static let importSample = "EX-IMP-SAMPLE"
+    // JSON import variant (TASK-P5-008-UI; addendum-json a11y §4).
+    public static let importStructure = "EX-IMP-STRUCTURE"
+    public static let importJSONNullInfo = "EX-IMP-JSON-NULLINFO"
+    public static let importDecoding = "EX-IMP-DECODING"
 
     // Preview
     public static let grid = "EX-PRV-GRID"
@@ -79,6 +83,8 @@ public enum EX {
     public static let exportDate = "EX-EXP-DATE"
     public static let exportDecimal = "EX-EXP-DECIMAL"
     public static let exportValidate = "EX-EXP-VALIDATE"
+    public static let exportFormat = "EX-EXP-FORMAT"
+    public static let exportJSONValues = "EX-EXP-JSON-VALUES"
     public static let exportPrimary = "EX-EXP-PRIMARY"
     public static let exportReplace = "EX-EXP-REPLACE"
     public static let exportOverwriteConfirm = "EX-EXP-OVERWRITE-CONFIRM"
@@ -103,6 +109,11 @@ public enum EX {
 }
 
 public enum AccessibilityAnnouncer {
+    /// Evidence hook: set by snapshot/audit runners and tests to record exactly
+    /// what was announced without depending on a running app. Never set in the
+    /// shipping app flow.
+    public static var recorder: ((String, NSAccessibilityPriorityLevel) -> Void)?
+
     /// Polite live announcement. Never steals focus; No-op outside a running app
     /// (for example when rendering snapshots offscreen).
     public static func announce(_ message: String) {
@@ -116,6 +127,7 @@ public enum AccessibilityAnnouncer {
 
     private static func post(_ message: String,
                              priority: NSAccessibilityPriorityLevel) {
+        recorder?(message, priority)
         let application = NSApplication.shared
         guard application.isRunning, let window = application.mainWindow else { return }
         NSAccessibility.post(

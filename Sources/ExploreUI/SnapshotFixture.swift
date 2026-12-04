@@ -15,6 +15,52 @@ public enum SnapshotFixture {
         public let customers: URL
     }
 
+    /// Realistic JSON order data (TASK-P5-008-UI evidence): nested object /
+    /// array columns, integers beyond Int64, mixed kinds, ISO datetimes — the
+    /// three JSON warning surfaces the addendum frames show.
+    public static func ordersJSONString(rows: Int = 240) -> String {
+        var objects: [String] = []
+        objects.reserveCapacity(rows)
+        let statuses = ["paid", "paid", "refunded", "pending"]
+        for i in 1...rows {
+            let customer: String
+            switch i % 4 {
+            case 0: customer = "null"
+            case 1: customer = "{" + "\"id\": \(5_000 + i), \"name\": \"customer_\(i)\", \"tier\": \"\(["standard", "plus", "pro"][i % 3])\"" + "}"
+            case 2: customer = "{" + "\"id\": \(5_000 + i), \"name\": \"customer_\(i)\", \"tags\": [\"new\", \"return\"]" + "}"
+            default: customer = "{" + "\"id\": \(5_000 + i), \"name\": \"customer_\(i)\"" + "}"
+            }
+            // Integers beyond Int64 (max 9223372036854775807) in every row:
+            // 9223372036854775808…9223372036854775817.
+            let eventRef = "92233720368547758" + String(format: "%02d", 8 + (i % 10))
+            let label: String
+            switch i % 3 {
+            case 0: label = "\"web\""
+            case 1: label = String(1 + i % 40)
+            default: label = "true"
+            }
+            objects.append(
+                "{" + [
+                    "\"order_id\": \(100_000 + i)",
+                    "\"placed_at\": \"2026-11-02T09:\(String(format: "%02d", i % 60)):00Z\"",
+                    "\"customer\": \(customer)",
+                    "\"amount\": \(decimal(i, 37))",
+                    "\"event_ref\": \(eventRef)",
+                    "\"label\": \(label)",
+                    "\"status\": \"\(statuses[i % statuses.count])\"",
+                ].joined(separator: ", ") + "}"
+            )
+        }
+        return "[\n" + objects.joined(separator: ",\n") + "\n]\n"
+    }
+
+    public static func writeOrdersJSON(to directory: URL, rows: Int = 240) throws -> URL {
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let url = directory.appendingPathComponent("orders.json")
+        try ordersJSONString(rows: rows).write(to: url, atomically: true, encoding: .utf8)
+        return url
+    }
+
     /// Write the three fixtures into `directory` and return their URLs.
     public static func writeAll(to directory: URL, orderRows: Int = 8_000) throws -> Paths {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)

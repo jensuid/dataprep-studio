@@ -268,7 +268,9 @@ public final class ExploreModel: ObservableObject {
     /// sheet's "Load full file" and by tests/snapshots.
     @discardableResult
     public func importFull(url: URL, config: CSVImportConfig, name: String? = nil) async throws -> ImportResult {
-        let (handle, result) = try await engine.importCSV(url: url, config: config)
+        // importSource dispatches by the recorded format, so a .json source
+        // never goes through the CSV tokenizer (TASK-P5-008).
+        let (handle, result) = try await engine.importSource(url: url, config: config)
         rememberSourcePath(url, for: handle)
         try await adopt(handle: handle, result: result, url: url, name: name)
         return result
@@ -979,7 +981,7 @@ public final class ExploreModel: ObservableObject {
         do {
             var config = try await engine.importConfig(for: oldHandle)
             config.previewRowLimit = nil
-            let (handle, result) = try await engine.importCSV(url: url, config: config)
+            let (handle, result) = try await engine.importSource(url: url, config: config)
             rememberSourcePath(url, for: handle)
             try await adopt(handle: handle, result: result, url: url, name: source.name)
             await engine.unpin(handle: oldHandle)

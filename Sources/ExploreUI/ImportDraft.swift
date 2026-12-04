@@ -60,11 +60,32 @@ public final class ImportDraft: ObservableObject, Identifiable {
         self.fileURL = initialURL
         if initialURL != nil {
             self.config.previewRowLimit = nil
+            // A prefilled (re-import) URL keeps its recorded settings; only the
+            // format tag is aligned with the extension (no field reset — the
+            // config already matches this file).
+            self.config.format = Self.detectedFormat(for: initialURL!)
         }
         validate()
     }
 
     // MARK: - Derived
+
+    /// File format of the current draft. JSON is detected from the file
+    /// extension (addendum P5-J1: format follows the file, no manual picker).
+    public var fileFormat: ImportFileFormat {
+        config.format
+    }
+
+    public var isJSONFormat: Bool { config.format == .json }
+
+    /// Sheet title follows the file extension (FROZEN `ImportSheetView.title`).
+    public var sheetTitle: String {
+        switch config.format {
+        case .json: return JSONCopy.importTitle
+        case .tsv: return "Import TSV"
+        case .csv: return "Import CSV"
+        }
+    }
 
     public var delimiterChoice: DelimiterChoice {
         get { DelimiterChoice.matching(config.delimiter) }
@@ -162,9 +183,56 @@ public final class ImportDraft: ObservableObject, Identifiable {
         previewResult?.report.conversions.filter { $0.failed > 0 } ?? []
     }
 
+    // MARK: - JSON report warnings (addendum JI7, DEC-BRIEF-24)
+
+    /// Per-column JSON warnings derived from the real `ImportReport` issues
+    /// (`json.nestedValue` / `json.numberOutOfRange` / `json.mixedTypes`).
+    /// Numbers in chips are counts the report actually carries (distinct
+    /// columns); a per-value count for out-of-range integers is not part of
+    /// the report (see DEC-BRIEF-25 in STATE.md).
+    public struct JSONReportWarnings: Equatable {
+        public let nestedColumns: [String]
+        public let outOfRangeColumns: [String]
+        public let mixedColumns: [String]
+
+        public var isEmpty: Bool {
+            nestedColumns.isEmpty && outOfRangeColumns.isEmpty && mixedColumns.isEmpty
+        }
+    }
+
+    /// nil when there is no preview result; empty when the JSON import is clean.
+    public var jsonReportWarnings: JSONReportWarnings? {
+        guard let report = previewResult?.report else { return nil }
+        func columns(_ kind: ImportIssue.Kind) -> [String] {
+            var seen: [String] = []
+            for issue in report.issues where issue.kind == kind {
+                if let column = issue.column, !seen.contains(column) { seen.append(column) }
+            }
+            return seen
+        }
+        return JSONReportWarnings(
+            nestedColumns: columns(.nestedValue),
+            outOfRangeColumns: columns(.numberOutOfRange),
+            mixedColumns: columns(.mixedTypes)
+        )
+    }
+
+    /// Second-line note under a column name in the Column types table
+    /// (json-copy.md §2.7). Warning notes say what happens to the values.
+    public func jsonColumnNote(column: String, type: ColumnType) -> (text: String, isWarning: Bool) {
+        if let warnings = jsonReportWarnings {
+            if warnings.nestedColumns.contains(column) { return (JSONCopy.nestedNote, true) }
+            if warnings.outOfRangeColumns.contains(column) { return (JSONCopy.outOfRangeNote, true) }
+            if warnings.mixedColumns.contains(column) { return (JSONCopy.mixedNote, true) }
+        }
+        if type == .date || type == .datetime { return (JSONCopy.isoNote, false) }
+        return (JSONCopy.cleanNote, false)
+    }
+
     // MARK: - File selection
 
     public func chooseFile(_ url: URL) {
+        applyFormatDetection(for: url)
         fileURL = url
         fileError = nil
         banner = nil
@@ -174,7 +242,44 @@ public final class ImportDraft: ObservableObject, Identifiable {
         loadFileInfo(url)
         validate()
         refreshPreflight()
-        announce("File selected: \(url.lastPathComponent)")
+        if config.format == .json {
+            announce(JSONCopy.announceJSONFileSelected)
+        } else {
+            announce("File selected: \(url.lastPathComponent)")
+        }
+    }
+
+    /// Addendum P5-J1: the import format follows the file extension — `.json`
+    /// imports as JSON, `.tsv` as TSV, everything else as CSV. Switching format
+    /// resets the CSV-only fields to engine defaults so the recorded config
+    /// never carries meaningful CSV values for a JSON source (state-inventory
+    /// JI-02 note); shared fields (encoding, dates, malformed, overrides) are
+    /// kept.
+    private func applyFormatDetection(for url: URL) {
+        let detected = Self.detectedFormat(for: url)
+        guard detected != config.format else { return }
+        let wasJSON = config.format == .json
+        config.format = detected
+        if detected == .json && !wasJSON {
+            let defaults = CSVImportConfig()
+            config.delimiter = defaults.delimiter
+            config.hasHeader = defaults.hasHeader
+            config.quoteCharacter = defaults.quoteCharacter
+            config.escapeCharacter = defaults.escapeCharacter
+            config.decimalSeparator = defaults.decimalSeparator
+            config.thousandsSeparator = defaults.thousandsSeparator
+            config.missingValueTokens = defaults.missingValueTokens
+            config.emptyStringPolicy = defaults.emptyStringPolicy
+            usesCustomDelimiter = false
+        }
+    }
+
+    private static func detectedFormat(for url: URL) -> ImportFileFormat {
+        switch url.pathExtension.lowercased() {
+        case "json": return .json
+        case "tsv": return .tsv
+        default: return .csv
+        }
     }
 
     /// Called from `.task` when the sheet opens with a prefilled (re-import) URL.
@@ -261,7 +366,7 @@ public final class ImportDraft: ObservableObject, Identifiable {
         previewTask = Task { [weak self] in
             guard let self else { return }
             do {
-                let (handle, result) = try await self.engine.importCSV(url: url, config: effective)
+                let (handle, result) = try await self.engine.importSource(url: url, config: effective)
                 guard !Task.isCancelled, token == self.previewToken else {
                     await self.engine.removeDataset(handle: handle)
                     return
@@ -299,7 +404,7 @@ public final class ImportDraft: ObservableObject, Identifiable {
         var effective = config
         effective.previewRowLimit = previewRowLimit
         do {
-            let (handle, result) = try await engine.importCSV(url: url, config: effective)
+            let (handle, result) = try await engine.importSource(url: url, config: effective)
             try await engine.pin(handle: handle)
             if let old = draftHandle {
                 await engine.unpin(handle: old)
@@ -334,7 +439,7 @@ public final class ImportDraft: ObservableObject, Identifiable {
         effective.previewRowLimit = nil
         isFullRunning = true
         defer { isFullRunning = false }
-        let (handle, result) = try await engine.importCSV(url: url, config: effective)
+        let (handle, result) = try await engine.importSource(url: url, config: effective)
         if Task.isCancelled {
             await engine.removeDataset(handle: handle)
             throw CancellationError()

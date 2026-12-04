@@ -13,6 +13,14 @@ import AppKit
 import Domain
 import DataEngine
 
+/// Export format chosen in the sheet's Format section (addendum P5-J7).
+/// CSV stays the FROZEN default; JSON has no options (DEC-BRIEF-22 semantics
+/// are fixed and shown as copy, not controls).
+public enum ExportFormat: String, CaseIterable, Sendable {
+    case csv
+    case json
+}
+
 @MainActor
 public final class ExportDraft: ObservableObject, Identifiable {
     public let id = UUID()
@@ -22,6 +30,7 @@ public final class ExportDraft: ObservableObject, Identifiable {
     // Destination
     @Published public var destinationPath: String
     // Format
+    @Published public var format: ExportFormat = .csv
     @Published public var delimiter: String
     @Published public var includeHeader: Bool
     @Published public var encodingOverride: EncodingChoice?
@@ -55,6 +64,42 @@ public final class ExportDraft: ObservableObject, Identifiable {
     }
 
     public var destinationURL: URL { URL(fileURLWithPath: destinationPath) }
+
+    // MARK: - Format (addendum P5-J7/JE3)
+
+    /// Default destination for a format: `<base>_clean.<ext>` in the same
+    /// folder as the initial default (documents directory).
+    public func defaultDestinationPath(_ target: ExportFormat) -> String {
+        let base = (context.name as NSString).deletingPathExtension
+        let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first
+            ?? FileManager.default.homeDirectoryForCurrentUser
+        let extension_ = target == .json ? "json" : "csv"
+        return folder.appendingPathComponent("\(base.isEmpty ? "export" : base)_clean.\(extension_)").path
+    }
+
+    /// True while the destination is still one of the untouched format
+    /// defaults; only then may a format switch change the extension (JE3:
+    /// a path the user typed is never rewritten silently).
+    public var destinationIsUntouchedDefault: Bool {
+        destinationPath == defaultDestinationPath(.csv) || destinationPath == defaultDestinationPath(.json)
+    }
+
+    public func setFormat(_ newFormat: ExportFormat) {
+        guard newFormat != format else { return }
+        format = newFormat
+        if destinationIsUntouchedDefault {
+            destinationPath = defaultDestinationPath(newFormat)
+        }
+        artifact = nil
+        errorMessage = nil
+        awaitingOverwrite = false
+        validate()
+        if newFormat == .json {
+            AccessibilityAnnouncer.announce(JSONCopy.announceJSONFormatSelected)
+        } else {
+            AccessibilityAnnouncer.announce(JSONCopy.announceCSVFormatSelected)
+        }
+    }
 
     // MARK: - Effective values (inheritance shown, never claimed as fixed)
 
@@ -145,6 +190,12 @@ public final class ExportDraft: ObservableObject, Identifiable {
         )
     }
 
+    /// JSON export has no options (DEC-BRIEF-22): UTF-8, ISO-8601 dates,
+    /// native kinds; only the shared overwrite policy applies.
+    public var jsonSettings: JSONExportSettings {
+        JSONExportSettings(overwritePolicy: .failIfExists)
+    }
+
     public var warningLine: String? {
         DiagnosticsSummary(diagnostics: context.diagnostics, report: context.report).exportWarningLine
     }
@@ -193,6 +244,12 @@ public final class ExportDraft: ObservableObject, Identifiable {
             validationMessage = "Destination is a folder — choose a file name, not a folder."
             return
         }
+        // JSON has no delimiter/quote/decimal options (P5-J7): the CSV
+        // collision rules do not apply, so they are not evaluated.
+        guard format == .csv else {
+            validationMessage = nil
+            return
+        }
         validationMessage = ConfigValidation.validateExport(
             delimiter: delimiter,
             quote: effectiveQuote,
@@ -223,11 +280,23 @@ public final class ExportDraft: ObservableObject, Identifiable {
         var effective = settings
         effective.overwritePolicy = overwrite ? .overwrite : .failIfExists
         do {
-            let artifact = try await engine.exportCSV(
-                handle: context.handle,
-                to: destinationURL,
-                settings: effective
-            )
+            let artifact: ExportArtifact
+            switch format {
+            case .csv:
+                artifact = try await engine.exportCSV(
+                    handle: context.handle,
+                    to: destinationURL,
+                    settings: effective
+                )
+            case .json:
+                var jsonSettings = jsonSettings
+                jsonSettings.overwritePolicy = overwrite ? .overwrite : .failIfExists
+                artifact = try await engine.exportJSON(
+                    handle: context.handle,
+                    to: destinationURL,
+                    settings: jsonSettings
+                )
+            }
             self.artifact = artifact
             awaitingOverwrite = false
             AccessibilityAnnouncer.announce("Export complete. \(Formatters.count(artifact.rowCount)) rows written.")
@@ -245,7 +314,17 @@ public final class ExportDraft: ObservableObject, Identifiable {
                     detail: "Reload it from its source before exporting."
                 )
             case .invalidOperation(let message):
-                validationMessage = message
+                if format == .json, message.contains("non-finite decimal") {
+                    // JE-08: non-finite decimals stop the export with the
+                    // FROZEN error copy; no file is written.
+                    errorMessage = StatusMessage(
+                        kind: .error,
+                        title: JSONCopy.exportNonFiniteTitle,
+                        detail: JSONCopy.exportNonFiniteDetail
+                    )
+                } else {
+                    validationMessage = message
+                }
             default:
                 errorMessage = StatusMessage(kind: .error, title: "Export failed", detail: ErrorCopy.engineError(error).detail)
             }
@@ -272,11 +351,12 @@ public final class ExportDraft: ObservableObject, Identifiable {
         errorMessage = nil
         let base = (context.name as NSString).deletingPathExtension
         let folder = destinationURL.deletingLastPathComponent()
+        let extension_ = format == .json ? "json" : "csv"
         var index = 2
-        var candidate = folder.appendingPathComponent("\(base)_clean_\(index).csv")
+        var candidate = folder.appendingPathComponent("\(base)_clean_\(index).\(extension_)")
         while FileManager.default.fileExists(atPath: candidate.path) && index < 99 {
             index += 1
-            candidate = folder.appendingPathComponent("\(base)_clean_\(index).csv")
+            candidate = folder.appendingPathComponent("\(base)_clean_\(index).\(extension_)")
         }
         destinationPath = candidate.path
         validate()
@@ -289,6 +369,19 @@ public final class ExportDraft: ObservableObject, Identifiable {
 
     public func dismissError() {
         errorMessage = nil
+    }
+
+    /// Evidence-only (JE-08): render the non-finite JSON export error state.
+    /// The state is unreachable through import — the engine rejects non-finite
+    /// values at conversion (`ColumnConverter` requires `isFinite`) — so the
+    /// FROZEN banner copy is injected for visual evidence only, never in the
+    /// app flow.
+    public func presentNonFiniteErrorForEvidence() {
+        errorMessage = StatusMessage(
+            kind: .error,
+            title: JSONCopy.exportNonFiniteTitle,
+            detail: JSONCopy.exportNonFiniteDetail
+        )
     }
 
     private func canonical(_ url: URL) -> String {

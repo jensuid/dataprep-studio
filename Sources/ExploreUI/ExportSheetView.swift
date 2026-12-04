@@ -18,7 +18,7 @@ public struct ExportSheetView: View {
 
     @FocusState private var focus: ExportFocus?
     private enum ExportFocus: Hashable {
-        case destination, choose, encoding, delimiter, null, header, cancel, export, replace, chooseAnother, showFinder, done
+        case destination, choose, format, encoding, delimiter, null, header, cancel, export, replace, chooseAnother, showFinder, done
     }
 
     public init(draft: ExportDraft, demoFocusRingEnabled: Bool = false, onClose: @escaping () -> Void) {
@@ -47,7 +47,6 @@ public struct ExportSheetView: View {
         .onAppear {
             focus = .destination
         }
-        .accessibilityIdentifier(EX.exportSheet)
     }
 
     // MARK: - Header
@@ -81,6 +80,7 @@ public struct ExportSheetView: View {
         .padding(.horizontal, DesignTokens.Space.s4)
         .frame(height: 52)
         .background(palette.surface)
+        .accessibilityIdentifier(EX.exportSheet)
     }
 
     // MARK: - Form
@@ -104,7 +104,11 @@ public struct ExportSheetView: View {
                 DividerLine()
                 formatSection
                 DividerLine()
-                valuesSection
+                if draft.format == .json {
+                    jsonValuesSection
+                } else {
+                    valuesSection
+                }
                 DividerLine()
                 estimateSection
             }
@@ -176,9 +180,40 @@ public struct ExportSheetView: View {
         VStack(alignment: .leading, spacing: DesignTokens.Space.s2) {
             HStack(spacing: DesignTokens.Space.s2) {
                 SectionHeading("Format")
-                StatusChip("CSV", kind: .muted)
+                // Addendum P5-J7: the segmented CSV·JSON selector replaces the
+                // static CSV chip in the same section (not an extra element).
+                Picker("", selection: Binding(
+                    get: { draft.format },
+                    set: { draft.setFormat($0) }
+                )) {
+                    Text(JSONCopy.exportFormatCSV).tag(ExportFormat.csv)
+                    Text(JSONCopy.exportFormatJSON).tag(ExportFormat.json)
+                }
+                .labelsHidden()
+                .pickerStyle(.segmented)
+                .frame(width: 148)
+                .focused($focus, equals: .format)
+                .accessibilityIdentifier(EX.exportFormat)
+                .accessibilityLabel("Export format")
             }
-            HStack(alignment: .top, spacing: DesignTokens.Space.s3) {
+            if draft.format == .json {
+                Text(JSONCopy.exportFormatHintJSON)
+                    .font(DesignTokens.font(.caption))
+                    .foregroundColor(palette.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                formatCSVFields
+                Text("Delimiter and encoding inherit from the import; an explicit value overrides. Quote is the effective recorded character.")
+                    .font(DesignTokens.font(.caption))
+                    .foregroundColor(palette.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var formatCSVFields: some View {
+        HStack(alignment: .top, spacing: DesignTokens.Space.s3) {
                 FormRow(label: "Delimiter", hint: draft.config.delimiter == "\t" ? "Tab" : "from import") {
                     FieldSurface {
                         TextField(",", text: Binding(
@@ -235,8 +270,26 @@ public struct ExportSheetView: View {
             .toggleStyle(.checkbox)
             .focused($focus, equals: .header)
             .accessibilityIdentifier(EX.exportHeader)
+    }
 
-            Text("Delimiter and encoding inherit from the import; an explicit value overrides. Quote is the effective recorded character.")
+    /// JSON values block (JE-04): fixed DEC-BRIEF-22 semantics as copy — no
+    /// options, no pickers.
+    private var jsonValuesSection: some View {
+        VStack(alignment: .leading, spacing: DesignTokens.Space.s2) {
+            HStack(spacing: DesignTokens.Space.s2) {
+                SectionHeading("JSON values", badge: JSONCopy.exportValuesChip)
+            }
+            Text(JSONCopy.exportValuesLine)
+                .font(DesignTokens.font(.body))
+                .foregroundColor(palette.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+            KeyValueRow("Semantics", JSONCopy.exportValuesSemantics, mono: true)
+                .accessibilityIdentifier(EX.exportJSONValues)
+            Text(JSONCopy.exportValuesHint)
+                .font(DesignTokens.font(.caption))
+                .foregroundColor(palette.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Text(JSONCopy.exportValuesHint2)
                 .font(DesignTokens.font(.caption))
                 .foregroundColor(palette.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -397,7 +450,7 @@ public struct ExportSheetView: View {
             } label: {
                 HStack(spacing: DesignTokens.Space.s1) {
                     if draft.isExporting { ProgressView().controlSize(.mini) }
-                    Text(draft.isExporting ? "Exporting…" : "Export CSV")
+                    Text(draft.isExporting ? "Exporting…" : (draft.format == .json ? "Export JSON" : "Export CSV"))
                 }
             }
             .buttonStyle(DSButtonStyle(kind: .primary, height: DesignTokens.Control.sheetActionHeight))
@@ -405,7 +458,7 @@ public struct ExportSheetView: View {
             .focused($focus, equals: .export)
             .keyboardShortcut(.defaultAction)
             .accessibilityIdentifier(EX.exportPrimary)
-            .accessibilityLabel(A11y.exportPrimaryLabel(rows: draft.context.rowCount, columns: draft.context.columnCount))
+            .accessibilityLabel(A11y.exportPrimaryLabel(format: draft.format, rows: draft.context.rowCount, columns: draft.context.columnCount))
         }
         .padding(.horizontal, DesignTokens.Space.s4)
         .frame(height: 52)
@@ -521,7 +574,13 @@ public struct ExportSheetView: View {
                 KeyValueRow("Rows", Formatters.count(artifact.rowCount), mono: true)
                 KeyValueRow("Columns", "\(artifact.columnCount)", mono: true)
                 KeyValueRow("File size", Formatters.bytes(artifact.byteCount), mono: true)
-                KeyValueRow("Delimiter / encoding / quote", "\(draft.delimiter == "\t" ? "Tab" : draft.delimiter) / \(draft.effectiveEncoding.rawValue) / \(String(draft.effectiveQuote))", mono: true)
+                KeyValueRow(
+                    draft.format == .json ? "Encoding" : "Delimiter / encoding / quote",
+                    draft.format == .json
+                        ? "UTF-8 (JSON)"
+                        : "\(draft.delimiter == "\t" ? "Tab" : draft.delimiter) / \(draft.effectiveEncoding.rawValue) / \(String(draft.effectiveQuote))",
+                    mono: true
+                )
                 KeyValueRow("Source", "unchanged ✓")
             }
             .padding(DesignTokens.Space.s3)
@@ -590,7 +649,8 @@ public struct ExportSheetView: View {
     private func useSuggestedName() {
         let base = (draft.context.name as NSString).deletingPathExtension
         let folder = draft.destinationURL.deletingLastPathComponent()
-        draft.setDestination(folder.appendingPathComponent("\(base)_clean.csv"))
+        let extension_ = draft.format == .json ? "json" : "csv"
+        draft.setDestination(folder.appendingPathComponent("\(base)_clean.\(extension_)"))
         focus = .export
     }
 
