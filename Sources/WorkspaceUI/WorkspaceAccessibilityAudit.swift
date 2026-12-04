@@ -98,6 +98,14 @@ private final class WorkspaceAccessibilityAuditJob {
                                                url: fixtures.orders) else {
             throw AuditError.noNode
         }
+        // P5 join kinds (TASK-P5-007): a second real source for the join pass.
+        let customers = try await engine.importCSV(url: fixtures.customers,
+                                                   config: SnapshotFixture.customersConfig)
+        guard let customersNode = await model.addInput(result: customers.result,
+                                                       name: "customers.csv",
+                                                       url: fixtures.customers) else {
+            throw AuditError.noNode
+        }
         model.selectNode(input)
         guard let filter = model.addStep(kind: .filter) else { throw AuditError.noNode }
         model.updateDraft { draft in
@@ -127,6 +135,18 @@ private final class WorkspaceAccessibilityAuditJob {
             draft.unpivotColumnOrder = ["sum_total"]
             draft.nameColumn = "metric"
             draft.valueColumn = "value"
+        }
+        model.applyDraft()
+
+        // P5 join kinds: a right join on the two real sources, so the segmented
+        // selector and 8-row diagnostics are in the native tree.
+        model.selectNode(input)
+        guard let join = model.addStep(kind: .join) else { throw AuditError.noNode }
+        _ = model.connect(source: customersNode, target: join)
+        model.updateDraft { draft in
+            draft.joinKind = .right
+            draft.joinKeys = [JoinKeyPair(leftColumn: "customer_id",
+                                          rightColumn: "customer_id")]
         }
         model.applyDraft()
 
@@ -225,6 +245,10 @@ private final class WorkspaceAccessibilityAuditJob {
             WX.unpivotOutput: "Unpivot output count",
         ]
 
+        let joinRequired: [String: String] = [
+            WX.joinKind: "join kind selector",
+        ]
+
         let learningRequired: [String: String] = [
             WX.learningCard: "concept card container",
             WX.learningCardToggle: "concept card disclosure",
@@ -243,6 +267,7 @@ private final class WorkspaceAccessibilityAuditJob {
                            required: [String: String],
                            prepare: (WorkspaceModel) -> Void)
         let phases: [Phase] = [
+            ("Join types", join, joinRequired, { _ in }),
             ("Aggregate", aggregate, aggregateRequired, { _ in }),
             ("Unpivot", unpivot, unpivotRequired, { _ in }),
             ("Learning", aggregate, learningRequired, { model in
@@ -325,6 +350,70 @@ private final class WorkspaceAccessibilityAuditJob {
                 coverage.append("Learn-more sheet pass — \(sheetNodes.count) AX nodes, "
                                 + "2 sheet controls required")
                 print("a11y-audit: Learn more sheet pass \(sheetNodes.count) AX nodes")
+            }
+        }
+
+        // Guided challenges pass (TASK-P5-006): start C2, build/run a left join,
+        // check it, then read the real tray tree (passed state + check rows).
+        await model.startChallenge("orders-customers")
+        if let ordersSource = model.sources.first(where: { $0.name == "orders_400.csv" })?.nodeID,
+           let customersSource = model.sources.first(where: { $0.name == "customers.csv" })?.nodeID {
+            model.selectNode(ordersSource)
+            if let challengeJoin = model.addStep(kind: .join) {
+                _ = model.connect(source: customersSource, target: challengeJoin)
+                model.updateDraft { draft in
+                    draft.joinKind = .left
+                    draft.joinKeys = [JoinKeyPair(leftColumn: "customer_id",
+                                                  rightColumn: "customer_id")]
+                }
+                model.applyDraft()
+                model.run()
+                var ticks = 0
+                while model.runPhase == .running, ticks < 400 {
+                    try? await Task.sleep(nanoseconds: 50_000_000)
+                    ticks += 1
+                }
+                model.selectNode(challengeJoin)
+                model.checkChallengeResult()
+                ticks = 0
+                while model.challenge.checkState == .checking, ticks < 400 {
+                    try? await Task.sleep(nanoseconds: 50_000_000)
+                    ticks += 1
+                }
+                print("a11y-audit: challenge state \(model.challenge.checkState)")
+            }
+        }
+        model.challenge.hintsShown = 1
+        let challengeRequired: [String: String] = [
+            WX.challengeEntry: "Guided challenges entry",
+            WX.challengePanel: "Guided challenges panel",
+            WX.challengeTitle: "Guided challenges title",
+            WX.challengeStatus: "Guided challenges status",
+            WX.challengeCheck: "Check result",
+            WX.challengeHints: "Hints button",
+            WX.challengeChange: "Change challenge",
+            WX.challengeReset: "Reset challenge",
+            WX.challengeCollapse: "Collapse panel",
+            WX.challengeClose: "Close panel",
+            WX.challengeNext: "Next challenge",
+            WX.challengeCheckRow("row-count"): "check row",
+        ]
+        do {
+            let host = NSHostingView(rootView: WorkspaceRootView(model: model)
+                .frame(width: DesignTokens.Control.designWindow.width,
+                       height: DesignTokens.Control.designWindow.height))
+            window.contentView = host
+            host.layoutSubtreeIfNeeded()
+            try? await Task.sleep(nanoseconds: 1_500_000_000)
+            let windows = copy(appElement, kAXWindowsAttribute) as? [AXUIElement] ?? []
+            if let axWindow = windows.first {
+                var nodes: [AXNode] = []
+                collect(axWindow, depth: 0, into: &nodes)
+                allNodes.append(contentsOf: nodes)
+                failures.append(contentsOf: verify(nodes: nodes, required: challengeRequired))
+                coverage.append("Guided challenges pass — \(nodes.count) AX nodes, "
+                                + "\(challengeRequired.count) controls required")
+                print("a11y-audit: Guided challenges pass \(nodes.count) AX nodes")
             }
         }
 

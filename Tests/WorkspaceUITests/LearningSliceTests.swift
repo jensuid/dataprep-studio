@@ -408,7 +408,7 @@ final class LearningSliceTests: XCTestCase {
         XCTAssertEqual(model.learning, learningSnapshot)
     }
 
-    func testLearningStateIsSessionOnlyAndSchemaStaysV4() async throws {
+    func testLearningStateIsSessionOnlyAndSchemaFollowingCurrent() async throws {
         let (model, _, aggregate) = try await makeWarningAggregate()
         model.setLearnerModeEnabled(true)
         model.selectNode(aggregate)
@@ -416,8 +416,8 @@ final class LearningSliceTests: XCTestCase {
         model.dismissQualityHint()
         model.openLearnMore()
 
-        XCTAssertEqual(ProjectStore.schemaVersion, 4,
-                       "the learning layer does not bump the project schema")
+        XCTAssertEqual(ProjectStore.schemaVersion, 5,
+                       "the learning layer does not own a schema bump (v5 is P5-007)")
         let built = WorkspaceProjectIO.makeSnapshot(
             projectID: model.projectID,
             name: model.projectName,
@@ -426,7 +426,7 @@ final class LearningSliceTests: XCTestCase {
             sources: model.sources,
             references: model.sourceReferences
         )
-        XCTAssertEqual(built.snapshot.manifest.schemaVersion, 4)
+        XCTAssertEqual(built.snapshot.manifest.schemaVersion, 5)
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
         let json = try XCTUnwrap(String(data: encoder.encode(built.snapshot), encoding: .utf8))

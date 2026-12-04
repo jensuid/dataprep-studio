@@ -875,7 +875,11 @@ enum OperationExecutor {
             count > 1 && (rightIndex[key]?.count ?? 0) > 1
         }
 
-        var pairs: [(left: Int, right: Int?)] = []
+        // Q-C5: deterministic order for every kind — matched pairs follow left
+        // row order (with matching right rows in right order), then right-only
+        // rows follow right row order. `full` also keeps unmatched left rows in
+        // left order before the right-only tail.
+        var pairs: [(left: Int?, right: Int?)] = []
         var matchedRight = Array(repeating: false, count: right.rowCount)
         var matchedLeftRows = 0
 
@@ -883,7 +887,7 @@ enum OperationExecutor {
             let matches = key(forRow: row, table: left, indices: leftKeyIndices)
                 .flatMap { rightIndex[$0] } ?? []
             if matches.isEmpty {
-                if kind == .left {
+                if kind == .left || kind == .full {
                     pairs.append((left: row, right: nil))
                 }
                 continue
@@ -892,6 +896,12 @@ enum OperationExecutor {
             for rightRow in matches {
                 matchedRight[rightRow] = true
                 pairs.append((left: row, right: rightRow))
+            }
+        }
+
+        if kind == .right || kind == .full {
+            for row in 0..<right.rowCount where !matchedRight[row] {
+                pairs.append((left: nil, right: row))
             }
         }
 
@@ -911,7 +921,10 @@ enum OperationExecutor {
                     originalName: column.spec.originalName,
                     nullable: true
                 ),
-                values: pairs.map { column.values[$0.left] }
+                values: pairs.map { pair in
+                    guard let leftRow = pair.left else { return nil }
+                    return column.values[leftRow]
+                }
             ))
         }
 
@@ -970,7 +983,7 @@ enum OperationExecutor {
         )
 
         let rowsRemoved = kind == .inner ? unmatchedLeftRows : 0
-        let baseRows = left.rowCount - rowsRemoved
+        let baseRows = kind == .right ? right.rowCount : left.rowCount - rowsRemoved
         let rowsAdded = output.rowCount - baseRows
 
         return OperationRunOutput(

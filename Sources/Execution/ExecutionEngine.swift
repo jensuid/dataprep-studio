@@ -468,6 +468,7 @@ public actor ExecutionEngine {
                     diagnostics: output.diagnostics,
                     summary: output.summary,
                     joinDiagnostics: output.joinDiagnostics,
+                    joinKind: Self.joinKind(of: operation),
                     durationMilliseconds: max(0, currentMillis() - nodeStart),
                     isCached: false
                 )
@@ -592,6 +593,7 @@ public actor ExecutionEngine {
             diagnostics: output.diagnostics,
             summary: output.summary,
             joinDiagnostics: output.joinDiagnostics,
+            joinKind: Self.joinKind(of: operation),
             durationMilliseconds: max(0, currentMillis() - startMillis),
             isCached: false
         )
@@ -759,6 +761,32 @@ public actor ExecutionEngine {
     /// Test-only deterministic cancellation hook. Not used by the app.
     public func setBeforeNodeHookForTesting(_ hook: (@Sendable (NodeID) async -> Bool)?) {
         beforeNodeHook = hook
+    }
+
+    private static func joinKind(of operation: Domain.Operation) -> JoinKind? {
+        if case .join(let kind, _) = operation { return kind }
+        return nil
+    }
+
+    /// Full typed output of a completed result, used by the guided-challenge
+    /// validator (TASK-P5-006). Throws when the handle no longer exists so the
+    /// UI can show a check error instead of inventing a pass/fail.
+    public func snapshot(for result: NodeExecutionResult) async throws -> ResultSnapshot {
+        let (frame, schema, order, _) = try await dataEngine.dataset(handle: result.handle)
+        let table = try ExecutionTable.load(frame: frame, schema: schema, columnOrder: order)
+        let rows: [[ResultCell]] = (0..<table.rowCount).map { row in
+            table.columns.map { column in
+                guard let value = column.values[row] else { return .null }
+                switch value {
+                case .string(let text): return .string(text)
+                case .integer(let number): return .integer(number)
+                case .decimal(let number): return .decimal(number)
+                case .boolean(let flag): return .boolean(flag)
+                case .date(let date): return .date(date)
+                }
+            }
+        }
+        return ResultSnapshot(columns: table.schema, rows: rows)
     }
 
     public func cachedResult(for nodeID: NodeID) -> NodeExecutionResult? {

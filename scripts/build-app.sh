@@ -35,6 +35,15 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN_DIR/DataPrepApp" "$APP/Contents/MacOS/$EXECUTABLE"
 chmod +x "$APP/Contents/MacOS/$EXECUTABLE"
 
+# SwiftPM resource bundles (P5 guided challenges: bundled dirty.csv). They live
+# inside Contents/Resources so the code signature seals them; Challenges uses
+# an explicit lookup rather than the generated `Bundle.module` accessor.
+shopt -s nullglob
+for resource_bundle in "$BIN_DIR"/*.bundle; do
+  cp -R "$resource_bundle" "$APP/Contents/Resources/"
+done
+shopt -u nullglob
+
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">

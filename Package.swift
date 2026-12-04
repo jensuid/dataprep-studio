@@ -39,6 +39,16 @@ let package = Package(
             name: "Learning",
             dependencies: ["Domain"]
         ),
+        // P5 guided challenges (TASK-P5-006): curated challenge definitions,
+        // deterministic fixture writers and an output-only validator. Depends on
+        // Execution only for the public `ResultSnapshot` value type; no UI.
+        .target(
+            name: "Challenges",
+            dependencies: ["Domain", "DataEngine", "Execution"],
+            // C1 must import the checked-in Phase 0 bytes, not a regenerated
+            // approximation (the fixture is the contract for 19,024/1,938/6,394).
+            resources: [.copy("Resources/dirty.csv")]
+        ),
         // Explore UI library: design tokens, view model, views, snapshot runner.
         // Kept separate from the executable so tests can import it without
         // depending on a target that owns `main`.
@@ -50,7 +60,7 @@ let package = Package(
         // Reuses the FROZEN ExploreUI tokens/components and the P2 sheets.
         .target(
             name: "WorkspaceUI",
-            dependencies: ["Domain", "DataEngine", "Execution", "ExploreUI", "Learning"]
+            dependencies: ["Domain", "DataEngine", "Execution", "ExploreUI", "Learning", "Challenges"]
         ),
         .executableTarget(
             name: "DataPrepApp",
@@ -67,6 +77,10 @@ let package = Package(
             name: "LearningTests",
             dependencies: ["Learning", "Domain", "Persistence", "Execution", "DataEngine"]
         ),
-        .testTarget(name: "WorkspaceUITests", dependencies: ["WorkspaceUI", "Learning", "Execution", "DataEngine", "Domain", "ExploreUI", "Persistence"]),
+        .testTarget(name: "WorkspaceUITests", dependencies: ["WorkspaceUI", "Learning", "Execution", "DataEngine", "Domain", "ExploreUI", "Persistence", "Challenges"]),
+        .testTarget(
+            name: "ChallengesTests",
+            dependencies: ["Challenges", "Domain", "DataEngine", "Execution"]
+        ),
     ]
 )

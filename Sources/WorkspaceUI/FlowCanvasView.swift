@@ -693,6 +693,29 @@ public enum WX {
     public static let discardRecoveryAction = "ws.discardRecoveryAction"
     public static let sourceBanner = "ws.sourceBanner"
     public static let autosaveBanner = "ws.autosaveBanner"
+    // P5 join kinds (TASK-P5-007).
+    public static let joinKind = "ws.join.kind"
+    // P5 guided challenges (TASK-P5-006).
+    public static let challengeEntry = "ws.challenge.entry"
+    public static let challengePanel = "ws.challenge.panel"
+    public static let challengePanelBody = "ws.challenge.body"
+    public static let challengeTitle = "ws.challenge.title"
+    public static let challengeStatus = "ws.challenge.status"
+    public static let challengeCheck = "ws.challenge.check"
+    public static let challengeCancelCheck = "ws.challenge.check.cancel"
+    public static let challengeHints = "ws.challenge.hints"
+    public static let challengeHintNext = "ws.challenge.hint.next"
+    public static let challengeChange = "ws.challenge.change"
+    public static let challengeReset = "ws.challenge.reset"
+    public static let challengeCollapse = "ws.challenge.collapse"
+    public static let challengeClose = "ws.challenge.close"
+    public static let challengeNext = "ws.challenge.next"
+    public static let challengeFinish = "ws.challenge.finish"
+    public static let challengeRetry = "ws.challenge.retry"
+    public static let challengeChooseAnother = "ws.challenge.chooseAnother"
+    public static let challengeCancelLoad = "ws.challenge.load.cancel"
+    public static func challengeStart(_ id: String) -> String { "ws.challenge.start.\(id)" }
+    public static func challengeCheckRow(_ id: String) -> String { "ws.challenge.check.row.\(id)" }
     // P5 learning layer (TASK-P5-004).
     public static let learnerMode = "ws.learning.toggle"
     public static let learn = "ws.learning.learn"

@@ -191,6 +191,10 @@ public struct NodeExecutionResult: Sendable {
     public let diagnostics: [ExecutionDiagnostic]
     public let summary: OperationSummary
     public let joinDiagnostics: JoinDiagnostics?
+    /// The join kind that produced `joinDiagnostics` (nil for non-join steps).
+    /// The inspector needs it to choose the right/label layout even when the
+    /// user has staged a different kind in the draft (J-09 stale result).
+    public let joinKind: JoinKind?
     public let durationMilliseconds: Int
     public let isCached: Bool
 
@@ -204,6 +208,7 @@ public struct NodeExecutionResult: Sendable {
         diagnostics: [ExecutionDiagnostic],
         summary: OperationSummary,
         joinDiagnostics: JoinDiagnostics?,
+        joinKind: JoinKind? = nil,
         durationMilliseconds: Int,
         isCached: Bool
     ) {
@@ -216,6 +221,7 @@ public struct NodeExecutionResult: Sendable {
         self.diagnostics = diagnostics
         self.summary = summary
         self.joinDiagnostics = joinDiagnostics
+        self.joinKind = joinKind
         self.durationMilliseconds = durationMilliseconds
         self.isCached = isCached
     }

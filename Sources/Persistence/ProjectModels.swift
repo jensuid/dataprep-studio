@@ -31,7 +31,12 @@ public enum ProjectSchema {
     ///     aggregate step) decodes unchanged, is rewritten to v4, and keeps a
     ///     recoverable `.pre-migration-v3-*` backup. A v4 package containing an
     ///     unpivot step is intentionally unreadable by a v3 build.
-    public static let current: Int = 4
+    /// v5: P5 — `JoinKind.right` / `JoinKind.full` (outer join vocabulary).
+    ///     A v4 package containing inner/left joins (including aggregate and
+    ///     unpivot steps) decodes unchanged, is rewritten to v5, and keeps a
+    ///     recoverable `.pre-migration-v4-*` backup. A v5 package containing a
+    ///     right/full join is intentionally unreadable by a v4 build.
+    public static let current: Int = 5
 }
 
 /// Top-level project metadata stored in `manifest.json`.

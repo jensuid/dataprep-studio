@@ -368,7 +368,7 @@ final class ReshapeSliceTests: XCTestCase {
 
     // MARK: - Persistence / undo
 
-    func testReshapeOperationsRoundTripThroughSchemaV4Project() async throws {
+    func testReshapeOperationsRoundTripThroughCurrentSchemaProject() async throws {
         let engine = DataEngine(memoryBudgetBytes: 64 * 1024 * 1024, maxPreviewRows: 100)
         let model = WorkspaceModel(dataEngine: engine)
         let url = try makeCSV()
@@ -395,7 +395,7 @@ final class ReshapeSliceTests: XCTestCase {
         }
         model.applyDraft()
 
-        XCTAssertEqual(ProjectStore.schemaVersion, 4)
+        XCTAssertEqual(ProjectStore.schemaVersion, 5)
         let projectURL = FileManager.default.temporaryDirectory
             .appendingPathComponent("reshape-\(UUID().uuidString).dataprep", isDirectory: true)
         addTeardownBlock { try? FileManager.default.removeItem(at: projectURL) }

@@ -14,6 +14,7 @@ import DataEngine
 import Execution
 import ExploreUI
 import Learning
+import Challenges
 import Persistence
 
 // MARK: - Value types
@@ -197,6 +198,15 @@ public final class WorkspaceModel: ObservableObject {
     /// Learn never changes the mode (FROZEN §P5 P5-D4); it is a one-shot bypass.
     @Published public private(set) var explicitlyOpenedLearningCardIDs: Set<String> = []
     @Published public var learnMoreCard: ConceptCard?
+
+    // Guided challenges (TASK-P5-006). Session-only; never persisted.
+    @Published public internal(set) var challenge = ChallengeSession()
+    /// Result generation bumped by every durable graph/result mutation; a check
+    /// only publishes pass/fail when the epoch did not move underneath it.
+    @Published public internal(set) var resultEpoch = 0
+    var challengeCheckTask: Task<Void, Never>?
+    var challengeLoadGeneration = 0
+    var challengeCheckGeneration = 0
 
     // Internal
     private var savedDraft: OperationDraft = OperationDraft(kind: .filter)
@@ -742,6 +752,7 @@ public final class WorkspaceModel: ObservableObject {
 
     private func documentDidChange(autosave: Bool) {
         isDirty = true
+        resultEpoch &+= 1
         if isRecovered { recoveredEdited = true }
         if autosave { scheduleAutosave() }
     }
@@ -1450,6 +1461,86 @@ public final class WorkspaceModel: ObservableObject {
         return nodeID
     }
 
+    /// Replaces the current flow with a challenge's starting inputs as ONE
+    /// undo step (P5-A2). Project identity is kept; the previous flow and its
+    /// handles stay alive in history until it is evicted (so ⌘Z works).
+    @discardableResult
+    func replaceFlowForChallenge(
+        _ inputs: [(imported: ImportResult, dataset: ChallengeDataset, url: URL)]
+    ) async -> NodeID? {
+        guard guardNotRunning(), !inputs.isEmpty else { return nil }
+        recordHistory()
+        autosaveTask?.cancel()
+        autosaveTask = nil
+        await execution.invalidateAll()
+
+        graph = FlowGraph()
+        bindings.removeAll()
+        sources.removeAll()
+        sourceReferences.removeAll()
+        sourceLoadStates.removeAll()
+        statuses.removeAll()
+        results.removeAll()
+        stale.removeAll()
+        issues.removeAll()
+        selection = nil
+        draftNodeID = nil
+        draftIsDirty = false
+        previewOutcome = nil
+        nodePreview = nil
+        openWarnings = []
+        statusMessage = nil
+
+        var firstNode: NodeID?
+        for (index, input) in inputs.enumerated() {
+            try? await dataEngine.pin(handle: input.imported.handle)
+            let nodeID = NodeID()
+            let position = PointCodable(
+                x: Self.canvasPadding,
+                y: Self.canvasPadding + Double(index) * Self.autoLayoutGapY
+            )
+            let node = FlowNode(
+                id: nodeID,
+                title: input.dataset.nodeTitle,
+                kind: .input,
+                position: position
+            )
+            graph.addNode(node)
+            bindings[nodeID] = input.imported.handle
+            sources.append(WorkspaceSource(
+                handle: input.imported.handle,
+                nodeID: nodeID,
+                name: input.dataset.nodeTitle,
+                schema: input.imported.schema,
+                rowCount: input.imported.rowCount,
+                columnCount: input.imported.columnCount,
+                isPartial: input.imported.report.isPartial,
+                sourceURL: input.url,
+                config: input.imported.settings,
+                report: input.imported.report
+            ))
+            statuses[nodeID] = input.imported.report.issues.isEmpty
+                ? .succeeded : .succeededWithWarnings
+            sourceReferences[nodeID] = SourceReference(
+                id: nodeID,
+                path: input.url,
+                displayName: input.dataset.nodeTitle,
+                importConfiguration: WorkspaceProjectIO.importConfiguration(
+                    from: input.imported.settings,
+                    format: WorkspaceProjectIO.format(for: input.url,
+                                                      delimiter: input.imported.settings.delimiter)
+                ),
+                fingerprint: projectStore.fingerprint(of: input.url)
+            )
+            sourceLoadStates[nodeID] = .loaded
+            if firstNode == nil { firstNode = nodeID }
+        }
+        selectNode(firstNode)
+        documentDidChange(autosave: true)
+        await refreshIssues()
+        return firstNode
+    }
+
     public func selectSource(_ source: WorkspaceSource) {
         selectNode(source.nodeID)
     }
@@ -2023,6 +2114,7 @@ public final class WorkspaceModel: ObservableObject {
     }
 
     private func applyOutcome(_ outcome: ExecutionOutcome) {
+        resultEpoch &+= 1
         for (nodeID, status) in outcome.statuses {
             statuses[nodeID] = status
         }
@@ -2077,6 +2169,7 @@ public final class WorkspaceModel: ObservableObject {
 
     public func markStale(nodes: Set<NodeID>, change: GraphChange?) {
         guard !nodes.isEmpty else { return }
+        resultEpoch &+= 1
         stale.formUnion(nodes)
         for id in nodes {
             guard let node = graph.node(id) else { continue }

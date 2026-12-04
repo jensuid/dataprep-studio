@@ -143,6 +143,23 @@ public struct WorkspaceSidebarView: View {
 
     // MARK: - Outline
 
+    private var challengeEntryValue: String {
+        guard let active = model.challenge.activeChallenge else { return "closed" }
+        switch model.challenge.checkState {
+        case .passed: return "challenge in progress: \(active.title), passed"
+        case .notYet: return "challenge in progress: \(active.title), not yet"
+        default: return "challenge in progress: \(active.title)"
+        }
+    }
+
+    private var challengeDotColor: Color {
+        switch model.challenge.checkState {
+        case .passed: return palette.success
+        case .notYet, .cancelled: return palette.warning
+        default: return palette.accent
+        }
+    }
+
     private var outlineSection: some View {
         VStack(alignment: .leading, spacing: DesignTokens.Space.s1) {
             HStack(spacing: DesignTokens.Space.s2) {
@@ -153,6 +170,30 @@ public struct WorkspaceSidebarView: View {
                     .font(DesignTokens.font(.mono))
                     .foregroundColor(palette.textSecondary)
                 Spacer()
+                // P5-A1 entry: a 24×24 flag in the Flow Outline header (the
+                // toolbar stays unchanged). A small status dot shows an active
+                // challenge when the panel is closed.
+                Button {
+                    model.toggleChallengePanel()
+                } label: {
+                    ZStack(alignment: .topTrailing) {
+                        Image(systemName: "flag.checkered")
+                            .font(.system(size: 11, weight: .semibold))
+                            .frame(width: DesignTokens.Control.minHitTarget,
+                                   height: DesignTokens.Control.minHitTarget)
+                        if model.challenge.hasActiveChallenge {
+                            Circle()
+                                .fill(challengeDotColor)
+                                .frame(width: 5, height: 5)
+                                .offset(x: -3, y: 4)
+                        }
+                    }
+                }
+                .buttonStyle(.plain)
+                .help(model.challenge.isOpen ? "Close Guided challenges" : "Guided challenges (⌘⇧G)")
+                .accessibilityIdentifier(WX.challengeEntry)
+                .accessibilityLabel("Guided challenges")
+                .accessibilityValue(challengeEntryValue)
                 Button {
                     model.requestFit()
                 } label: {

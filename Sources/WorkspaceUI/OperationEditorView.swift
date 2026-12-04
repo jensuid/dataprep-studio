@@ -6,6 +6,7 @@
 import SwiftUI
 import Domain
 import DataEngine
+import Execution
 import ExploreUI
 
 public struct OperationEditorView: View {
@@ -266,13 +267,30 @@ public struct OperationEditorView: View {
         VStack(alignment: .leading, spacing: DesignTokens.Space.s2) {
             VStack(alignment: .leading, spacing: 3) {
                 FieldLabel("Join type")
-                Picker("", selection: $model.draft.joinKind) {
+                // FROZEN P5-A5: segmented Inner / Left / Right / Full. Inner and
+                // Left keep their exact label, copy and stats; the two new
+                // options only add copy/diagnostics for right/full.
+                Picker("Join type", selection: $model.draft.joinKind) {
                     Text("Inner").tag(JoinKind.inner)
                     Text("Left").tag(JoinKind.left)
+                    Text("Right").tag(JoinKind.right)
+                    Text("Full").tag(JoinKind.full)
                 }
                 .labelsHidden()
-                .pickerStyle(.menu)
-                .frame(height: DesignTokens.Control.height)
+                .pickerStyle(.segmented)
+                .accessibilityIdentifier(WX.joinKind)
+                .accessibilityLabel("Join type")
+                .accessibilityValue(joinKindAccessibilityValue)
+                .frame(minHeight: DesignTokens.Control.minHitTarget)
+            }
+            if let copy = joinKindCopy {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(copy.semantics)
+                    Text(copy.nullability)
+                }
+                .font(DesignTokens.font(.caption))
+                .foregroundColor(palette.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
             }
             secondInputPicker
             if let rightSchema {
@@ -320,6 +338,74 @@ public struct OperationEditorView: View {
                 .font(DesignTokens.font(.caption))
                 .foregroundColor(palette.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private var joinKindAccessibilityValue: String {
+        switch model.draft.joinKind {
+        case .inner: return "Inner join"
+        case .left: return "Left join"
+        case .right: return "Right join"
+        case .full: return "Full outer join"
+        }
+    }
+
+    private var appliedJoinKind: JoinKind? {
+        if case .join(let kind, _)? = node.operation { return kind }
+        return nil
+    }
+
+    /// Exact counters for the copy only when the displayed result belongs to
+    /// the draft kind and is not stale. Otherwise the copy stays generic — the
+    /// addendum forbids hard-coding fixture numbers in the view.
+    private var appliedJoinDiagnostics: JoinDiagnostics? {
+        guard model.draft.joinKind == appliedJoinKind,
+              let result = model.selectedResult,
+              result.joinKind == model.draft.joinKind,
+              !model.stale.contains(node.id)
+        else { return nil }
+        return result.joinDiagnostics
+    }
+
+    private var joinKindCopy: (semantics: String, nullability: String)? {
+        switch model.draft.joinKind {
+        case .inner, .left:
+            return nil
+        case .right:
+            guard let diagnostics = appliedJoinDiagnostics else {
+                return ("Right join keeps every row from the right input. "
+                        + "Right-only rows get NULL left columns.",
+                        "Left columns become nullable.")
+            }
+            if diagnostics.leftRows == 0 {
+                return ("The left input has 0 rows. Every right row is kept with NULL left columns.",
+                        "Left columns become nullable.")
+            }
+            var text = "Right join keeps every row from the right input. "
+                + "\(diagnostics.unmatchedRightRows.formatted()) right-only rows get NULL left columns."
+            if diagnostics.matchedLeftRows == 0 && diagnostics.leftRows > 0 {
+                text += " All keys are NULL. NULL keys never match, so every row is unmatched on its side."
+            }
+            return (text, "Left columns become nullable.")
+        case .full:
+            guard let diagnostics = appliedJoinDiagnostics else {
+                return ("Full outer join keeps every row from both inputs. "
+                        + "Missing columns are NULL on either side.",
+                        "Every output column becomes nullable.")
+            }
+            if diagnostics.leftRows == 0 && diagnostics.rightRows == 0 {
+                return ("Both inputs have 0 rows. The output has 0 rows.",
+                        "Every output column becomes nullable.")
+            }
+            if diagnostics.leftRows == 0 || diagnostics.rightRows == 0 {
+                return ("One input has 0 rows. Every row from the other side is kept; missing columns are NULL.",
+                        "Every output column becomes nullable.")
+            }
+            let matchedLeft = diagnostics.leftRows - diagnostics.unmatchedLeftRows
+            let text = "Full outer join keeps every row from both inputs. "
+                + "\(matchedLeft.formatted()) matched + \(diagnostics.unmatchedLeftRows.formatted()) left-only + "
+                + "\(diagnostics.unmatchedRightRows.formatted()) right-only = \(diagnostics.outputRows.formatted()) rows."
+            return (text, "Every output column becomes nullable.")
         }
     }
 

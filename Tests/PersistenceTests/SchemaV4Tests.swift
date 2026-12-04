@@ -30,9 +30,9 @@ final class SchemaV4Tests: XCTestCase {
 
     // MARK: - Schema gate
 
-    func testCurrentSchemaIsV4() {
-        XCTAssertEqual(ProjectSchema.current, 4)
-        XCTAssertEqual(ProjectStore.schemaVersion, 4)
+    func testCurrentSchemaIsV5() {
+        XCTAssertEqual(ProjectSchema.current, 5)
+        XCTAssertEqual(ProjectStore.schemaVersion, 5)
     }
 
     // MARK: - v4 unpivot round-trip
@@ -72,7 +72,7 @@ final class SchemaV4Tests: XCTestCase {
         XCTAssertTrue(workflowJSON.contains("\"unpivot\""), "unpivot must be persisted in v4")
 
         let reopened = try store.open(at: package)
-        XCTAssertEqual(reopened.manifest.schemaVersion, 4)
+        XCTAssertEqual(reopened.manifest.schemaVersion, 5)
         XCTAssertEqual(reopened.workflow.nodes, workflow.nodes)
         XCTAssertEqual(reopened.workflow.edges, workflow.edges)
         let reopenedUnpivot = try XCTUnwrap(
@@ -129,7 +129,7 @@ final class SchemaV4Tests: XCTestCase {
         ), to: package)
 
         let reopened = try store.open(at: package)
-        XCTAssertEqual(reopened.manifest.schemaVersion, 4)
+        XCTAssertEqual(reopened.manifest.schemaVersion, 5)
         XCTAssertEqual(reopened.workflow.nodes, workflow.nodes)
     }
 }

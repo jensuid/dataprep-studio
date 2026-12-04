@@ -43,14 +43,14 @@ from inside the signed bundle, so a broken resource/runtime link fails packaging
 | Check | Result |
 |---|---|
 | `swift build -c release` | **PASS** (release WMO; pre-existing warnings only; host was under load) |
-| Bundle structure | **PASS** — `dist/DataPrep Studio.app` (11 MB) |
+| Bundle structure | **PASS** — `dist/DataPrep Studio.app` (15 MB; includes `Contents/Resources/DataPrepStudio_Challenges.bundle` for the P5 guided-challenge fixture) |
 | `plutil -lint Info.plist` | **PASS** |
 | `codesign --verify --deep --strict` | **PASS** — "valid on disk", "satisfies its Designated Requirement" (ad-hoc) |
 | Mach-O | `Mach-O 64-bit executable x86_64` (host arch; see limitation 5) |
 | `LC_BUILD_VERSION/minos` | **13.0** |
 | Bundled `--self-check` | **PASS** — import 3 rows → filter 2 → export 2 → source unchanged → project v2 round-trip |
 | GUI launch smoke | **PASS** — bundled `--a11y-audit` opens a real NSWindow, 82 AX nodes / 22 identified, focus `ws.projectMenu`, verdict PASS |
-| Result | **PASS** — packaging validation complete under C-2 |
+| Result | **PASS** — packaging validation complete under C-2; re-run 2026-12-04 with the P5 resources: ad-hoc signature still valid, self-check reports **project v5** round-trip, bundled `--a11y-audit` 789 AX/97 identified PASS. |
 
 ## 4. Known limitations (honest)
 

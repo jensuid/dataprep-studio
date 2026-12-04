@@ -8,19 +8,21 @@
 
 ## Result
 
-- AX nodes across all passes: **519**
-- Identified elements: **67**
+- AX nodes across all passes: **789**
+- Identified elements: **97**
 - Focused element: `ws.projectMenu` role `AXPopUpButton`
 - Focused window: `DataPrep Studio — Accessibility Audit`
 - Verdict: **PASS**
 
 ## Pass coverage
 
-- Aggregate pass — 113 AX nodes, 8 controls required
-- Unpivot pass — 106 AX nodes, 9 controls required
-- Learning pass — 146 AX nodes, 7 controls required
-- Learning hint dismissed pass — 140 AX nodes, 2 controls required
+- Join types pass — 104 AX nodes, 1 controls required
+- Aggregate pass — 119 AX nodes, 8 controls required
+- Unpivot pass — 112 AX nodes, 9 controls required
+- Learning pass — 152 AX nodes, 7 controls required
+- Learning hint dismissed pass — 146 AX nodes, 2 controls required
 - Learn-more sheet pass — 14 AX nodes, 2 sheet controls required
+- Guided challenges pass — 142 AX nodes, 12 controls required
 
 ## Identified elements
 
@@ -43,10 +45,30 @@
 | `ws.aggregate.measure.remove.1` | AXButton | Remove measure 2 | Remove this measure |
 | `ws.aggregate.nullSemantics` | AXButton | How NULLs are counted |  |
 | `ws.aggregate.output` | AXUnknown | Output columns, 3 items |  |
-| `ws.canvas` | AXGroup | Flow canvas, 4 steps. Use the flow outline for a keyboard-complete list. |  |
+| `ws.canvas` | AXGroup | Flow canvas, 6 steps. Use the flow outline for a keyboard-complete list. |  |
+| `ws.challenge.body` | AXGroup | _(empty)_ |  |
+| `ws.challenge.change` | AXButton | Change | Choose another challenge |
+| `ws.challenge.check` | AXButton | Check result |  |
+| `ws.challenge.check.row.matched-orders` | AXUnknown | Matched orders, expected 153 rows with customer name, actual 153 non-NULL, passed |  |
+| `ws.challenge.check.row.orders-kept` | AXUnknown | Orders kept, expected all 400 order_id values, no duplicates, actual all 400 ids present, passed |  |
+| `ws.challenge.check.row.output-columns` | AXUnknown | Output columns, expected 19 · customer_id appears once, actual 19 · customer_id ×1, passed |  |
+| `ws.challenge.check.row.right-only-customers` | AXUnknown | Right-only customers, expected 400 distinct customer_id; no 27 right-only rows, actual 400 distinct, passed |  |
+| `ws.challenge.check.row.row-count` | AXUnknown | Row count, expected 400, actual 400, passed |  |
+| `ws.challenge.check.row.unmatched-orders` | AXUnknown | Unmatched orders, expected 247 rows · name, email, region, signup_date, tier, active, lifetime_value are NULL, actual 247 NULL in each of 7 columns, passed |  |
+| `ws.challenge.close` | AXButton | Close | Close the panel |
+| `ws.challenge.collapse` | AXButton | Collapse | Collapse the panel |
+| `ws.challenge.entry` | AXButton | Guided challenges | Guided challenges (⌘⇧G) |
+| `ws.challenge.hint.next` | AXButton | Show hint 2 of 3 |  |
+| `ws.challenge.hints` | AXButton | Hints, 1 of 3 shown |  |
+| `ws.challenge.next` | AXButton | Next challenge |  |
+| `ws.challenge.panel` | AXGroup | Guided challenges |  |
+| `ws.challenge.reset` | AXButton | Reset | Reset this challenge |
+| `ws.challenge.status` | AXUnknown | Status Passed |  |
+| `ws.challenge.title` | AXStaticText | Guided challenges |  |
 | `ws.discardRecoveryAction` | AXButton | Discard |  |
 | `ws.export` | AXButton | Export | Export the selected step's result to a new CSV file (⌘E) |
 | `ws.inspector` | AXUnknown | Inspector |  |
+| `ws.join.kind` | AXRadioGroup | Join type, Join type |  |
 | `ws.learning.card` | AXGroup | Concept card: Aggregate |  |
 | `ws.learning.card.body` | AXScrollArea | _(empty)_ |  |
 | `ws.learning.card.dismiss` | AXButton | Dismiss |  |
@@ -55,21 +77,31 @@
 | `ws.learning.hint.details` | AXButton | Show details | Open the Diagnostics tab for the engine code and message |
 | `ws.learning.hint.dismiss` | AXButton | Dismiss |  |
 | `ws.learning.hintsChip` | AXButton | Hints, 1 available | Show the dismissed quality hint again (does not turn on Learner Mode) |
-| `ws.learning.learn` | AXButton | Learn about Aggregate, opens concept card | Open the concept card for this step |
+| `ws.learning.learn` | AXButton | Learn about Join, opens concept card | Open the concept card for this step |
 | `ws.learning.learnMore` | AXButton | Learn more | Open the longer reference for this step |
 | `ws.learning.sheet` | AXGroup | Learn more about Aggregate |  |
 | `ws.learning.sheet.body` | AXScrollArea | _(empty)_ |  |
 | `ws.learning.sheet.close` | AXButton | Close | Close the reference (Esc) |
 | `ws.learning.sheet.reference` | AXStaticText | docs/phase-5/p5-001-aggregate.md |  |
 | `ws.learning.toggle` | AXButton | Learner Mode | Show concept cards and quality hints |
-| `ws.node.385B1A3B-EC47-443A-B5BD-FFA45198924B` | AXButton | Unpivot, Unpivot, stale, 5 × 4 | Unpivot · stale |
-| `ws.node.84488DCA-EFE5-4EFF-B7BA-1CF8156FE401` | AXButton | Aggregate, Aggregate, stale, 5 × 3 | Aggregate · stale |
-| `ws.node.C3117D26-9418-4FF9-B5D2-19E88F8E33C2` | AXButton | Filter Rows, Filter Rows, stale, 240 × 12 | Filter Rows · stale |
-| `ws.node.CBA8EB59-DA73-4D46-83F8-7373DA33527D` | AXButton | orders.csv, Input, succeeded, 400 × 12 | Input · succeeded |
-| `ws.outline.385B1A3B-EC47-443A-B5BD-FFA45198924B` | AXButton | Unpivot, Unpivot, stale, inputs: Aggregate |  |
-| `ws.outline.84488DCA-EFE5-4EFF-B7BA-1CF8156FE401` | AXButton | Aggregate, Aggregate, stale, inputs: Filter Rows |  |
-| `ws.outline.C3117D26-9418-4FF9-B5D2-19E88F8E33C2` | AXButton | Filter Rows, Filter Rows, stale, inputs: orders.csv |  |
-| `ws.outline.CBA8EB59-DA73-4D46-83F8-7373DA33527D` | AXButton | orders.csv, Input, succeeded, source |  |
+| `ws.node.23B2C99A-0E4F-4145-B480-4BF40FED8B16` | AXButton | orders.csv, Input, succeeded, 400 × 12 | Input · succeeded |
+| `ws.node.3FEDD30B-0F40-47C2-A8E2-937614DD2A31` | AXButton | Join, Join, succeeded, 400 × 19 | Join · succeeded |
+| `ws.node.504793FA-E961-4CDE-AF1A-38DDE9912A1F` | AXButton | Join, Join, succeeded, 180 × 19 | Join · succeeded |
+| `ws.node.58EC13EC-F85A-42A6-9CFA-3788590F8B04` | AXButton | customers.csv, Input, succeeded, 180 × 8 | Input · succeeded |
+| `ws.node.A2B1CC3A-07BB-4A0A-BFCB-3D280A5F2D8D` | AXButton | customers.csv, Input, succeeded, 180 × 8 | Input · succeeded |
+| `ws.node.AD2367E0-4F65-4EFD-A4BE-6521BA7F6B9F` | AXButton | Aggregate, Aggregate, stale, 5 × 3 | Aggregate · stale |
+| `ws.node.DA596148-0A12-4AC6-99B1-CB0665B3D47F` | AXButton | Filter Rows, Filter Rows, stale, 240 × 12 | Filter Rows · stale |
+| `ws.node.E3DDFACF-E793-4922-AF2C-1360EEA45A0C` | AXButton | Unpivot, Unpivot, stale, 5 × 4 | Unpivot · stale |
+| `ws.node.FD7F2540-7951-4DC3-9798-09B3C4804D5D` | AXButton | orders_400.csv, Input, succeeded, 400 × 12 | Input · succeeded |
+| `ws.outline.23B2C99A-0E4F-4145-B480-4BF40FED8B16` | AXButton | orders.csv, Input, succeeded, source |  |
+| `ws.outline.3FEDD30B-0F40-47C2-A8E2-937614DD2A31` | AXButton | Join, Join, succeeded, inputs: orders_400.csv, customers.csv |  |
+| `ws.outline.504793FA-E961-4CDE-AF1A-38DDE9912A1F` | AXButton | Join, Join, succeeded, inputs: orders.csv, customers.csv |  |
+| `ws.outline.58EC13EC-F85A-42A6-9CFA-3788590F8B04` | AXButton | customers.csv, Input, succeeded, source |  |
+| `ws.outline.A2B1CC3A-07BB-4A0A-BFCB-3D280A5F2D8D` | AXButton | customers.csv, Input, succeeded, source |  |
+| `ws.outline.AD2367E0-4F65-4EFD-A4BE-6521BA7F6B9F` | AXButton | Aggregate, Aggregate, stale, inputs: Filter Rows |  |
+| `ws.outline.DA596148-0A12-4AC6-99B1-CB0665B3D47F` | AXButton | Filter Rows, Filter Rows, stale, inputs: orders.csv |  |
+| `ws.outline.E3DDFACF-E793-4922-AF2C-1360EEA45A0C` | AXButton | Unpivot, Unpivot, stale, inputs: Aggregate |  |
+| `ws.outline.FD7F2540-7951-4DC3-9798-09B3C4804D5D` | AXButton | orders_400.csv, Input, succeeded, source |  |
 | `ws.projectMenu` | AXPopUpButton | Project actions | New, open, and save projects (⌘S saves; ⌘O opens) |
 | `ws.projectTitle` | AXStaticText | Flow — Untitled |  |
 | `ws.recoverAction` | AXButton | Recover |  |
@@ -102,7 +134,7 @@
 ```text
 AXWindow
   AXGroup
-    AXGroup desc=Workspace, 4 steps, 3 need running
+    AXGroup desc=Workspace, 6 steps, 3 need running
       AXUnknown id=ws.root desc=Workspace
       AXUnknown id=ws.toolbar desc=Toolbar
       AXStaticText id=ws.projectTitle value=Flow — Untitled
@@ -120,31 +152,141 @@ AXWindow
       AXButton desc=Collapse inspector help=Collapse inspector
       AXGroup id=ws.recoveryBanner
         AXStaticText value=Recover unsaved project?
-        AXStaticText value=Untitled · autosaved 3 Dec 2026 19.07
+        AXStaticText value=Untitled · autosaved 4 Dec 2026 9.39
         AXUnknown id=ws.recoveryBanner desc=Recovery banner
         AXButton id=ws.discardRecoveryAction desc=Discard
         AXButton id=ws.recoverAction desc=Recover
       AXGroup desc=Data sources and flow outline
         AXUnknown id=ws.sidebar desc=Sidebar
         AXStaticText value=Data Sources
-        AXStaticText value=1
+        AXStaticText value=2
         AXButton desc=Add Data help=Add Data
         AXScrollArea
           AXButton desc=orders.csv, succeeded, 400 rows, 12 columns
+          AXButton desc=customers.csv, succeeded, 180 rows, 8 columns
         AXStaticText value=Flow Outline
-        AXStaticText value=4
+        AXStaticText value=6
+        AXButton id=ws.challenge.entry desc=Guided challenges value=closed help=Guided challenges (⌘⇧G)
         AXButton desc=Fit canvas help=Fit canvas to the flow
         AXScrollArea
-          AXButton id=ws.outline.CBA8EB59-DA73-4D46-83F8-7373DA33527D desc=orders.csv, Input, succeeded, source
-          AXButton id=ws.outline.C3117D26-9418-4FF9-B5D2-19E88F8E33C2 desc=Filter Rows, Filter Rows, stale, inputs: orders.csv
-          AXButton id=ws.outline.84488DCA-EFE5-4EFF-B7BA-1CF8156FE401 desc=Aggregate, Aggregate, stale, inputs: Filter Rows
-          AXButton id=ws.outline.385B1A3B-EC47-443A-B5BD-FFA45198924B desc=Unpivot, Unpivot, stale, inputs: Aggregate
+          AXButton id=ws.outline.23B2C99A-0E4F-4145-B480-4BF40FED8B16 desc=orders.csv, Input, succeeded, source
+          AXButton id=ws.outline.A2B1CC3A-07BB-4A0A-BFCB-3D280A5F2D8D desc=customers.csv, Input, succeeded, source
+          AXButton id=ws.outline.DA596148-0A12-4AC6-99B1-CB0665B3D47F desc=Filter Rows, Filter Rows, stale, inputs: orders.csv
+          AXButton id=ws.outline.504793FA-E961-4CDE-AF1A-38DDE9912A1F desc=Join, Join, succeeded, inputs: orders.csv, customers.csv
+          AXButton id=ws.outline.AD2367E0-4F65-4EFD-A4BE-6521BA7F6B9F desc=Aggregate, Aggregate, stale, inputs: Filter Rows
+          AXButton id=ws.outline.E3DDFACF-E793-4922-AF2C-1360EEA45A0C desc=Unpivot, Unpivot, stale, inputs: Aggregate
         AXStaticText value=Every canvas action is available here: rename, duplicate, disable, delete, run from here, connect to…
-      AXGroup id=ws.canvas desc=Flow canvas, 4 steps. Use the flow outline for a keyboard-complete list.
-        AXButton id=ws.node.CBA8EB59-DA73-4D46-83F8-7373DA33527D desc=orders.csv, Input, succeeded, 400 × 12 help=Input · succeeded
-        AXButton id=ws.node.C3117D26-9418-4FF9-B5D2-19E88F8E33C2 desc=Filter Rows, Filter Rows, stale, 240 × 12 help=Filter Rows · stale
-        AXButton id=ws.node.84488DCA-EFE5-4EFF-B7BA-1CF8156FE401 desc=Aggregate, Aggregate, stale, 5 × 3 help=Aggregate · stale
-        AXButton id=ws.node.385B1A3B-EC47-443A-B5BD-FFA45198924B desc=Unpivot, Unpivot, stale, 5 × 4 help=Unpivot · stale
+      AXGroup id=ws.canvas desc=Flow canvas, 6 steps. Use the flow outline for a keyboard-complete list.
+        AXButton id=ws.node.23B2C99A-0E4F-4145-B480-4BF40FED8B16 desc=orders.csv, Input, succeeded, 400 × 12 help=Input · succeeded
+        AXButton id=ws.node.DA596148-0A12-4AC6-99B1-CB0665B3D47F desc=Filter Rows, Filter Rows, stale, 240 × 12 help=Filter Rows · stale
+        AXButton id=ws.node.AD2367E0-4F65-4EFD-A4BE-6521BA7F6B9F desc=Aggregate, Aggregate, stale, 5 × 3 help=Aggregate · stale
+        AXButton id=ws.node.E3DDFACF-E793-4922-AF2C-1360EEA45A0C desc=Unpivot, Unpivot, stale, 5 × 4 help=Unpivot · stale
+        AXButton id=ws.node.A2B1CC3A-07BB-4A0A-BFCB-3D280A5F2D8D desc=customers.csv, Input, succeeded, 180 × 8 help=Input · succeeded
+        AXButton id=ws.node.504793FA-E961-4CDE-AF1A-38DDE9912A1F desc=Join, Join, succeeded, 180 × 19 help=Join · succeeded
+        AXGroup
+          AXStaticText value=Applied to Filter Rows.
+          AXStaticText value=The step and its downstream nodes are stale. Run to update results.
+        AXButton desc=Dismiss message
+        AXButton desc=Zoom out
+        AXStaticText value=82%
+        AXButton desc=Zoom in
+        AXButton desc=Fit flow to canvas
+        AXStaticText value=Drag background to pan · pinch to zoom
+      AXGroup desc=Inspector
+        AXUnknown id=ws.inspector desc=Inspector
+        AXImage desc=Merge
+        AXStaticText value=Join
+        AXButton id=ws.learning.learn desc=Learn about Join, opens concept card value=collapsed help=Open the concept card for this step
+        AXPopUpButton desc=Step actions for Join help=Step actions
+        AXButton desc=Collapse inspector help=Collapse inspector
+        AXStaticText value=Join · succeeded
+        AXStaticText value=Combine two inputs on matching key columns.
+        AXButton desc=Config
+        AXButton desc=Preview
+        AXButton desc=Diagnostics
+        AXScrollArea
+          AXGroup
+            AXStaticText value=Ready
+            AXStaticText value=Configuration matches the applied step. Preview changes without committing.
+          AXStaticText value=Required
+          AXStaticText value=Join type
+          AXRadioGroup id=ws.join.kind desc=Join type, Join type value=Right join
+            AXRadioButton desc=Inner value=0
+            AXRadioButton desc=Left value=0
+            AXRadioButton desc=Right value=1
+            AXRadioButton desc=Full value=0
+          AXStaticText value=Right join keeps every row from the right input. 27 right-only rows get NULL left columns.
+          AXStaticText value=Left columns become nullable.
+          AXStaticText value=Second input
+          AXStaticText value=customers.csv
+          AXButton desc=Disconnect
+          AXStaticText value=Keys
+          AXPopUpButton value=customer_id
+          AXStaticText value==
+          AXPopUpButton value=customer_id
+          AXButton desc=Remove key pair
+          AXButton desc=Add key pair
+          AXStaticText value=NULL keys never match. Right key columns are omitted when the left has the same name; other collisions get _right.
+          AXButton desc=Advanced settings
+        AXButton desc=Revert
+        AXButton desc=Preview changes help=Run this draft on the input only; the flow is not changed
+        AXButton desc=Apply
+        AXButton desc=Apply and run help=Apply & Run
+  AXButton
+  AXButton help=this button also has an action to zoom the window
+  AXButton
+  AXStaticText value=DataPrep Studio — Accessibility Audit
+AXWindow
+  AXGroup
+    AXGroup desc=Workspace, 6 steps, 3 need running
+      AXUnknown id=ws.root desc=Workspace
+      AXUnknown id=ws.toolbar desc=Toolbar
+      AXStaticText id=ws.projectTitle value=Flow — Untitled
+      AXStaticText id=ws.saveStatus value=Save status, Autosaved 9.39 · unsaved changes
+      AXPopUpButton id=ws.projectMenu desc=Project actions help=New, open, and save projects (⌘S saves; ⌘O opens) FOCUSED
+      AXButton id=ws.addData desc=Add Data help=Import a CSV or TSV file (⌘I)
+      AXPopUpButton id=ws.addStep desc=Add Step help=Add a preparation step after the selected node (⌘⇧A)
+      AXButton id=ws.run desc=Run 3 help=Run stale steps and their downstream nodes (⌘R)
+      AXButton id=ws.export desc=Export help=Export the selected step's result to a new CSV file (⌘E)
+      AXButton id=ws.learning.toggle desc=Learner Mode value=off help=Show concept cards and quality hints
+      AXButton id=ws.undo desc=Undo the last flow change (⌘Z) help=Undo the last flow change (⌘Z)
+      AXButton id=ws.redo desc=Redo the last undone change (⇧⌘Z) help=Redo the last undone change (⇧⌘Z)
+      AXButton desc=Collapse sidebar help=Collapse sidebar
+      AXPopUpButton desc=circle.lefthalf.filled help=Appearance
+      AXButton desc=Collapse inspector help=Collapse inspector
+      AXGroup id=ws.recoveryBanner
+        AXStaticText value=Recover unsaved project?
+        AXStaticText value=Untitled · autosaved 4 Dec 2026 9.39
+        AXUnknown id=ws.recoveryBanner desc=Recovery banner
+        AXButton id=ws.discardRecoveryAction desc=Discard
+        AXButton id=ws.recoverAction desc=Recover
+      AXGroup desc=Data sources and flow outline
+        AXUnknown id=ws.sidebar desc=Sidebar
+        AXStaticText value=Data Sources
+        AXStaticText value=2
+        AXButton desc=Add Data help=Add Data
+        AXScrollArea
+          AXButton desc=orders.csv, succeeded, 400 rows, 12 columns
+          AXButton desc=customers.csv, succeeded, 180 rows, 8 columns
+        AXStaticText value=Flow Outline
+        AXStaticText value=6
+        AXButton id=ws.challenge.entry desc=Guided challenges value=closed help=Guided challenges (⌘⇧G)
+        AXButton desc=Fit canvas help=Fit canvas to the flow
+        AXScrollArea
+          AXButton id=ws.outline.23B2C99A-0E4F-4145-B480-4BF40FED8B16 desc=orders.csv, Input, succeeded, source
+          AXButton id=ws.outline.A2B1CC3A-07BB-4A0A-BFCB-3D280A5F2D8D desc=customers.csv, Input, succeeded, source
+          AXButton id=ws.outline.DA596148-0A12-4AC6-99B1-CB0665B3D47F desc=Filter Rows, Filter Rows, stale, inputs: orders.csv
+          AXButton id=ws.outline.504793FA-E961-4CDE-AF1A-38DDE9912A1F desc=Join, Join, succeeded, inputs: orders.csv, customers.csv
+          AXButton id=ws.outline.AD2367E0-4F65-4EFD-A4BE-6521BA7F6B9F desc=Aggregate, Aggregate, stale, inputs: Filter Rows
+          AXButton id=ws.outline.E3DDFACF-E793-4922-AF2C-1360EEA45A0C desc=Unpivot, Unpivot, stale, inputs: Aggregate
+        AXStaticText value=Every canvas action is available here: rename, duplicate, disable, delete, run from here, connect to…
+      AXGroup id=ws.canvas desc=Flow canvas, 6 steps. Use the flow outline for a keyboard-complete list.
+        AXButton id=ws.node.23B2C99A-0E4F-4145-B480-4BF40FED8B16 desc=orders.csv, Input, succeeded, 400 × 12 help=Input · succeeded
+        AXButton id=ws.node.DA596148-0A12-4AC6-99B1-CB0665B3D47F desc=Filter Rows, Filter Rows, stale, 240 × 12 help=Filter Rows · stale
+        AXButton id=ws.node.AD2367E0-4F65-4EFD-A4BE-6521BA7F6B9F desc=Aggregate, Aggregate, stale, 5 × 3 help=Aggregate · stale
+        AXButton id=ws.node.E3DDFACF-E793-4922-AF2C-1360EEA45A0C desc=Unpivot, Unpivot, stale, 5 × 4 help=Unpivot · stale
+        AXButton id=ws.node.A2B1CC3A-07BB-4A0A-BFCB-3D280A5F2D8D desc=customers.csv, Input, succeeded, 180 × 8 help=Input · succeeded
+        AXButton id=ws.node.504793FA-E961-4CDE-AF1A-38DDE9912A1F desc=Join, Join, succeeded, 180 × 19 help=Join · succeeded
         AXGroup
           AXStaticText value=Applied to Filter Rows.
           AXStaticText value=The step and its downstream nodes are stale. Run to update results.
@@ -215,11 +357,11 @@ AXWindow
   AXStaticText value=DataPrep Studio — Accessibility Audit
 AXWindow
   AXGroup
-    AXGroup desc=Workspace, 4 steps, 3 need running
+    AXGroup desc=Workspace, 6 steps, 3 need running
       AXUnknown id=ws.root desc=Workspace
       AXUnknown id=ws.toolbar desc=Toolbar
       AXStaticText id=ws.projectTitle value=Flow — Untitled
-      AXStaticText id=ws.saveStatus value=Save status, Autosaved 19.07 · unsaved changes
+      AXStaticText id=ws.saveStatus value=Save status, Autosaved 9.39 · unsaved changes
       AXPopUpButton id=ws.projectMenu desc=Project actions help=New, open, and save projects (⌘S saves; ⌘O opens) FOCUSED
       AXButton id=ws.addData desc=Add Data help=Import a CSV or TSV file (⌘I)
       AXPopUpButton id=ws.addStep desc=Add Step help=Add a preparation step after the selected node (⌘⇧A)
@@ -233,31 +375,37 @@ AXWindow
       AXButton desc=Collapse inspector help=Collapse inspector
       AXGroup id=ws.recoveryBanner
         AXStaticText value=Recover unsaved project?
-        AXStaticText value=Untitled · autosaved 3 Dec 2026 19.07
+        AXStaticText value=Untitled · autosaved 4 Dec 2026 9.39
         AXUnknown id=ws.recoveryBanner desc=Recovery banner
         AXButton id=ws.discardRecoveryAction desc=Discard
         AXButton id=ws.recoverAction desc=Recover
       AXGroup desc=Data sources and flow outline
         AXUnknown id=ws.sidebar desc=Sidebar
         AXStaticText value=Data Sources
-        AXStaticText value=1
+        AXStaticText value=2
         AXButton desc=Add Data help=Add Data
         AXScrollArea
           AXButton desc=orders.csv, succeeded, 400 rows, 12 columns
+          AXButton desc=customers.csv, succeeded, 180 rows, 8 columns
         AXStaticText value=Flow Outline
-        AXStaticText value=4
+        AXStaticText value=6
+        AXButton id=ws.challenge.entry desc=Guided challenges value=closed help=Guided challenges (⌘⇧G)
         AXButton desc=Fit canvas help=Fit canvas to the flow
         AXScrollArea
-          AXButton id=ws.outline.CBA8EB59-DA73-4D46-83F8-7373DA33527D desc=orders.csv, Input, succeeded, source
-          AXButton id=ws.outline.C3117D26-9418-4FF9-B5D2-19E88F8E33C2 desc=Filter Rows, Filter Rows, stale, inputs: orders.csv
-          AXButton id=ws.outline.84488DCA-EFE5-4EFF-B7BA-1CF8156FE401 desc=Aggregate, Aggregate, stale, inputs: Filter Rows
-          AXButton id=ws.outline.385B1A3B-EC47-443A-B5BD-FFA45198924B desc=Unpivot, Unpivot, stale, inputs: Aggregate
+          AXButton id=ws.outline.23B2C99A-0E4F-4145-B480-4BF40FED8B16 desc=orders.csv, Input, succeeded, source
+          AXButton id=ws.outline.A2B1CC3A-07BB-4A0A-BFCB-3D280A5F2D8D desc=customers.csv, Input, succeeded, source
+          AXButton id=ws.outline.DA596148-0A12-4AC6-99B1-CB0665B3D47F desc=Filter Rows, Filter Rows, stale, inputs: orders.csv
+          AXButton id=ws.outline.504793FA-E961-4CDE-AF1A-38DDE9912A1F desc=Join, Join, succeeded, inputs: orders.csv, customers.csv
+          AXButton id=ws.outline.AD2367E0-4F65-4EFD-A4BE-6521BA7F6B9F desc=Aggregate, Aggregate, stale, inputs: Filter Rows
+          AXButton id=ws.outline.E3DDFACF-E793-4922-AF2C-1360EEA45A0C desc=Unpivot, Unpivot, stale, inputs: Aggregate
         AXStaticText value=Every canvas action is available here: rename, duplicate, disable, delete, run from here, connect to…
-      AXGroup id=ws.canvas desc=Flow canvas, 4 steps. Use the flow outline for a keyboard-complete list.
-        AXButton id=ws.node.CBA8EB59-DA73-4D46-83F8-7373DA33527D desc=orders.csv, Input, succeeded, 400 × 12 help=Input · succeeded
-        AXButton id=ws.node.C3117D26-9418-4FF9-B5D2-19E88F8E33C2 desc=Filter Rows, Filter Rows, stale, 240 × 12 help=Filter Rows · stale
-        AXButton id=ws.node.84488DCA-EFE5-4EFF-B7BA-1CF8156FE401 desc=Aggregate, Aggregate, stale, 5 × 3 help=Aggregate · stale
-        AXButton id=ws.node.385B1A3B-EC47-443A-B5BD-FFA45198924B desc=Unpivot, Unpivot, stale, 5 × 4 help=Unpivot · stale
+      AXGroup id=ws.canvas desc=Flow canvas, 6 steps. Use the flow outline for a keyboard-complete list.
+        AXButton id=ws.node.23B2C99A-0E4F-4145-B480-4BF40FED8B16 desc=orders.csv, Input, succeeded, 400 × 12 help=Input · succeeded
+        AXButton id=ws.node.DA596148-0A12-4AC6-99B1-CB0665B3D47F desc=Filter Rows, Filter Rows, stale, 240 × 12 help=Filter Rows · stale
+        AXButton id=ws.node.AD2367E0-4F65-4EFD-A4BE-6521BA7F6B9F desc=Aggregate, Aggregate, stale, 5 × 3 help=Aggregate · stale
+        AXButton id=ws.node.E3DDFACF-E793-4922-AF2C-1360EEA45A0C desc=Unpivot, Unpivot, stale, 5 × 4 help=Unpivot · stale
+        AXButton id=ws.node.A2B1CC3A-07BB-4A0A-BFCB-3D280A5F2D8D desc=customers.csv, Input, succeeded, 180 × 8 help=Input · succeeded
+        AXButton id=ws.node.504793FA-E961-4CDE-AF1A-38DDE9912A1F desc=Join, Join, succeeded, 180 × 19 help=Join · succeeded
         AXGroup
           AXStaticText value=Applied to Filter Rows.
           AXStaticText value=The step and its downstream nodes are stale. Run to update results.
@@ -321,11 +469,11 @@ AXWindow
   AXStaticText value=DataPrep Studio — Accessibility Audit
 AXWindow
   AXGroup
-    AXGroup desc=Workspace, 4 steps, 3 need running
+    AXGroup desc=Workspace, 6 steps, 3 need running
       AXUnknown id=ws.root desc=Workspace
       AXUnknown id=ws.toolbar desc=Toolbar
       AXStaticText id=ws.projectTitle value=Flow — Untitled
-      AXStaticText id=ws.saveStatus value=Save status, Autosaved 19.07 · unsaved changes
+      AXStaticText id=ws.saveStatus value=Save status, Autosaved 9.39 · unsaved changes
       AXPopUpButton id=ws.projectMenu desc=Project actions help=New, open, and save projects (⌘S saves; ⌘O opens) FOCUSED
       AXButton id=ws.addData desc=Add Data help=Import a CSV or TSV file (⌘I)
       AXPopUpButton id=ws.addStep desc=Add Step help=Add a preparation step after the selected node (⌘⇧A)
@@ -339,31 +487,37 @@ AXWindow
       AXButton desc=Collapse inspector help=Collapse inspector
       AXGroup id=ws.recoveryBanner
         AXStaticText value=Recover unsaved project?
-        AXStaticText value=Untitled · autosaved 3 Dec 2026 19.07
+        AXStaticText value=Untitled · autosaved 4 Dec 2026 9.39
         AXUnknown id=ws.recoveryBanner desc=Recovery banner
         AXButton id=ws.discardRecoveryAction desc=Discard
         AXButton id=ws.recoverAction desc=Recover
       AXGroup desc=Data sources and flow outline
         AXUnknown id=ws.sidebar desc=Sidebar
         AXStaticText value=Data Sources
-        AXStaticText value=1
+        AXStaticText value=2
         AXButton desc=Add Data help=Add Data
         AXScrollArea
           AXButton desc=orders.csv, succeeded, 400 rows, 12 columns
+          AXButton desc=customers.csv, succeeded, 180 rows, 8 columns
         AXStaticText value=Flow Outline
-        AXStaticText value=4
+        AXStaticText value=6
+        AXButton id=ws.challenge.entry desc=Guided challenges value=closed help=Guided challenges (⌘⇧G)
         AXButton desc=Fit canvas help=Fit canvas to the flow
         AXScrollArea
-          AXButton id=ws.outline.CBA8EB59-DA73-4D46-83F8-7373DA33527D desc=orders.csv, Input, succeeded, source
-          AXButton id=ws.outline.C3117D26-9418-4FF9-B5D2-19E88F8E33C2 desc=Filter Rows, Filter Rows, stale, inputs: orders.csv
-          AXButton id=ws.outline.84488DCA-EFE5-4EFF-B7BA-1CF8156FE401 desc=Aggregate, Aggregate, stale, inputs: Filter Rows
-          AXButton id=ws.outline.385B1A3B-EC47-443A-B5BD-FFA45198924B desc=Unpivot, Unpivot, stale, inputs: Aggregate
+          AXButton id=ws.outline.23B2C99A-0E4F-4145-B480-4BF40FED8B16 desc=orders.csv, Input, succeeded, source
+          AXButton id=ws.outline.A2B1CC3A-07BB-4A0A-BFCB-3D280A5F2D8D desc=customers.csv, Input, succeeded, source
+          AXButton id=ws.outline.DA596148-0A12-4AC6-99B1-CB0665B3D47F desc=Filter Rows, Filter Rows, stale, inputs: orders.csv
+          AXButton id=ws.outline.504793FA-E961-4CDE-AF1A-38DDE9912A1F desc=Join, Join, succeeded, inputs: orders.csv, customers.csv
+          AXButton id=ws.outline.AD2367E0-4F65-4EFD-A4BE-6521BA7F6B9F desc=Aggregate, Aggregate, stale, inputs: Filter Rows
+          AXButton id=ws.outline.E3DDFACF-E793-4922-AF2C-1360EEA45A0C desc=Unpivot, Unpivot, stale, inputs: Aggregate
         AXStaticText value=Every canvas action is available here: rename, duplicate, disable, delete, run from here, connect to…
-      AXGroup id=ws.canvas desc=Flow canvas, 4 steps. Use the flow outline for a keyboard-complete list.
-        AXButton id=ws.node.CBA8EB59-DA73-4D46-83F8-7373DA33527D desc=orders.csv, Input, succeeded, 400 × 12 help=Input · succeeded
-        AXButton id=ws.node.C3117D26-9418-4FF9-B5D2-19E88F8E33C2 desc=Filter Rows, Filter Rows, stale, 240 × 12 help=Filter Rows · stale
-        AXButton id=ws.node.84488DCA-EFE5-4EFF-B7BA-1CF8156FE401 desc=Aggregate, Aggregate, stale, 5 × 3 help=Aggregate · stale
-        AXButton id=ws.node.385B1A3B-EC47-443A-B5BD-FFA45198924B desc=Unpivot, Unpivot, stale, 5 × 4 help=Unpivot · stale
+      AXGroup id=ws.canvas desc=Flow canvas, 6 steps. Use the flow outline for a keyboard-complete list.
+        AXButton id=ws.node.23B2C99A-0E4F-4145-B480-4BF40FED8B16 desc=orders.csv, Input, succeeded, 400 × 12 help=Input · succeeded
+        AXButton id=ws.node.DA596148-0A12-4AC6-99B1-CB0665B3D47F desc=Filter Rows, Filter Rows, stale, 240 × 12 help=Filter Rows · stale
+        AXButton id=ws.node.AD2367E0-4F65-4EFD-A4BE-6521BA7F6B9F desc=Aggregate, Aggregate, stale, 5 × 3 help=Aggregate · stale
+        AXButton id=ws.node.E3DDFACF-E793-4922-AF2C-1360EEA45A0C desc=Unpivot, Unpivot, stale, 5 × 4 help=Unpivot · stale
+        AXButton id=ws.node.A2B1CC3A-07BB-4A0A-BFCB-3D280A5F2D8D desc=customers.csv, Input, succeeded, 180 × 8 help=Input · succeeded
+        AXButton id=ws.node.504793FA-E961-4CDE-AF1A-38DDE9912A1F desc=Join, Join, succeeded, 180 × 19 help=Join · succeeded
         AXGroup
           AXStaticText value=Applied to Filter Rows.
           AXStaticText value=The step and its downstream nodes are stale. Run to update results.
@@ -467,11 +621,11 @@ AXWindow
   AXStaticText value=DataPrep Studio — Accessibility Audit
 AXWindow
   AXGroup
-    AXGroup desc=Workspace, 4 steps, 3 need running
+    AXGroup desc=Workspace, 6 steps, 3 need running
       AXUnknown id=ws.root desc=Workspace
       AXUnknown id=ws.toolbar desc=Toolbar
       AXStaticText id=ws.projectTitle value=Flow — Untitled
-      AXStaticText id=ws.saveStatus value=Save status, Autosaved 19.07 · unsaved changes
+      AXStaticText id=ws.saveStatus value=Save status, Autosaved 9.39 · unsaved changes
       AXPopUpButton id=ws.projectMenu desc=Project actions help=New, open, and save projects (⌘S saves; ⌘O opens) FOCUSED
       AXButton id=ws.addData desc=Add Data help=Import a CSV or TSV file (⌘I)
       AXPopUpButton id=ws.addStep desc=Add Step help=Add a preparation step after the selected node (⌘⇧A)
@@ -485,31 +639,37 @@ AXWindow
       AXButton desc=Collapse inspector help=Collapse inspector
       AXGroup id=ws.recoveryBanner
         AXStaticText value=Recover unsaved project?
-        AXStaticText value=Untitled · autosaved 3 Dec 2026 19.07
+        AXStaticText value=Untitled · autosaved 4 Dec 2026 9.39
         AXUnknown id=ws.recoveryBanner desc=Recovery banner
         AXButton id=ws.discardRecoveryAction desc=Discard
         AXButton id=ws.recoverAction desc=Recover
       AXGroup desc=Data sources and flow outline
         AXUnknown id=ws.sidebar desc=Sidebar
         AXStaticText value=Data Sources
-        AXStaticText value=1
+        AXStaticText value=2
         AXButton desc=Add Data help=Add Data
         AXScrollArea
           AXButton desc=orders.csv, succeeded, 400 rows, 12 columns
+          AXButton desc=customers.csv, succeeded, 180 rows, 8 columns
         AXStaticText value=Flow Outline
-        AXStaticText value=4
+        AXStaticText value=6
+        AXButton id=ws.challenge.entry desc=Guided challenges value=closed help=Guided challenges (⌘⇧G)
         AXButton desc=Fit canvas help=Fit canvas to the flow
         AXScrollArea
-          AXButton id=ws.outline.CBA8EB59-DA73-4D46-83F8-7373DA33527D desc=orders.csv, Input, succeeded, source
-          AXButton id=ws.outline.C3117D26-9418-4FF9-B5D2-19E88F8E33C2 desc=Filter Rows, Filter Rows, stale, inputs: orders.csv
-          AXButton id=ws.outline.84488DCA-EFE5-4EFF-B7BA-1CF8156FE401 desc=Aggregate, Aggregate, stale, inputs: Filter Rows
-          AXButton id=ws.outline.385B1A3B-EC47-443A-B5BD-FFA45198924B desc=Unpivot, Unpivot, stale, inputs: Aggregate
+          AXButton id=ws.outline.23B2C99A-0E4F-4145-B480-4BF40FED8B16 desc=orders.csv, Input, succeeded, source
+          AXButton id=ws.outline.A2B1CC3A-07BB-4A0A-BFCB-3D280A5F2D8D desc=customers.csv, Input, succeeded, source
+          AXButton id=ws.outline.DA596148-0A12-4AC6-99B1-CB0665B3D47F desc=Filter Rows, Filter Rows, stale, inputs: orders.csv
+          AXButton id=ws.outline.504793FA-E961-4CDE-AF1A-38DDE9912A1F desc=Join, Join, succeeded, inputs: orders.csv, customers.csv
+          AXButton id=ws.outline.AD2367E0-4F65-4EFD-A4BE-6521BA7F6B9F desc=Aggregate, Aggregate, stale, inputs: Filter Rows
+          AXButton id=ws.outline.E3DDFACF-E793-4922-AF2C-1360EEA45A0C desc=Unpivot, Unpivot, stale, inputs: Aggregate
         AXStaticText value=Every canvas action is available here: rename, duplicate, disable, delete, run from here, connect to…
-      AXGroup id=ws.canvas desc=Flow canvas, 4 steps. Use the flow outline for a keyboard-complete list.
-        AXButton id=ws.node.CBA8EB59-DA73-4D46-83F8-7373DA33527D desc=orders.csv, Input, succeeded, 400 × 12 help=Input · succeeded
-        AXButton id=ws.node.C3117D26-9418-4FF9-B5D2-19E88F8E33C2 desc=Filter Rows, Filter Rows, stale, 240 × 12 help=Filter Rows · stale
-        AXButton id=ws.node.84488DCA-EFE5-4EFF-B7BA-1CF8156FE401 desc=Aggregate, Aggregate, stale, 5 × 3 help=Aggregate · stale
-        AXButton id=ws.node.385B1A3B-EC47-443A-B5BD-FFA45198924B desc=Unpivot, Unpivot, stale, 5 × 4 help=Unpivot · stale
+      AXGroup id=ws.canvas desc=Flow canvas, 6 steps. Use the flow outline for a keyboard-complete list.
+        AXButton id=ws.node.23B2C99A-0E4F-4145-B480-4BF40FED8B16 desc=orders.csv, Input, succeeded, 400 × 12 help=Input · succeeded
+        AXButton id=ws.node.DA596148-0A12-4AC6-99B1-CB0665B3D47F desc=Filter Rows, Filter Rows, stale, 240 × 12 help=Filter Rows · stale
+        AXButton id=ws.node.AD2367E0-4F65-4EFD-A4BE-6521BA7F6B9F desc=Aggregate, Aggregate, stale, 5 × 3 help=Aggregate · stale
+        AXButton id=ws.node.E3DDFACF-E793-4922-AF2C-1360EEA45A0C desc=Unpivot, Unpivot, stale, 5 × 4 help=Unpivot · stale
+        AXButton id=ws.node.A2B1CC3A-07BB-4A0A-BFCB-3D280A5F2D8D desc=customers.csv, Input, succeeded, 180 × 8 help=Input · succeeded
+        AXButton id=ws.node.504793FA-E961-4CDE-AF1A-38DDE9912A1F desc=Join, Join, succeeded, 180 × 19 help=Join · succeeded
         AXGroup
           AXStaticText value=Applied to Filter Rows.
           AXStaticText value=The step and its downstream nodes are stale. Run to update results.
@@ -615,6 +775,148 @@ AXWindow FOCUSED
         AXStaticText value=Aggregate groups rows by the configured Group by columns and computes one value per measure and group. Group order follows first appearance in the input, never a hash or a sort. Output names are deterministic: count(*) becomes count, other measures become <prefix>_<column> (sum_total, avg_total, ...), and collisions get _2, _3. If no Group By column is chosen the operation is invalid; 0 input rows produce 0 groups, not a global row. See the engine contract for the complete null and typing rules.
       AXStaticText value=Reference is bundled with the app; nothing is downloaded.
       AXButton id=ws.learning.sheet.close desc=Close help=Close the reference (Esc)
+  AXButton
+  AXButton help=this button also has an action to zoom the window
+  AXButton
+  AXStaticText value=DataPrep Studio — Accessibility Audit
+AXWindow FOCUSED
+  AXGroup
+    AXGroup desc=Workspace, 3 steps
+      AXUnknown id=ws.root desc=Workspace
+      AXUnknown id=ws.toolbar desc=Toolbar
+      AXStaticText id=ws.projectTitle value=Flow — Untitled
+      AXStaticText id=ws.saveStatus value=Save status, Autosaved 9.40 · unsaved changes
+      AXPopUpButton id=ws.projectMenu desc=Project actions help=New, open, and save projects (⌘S saves; ⌘O opens)
+      AXButton id=ws.addData desc=Add Data help=Import a CSV or TSV file (⌘I)
+      AXPopUpButton id=ws.addStep desc=Add Step help=Add a preparation step after the selected node (⌘⇧A)
+      AXButton id=ws.run desc=Run help=Run stale steps and their downstream nodes (⌘R)
+      AXButton id=ws.export desc=Export help=Export the selected step's result to a new CSV file (⌘E)
+      AXButton id=ws.learning.toggle desc=Learner Mode value=on help=Hide learning aids (reopen with Learn)
+      AXButton id=ws.undo desc=Undo the last flow change (⌘Z) help=Undo the last flow change (⌘Z)
+      AXButton id=ws.redo desc=Redo the last undone change (⇧⌘Z) help=Redo the last undone change (⇧⌘Z)
+      AXButton desc=Collapse sidebar help=Collapse sidebar
+      AXPopUpButton desc=circle.lefthalf.filled help=Appearance
+      AXButton desc=Collapse inspector help=Collapse inspector
+      AXGroup id=ws.recoveryBanner
+        AXStaticText value=Recover unsaved project?
+        AXStaticText value=Untitled · autosaved 4 Dec 2026 9.39
+        AXUnknown id=ws.recoveryBanner desc=Recovery banner
+        AXButton id=ws.discardRecoveryAction desc=Discard
+        AXButton id=ws.recoverAction desc=Recover
+      AXGroup desc=Data sources and flow outline
+        AXUnknown id=ws.sidebar desc=Sidebar
+        AXStaticText value=Data Sources
+        AXStaticText value=2
+        AXButton desc=Add Data help=Add Data
+        AXScrollArea
+          AXButton desc=orders_400.csv, succeeded, 400 rows, 12 columns
+          AXButton desc=customers.csv, succeeded, 180 rows, 8 columns
+        AXStaticText value=Flow Outline
+        AXStaticText value=3
+        AXButton id=ws.challenge.entry desc=Guided challenges value=challenge in progress: Match orders to customers, passed help=Close Guided challenges
+        AXButton desc=Fit canvas help=Fit canvas to the flow
+        AXScrollArea
+          AXButton id=ws.outline.FD7F2540-7951-4DC3-9798-09B3C4804D5D desc=orders_400.csv, Input, succeeded, source
+          AXButton id=ws.outline.58EC13EC-F85A-42A6-9CFA-3788590F8B04 desc=customers.csv, Input, succeeded, source
+          AXButton id=ws.outline.3FEDD30B-0F40-47C2-A8E2-937614DD2A31 desc=Join, Join, succeeded, inputs: orders_400.csv, customers.csv
+        AXStaticText value=Every canvas action is available here: rename, duplicate, disable, delete, run from here, connect to…
+      AXGroup id=ws.canvas desc=Flow canvas, 3 steps. Use the flow outline for a keyboard-complete list.
+        AXButton id=ws.node.FD7F2540-7951-4DC3-9798-09B3C4804D5D desc=orders_400.csv, Input, succeeded, 400 × 12 help=Input · succeeded
+        AXButton id=ws.node.3FEDD30B-0F40-47C2-A8E2-937614DD2A31 desc=Join, Join, succeeded, 400 × 19 help=Join · succeeded
+        AXButton id=ws.node.58EC13EC-F85A-42A6-9CFA-3788590F8B04 desc=customers.csv, Input, succeeded, 180 × 8 help=Input · succeeded
+        AXButton desc=Zoom out
+        AXStaticText value=100%
+        AXButton desc=Zoom in
+        AXButton desc=Fit flow to canvas
+        AXStaticText value=Drag background to pan · pinch to zoom
+      AXGroup desc=Inspector
+        AXUnknown id=ws.inspector desc=Inspector
+        AXImage desc=Merge
+        AXStaticText value=Join
+        AXButton id=ws.learning.learn desc=Learn about Join, opens concept card value=collapsed help=Open the concept card for this step
+        AXPopUpButton desc=Step actions for Join help=Step actions
+        AXButton desc=Collapse inspector help=Collapse inspector
+        AXStaticText value=Join · succeeded
+        AXStaticText value=Combine two inputs on matching key columns.
+        AXButton desc=Config
+        AXButton desc=Preview
+        AXButton desc=Diagnostics
+        AXScrollArea
+          AXGroup id=ws.learning.card desc=Concept card: Join
+            AXButton id=ws.learning.card.toggle desc=Concept card: Join. Collapsed. value=collapsed help=Expand the concept card
+          AXGroup
+            AXStaticText value=Ready
+            AXStaticText value=Configuration matches the applied step. Preview changes without committing.
+          AXStaticText value=Required
+          AXStaticText value=Join type
+          AXRadioGroup id=ws.join.kind desc=Join type, Join type value=Left join
+            AXRadioButton desc=Inner value=0
+            AXRadioButton desc=Left value=1
+            AXRadioButton desc=Right value=0
+            AXRadioButton desc=Full value=0
+          AXStaticText value=Second input
+          AXStaticText value=customers.csv
+          AXButton desc=Disconnect
+          AXStaticText value=Keys
+          AXPopUpButton value=customer_id
+          AXStaticText value==
+          AXPopUpButton value=customer_id
+          AXButton desc=Remove key pair
+          AXButton desc=Add key pair
+          AXStaticText value=NULL keys never match. Right key columns are omitted when the left has the same name; other collisions get _right.
+          AXButton desc=Advanced settings
+          AXScrollBar value=0
+            AXValueIndicator value=0
+            AXButton
+            AXButton
+            AXButton
+            AXButton
+        AXButton desc=Revert
+        AXButton desc=Preview changes help=Run this draft on the input only; the flow is not changed
+        AXButton desc=Apply
+        AXButton desc=Apply and run help=Apply & Run
+      AXGroup id=ws.challenge.panel desc=Guided challenges
+        AXGroup desc=Guided challenges, Passed
+          AXStaticText id=ws.challenge.title value=Guided challenges
+          AXStaticText value=Challenge 2 of 3
+          AXUnknown id=ws.challenge.status desc=Status Passed
+          AXButton id=ws.challenge.hints desc=Hints, 1 of 3 shown
+          AXButton id=ws.challenge.change desc=Change help=Choose another challenge
+          AXButton id=ws.challenge.reset desc=Reset help=Reset this challenge
+          AXButton id=ws.challenge.collapse desc=Collapse help=Collapse the panel
+          AXButton id=ws.challenge.close desc=Close help=Close the panel
+        AXGroup id=ws.challenge.body
+          AXScrollArea
+            AXStaticText value=Objective
+            AXStaticText value=Left-join every order to its customer. Keep all 400 orders, leave customer columns NULL when no customer matches, and keep customers with no orders out of the result.
+            AXStaticText value=Starting dataset
+            AXStaticText value=orders_400.csv · 400 × 12
+            AXStaticText value=customers.csv · 180 × 8
+          AXScrollArea
+            AXStaticText value=Expected outcome
+            AXStaticText value=400 rows × 19 columns · 153 matched orders · 247 orders with NULL customer fields · 27 customers with no orders excluded
+            AXStaticText value=Checking: Join · 400 × 19
+            AXButton id=ws.challenge.check desc=Check result
+            AXButton id=ws.challenge.next desc=Next challenge
+            AXButton desc=Check again
+            AXStaticText value=All 6 checks passed.
+            AXUnknown id=ws.challenge.check.row.row-count desc=Row count, expected 400, actual 400, passed
+            AXUnknown id=ws.challenge.check.row.output-columns desc=Output columns, expected 19 · customer_id appears once, actual 19 · customer_id ×1, passed
+            AXUnknown id=ws.challenge.check.row.matched-orders desc=Matched orders, expected 153 rows with customer name, actual 153 non-NULL, passed
+            AXUnknown id=ws.challenge.check.row.unmatched-orders desc=Unmatched orders, expected 247 rows · name, email, region, signup_date, tier, active, lifetime_value are NULL, actual 247 NULL in each of 7 columns, passed
+            AXUnknown id=ws.challenge.check.row.orders-kept desc=Orders kept, expected all 400 order_id values, no duplicates, actual all 400 ids present, passed
+            AXUnknown id=ws.challenge.check.row.right-only-customers desc=Right-only customers, expected 400 distinct customer_id; no 27 right-only rows, actual 400 distinct, passed
+            AXScrollBar value=0
+              AXValueIndicator value=0
+              AXButton
+              AXButton
+              AXButton
+              AXButton
+          AXScrollArea
+            AXStaticText value=Hints
+            AXStaticText value=A left join keeps every row from the left input, even when no customer matches.
+            AXButton id=ws.challenge.hint.next desc=Show hint 2 of 3
+            AXStaticText value=Hints are progressive and stay available after a failed check.
   AXButton
   AXButton help=this button also has an action to zoom the window
   AXButton

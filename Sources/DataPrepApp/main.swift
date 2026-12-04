@@ -18,6 +18,10 @@ enum DataPrepAppMain {
             WorkspaceP4SnapshotRunner.run()
         } else if CommandLine.arguments.contains("--p5-snapshots") {
             WorkspaceP5SnapshotRunner.run()
+        } else if CommandLine.arguments.contains("--p5-join-snapshots") {
+            WorkspaceP5JoinSnapshotRunner.run()
+        } else if CommandLine.arguments.contains("--p5-challenge-snapshots") {
+            WorkspaceP5ChallengeSnapshotRunner.run()
         } else if CommandLine.arguments.contains("--p5-learning-snapshots") {
             WorkspaceP5LearningSnapshotRunner.run()
         } else if CommandLine.arguments.contains("--a11y-audit") {
@@ -71,6 +75,10 @@ struct WorkspaceCommands: Commands {
                 .keyboardShortcut("s", modifiers: .command)
             Button("Save As…") { saveAs() }
                 .keyboardShortcut("s", modifiers: [.command, .shift])
+        }
+        CommandMenu("Learn") {
+            Button("Guided challenges…") { model.openChallengePanel() }
+                .keyboardShortcut("g", modifiers: [.command, .shift])
         }
         CommandGroup(replacing: .undoRedo) {
             Button("Undo") { undo() }

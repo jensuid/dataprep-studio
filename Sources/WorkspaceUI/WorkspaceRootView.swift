@@ -44,6 +44,11 @@ public struct WorkspaceRootView: View {
                     WorkspaceInspectorView(model: model)
                 }
             }
+            // P5-A1: the Guided Challenges tray is a bottom in-flow region, not
+            // an overlay; it is absent (0 pt) until the user opens it.
+            if model.challenge.isOpen {
+                ChallengeTrayView(model: model)
+            }
         }
         .frame(
             minWidth: DesignTokens.Control.minWindow.width,

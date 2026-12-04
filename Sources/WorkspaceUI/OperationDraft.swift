@@ -560,7 +560,13 @@ public struct OperationDraft: Equatable, Sendable {
             return names.isEmpty ? "Choose output names" : "\(column) → \(names.count) column(s)"
         case .join:
             let keys = joinKeys.map { $0.leftColumn }.joined(separator: ", ")
-            return "\(joinKind == .inner ? "Inner" : "Left") · \(keys.isEmpty ? "choose keys" : keys)"
+            let keyText = keys.isEmpty ? "choose keys" : keys
+            switch joinKind {
+            case .inner: return "Inner · \(keyText)"
+            case .left: return "Left · \(keyText)"
+            case .right: return "Right · \(keyText)"
+            case .full: return "Full · \(keyText)"
+            }
         case .union:
             return "Append by exact column name"
         case .aggregate:

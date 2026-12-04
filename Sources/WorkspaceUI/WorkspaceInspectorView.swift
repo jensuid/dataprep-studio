@@ -499,7 +499,7 @@ public struct WorkspaceInspectorView: View {
                     .foregroundColor(palette.textSecondary)
             }
             if let join = result.joinDiagnostics {
-                JoinDiagnosticsView(diagnostics: join)
+                JoinDiagnosticsView(diagnostics: join, kind: result.joinKind ?? .inner)
             }
             if !result.diagnostics.isEmpty {
                 VStack(alignment: .leading, spacing: 3) {
@@ -778,22 +778,30 @@ public struct PreviewTableView: View {
 public struct JoinDiagnosticsView: View {
     @Environment(\.palette) private var palette
     public let diagnostics: JoinDiagnostics
+    public let kind: JoinKind
 
-    public init(diagnostics: JoinDiagnostics) {
+    public init(diagnostics: JoinDiagnostics, kind: JoinKind = .inner) {
         self.diagnostics = diagnostics
+        self.kind = kind
     }
+
+    private var isOuter: Bool { kind == .right || kind == .full }
 
     public var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             SectionHeading("Join diagnostics")
-            Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 2) {
-                row("Left rows", diagnostics.leftRows.formatted())
-                row("Right rows", diagnostics.rightRows.formatted())
-                row("Matched left rows", diagnostics.matchedLeftRows.formatted())
-                row("Unmatched left", diagnostics.unmatchedLeftRows.formatted())
-                row("Unmatched right", diagnostics.unmatchedRightRows.formatted())
-                row("Duplicate key groups (L / R)", "\(diagnostics.duplicateLeftKeys) / \(diagnostics.duplicateRightKeys)")
-                row("Output rows", diagnostics.outputRows.formatted())
+            if isOuter {
+                outerGrid
+            } else {
+                innerGrid
+            }
+            if isOuter {
+                Text(kind == .right
+                     ? "Output = matched pairs + unmatched right. Duplicate keys can make matched pairs exceed matched right rows."
+                     : "Output = matched pairs + unmatched left + unmatched right. Duplicate keys can make matched pairs exceed matched left or right rows.")
+                    .font(DesignTokens.font(.caption))
+                    .foregroundColor(palette.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             if diagnostics.isManyToMany {
                 InlineBanner(
@@ -801,15 +809,56 @@ public struct JoinDiagnosticsView: View {
                     title: "Many-to-many join",
                     detail: "Duplicate key groups exist on both sides. The output may exceed both inputs; this can be valid but may be unintended."
                 )
+                if isOuter {
+                    Text("Applies to right and full joins too.")
+                        .font(DesignTokens.font(.caption))
+                        .foregroundColor(palette.textSecondary)
+                }
             } else {
                 Text("No many-to-many expansion: at most one side has duplicate key groups.")
                     .font(DesignTokens.font(.caption))
                     .foregroundColor(palette.textSecondary)
             }
-            Text("NULL keys never match. Rows with a NULL key count as unmatched on both sides.")
+            Text(isOuter
+                 ? "NULL keys never match. A NULL key row is kept as unmatched on its side."
+                 : "NULL keys never match. Rows with a NULL key count as unmatched on both sides.")
                 .font(DesignTokens.font(.caption))
                 .foregroundColor(palette.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(isOuter
+                            ? (kind == .right ? "Right join diagnostics" : "Full outer join diagnostics")
+                            : "Join diagnostics")
+    }
+
+    /// FROZEN inner/left grid: 7 rows, `Output rows` label. Do not change.
+    private var innerGrid: some View {
+        Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 2) {
+            row("Left rows", diagnostics.leftRows.formatted())
+            row("Right rows", diagnostics.rightRows.formatted())
+            row("Matched left rows", diagnostics.matchedLeftRows.formatted())
+            row("Unmatched left", diagnostics.unmatchedLeftRows.formatted())
+            row("Unmatched right", diagnostics.unmatchedRightRows.formatted())
+            row("Duplicate key groups (L / R)", "\(diagnostics.duplicateLeftKeys) / \(diagnostics.duplicateRightKeys)")
+            row("Output rows", diagnostics.outputRows.formatted())
+        }
+    }
+
+    /// P5-A5: right/full add `Matched right` and an output label that names
+    /// the kept sides. `Matched right` is derived from the existing counter
+    /// (Q-C12); no new engine field is introduced.
+    private var outerGrid: some View {
+        Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 2) {
+            row("Left rows", diagnostics.leftRows.formatted())
+            row("Right rows", diagnostics.rightRows.formatted())
+            row("Matched left", diagnostics.matchedLeftRows.formatted())
+            row("Matched right", (diagnostics.rightRows - diagnostics.unmatchedRightRows).formatted())
+            row("Unmatched left", diagnostics.unmatchedLeftRows.formatted())
+            row("Unmatched right", diagnostics.unmatchedRightRows.formatted())
+            row("Duplicate key groups (L / R)", "\(diagnostics.duplicateLeftKeys) / \(diagnostics.duplicateRightKeys)")
+            row(kind == .right ? "Output rows (all right)" : "Output rows (both sides)",
+                diagnostics.outputRows.formatted())
         }
     }
 

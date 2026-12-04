@@ -1,5 +1,14 @@
 # Handoff — sisa P5 (setelah P5-004/P5-005) · rencana sesi konkret
 
+> **Update 2026-12-04 (setelah card `[UI]` P5-006/P5-007):** **DONE** — guided
+> challenges + validators (`docs/phase-5/p5-006-guided-challenges.md`, 18 tes,
+> 20 PNG) dan right/full join + schema **v5**
+> (`docs/phase-5/p5-007-join-kinds.md`, 16 tes, 11 PNG). `verify.sh`
+> **493/493** hijau. Sisa P5: **P5-008** menunggu DEC-BRIEF-22 (out of scope
+> bila tidak diputuskan) lalu **P5-GATE** (review independen + tag `p5-gate`).
+> Langkah S3/S4 di bawah bersifat historis; jangan ulangi.
+
+
 > **Tanggal:** 2026-12-03 · **Baseline dokumen ini:** `b2adc72` (P5-004 DONE; P5-005 `abaff6f`).
 > **Status:** `P5-001…P5-005` + `TASK-P5-DESIGN` (FROZEN 2026-12-03) selesai.
 > `verify.sh` **459/459**. Schema **v4**. Tree bersih.

@@ -120,8 +120,14 @@ public enum NullPolicy: Hashable, Codable, Sendable {
     case removeRows
 }
 
+/// Persisted join vocabulary (schema v5 adds `right`/`full`).
+///
+/// `right` keeps every right row (unmatched rows get NULL left columns) and
+/// `full` keeps every row from both inputs. NULL keys never match, duplicate
+/// keys still produce pairs, and the output order is deterministic: matched
+/// pairs in left order, then right-only rows in right order (Q-C5).
 public enum JoinKind: String, Codable, CaseIterable, Sendable {
-    case inner, left // MVP per DPS-DEC-05; right/full are adapter-implemented later
+    case inner, left, right, full
 }
 
 public struct JoinKeyPair: Hashable, Codable, Sendable {
