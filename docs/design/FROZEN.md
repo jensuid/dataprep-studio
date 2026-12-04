@@ -192,3 +192,55 @@ laporan review r1/r2/delta + respons.
 desain** setelah entri ini; coding tetap sesi terpisah. C3 hanya boleh diimplementasikan setelah
 fixture data-only Q-C1 ditambahkan. Bukti implementasi (snapshot, keyboard, AX, `verify.sh`)
 wajib.
+
+---
+
+## P5 Addendum JSON — Import/export chrome JSON — FROZEN 2026-12-05 (owner visual sign-off)
+
+Owner menyetujui addendum `TASK-P5-008-UI-DESIGN` setelah **review independen §7**:
+r1 **FAIL** (2 blocking: A-B7 sample `event_id` di dalam Int64, A-B2 duplikasi field di
+baseline CSV prototype; 4 major: note per-kolom meluap terukur 16 px, copy export null
+kontradiktif engine, copy `jsonRowNotObject` tidak persis engine, group `Decoding` tak
+terdokumentasi) → remediasi → r2 **PASS** (semua temuan tertutup; diff CSS tetap nol;
+note terukur 332×15; varian CSV Encoding ×1 persis FROZEN).
+Laporan: `docs/design/p5/addendum-json-review-round1.md`, `addendum-json-review-round2.md`.
+**Owner decision 2026-12-05 — DEC-BRIEF-24:** Q-J1 = **3 opsi encoding** (UTF-8 default ·
+UTF-16 · UTF-32; engine honour `config.encoding`, salah pilih gagal clean
+`unsupportedEncoding`); Q-J2 = **chip counted + note per-kolom, keduanya** (pola report
+FROZEN + warn-mark; tanpa kind banner baru).
+
+### Kontrak yang dikunci
+
+| # | Keputusan |
+|---|---|
+| P5-J1 | Import mengikuti **ekstensi file** (`.json` → title `Import JSON`, chip `JSON`); tanpa dropdown format manual; section CSV-only (Parsing, Numbers, Missing values) **disembunyikan dari DOM** — bukan disabled. |
+| P5-J2 | Missing values → **banner info tetap**: hanya JSON `null`/key absen = null; `""` tetap `""`; teks `NA` tetap `NA`. |
+| P5-J3 | **Structure group** = copy statis tanpa kontrol (`Top level: array of objects`; nested → compact JSON text; banner key order/duplicate last-wins). `NestedValuePolicy` satu case — tidak ada picker. |
+| P5-J4 | Encoding picker **3 opsi** (DEC-BRIEF-24); Dates tetap (format + locale) dengan hint all-values-parse; keduanya dalam group `Decoding` (JSON saja; CSV/TSV memakai group FROZEN — Encoding di Parsing, dates di Numbers & dates). |
+| P5-J5 | Malformed rows radio FROZEN + hint `Applies to array items that are not objects.`; error dokumen memakai copy persis `Formatting.swift` (`invalidJSON`, `jsonTopLevelNotArray`, `jsonRowNotObject`). |
+| P5-J6 | Warning JSON = **note per-kolom di bawah nama kolom + glyph ⚠ (kolom glyph grid FROZEN 16 px tidak diubah) + chip counted di report** (DEC-BRIEF-24); tanpa kind banner baru; angka frame = data desain, card `[UI]` wajib memakai `ImportReport` nyata. |
+| P5-J7 | Export: segmented **`CSV · JSON`** menggantikan chip statis di section Format; CSV default; JSON **tanpa opsi** (semantik DEC-BRIEF-22 sebagai copy; UTF-8; ISO-8601; non-finite menolak dengan error); destination default ikut ekstensi `.json`, yang diketik pengguna tidak ditimpa diam-diam. |
+| P5-J8 | Overwrite 2-step, source protection, artifact panel **FROZEN tidak berubah**; tidak ada entry point JSON lain (menu/drag-drop/toolbar). |
+| P5-J9 | Sheet 920×668 / 720×660, dua kolom, footer, preview limit 5.000, staged preview — **FROZEN Explore tidak berubah**; varian CSV/TSV dirujuk FROZEN, tidak digambar ulang; tanpa token/warna/ukuran baru (diff CSS nol). |
+
+### Caveat yang dikunci saat FROZEN
+
+- **Bukti native belum ada:** AX tree, snapshot light/dark, keyboard walkthrough, dan
+  announcement terverifikasi adalah **kewajiban card `[UI]` JSON** (rubrik §4;
+  `a11y-keyboard.md` §7). FROZEN ini mengunci desain, bukan bukti implementasi.
+- **Copy `[UI]` = `json-copy.md` verbatim** (termasuk §2.8 banner error); parafrase
+  memerlukan review owner.
+- **Q1 tetap netral** — addendum tidak menyentuh warna/ikon node; `tokens.md` tidak diubah.
+- **Non-goals terkunci:** JSON Lines/streaming, nested relational/flattening, policy nested
+  kedua, schema v7, entry point JSON di luar dua sheet, duplicate-key handling sebagai fitur.
+- Open question **tidak ada** yang tersisa (Q-J1/Q-J2 ditutup DEC-BRIEF-24).
+
+**Artefak terkunci:** `docs/design/p5/addendum-json/` — README, `json-copy.md`,
+`state-inventory.md`, `wireframes.html` (6 frame + 2 crop), `prototype.html`,
+`a11y-keyboard.md`, `review-checklist.md`; laporan review r1/r2 di
+`docs/design/p5/addendum-json-review-round{1,2}.md`.
+
+**Card `[UI]` JSON dibuka secara desain** setelah entri ini; coding tetap sesi terpisah.
+Bukti implementasi (AX tree native kedua sheet varian JSON + snapshot light/dark, regression
+varian CSV diff-nol, test chrome format detection/section visibility/destination
+ekstensi/announcement/focus order, `verify.sh` hijau ≥517/517) wajib sebelum DONE.
