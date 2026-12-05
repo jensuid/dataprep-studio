@@ -93,11 +93,16 @@ public actor DataEngine {
 
     /// Policy budget, not a measured RAM ceiling (spec §5.6). `0` disables
     /// automatic budget eviction. Callers/UI may configure it explicitly.
+    /// **Default 1 GiB — DEC-BRIEF-27, ratified by the owner 2026-12-05.** The
+    /// benchmark measured a 1M×12 CSV import at ~850 MiB resident (engine
+    /// estimate 458 MiB) and a 1M JSON import at ~1.81 GiB; at the old 256 MB
+    /// default the first unpinned derived result evicted the working dataset
+    /// (`docs/phase-6/data-engine-benchmarks.md` §4.1/§4.5).
     private let memoryBudgetBytes: Int
     /// Upper bound for one preview page (spec §3.5: bounded rows).
     private let maxPreviewRows: Int
 
-    public init(memoryBudgetBytes: Int = 256 * 1024 * 1024, maxPreviewRows: Int = 500) {
+    public init(memoryBudgetBytes: Int = 1024 * 1024 * 1024, maxPreviewRows: Int = 500) {
         self.memoryBudgetBytes = max(0, memoryBudgetBytes)
         self.maxPreviewRows = max(1, maxPreviewRows)
     }
@@ -268,8 +273,26 @@ public actor DataEngine {
         let current = residentBytes()
         let fits = memoryBudgetBytes == 0 || current + estimatedResidentBytes <= memoryBudgetBytes
 
+        // DEC-BRIEF-27 R4 interim (owner-ratified 2026-12-05): above 1 MiB the
+        // JSON sniffer cannot infer the column count and assumes a fixed 128 B
+        // row length, which measured 8.3× below the real footprint on the 1M
+        // fixture (218 MiB estimated vs 1.81 GiB measured) and produced an
+        // unsafe `proceed`. Until TASK-P6-004 replaces the estimate, never
+        // recommend a full load for a JSON file above the sniffed size.
+        let jsonEstimateUnreliable = config.format == .json && sniff.fileSizeBytes > 1_048_576
+        let recommendation: ImportPreflightRecommendation =
+            (fits && !jsonEstimateUnreliable) ? .proceed : .previewFirst
+
         let note: String
-        if fits {
+        if jsonEstimateUnreliable && fits {
+            note = "Estimated \(estimatedResidentBytes) bytes (file \(sniff.fileSizeBytes) bytes) fits the configured budget, "
+                + "but the JSON estimate is not reliable above 1 MiB (column count and row length are assumed). "
+                + "Preview first and load the full file only after checking the measured footprint."
+        } else if jsonEstimateUnreliable {
+            note = "Estimated \(estimatedResidentBytes) bytes exceeds the remaining budget "
+                + "(\(max(0, memoryBudgetBytes - current)) bytes), and the JSON estimate is not reliable above 1 MiB. "
+                + "Import a bounded preview or raise the memory budget before loading the full file."
+        } else if fits {
             note = "Estimated \(estimatedResidentBytes) bytes (file \(sniff.fileSizeBytes) bytes) fits the configured budget."
         } else {
             note = "Estimated \(estimatedResidentBytes) bytes exceeds the remaining budget "
@@ -285,7 +308,7 @@ public actor DataEngine {
             budgetBytes: memoryBudgetBytes,
             currentResidentBytes: current,
             fitsBudget: fits,
-            recommendation: fits ? .proceed : .previewFirst,
+            recommendation: recommendation,
             note: note
         )
     }

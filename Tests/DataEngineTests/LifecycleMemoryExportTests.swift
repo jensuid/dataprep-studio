@@ -202,6 +202,57 @@ final class LifecycleMemoryExportTests: XCTestCase {
         XCTAssertEqual(preflight.budgetBytes, 1)
     }
 
+    // MARK: - DEC-BRIEF-27 ratified defaults
+
+    func testDefaultMemoryBudgetIsOneGiB() async {
+        // DEC-BRIEF-27 R1 (owner-ratified 2026-12-05): a 1M×12 CSV import
+        // measured ~850 MiB resident, so the 256 MB default was raised.
+        let status = await DataEngine().memoryStatus()
+        XCTAssertEqual(status.budgetBytes, 1024 * 1024 * 1024)
+    }
+
+    func testPreflightJSONAboveOneMiBNeverProceeds() async throws {
+        // DEC-BRIEF-27 R4 interim: above 1 MiB the JSON sniffer assumes 1
+        // column and a 128 B row, which measured 8.3× below the real
+        // footprint. Even when the (unreliable) estimate fits, the advisory
+        // must not recommend a full load.
+        var json = "["
+        var index = 0
+        while json.utf8.count < 1_100_000 {
+            if index > 0 { json += "," }
+            json += "{\"id\":\(index),\"name\":\"name_\(index)\",\"score\":\(index % 100)}"
+            index += 1
+        }
+        json += "]"
+        let url = try writeTempFile(json, name: "big.json")
+
+        var config = CSVImportConfig()
+        config.format = .json
+        let engine = DataEngine(memoryBudgetBytes: 1024 * 1024 * 1024)
+        let preflight = try await engine.preflightImport(url: url, config: config)
+
+        XCTAssertGreaterThan(preflight.fileSizeBytes, 1_048_576)
+        XCTAssertNotEqual(preflight.recommendation, .proceed)
+        XCTAssertEqual(preflight.recommendation, .previewFirst)
+        XCTAssertTrue(preflight.note.contains("JSON estimate is not reliable"))
+    }
+
+    func testPreflightJSONAtOrBelowOneMiBStillProceeds() async throws {
+        // The interim guard is size-scoped: small JSON is parsed by the
+        // sniffer, so the estimate (and the proceed advice) stays usable.
+        let url = try writeTempFile("[{\"id\":1,\"name\":\"a\"},{\"id\":2,\"name\":\"b\"}]",
+                                    name: "small.json")
+        var config = CSVImportConfig()
+        config.format = .json
+        let engine = DataEngine(memoryBudgetBytes: 1024 * 1024 * 1024)
+
+        let preflight = try await engine.preflightImport(url: url, config: config)
+        XCTAssertLessThanOrEqual(preflight.fileSizeBytes, 1_048_576)
+        XCTAssertTrue(preflight.fitsBudget)
+        XCTAssertEqual(preflight.recommendation, .proceed)
+        XCTAssertEqual(preflight.estimatedColumnCount, 2)
+    }
+
     // MARK: - Export safety
 
     func testExportRefusesExistingDestinationByDefault() async throws {

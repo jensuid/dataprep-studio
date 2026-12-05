@@ -125,7 +125,10 @@ struct BenchMain {
         if let budgetBytes {
             return DataEngine(memoryBudgetBytes: budgetBytes)
         }
-        return DataEngine() // default budget 256 MB (spec §5.6 policy)
+        // Current default budget (1 GiB since DEC-BRIEF-27). The published
+        // 1M numbers were taken at the old 256 MB default; see
+        // docs/phase-6/data-engine-benchmarks.md §10.
+        return DataEngine()
     }
 
     static func csvConfig(format: ImportFileFormat = .csv) -> CSVImportConfig {
@@ -425,8 +428,9 @@ struct BenchMain {
         let engine = makeEngine()
         let leftHandle = try await loadUntimed(engine, file: left)
         // Pin the left input while the right side is imported. Under the
-        // default 256 MB budget the 1M import is already over budget, so
-        // registering the right table would otherwise evict the left one and
+        // 256 MB budget in force when this evidence was collected, the 1M
+        // import was already over budget, so registering the right table
+        // would otherwise evict the left one and
         // the join would fail with `datasetEvicted` (the UI pins the working
         // upstream while the join node is selected, spec §5.6).
         try await engine.pin(handle: leftHandle)
@@ -497,12 +501,14 @@ struct BenchMain {
         print("CHECK after_reload residents=\(final.residentDatasetCount) evicted=\(final.evictedDatasetCount)")
     }
 
-    /// Default-budget behavior validation (256 MB): import the 1M dataset
-    /// with the default budget, then a second import; report whether the
-    /// engine auto-evicted the first dataset (policy behavior, no claims
-    /// about real RAM).
+    /// Budget behavior validation at the historical **256 MB** default used by
+    /// the published benchmark (explicit here so the comparison stays
+    /// reproducible after DEC-BRIEF-27 raised the product default to 1 GiB).
+    /// Imports the 1M dataset, then a second import, and reports whether the
+    /// engine auto-evicted the first dataset (policy behavior, no claims about
+    /// real RAM).
     static func runBudgetDefault(big: String, small: String) async throws {
-        let engine = makeEngine()
+        let engine = makeEngine(budgetBytes: 256 * 1024 * 1024)
         let bigHandle = try await loadUntimed(engine, file: big)
         let afterBig = await engine.memoryStatus()
         print("MEMORY after_big estimated_resident_mb=\(Measure.mb(afterBig.residentBytes))"
@@ -555,9 +561,9 @@ struct BenchMain {
         // Keep the working dataset resident for the whole suite (spec §5.6:
         // never evict a result currently in use — the UI pins the active
         // dataset while its node is selected). Without this pin, registering
-        // the first derived result under the default 256 MB budget evicts the
-        // 1M import and the next operation fails with `datasetEvicted` (v1
-        // run 20261205-091142). The default-budget eviction policy is still
+        // the first derived result under the 256 MB budget in force when this
+        // evidence was collected evicted the 1M import and the next operation
+        // failed with `datasetEvicted` (v1 run 20261205-091142). The default-budget eviction policy is still
         // measured explicitly by the `evict-reload` scenario and the final
         // block below, which unpins before importing the second dataset.
         try await engine.pin(handle: handle)
@@ -658,7 +664,8 @@ struct BenchMain {
         }
         print("CHECK export_json rows=\(jsonArtifact.rowCount) bytes=\(jsonArtifact.byteCount)")
 
-        // --- default-budget behavior: the 1M estimate vs the 256 MB policy
+        // --- budget behavior: the 1M estimate vs the 256 MB policy used
+        // when this evidence was collected (default is 1 GiB since DEC-BRIEF-27)
         // Unpin first: the UI no longer needs the working dataset, so the
         // policy is free to evict it when the second dataset registers.
         await engine.unpin(handle: handle)
