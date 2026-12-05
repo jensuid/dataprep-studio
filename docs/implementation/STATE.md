@@ -90,6 +90,8 @@
 
 ## Keputusan Tertunda (DEC-BRIEF)
 
+**DEC-BRIEF-28 — semantik Pivot (`TASK-P6-002`), MENUNGGU OWNER.** Paket keputusan `docs/phase-6/dec-brief-28-pivot-semantics.md` (D1–D10 + draft decision-log). Rekomendasi: key 1..n (D1); kolom turunan terurut menaik per tipe (D2); nilai pivot NULL dibuang + warning ber-count (D3); key NULL jadi baris + warning (D4); cell kosong NULL (D5); tepat satu measure, `count(*)` tanpa value column (D6); nama kolom = teks nilai (+ `(empty)`, suffix `_2`) (D7); guard warning > 50 kolom / > 10 jt cell dan error > 1.000 kolom / > 100 jt cell (D8); input 0 baris = info, semua pivot NULL = error (D9); **schema v7** + migrasi v6→v7 + backup (D10). **BUILD P6-002 diblokir sampai ratifikasi.**
+
 **DEC-BRIEF-27 — DIRATIFIKASI OWNER 2026-12-05 (semua rekomendasi, pilihan eksplisit).** R1 default budget **1 GiB** (Opsi A; adaptive ditunda sampai estimator dikalibrasi); R2 profiling **100k/10k tetap**; R3 `distinct` sampled = **lower bound `≥`** + tooltip (card copy + review C5); R4 **interim JSON > 1 MiB tanpa `proceed`** (sudah diimplementasikan) + card estimator (parse objek lengkap + floor 8× file size); R5 target Spek §9.2 **direvisi** (paging < 200 ms; full scan < 2 s @100k×20 + progress/cancel; 1 s stretch) + card optimasi; R6 **peak estimate** di preflight vs free RAM (card R4); R7 ratifikasi memory-derived sekarang; **arm64 di-skip 2026-12-05** (Spec §9.3 "where available") — angka waktu tetap lower bound host Intel 2012 dan validasi arm64 menjadi **release gate `TASK-P6-008`**; envelope 1M = batch + `previewFirst`. Implementasi R1/R4 interim = **TASK-P6-003 DONE**; lanjutan = P6-004 (estimator), P6-005 (copy distinct), P6-006 (optimasi preview), P6-007 (setting budget). Catatan: `docs/plan/decision-log.md` + `docs/phase-6/dec-brief-27-decision-packet.md`. **Status: DIRATIFIKASI.**
 
 **DEC-BRIEF-25 — DIRATIFIKASI OWNER 2026-12-05 (Opsi A; count atas baris loaded).**
@@ -231,9 +233,9 @@ r4 findings: 0 blocking/0 major/4 minor. N-19/N-20 dikoreksi; **N-21/N-22 ditutu
 **P5 CLOSED (tag `p5-gate`); P5-008 engine + `[UI]` JSON DONE; P6-001-BENCH DONE;
 DEC-BRIEF-27 DIRATIFIKASI + TASK-P6-003 DONE (2026-12-05).**
 
-1. **`TASK-P6-002`** — Pivot engine (Release 1.x) + **schema v7**; **DEC-BRIEF semantik pivot
-   wajib disiapkan + diratifikasi SEBELUM BUILD** (kolom hasil dari nilai unik mana, urutan,
-   cells ganda, NULL). Ini card berikutnya sesuai urutan owner.
+1. **`TASK-P6-002`** — Pivot engine (Release 1.x) + **schema v7**. **DEC-BRIEF-28 sudah disiapkan**
+   (`docs/phase-6/dec-brief-28-pivot-semantics.md`, D1–D10) dan **menunggu ratifikasi owner**;
+   BUILD belum boleh dimulai. Ini card berikutnya sesuai urutan owner.
 2. **Paralel (C7):** `TASK-P6-004` — preflight estimator 2.0 (JSON kolom + row length + floor
    8× + estimasi peak vs free RAM; R4/R6) — tidak menyentuh Pivot.
 3. **Design-gated:** `TASK-P6-005` — copy `distinct` sampled (`≥` + tooltip; R3, butuh review C5);
