@@ -201,11 +201,12 @@ baris yang dibuang.
 ## D10 — Persistensi, schema v7, determinisme & cache
 
 - `Operation.pivot` dan `NodeKind.pivot` adalah kosakata **persisted** → **schema
-  v7**: migrasi v6→v7 menulis ulang manifest, menyimpan backup sibling
-  `pre-migration-v6-*`, dan v7 tanpa pivot tetap dapat dibuka build lama? **Tidak** —
-  aturan kosakata aditif: build lama gagal bersih pada case tak dikenal (sama
-  seperti v3/v4/v5/v6). Test: round-trip v7 dengan pivot, v6→v7 backup
-  byte-identik, v6 tanpa pivot terbuka apa adanya, v7 tanpa pivot terbaca.
+  v7**: migrasi v6→v7 menulis ulang manifest dan menyimpan backup sibling
+  `pre-migration-v6-*` (spec §8.1). Build lama **menolak** paket v7 secara bersih
+  lewat gerbang versi (`unsupportedSchemaVersion(found:)`), bukan crash; paket v7
+  yang tidak memuat pivot tetap terbuka normal di build baru. Test: round-trip v7
+  dengan pivot, v6→v7 backup byte-identik, v6 tanpa pivot terbuka apa adanya,
+  v7 tanpa pivot terbaca, dan v7 dibuka build lama → error bersih.
 - **Determinisme:** kolom terurut (D2), baris first-appearance, agregasi mengikuti
   urutan input (sama seperti aggregate — penjumlahan Double bergantung urutan,
   sudah didokumentasikan di `AggregatePlan`).
