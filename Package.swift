@@ -11,6 +11,10 @@ let package = Package(
     products: [
         .library(name: "DataPrepCore", targets: ["Domain", "Persistence", "DataEngine"]),
         .executable(name: "DataPrepApp", targets: ["DataPrepApp"]),
+        // TASK-P6-001-BENCH: release-build benchmark harness for the data
+        // engine (docs/phase-6/data-engine-benchmarks.md). Benchmark-only —
+        // never linked into the app; measured via scripts/bench-engine.sh.
+        .executable(name: "DataEngineBench", targets: ["DataEngineBench"]),
     ],
     dependencies: [
         // TabularData is part of the Apple SDK (macOS 13+), no .package() needed.
@@ -65,6 +69,10 @@ let package = Package(
         .executableTarget(
             name: "DataPrepApp",
             dependencies: ["Domain", "DataEngine", "Execution", "Persistence", "ExploreUI", "WorkspaceUI"]
+        ),
+        .executableTarget(
+            name: "DataEngineBench",
+            dependencies: ["Domain", "DataEngine", "Execution"]
         ),
         .testTarget(name: "DomainTests", dependencies: ["Domain"]),
         .testTarget(name: "PersistenceTests", dependencies: ["Persistence"]),

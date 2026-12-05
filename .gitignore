@@ -25,3 +25,4 @@ xcuserdata/
 
 # P4 packaging output
 /dist/
+.bench-fixtures/

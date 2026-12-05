@@ -1,0 +1,47 @@
+# DataEngineBench run — 2026-12-05T01:28:03Z
+# harness version: ENV benchmark=p6-bench-v1
+# swift: swift-driver version: 1.87.3 Apple Swift version 5.9.2 (swiftlang-5.9.2.2.56 clang-1500.1.0.2.5)
+# repeats: cheap scenarios 5, dedicated imports 2, suite-csv 2, others 2
+# fixture dir: .bench-fixtures (not committed)
+=== SCENARIO idle (repeats=5) ===
+CHECK idle_engine_created ok
+CHECK idle_engine_created ok
+CHECK idle_engine_created ok
+CHECK idle_engine_created ok
+CHECK idle_engine_created ok
+=== SCENARIO preflight-csv (repeats=5) ===
+PREFLIGHT estimated_rows=1088483 estimated_columns=12 estimated_resident_mb=305.2 file_size_mb=105.9 fits_budget=false recommendation=previewFirst
+PREFLIGHT estimated_rows=1088483 estimated_columns=12 estimated_resident_mb=305.2 file_size_mb=105.9 fits_budget=false recommendation=previewFirst
+PREFLIGHT estimated_rows=1088483 estimated_columns=12 estimated_resident_mb=305.2 file_size_mb=105.9 fits_budget=false recommendation=previewFirst
+PREFLIGHT estimated_rows=1088483 estimated_columns=12 estimated_resident_mb=305.2 file_size_mb=105.9 fits_budget=false recommendation=previewFirst
+PREFLIGHT estimated_rows=1088483 estimated_columns=12 estimated_resident_mb=305.2 file_size_mb=105.9 fits_budget=false recommendation=previewFirst
+=== SCENARIO preflight-json (repeats=5) ===
+PREFLIGHT estimated_rows=1586134 estimated_columns=1 estimated_resident_mb=217.8 file_size_mb=193.6 fits_budget=true recommendation=proceed
+PREFLIGHT estimated_rows=1586134 estimated_columns=1 estimated_resident_mb=217.8 file_size_mb=193.6 fits_budget=true recommendation=proceed
+PREFLIGHT estimated_rows=1586134 estimated_columns=1 estimated_resident_mb=217.8 file_size_mb=193.6 fits_budget=true recommendation=proceed
+PREFLIGHT estimated_rows=1586134 estimated_columns=1 estimated_resident_mb=217.8 file_size_mb=193.6 fits_budget=true recommendation=proceed
+PREFLIGHT estimated_rows=1586134 estimated_columns=1 estimated_resident_mb=217.8 file_size_mb=193.6 fits_budget=true recommendation=proceed
+=== SCENARIO import-csv-1m (repeats=2) ===
+ENV os=Version 13.7.8 (Build 22H730)
+ENV host=jensus-macbook-pro.local cpu_count=4 phys_mem_mb=16384.0
+ENV swift_compiler=unknown (see bench-engine.sh header for `swift --version` capture)
+ENV build_config=release (via scripts/bench-engine.sh)
+ENV benchmark=p6-bench-v1
+RESULT import_1000000 time_s=1314.321 footprint_before_mb=1.3 footprint_after_mb=851.6 footprint_delta_mb=850.3 peak_rss_mb=2146.3
+CHECK import_rows=1000000 columns=12 profile_basis=quick_sampled=true
+MEMORY estimated_resident_mb=457.6 budget_mb=256.0 over_budget=true evicted=0
+ENV os=Version 13.7.8 (Build 22H730)
+ENV host=jensus-macbook-pro.local cpu_count=4 phys_mem_mb=16384.0
+ENV swift_compiler=unknown (see bench-engine.sh header for `swift --version` capture)
+ENV build_config=release (via scripts/bench-engine.sh)
+ENV benchmark=p6-bench-v1
+RESULT import_1000000 time_s=494.682 footprint_before_mb=1.3 footprint_after_mb=851.6 footprint_delta_mb=850.3 peak_rss_mb=2680.1
+CHECK import_rows=1000000 columns=12 profile_basis=quick_sampled=true
+MEMORY estimated_resident_mb=457.6 budget_mb=256.0 over_budget=true evicted=0
+=== SCENARIO import-json-1m (repeats=2) ===
+ENV os=Version 13.7.8 (Build 22H730)
+ENV host=jensus-macbook-pro.local cpu_count=4 phys_mem_mb=16384.0
+ENV swift_compiler=unknown (see bench-engine.sh header for `swift --version` capture)
+ENV build_config=release (via scripts/bench-engine.sh)
+ENV benchmark=p6-bench-v1
+ERROR import: malformedRow(line: 2, expectedColumns: 1, actualColumns: 13)
