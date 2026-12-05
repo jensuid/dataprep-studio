@@ -46,6 +46,7 @@ final class TestMatrixP1Tests: XCTestCase {
             .splitColumn(column: "full", delimiter: "-", outputNames: ["a", "b"]),
             .join(kind: .left, keys: [JoinKeyPair(leftColumn: "id", rightColumn: "order_id")]),
             .union(matchByNameExact: true),
+            .calculatedField(name: "total", expression: "[price] * [qty]"),
         ]
     }
 

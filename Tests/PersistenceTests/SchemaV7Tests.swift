@@ -30,8 +30,8 @@ final class SchemaV7Tests: XCTestCase {
     }
 
     func testCurrentSchemaIsV7() {
-        XCTAssertEqual(ProjectSchema.current, 7)
-        XCTAssertEqual(ProjectStore.schemaVersion, 7)
+        XCTAssertEqual(ProjectSchema.current, 8)
+        XCTAssertEqual(ProjectStore.schemaVersion, 8)
     }
 
     // MARK: - v7 pivot vocabulary round-trip
@@ -82,7 +82,7 @@ final class SchemaV7Tests: XCTestCase {
         XCTAssertTrue(workflowJSON.contains("\"pivotColumn\""))
 
         let reopened = try store.open(at: package)
-        XCTAssertEqual(reopened.manifest.schemaVersion, 7)
+        XCTAssertEqual(reopened.manifest.schemaVersion, 8)
         XCTAssertEqual(reopened.workflow, workflow)
         XCTAssertEqual(reopened.workflow.nodes.first { $0.kind == .pivot }?.operation,
                        pivot.operation)
@@ -160,7 +160,7 @@ final class SchemaV7Tests: XCTestCase {
         let originalWorkflow = try Data(contentsOf: package.appendingPathComponent("workflow.json"))
 
         let migrated = try store.open(at: package)
-        XCTAssertEqual(migrated.manifest.schemaVersion, 7)
+        XCTAssertEqual(migrated.manifest.schemaVersion, 8)
         XCTAssertEqual(migrated.sources, [source])
         XCTAssertEqual(migrated.workflow, workflow)
 
@@ -183,9 +183,9 @@ final class SchemaV7Tests: XCTestCase {
             originalWorkflow
         )
 
-        // Re-open is a plain v7 open; no second migration.
+        // Re-open uses the current schema; no second migration.
         let reopened = try store.open(at: package)
-        XCTAssertEqual(reopened.manifest.schemaVersion, 7)
+        XCTAssertEqual(reopened.manifest.schemaVersion, 8)
         let afterReopen = try FileManager.default.contentsOfDirectory(atPath: workdir.path)
             .filter { $0.hasPrefix(".LegacyV6.dataprep.pre-migration-") }
         XCTAssertEqual(afterReopen.count, 1)

@@ -495,6 +495,16 @@ public final class WorkspaceModel: ObservableObject {
                 // the schema is unknown until the node runs. The inspector uses
                 // the executed result schema (TASK-P6-002 is engine-only).
                 return []
+            case .calculatedField(let name, let expression):
+                // Schema-only inference: the plan validates the expression
+                // against the upstream schema and appends the derived column.
+                // Invalid drafts contribute no column (the inspector UI is a
+                // separate design card; TASK-P6-011 is engine-only).
+                return (try? CalculatedFieldPlan.make(
+                    name: name,
+                    expression: expression,
+                    inputSchema: left
+                ))?.schema(inputSchema: left) ?? []
             }
         }
     }

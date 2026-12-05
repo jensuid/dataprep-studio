@@ -306,9 +306,12 @@ public struct ProjectStore: Sendable {
     /// `JoinKind.right`/`.full`; older joins decode unchanged (TASK-P5-007).
     /// v5→v6 adds `SourceFormat.json` + `ImportConfiguration.nestedValuePolicy`
     /// (TASK-P5-008): a v5 package has CSV/TSV sources only, so it decodes
-    /// unchanged and the decoder supplies the default nested policy. The old
-    /// package is copied to a sibling `.pre-migration-v<old>-<uuid>` directory
-    /// and kept on disk.
+    /// unchanged and the decoder supplies the default nested policy. v6→v7 adds
+    /// `Operation.pivot`/`NodeKind.pivot` (TASK-P6-002) and v7→v8 adds
+    /// `Operation.calculatedField`/`NodeKind.calculatedField` (TASK-P6-011):
+    /// both are additive vocabulary, so an older workflow decodes unchanged.
+    /// The old package is copied to a sibling `.pre-migration-v<old>-<uuid>`
+    /// directory and kept on disk.
     private func migrate(_ snapshot: ProjectSnapshot, at packageURL: URL) throws -> ProjectSnapshot {
         let from = snapshot.manifest.schemaVersion
         let parent = packageURL.deletingLastPathComponent()

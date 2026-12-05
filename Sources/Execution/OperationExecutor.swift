@@ -126,6 +126,15 @@ enum OperationExecutor {
                 input: input,
                 nodeID: nodeID
             )
+
+        case .calculatedField(let name, let expression):
+            let input = try unary(inputs, nodeID: nodeID)
+            return try CalculatedFieldExecutor.execute(
+                name: name,
+                expression: expression,
+                input: input,
+                nodeID: nodeID
+            )
         }
     }
 
@@ -1168,6 +1177,7 @@ enum OperationValidation {
         case .aggregate: return .aggregate
         case .unpivot: return .unpivot
         case .pivot: return .pivot
+        case .calculatedField: return .calculatedField
         }
     }
 
@@ -1241,6 +1251,15 @@ enum OperationValidation {
                 pivotColumn: pivotColumn,
                 valueColumn: valueColumn,
                 measure: measure
+            )?.message
+
+        case .calculatedField(let name, let expression):
+            // Syntax/name checks only: type and column resolution need the
+            // input schema and happen when the node runs (or in the future
+            // inspector against the real schema).
+            return CalculatedFieldPlan.structuralError(
+                name: name,
+                expression: expression
             )?.message
         }
     }

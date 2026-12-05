@@ -73,7 +73,10 @@ final class WorkspaceModelTests: XCTestCase {
         // (schema v7) but NOT its UI: Pivot is offered only after its design
         // addendum is FROZEN, so the assertion excludes both `input` and
         // `pivot` (A4 note in docs/phase-6/p6-002-pivot.md §4).
-        XCTAssertEqual(offered, Set(NodeKind.allCases).subtracting([.input, .pivot]))
+        // TASK-P6-011 likewise adds `.calculatedField` as engine vocabulary
+        // only (schema v8); it stays out of Add Step until its editing UI is
+        // designed (A4 note in docs/phase-6/p6-011-calculated-fields.md §4).
+        XCTAssertEqual(offered, Set(NodeKind.allCases).subtracting([.input, .pivot, .calculatedField]))
         XCTAssertEqual(NodeStyles.addStepGroups.first { $0.title == "Reshape" }?.kinds,
                        [.aggregate, .unpivot])
     }

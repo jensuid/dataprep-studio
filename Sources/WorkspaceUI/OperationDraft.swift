@@ -186,6 +186,11 @@ public struct OperationDraft: Equatable, Sendable {
             // cannot be created from this build (not offered in Add Step), so
             // the draft keeps its defaults instead of inventing a partial form.
             break
+        case .calculatedField:
+            // Expression editing is a separate design/UI card (DEC-BRIEF-26
+            // D1/D9); the engine operation exists since TASK-P6-011 but is not
+            // offered in Add Step, so the draft keeps its defaults.
+            break
         }
     }
 
@@ -251,6 +256,9 @@ public struct OperationDraft: Equatable, Sendable {
             return .unpivot(columns: columns, nameColumn: name, valueColumn: value)
         case .pivot:
             // No UI configuration yet (see DEC-BRIEF-28 / TASK-P6-002 non-goals).
+            return nil
+        case .calculatedField:
+            // No UI configuration yet (see DEC-BRIEF-26 / TASK-P6-011 non-goals).
             return nil
         case .input, .output:
             return nil
@@ -521,6 +529,8 @@ public struct OperationDraft: Equatable, Sendable {
             }
         case .pivot:
             errors.append("Pivot editing is not available in this build.")
+        case .calculatedField:
+            errors.append("Calculated field editing is not available in this build.")
         case .input, .output:
             break
         }
@@ -592,6 +602,8 @@ public struct OperationDraft: Equatable, Sendable {
             return "\(columns.count) column\(columns.count == 1 ? "" : "s") → \(name.isEmpty ? "name" : name)/\(value.isEmpty ? "value" : value)"
         case .pivot:
             return "Pivot (not available)"
+        case .calculatedField:
+            return "Calculated field (not available)"
         case .input:
             return "Source file"
         case .output:

@@ -77,6 +77,13 @@ public enum NodeStyles {
                   dark: DesignTokens.textSecondary.dark,
                   symbol: "tablecells", label: "Pivot",
                   purpose: "Turn row values into columns."),
+        // P6 (TASK-P6-011): engine vocabulary only (schema v8). The calculated
+        // field is NOT offered in “Add Step” until its editing UI is designed;
+        // the neutral entry keeps a v8 project renderable.
+        NodeStyle(kind: .calculatedField, light: DesignTokens.textSecondary.light,
+                  dark: DesignTokens.textSecondary.dark,
+                  symbol: "function", label: "Calculated field",
+                  purpose: "Add a column computed from an expression."),
         NodeStyle(kind: .output, light: "#34C759", dark: "#30D158",
                   symbol: "arrow.down.right.and.arrow.up.left", label: "Output",
                   purpose: "Mark the final result of the flow."),

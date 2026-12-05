@@ -1,8 +1,9 @@
-# DEC-BRIEF-26 — Expression language / calculated fields (DRAFT, MENUNGGU OWNER)
+# DEC-BRIEF-26 — Expression language / calculated fields (RATIFIED)
 
-> **Status: DRAFT — belum diratifikasi; tidak ada kode yang diubah.**
-> Card implementasi (`TASK-P6-011`) **tidak boleh BUILD** sebelum owner memilih
-> opsi di bawah (EXECUTION_PROTOCOL §8).
+> **Status: RATIFIED oleh owner 2026-12-06 — semua rekomendasi (Opsi A) untuk D1–D10.**
+> Ratifikasi membuka `TASK-P6-011` (BUILD). Implementasi: parser/AST/type checker
+> murni di Domain, evaluator row-wise di Execution, `Operation.calculatedField` +
+> `NodeKind.calculatedField`, **schema v8** + migrasi v7→v8 backup. Tanpa UI.
 >
 > **Acuan Spek:** Release 1.x — *"Calculated fields with a deliberately small,
 > documented expression language"*; **out of scope eksplisit:** *unbounded
@@ -183,7 +184,7 @@ ROUND([amount] / 3, 2)
 NOT ([flag] AND [qty] > 0)
 ```
 
-## 3. Peta implementasi (setelah ratifikasi)
+## 3. Peta implementasi (sudah dieksekusi sebagai TASK-P6-011, 2026-12-06)
 
 | File | Isi |
 |---|---|
@@ -214,10 +215,11 @@ DEC-BRIEF-26: expression language / calculated fields (Release 1.x)
     D10 batas 4.096 char / depth 64 / purity (A).
   Acuan Spek: Release 1.x (calculated fields), §4.4 (determinisme),
               §6.4 (tipe/NULL), §8.1 (schema + backup).
-  Status: MENUNGGU OWNER.
+  Status: DIRATIFIKASI owner 2026-12-06 (semua Opsi A) — diimplementasikan
+          sebagai TASK-P6-011 (lihat docs/phase-6/p6-011-calculated-fields.md).
 ```
 
-## 5. Pertanyaan yang perlu dijawab owner (default = rekomendasi)
+## 5. Pertanyaan yang perlu dijawab owner (default = rekomendasi) — DIJAWAB 2026-12-06: semua A
 
 1. **D1**: satu kolom baru per node? (A) — atau node multi-kolom (B).
 2. **D2**: subset + 8 fungsi itu cukup? (A) — atau tambah fungsi tanggal/string (B).

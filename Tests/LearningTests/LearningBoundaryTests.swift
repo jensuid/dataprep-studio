@@ -1,7 +1,7 @@
 // DataPrep Studio — LearningTests (P5): TASK-P5-003 persistence boundary.
 // Q7: learning state is session-only. The learning layer does not bump the
 // project schema; snapshot shape is unchanged, and Learning value types are not
-// Codable. (Current schema is v7 since TASK-P6-002; this test pins whatever
+// Codable. (Current schema is v8 since TASK-P6-011; this test pins whatever
 // `ProjectSchema.current` is.)
 //
 // This is a contract test, not a migration test: P5-003 must NOT add a schema
@@ -16,10 +16,10 @@ import Learning
 final class LearningBoundaryTests: XCTestCase {
 
     func testProjectSchemaStaysAtCurrentVersion() {
-        // The learning layer never owns a schema bump (v7 comes from P6-002).
-        XCTAssertEqual(ProjectSchema.current, 7)
+        // The learning layer never owns a schema bump (v8 comes from P6-011).
+        XCTAssertEqual(ProjectSchema.current, 8)
         let manifest = ProjectManifest(name: "P5 boundary")
-        XCTAssertEqual(manifest.schemaVersion, 7)
+        XCTAssertEqual(manifest.schemaVersion, 8)
     }
 
     func testProjectSnapshotShapeHasNoLearningFields() throws {
@@ -51,7 +51,7 @@ final class LearningBoundaryTests: XCTestCase {
         XCTAssertFalse(json.lowercased().contains("learning"))
         XCTAssertFalse(json.lowercased().contains("learner"))
         XCTAssertFalse(json.lowercased().contains("dismiss"))
-        XCTAssertTrue(json.contains("\"schemaVersion\":7"))
+        XCTAssertTrue(json.contains("\"schemaVersion\":8"))
 
         // The snapshot still round-trips with both P5 operations (no schema
         // change, no new field).

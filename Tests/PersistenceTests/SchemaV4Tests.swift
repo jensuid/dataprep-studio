@@ -31,8 +31,8 @@ final class SchemaV4Tests: XCTestCase {
     // MARK: - Schema gate
 
     func testCurrentSchemaVersion() {
-        XCTAssertEqual(ProjectSchema.current, 7)
-        XCTAssertEqual(ProjectStore.schemaVersion, 7)
+        XCTAssertEqual(ProjectSchema.current, 8)
+        XCTAssertEqual(ProjectStore.schemaVersion, 8)
     }
 
     // MARK: - v4 package -> current version
@@ -72,7 +72,7 @@ final class SchemaV4Tests: XCTestCase {
         XCTAssertTrue(workflowJSON.contains("\"unpivot\""), "unpivot must be persisted in v4")
 
         let reopened = try store.open(at: package)
-        XCTAssertEqual(reopened.manifest.schemaVersion, 7)
+        XCTAssertEqual(reopened.manifest.schemaVersion, 8)
         XCTAssertEqual(reopened.workflow.nodes, workflow.nodes)
         XCTAssertEqual(reopened.workflow.edges, workflow.edges)
         let reopenedUnpivot = try XCTUnwrap(
@@ -129,7 +129,7 @@ final class SchemaV4Tests: XCTestCase {
         ), to: package)
 
         let reopened = try store.open(at: package)
-        XCTAssertEqual(reopened.manifest.schemaVersion, 7)
+        XCTAssertEqual(reopened.manifest.schemaVersion, 8)
         XCTAssertEqual(reopened.workflow.nodes, workflow.nodes)
         let backups = try FileManager.default.contentsOfDirectory(atPath: workdir.path)
             .filter { $0.hasPrefix(".MixedV4.dataprep.pre-migration-v4-") }

@@ -43,6 +43,7 @@ public struct OperationEditorView: View {
             case .aggregate: aggregateForm
             case .unpivot: unpivotForm
             case .pivot: EmptyView() // engine-only in P6; design addendum pending
+            case .calculatedField: EmptyView() // engine-only in P6; editing UI pending
             case .input, .output: EmptyView()
             }
             advanced
@@ -1242,6 +1243,8 @@ public struct OperationEditorView: View {
             return "One output row per input row and selected column, in input order then configured column order. Unselected columns are kept, the name column records the source column, and mixed column types fall back to text with a warning."
         case .pivot:
             return "Pivot editing is not available in this build; the engine operation and schema v7 are implemented, the inspector UI is a separate design card."
+        case .calculatedField:
+            return "Calculated field editing is not available in this build; the engine operation, expression language and schema v8 are implemented, the inspector UI is a separate design card."
         case .input, .output:
             return ""
         }

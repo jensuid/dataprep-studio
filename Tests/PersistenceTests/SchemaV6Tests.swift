@@ -33,8 +33,8 @@ final class SchemaV6Tests: XCTestCase {
     }
 
     func testCurrentSchemaIsV7() {
-        XCTAssertEqual(ProjectSchema.current, 7)
-        XCTAssertEqual(ProjectStore.schemaVersion, 7)
+        XCTAssertEqual(ProjectSchema.current, 8)
+        XCTAssertEqual(ProjectStore.schemaVersion, 8)
     }
 
     // MARK: - v6 JSON vocabulary round-trip
@@ -77,7 +77,7 @@ final class SchemaV6Tests: XCTestCase {
                       "nested value policy must persist")
 
         let reopened = try store.open(at: package)
-        XCTAssertEqual(reopened.manifest.schemaVersion, 7)
+        XCTAssertEqual(reopened.manifest.schemaVersion, 8)
         XCTAssertEqual(reopened.sources, [source])
         XCTAssertEqual(reopened.workflow, workflow)
 
@@ -150,7 +150,7 @@ final class SchemaV6Tests: XCTestCase {
         let originalWorkflow = try Data(contentsOf: package.appendingPathComponent("workflow.json"))
 
         let migrated = try store.open(at: package)
-        XCTAssertEqual(migrated.manifest.schemaVersion, 7)
+        XCTAssertEqual(migrated.manifest.schemaVersion, 8)
         XCTAssertEqual(migrated.sources, [source])
         XCTAssertEqual(migrated.workflow, workflow)
         XCTAssertEqual(migrated.sources.first?.importConfiguration.nestedValuePolicy,
@@ -177,7 +177,7 @@ final class SchemaV6Tests: XCTestCase {
 
         // Re-open is a plain v6 open; no second migration.
         let reopened = try store.open(at: package)
-        XCTAssertEqual(reopened.manifest.schemaVersion, 7)
+        XCTAssertEqual(reopened.manifest.schemaVersion, 8)
         let afterReopen = try FileManager.default.contentsOfDirectory(atPath: workdir.path)
             .filter { $0.hasPrefix(".LegacyV5.dataprep.pre-migration-") }
         XCTAssertEqual(afterReopen.count, 1)

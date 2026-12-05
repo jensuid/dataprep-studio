@@ -94,7 +94,9 @@ final class ReshapeSliceTests: XCTestCase {
         XCTAssertEqual(groups.first { $0.title == "Reshape" }?.kinds, [.aggregate, .unpivot])
         // TASK-P6-002 adds `.pivot` as engine vocabulary only; its UI waits for
         // the design addendum (A4 note in docs/phase-6/p6-002-pivot.md §4).
-        XCTAssertEqual(Set(groups.flatMap(\.kinds)), Set(NodeKind.allCases).subtracting([.input, .pivot]))
+        // TASK-P6-011 likewise adds `.calculatedField` (schema v8) without UI
+        // (A4 note in docs/phase-6/p6-011-calculated-fields.md §4).
+        XCTAssertEqual(Set(groups.flatMap(\.kinds)), Set(NodeKind.allCases).subtracting([.input, .pivot, .calculatedField]))
     }
 
     func testAddStepCreatesReshapeNodesWithDefaultOperations() async throws {
@@ -397,7 +399,7 @@ final class ReshapeSliceTests: XCTestCase {
         }
         model.applyDraft()
 
-        XCTAssertEqual(ProjectStore.schemaVersion, 7)
+        XCTAssertEqual(ProjectStore.schemaVersion, 8)
         let projectURL = FileManager.default.temporaryDirectory
             .appendingPathComponent("reshape-\(UUID().uuidString).dataprep", isDirectory: true)
         addTeardownBlock { try? FileManager.default.removeItem(at: projectURL) }

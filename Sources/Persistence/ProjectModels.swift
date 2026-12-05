@@ -46,7 +46,14 @@ public enum ProjectSchema {
     ///     is rewritten to v7, and keeps a recoverable `.pre-migration-v6-*`
     ///     backup. A v7 package containing a pivot step is intentionally
     ///     unreadable by a v6 build (version gate, clean error).
-    public static let current: Int = 7
+    /// v8: P6-011 — `Operation.calculatedField` + `NodeKind.calculatedField`
+    ///     (DEC-BRIEF-26). The expression is persisted as the original **text**
+    ///     (not an AST), so older builds can still display and revalidate it.
+    ///     Same additive-vocabulary rule: a v7 package decodes unchanged, is
+    ///     rewritten to v8, and keeps a recoverable `.pre-migration-v7-*`
+    ///     backup. A v8 package containing a calculated-field step is
+    ///     intentionally unreadable by a v7 build (version gate, clean error).
+    public static let current: Int = 8
 }
 
 /// Top-level project metadata stored in `manifest.json`.

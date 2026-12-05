@@ -41,6 +41,9 @@ public enum NodeKind: String, Codable, CaseIterable, Sendable {
     /// P6 (TASK-P6-002): long → wide; one column per distinct pivot value
     /// (spec §4.7, DEC-BRIEF-28).
     case pivot
+    /// P6 (TASK-P6-011): append one calculated column evaluated row-wise from a
+    /// deliberately small expression language (Release 1.x, DEC-BRIEF-26).
+    case calculatedField
     case output
 
     /// Number of incoming connections required (nil = no constraint yet / node under construction).
@@ -50,7 +53,8 @@ public enum NodeKind: String, Codable, CaseIterable, Sendable {
         case .join: return 2
         case .union: return 2 // MVP UI starts with two; engine supports ≥2 (spec §3.3)
         case .output, .filter, .selectColumns, .stringCleanup, .nullHandling,
-             .dedupe, .typeConversion, .splitColumn, .aggregate, .unpivot, .pivot: return 1
+             .dedupe, .typeConversion, .splitColumn, .aggregate, .unpivot, .pivot,
+             .calculatedField: return 1
         }
     }
 
@@ -243,6 +247,13 @@ public enum Operation: Hashable, Codable, Sendable {
         valueColumn: String?,
         measure: AggregateMeasure
     )
+    /// Append one derived column: evaluate `expression` row-wise and store the
+    /// result under `name` (spec Release 1.x; schema v8; DEC-BRIEF-26).
+    ///
+    /// `expression` is persisted as the original text, not an AST, so older
+    /// builds keep it displayable and it is revalidated on every open.
+    /// Semantics (types, NULLs, errors, limits) live in `CalculatedFieldPlan`.
+    case calculatedField(name: String, expression: String)
 }
 
 // MARK: - Graph elements
