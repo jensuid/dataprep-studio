@@ -1,6 +1,8 @@
 # TASK-P6-001-BENCH — Data-engine benchmark, 1M rows (release build)
 
-> **Status: DONE (2026-12-05)** · **Card:** `docs/implementation/TASKS.md` §P6
+> **Status: DONE (2026-12-05)** · **Ratifikasi:** `DEC-BRIEF-27` **disetujui owner
+> 2026-12-05** (semua rekomendasi; R1/R4-interim diimplementasikan di
+> `TASK-P6-003`, verify 537/537 — lihat §10) · **Card:** `docs/implementation/TASKS.md` §P6
 > `TASK-P6-001-BENCH` · **Baseline:** `98901a7` · **Harness:** `p6-bench-v2`
 > (`Sources/DataEngineBench`, driven by `scripts/bench-engine.sh`).
 > **No behaviour change:** no algorithm, default, schema or UI change ships with
@@ -236,8 +238,8 @@ Per-request cost, v2 (1M: median of 3; 100k: 5 repeats):
 - The first export run is 1.6× the second (warm allocator/page cache), so quote
   the second or the pair.
 
-**Why the v1 suite aborted — and why that matters for the budget.** Under the
-default 256 MB:
+**Why the v1 suite aborted — and why that matters for the budget.** Measured
+under the then-default 256 MB (since raised to 1 GiB by DEC-BRIEF-27, §10):
 
 | Step | Result |
 |---|---|
@@ -278,7 +280,8 @@ recoverable and reload costs the same as a fresh import.
 
 ## 5. Findings
 
-1. **The 256 MB default budget cannot hold a 1M-row project.** One 1M×12 CSV
+1. **The 256 MB default budget could not hold a 1M-row project** (measured before
+   DEC-BRIEF-27 raised it to 1 GiB; §10). One 1M×12 CSV
    imports to **850 MiB** measured (458 MiB estimated); 1M×12 JSON to
    **1.81 GiB**. Under the default, the engine is over budget immediately after
    a single import (`over_budget=true`) and the first unpinned derived result
@@ -320,9 +323,11 @@ recoverable and reload costs the same as a fresh import.
     app must keep that invariant (it already does for the selected node), and
     the budget finding above is what makes it load-bearing.
 
-## 6. Recommendations for ratification (DEC-BRIEF-27, MENUNGGU OWNER)
+## 6. Recommendations for ratification (DEC-BRIEF-27, **DIRATIFIKASI OWNER 2026-12-05**)
 
-Nothing below is applied by this card.
+**Status: disetujui owner seluruhnya pada 2026-12-05.** R1 dan guard interim R4
+sudah diimplementasikan (`TASK-P6-003`), sisanya menjadi card P6-004…P6-007
+(§10). Tabel di bawah adalah rekomendasi asli beserta alasannya.
 
 | # | Question | Recommendation | Evidence |
 |---|---|---|---|
@@ -390,7 +395,31 @@ DEC-BRIEF-27: benchmark-derived defaults (budget / profiling / preflight)
 
 ## 9. Verification
 
-`bash scripts/verify.sh` — **534/534 tests pass** (debug build + full suite,
-exit 0; re-run after the final harness changes, 88 s at load ≈ 8). The new `DataEngineBench` target is benchmark-only: it adds no test and
+`bash scripts/verify.sh` — **534/534 tests pass** on the benchmark tree (debug
+build + full suite, exit 0; 88 s at load ≈ 8). After the ratified defaults landed
+(`TASK-P6-003`, 3 new tests) the current tree is **537/537**. The new `DataEngineBench` target is benchmark-only: it adds no test and
 changes no production behaviour; the count equals the P5 baseline (534/534),
 which is the expected result for a card with no behaviour change.
+
+## 10. Ratification outcome & follow-ups (2026-12-05)
+
+Owner ratified **all** DEC-BRIEF-27 recommendations ("setuju semuanya"); the
+decision is recorded in `docs/plan/decision-log.md`.
+
+| # | Keputusan | Status implementasi |
+|---|---|---|
+| R1 | Default budget **1 GiB** fixed (adaptive ditunda) | **DONE** — `TASK-P6-003`; setting pengguna → `TASK-P6-007` |
+| R2 | Profiling **100k / 10k tetap** | tidak ada perubahan (keputusan: no-op) |
+| R3 | `distinct` sampled = **lower bound `≥`** + tooltip | **card `TASK-P6-005`** (butuh addendum copy/review C5) |
+| R4 | **Interim**: JSON > 1 MiB tidak `proceed`; fix penuh (parse objek + floor 8×) | interim **DONE** (`TASK-P6-003`); fix → **`TASK-P6-004`** |
+| R5 | Target §9.2 **direvisi** (paging < 200 ms; full scan < 2 s @100k×20; 1 s stretch) | keputusan dicatat; edit tabel Spek menyusul; optimasi → **`TASK-P6-006`** |
+| R6 | **Peak estimate** di preflight vs free RAM | **`TASK-P6-004`** |
+| R7 | Ratifikasi memory-derived sekarang; waktu absolut menunggu Apple Silicon | run Apple Silicon = lanjutan P6-001-BENCH |
+
+**Efek pada angka di dokumen ini:** semua angka 1M diukur pada default **256 MB**
+(zaman sebelum ratifikasi). Sejak `TASK-P6-003`, `DataEngine()` memakai **1 GiB**;
+re-run suite tidak lagi memicu eviction pada langkah "default-budget" — kontrak
+eviction/reload tetap dapat direproduksi lewat skenario `evict-reload` (budget
+eksplisit 96 MB) dan `runBudgetDefault` (eksplisit 256 MB, perbandingan historis).
+Time/memory numbers themselves are unchanged by the budget (it only decides when
+something is evicted).

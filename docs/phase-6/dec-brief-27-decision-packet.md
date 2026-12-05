@@ -1,9 +1,9 @@
-# DEC-BRIEF-27 — Paket jawaban & rekomendasi (DRAFT, MENUNGGU OWNER)
+# DEC-BRIEF-27 — Paket jawaban & rekomendasi (**DIRATIFIKASI OWNER 2026-12-05**)
 
-> **Status: DRAFT keputusan.** Dokumen ini **tidak** mengubah STATE dan **tidak**
-> meratifikasi apa pun. Setelah owner memilih, salin baris keputusan ke
-> `docs/plan/decision-log.md`, update `docs/implementation/STATE.md`
-> ("Keputusan Tertunda" → selesai), lalu buka card implementasi yang disebut di §8.
+> **Status: DIRATIFIKASI — owner menyetujui seluruh rekomendasi (2026-12-05).**
+> Keputusan tercatat di `docs/plan/decision-log.md`; R1 dan guard interim R4
+> diimplementasikan di `TASK-P6-003` (verify 537/537); sisanya menjadi card
+> `P6-004`…`P6-007` (`docs/implementation/TASKS.md` §P6) — lihat §8.
 > **Bukti:** `docs/phase-6/data-engine-benchmarks.md` (host 2012 Intel i5-3210M,
 > release, `p6-bench-v2`) + raw run di `spikes/benchmarks/`.
 
@@ -11,7 +11,7 @@
 
 ## 0. Ringkasan satu halaman
 
-| # | Pertanyaan | Rekomendasi | Ubah kode? | Bergantung hardware? |
+| # | Pertanyaan | Rekomendasi (DISETUJUI) | Ubah kode? | Bergantung hardware? |
 |---|---|---|---|---|
 | R1 | Default memory budget 256 MB | **1.024 MB fixed** (Opsi A) | ya, 1 baris + 1 test | tidak (memory) |
 | R2 | Profiling 100k / 10k | **pertahankan** (Opsi A) | tidak | tidak |
@@ -362,17 +362,17 @@ DEC-BRIEF-27: benchmark-derived defaults (budget / profiling / preflight)
   Konteks: TASK-P6-001-BENCH mengukur 1M row di release build
            (host 2012 Intel i5-3210M; memory hardware-independent,
            waktu = lower bound).
-  Keputusan owner: R1 = Opsi __ (rekomendasi A: 1.024 MB) ;
-                   R2 = Opsi __ (rekomendasi A: pertahankan 100k/10k) ;
-                   R3 = Opsi __ (rekomendasi B: distinct sampled = lower bound) ;
-                   R4 = Opsi __ (rekomendasi C interim + card A+B) ;
-                   R5 = Opsi __ (rekomendasi B: revisi target, stretch 1 s) ;
-                   R6 = Opsi __ (rekomendasi B: estimasi peak) ;
-                   R7 = Opsi __ (rekomendasi B sekarang + A: re-run Apple Silicon).
+  Keputusan owner (2026-12-05, semua disetujui):
+                   R1 = A (1.024 MB fixed) ; R2 = A (100k/10k tetap) ;
+                   R3 = B (distinct sampled = lower bound) ;
+                   R4 = C sekarang (interim no-proceed) + card A+B ;
+                   R5 = B (revisi target, 1 s stretch) ;
+                   R6 = B (estimasi peak di preflight) ;
+                   R7 = B sekarang + A (re-run Apple Silicon).
   Acuan Spek: §5.6 (budget bukan RAM ceiling), §4.2 (preflight),
               §4.3 (profiling), §9.2 (target + "refine after baseline"),
               §9.3 (dataset + hardware), aturan coding agent #11 (no claim tanpa benchmark).
-  Status: DIRATIFIKASI OWNER (tanggal) → pindah ke docs/plan/decision-log.md.
+  Status: DIRATIFIKASI OWNER 2026-12-05 → tercatat di docs/plan/decision-log.md.
 ```
 
 **Tujuh pertanyaan yang perlu dijawab owner** (default = rekomendasi):
