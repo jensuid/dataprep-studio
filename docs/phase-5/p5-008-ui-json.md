@@ -2,7 +2,8 @@
 
 > **Tanggal:** 2026-12-05 · **Baseline:** P5-008 engine (schema v6, verify 517/517) +
 > addendum FROZEN `docs/design/p5/addendum-json/` (P5-J1…P5-J9, DEC-BRIEF-24).
-> **Verifikasi:** `scripts/verify.sh` **531/531** (517 baseline + 14 test chrome baru).
+> **Verifikasi:** `scripts/verify.sh` **534/534** (517 baseline + 14 test chrome + 3 test
+> DEC-BRIEF-25) — pasca-ratifikasi DEC-BRIEF-25 (2026-12-05).
 
 ## 1. Cakupan yang diimplementasikan
 
@@ -23,9 +24,12 @@
 - Malformed rows radio FROZEN + hint `Applies to array items that are not objects.` (JI8);
   error dokumen memakai copy `Formatting.swift` persis (JI9 — `invalidJSON`,
   `jsonTopLevelNotArray`, `jsonRowNotObject`).
-- Warning JSON (JI7, DEC-BRIEF-24): **note per-kolom** baris kedua di sel nama kolom
-  (`nested → JSON text`, `beyond 64-bit → text`, `mixed kinds → text`, `ISO-8601`, `—`)
-  + glyph ⚠ + **chip counted di report** dari `ImportReport.issues` nyata.
+- Warning JSON (JI7, DEC-BRIEF-24/25): **note per-kolom** baris kedua di sel nama kolom
+  (`nested → JSON text`, `N beyond 64-bit → text`, `mixed kinds → text`, `ISO-8601`, `—`)
+  + glyph ⚠ + **chip counted di report** dari `ImportReport.issues` nyata. Angka
+  out-of-range = `ImportIssue.affectedValues` (DEC-BRIEF-25, diratifikasi owner:
+  engine menghitung nilai `.largeInteger` per kolom, **atas baris loaded**; fallback
+  copy tanpa angka bila count `nil`).
 - Dispatch preview/load/reload via `engine.importSource` (format `.json` tidak pernah lewat
   tokenizer CSV); `ExploreModel.importFull` + `loadFullFileForActivePartial` ikut dispatch.
 
@@ -101,17 +105,21 @@ diff piksel per file:
 | Focus order tanpa stop kosong | `testJSONFocusOrderMatchesA11yPlanAndHasNoCSVStops` (+ bukti native: audit meng-assert kontrol CSV absen & tanpa elemen interaktif tanpa nama) |
 | Dispatch engine + warning report | `testJSONPreviewDispatchesToJSONImportAndDerivesWarnings` |
 
-Total verify: **531/531** (baseline 517 + 14).
+Total verify: **534/534** (baseline 517 + 14 chrome + 3 DEC-BRIEF-25: count out-of-range
+atas baris loaded, preview-limit count, additive/CSV-nil decode).
 
 ## 3. Deviasi tercatat (C2 — bukan improvisasi senyap)
 
-1. **DEC-BRIEF-25 (pending owner):** copy desain chip/note out-of-range memakai angka
-   nilai (`4 values beyond 64-bit kept as text`), tetapi `ImportReport` tidak membawa
-   count per nilai (satu issue per kolom, tanpa counter). Mengubah engine = non-goal
-   card ini. Implementasi memakai copy tanpa angka (`values beyond 64-bit kept as text`,
-   `beyond 64-bit → text`); chip nested/mixed tetap terhitung dari kolom nyata
-   (`N column(s) …`). Opsi owner: tambah count di engine report (schema report berubah)
-   atau sahkan copy tanpa angka.
+1. **DEC-BRIEF-25 — DIRATIFIKASI OWNER 2026-12-05 (Opsi A; count atas baris loaded):**
+   interim tanpa angka digantikan oleh `ImportIssue.affectedValues: Int?` (additive,
+   `decodeIfPresent`; `ImportReport` tidak dipersist → tanpa schema bump) + counter
+   `.largeInteger` per kolom di `JSONImport`; chip/note memakai angka bila count
+   tersedia, fallback copy tanpa angka bila `nil` (never 0). Opsi C (hitung dari
+   dataset) ditolak — digit-string tak bisa dibedakan dari string asli. Mock:
+   `artifacts/design/dec-brief-25-angka-warning-out-of-range-json.html`; catatan:
+   `docs/plan/decision-log.md`. Bukti: 3 test engine + test chrome fallback + AX audit
+   re-run PASS (note `N beyond 64-bit → text` dan chip `N values beyond 64-bit kept as
+   text` terbaca di tree; fixture bukti = 240 nilai nyata).
 2. **Estimate (preflight) tetap tampil di varian JSON** — surface engine nyata
    (`preflightImport` berlaku untuk JSON); state-inventory tidak mencantumnya sebagai
    CSV-only, jadi disembunyikan justru tidak jujur.

@@ -141,6 +141,61 @@ final class JSONContractTests: XCTestCase {
         XCTAssertTrue(codes.contains("json.nestedValue") == false)
     }
 
+    func testJSONNumberOutOfRangeReportsAffectedValueCount() async throws {
+        // DEC-BRIEF-25 (ratified 2026-12-05): the out-of-range issue carries
+        // the count of affected values over **loaded** rows.
+        let url = try write("""
+        [
+          {"event_ref": 9223372036854775808, "label": "web"},
+          {"event_ref": 9223372036854775809, "label": 12},
+          {"event_ref": 9223372036854775810, "label": true},
+          {"event_ref": 9223372036854775811, "label": "store"}
+        ]
+        """)
+        let engine = makeEngine()
+        let imported = try await engine.importJSON(url: url, config: CSVImportConfig())
+        let issues = imported.result.report.issues
+        let outOfRange = issues.first { $0.kind == .numberOutOfRange }
+        XCTAssertEqual(outOfRange?.column, "event_ref")
+        XCTAssertEqual(outOfRange?.affectedValues, 4)
+        // Only the out-of-range issue is counted today; other kinds stay nil
+        // ("not counted", never 0).
+        XCTAssertNil(issues.first { $0.kind == .mixedTypes }?.affectedValues)
+        let nested = issues.first { $0.kind == .nestedValue }
+        XCTAssertNil(nested)
+
+        // Preview limit: rows above the limit are omitted before the scan, so
+        // the count covers the loaded rows only (owner decision Q2).
+        var previewConfig = CSVImportConfig()
+        previewConfig.previewRowLimit = 2
+        let previewed = try await engine.importJSON(url: url, config: previewConfig)
+        XCTAssertEqual(previewed.result.report.rowsImported, 2)
+        let previewIssue = previewed.result.report.issues.first { $0.kind == .numberOutOfRange }
+        XCTAssertEqual(previewIssue?.affectedValues, 2)
+    }
+
+    func testImportIssueCountIsAdditiveAndCSVIssuesStayUncounted() async throws {
+        // Legacy payload without the key decodes with affectedValues == nil.
+        let legacy = Data("{\"kind\":\"numberOutOfRange\",\"line\":1,\"column\":\"a\",\"message\":\"m\"}".utf8)
+        let decoded = try JSONDecoder().decode(ImportIssue.self, from: legacy)
+        XCTAssertNil(decoded.affectedValues)
+
+        // CSV issues never carry a count (the counter is JSON-scoped).
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("JSONContract-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        addTeardownBlock { try? FileManager.default.removeItem(at: dir) }
+        let csv = dir.appendingPathComponent("orders.csv")
+        try "order_id,total\n1,10.50\nbroken,row,extra\n".write(to: csv, atomically: true, encoding: .utf8)
+        var config = CSVImportConfig()
+        config.malformedRowPolicy = .skip
+        let engine = makeEngine()
+        let imported = try await engine.importCSV(url: csv, config: config)
+        let csvIssues = imported.result.report.issues
+        XCTAssertFalse(csvIssues.isEmpty)
+        XCTAssertTrue(csvIssues.allSatisfy { $0.affectedValues == nil })
+    }
+
     func testJSONMalformedDocumentAndRowPolicies() async throws {
         let engine = makeEngine()
 

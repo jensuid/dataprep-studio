@@ -187,12 +187,15 @@ public final class ImportDraft: ObservableObject, Identifiable {
 
     /// Per-column JSON warnings derived from the real `ImportReport` issues
     /// (`json.nestedValue` / `json.numberOutOfRange` / `json.mixedTypes`).
-    /// Numbers in chips are counts the report actually carries (distinct
-    /// columns); a per-value count for out-of-range integers is not part of
-    /// the report (see DEC-BRIEF-25 in STATE.md).
+    /// Numbers in chips are counts the report actually carries: distinct
+    /// columns for nested/mixed, and — DEC-BRIEF-25 (ratified 2026-12-05) —
+    /// the engine's `affectedValues` count (over loaded rows) for
+    /// out-of-range integers.
     public struct JSONReportWarnings: Equatable {
         public let nestedColumns: [String]
         public let outOfRangeColumns: [String]
+        /// column → count of affected values (from `affectedValues`).
+        public let outOfRangeValues: [String: Int]
         public let mixedColumns: [String]
 
         public var isEmpty: Bool {
@@ -210,11 +213,30 @@ public final class ImportDraft: ObservableObject, Identifiable {
             }
             return seen
         }
+        var outOfRangeValues: [String: Int] = [:]
+        for issue in report.issues where issue.kind == .numberOutOfRange {
+            if let column = issue.column, let count = issue.affectedValues {
+                outOfRangeValues[column] = count
+            }
+        }
         return JSONReportWarnings(
             nestedColumns: columns(.nestedValue),
             outOfRangeColumns: columns(.numberOutOfRange),
+            outOfRangeValues: outOfRangeValues,
             mixedColumns: columns(.mixedTypes)
         )
+    }
+
+    /// Report chip for out-of-range values: numbered when every affected
+    /// column carries a count (DEC-BRIEF-25 Opsi A), the no-number copy as
+    /// fallback otherwise.
+    public var jsonOutOfRangeChip: String? {
+        guard let warnings = jsonReportWarnings, !warnings.outOfRangeColumns.isEmpty else { return nil }
+        let counts = warnings.outOfRangeColumns.compactMap { warnings.outOfRangeValues[$0] }
+        guard counts.count == warnings.outOfRangeColumns.count else {
+            return JSONCopy.outOfRangeChipFallback
+        }
+        return JSONCopy.outOfRangeChip(values: counts.reduce(0, +))
     }
 
     /// Second-line note under a column name in the Column types table
@@ -222,7 +244,12 @@ public final class ImportDraft: ObservableObject, Identifiable {
     public func jsonColumnNote(column: String, type: ColumnType) -> (text: String, isWarning: Bool) {
         if let warnings = jsonReportWarnings {
             if warnings.nestedColumns.contains(column) { return (JSONCopy.nestedNote, true) }
-            if warnings.outOfRangeColumns.contains(column) { return (JSONCopy.outOfRangeNote, true) }
+            if warnings.outOfRangeColumns.contains(column) {
+                if let count = warnings.outOfRangeValues[column] {
+                    return (JSONCopy.outOfRangeNote(values: count), true)
+                }
+                return (JSONCopy.outOfRangeNoteFallback, true)
+            }
             if warnings.mixedColumns.contains(column) { return (JSONCopy.mixedNote, true) }
         }
         if type == .date || type == .datetime { return (JSONCopy.isoNote, false) }
@@ -509,6 +536,14 @@ public final class ImportDraft: ObservableObject, Identifiable {
 
     public func dismissBanner() {
         banner = nil
+    }
+
+    /// Test/evidence hook: inject a preview result without running the engine
+    /// (mirrors `setBeforeNodeHookForTesting` in WorkspaceModel). Never used
+    /// by the app flow.
+    public func setPreviewResultForTesting(_ result: ImportResult?) {
+        previewResult = result
+        previewIsStale = false
     }
 
     private func announce(_ text: String) {

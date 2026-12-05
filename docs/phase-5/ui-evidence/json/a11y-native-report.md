@@ -53,14 +53,14 @@
 ```text
 AXWindow
   AXGroup
-    AXStaticText id=EX-IMP value=Import JSON, orders.json · 47,3 KB · modified today 01:55. Nothing is written until you load a dataset.
+    AXStaticText id=EX-IMP value=Import JSON, orders.json · 47,3 KB · modified today 07:26. Nothing is written until you load a dataset.
     AXScrollArea id=EX-IMP-FORM
       AXStaticText value=File
       AXStaticText value=JSON
       AXButton id=EX-IMP-CHOOSE desc=Choose file…
       AXImage desc=Plain Text Document
       AXStaticText value=orders.json
-      AXStaticText value=47,3 KB · modified today 01:55
+      AXStaticText value=47,3 KB · modified today 07:26
       AXStaticText value=/tmp/dataprep-json-a11y/orders.json
       AXStaticText value=fingerprint: size + mtime. The source file is never modified; import settings are recorded with this dataset.
       AXStaticText id=EX-IMP-STRUCTURE value=Structure
@@ -122,7 +122,7 @@ AXWindow
       AXButton id=EX-IMP-CHOOSE desc=Choose file…
       AXImage desc=Plain Text Document
       AXStaticText value=orders.json
-      AXStaticText value=47,3 KB · modified today 01:55
+      AXStaticText value=47,3 KB · modified today 07:26
       AXStaticText value=/tmp/dataprep-json-a11y/orders.json
       AXStaticText value=fingerprint: size + mtime. The source file is never modified; import settings are recorded with this dataset.
       AXStaticText id=EX-IMP-STRUCTURE value=Structure
@@ -168,7 +168,7 @@ AXWindow
       AXPopUpButton id=EX-IMP-TYPE-amount desc=Type for amount, inferred decimal value=decimal
       AXStaticText value=event_ref
       AXImage desc=column warning
-      AXStaticText value=beyond 64-bit → text
+      AXStaticText value=240 beyond 64-bit → text
       AXPopUpButton id=EX-IMP-TYPE-event_ref desc=Type for event_ref, inferred string value=string
       AXStaticText value=label
       AXImage desc=column warning
@@ -189,7 +189,7 @@ AXWindow
       AXStaticText id=EX-IMP-REPORT value=Import report
       AXStaticText id=EX-IMP-REPORT value=complete
       AXStaticText id=EX-IMP-REPORT value=1 column with nested values
-      AXStaticText id=EX-IMP-REPORT value=values beyond 64-bit kept as text
+      AXStaticText id=EX-IMP-REPORT value=240 values beyond 64-bit kept as text
       AXStaticText id=EX-IMP-REPORT value=1 column with mixed value kinds
       AXStaticText value=Rows read
       AXStaticText value=240
@@ -269,7 +269,7 @@ AXWindow
   AXStaticText value=Import JSON — audit
 AXWindow
   AXGroup
-    AXStaticText id=EX-IMP value=Import JSON, broken.json · 17 bytes · modified today 01:55. Nothing is written until you load a dataset.
+    AXStaticText id=EX-IMP value=Import JSON, broken.json · 17 bytes · modified today 07:26. Nothing is written until you load a dataset.
     AXGroup id=EX-IMP-ERROR
       AXStaticText value=This file isn’t valid JSON
       AXStaticText value=The data couldn’t be read because it isn’t in the correct format.
@@ -280,7 +280,7 @@ AXWindow
       AXButton id=EX-IMP-CHOOSE desc=Choose file…
       AXImage desc=Plain Text Document
       AXStaticText value=broken.json
-      AXStaticText value=17 bytes · modified today 01:55
+      AXStaticText value=17 bytes · modified today 07:26
       AXStaticText value=/tmp/dataprep-json-a11y/broken.json
       AXStaticText value=The data couldn’t be read because it isn’t in the correct format.
       AXStaticText value=fingerprint: size + mtime. The source file is never modified; import settings are recorded with this dataset.
@@ -383,7 +383,7 @@ AXWindow FOCUSED
     AXStaticText value=Replace existing file?
     AXGroup
       AXStaticText value=orders_clean.json already exists.
-      AXStaticText value=/tmp/dataprep-json-a11y/orders_clean.json · 16 bytes · modified today 01:55
+      AXStaticText value=/tmp/dataprep-json-a11y/orders_clean.json · 16 bytes · modified today 07:26
     AXStaticText value=Replacing the file cannot be undone. Original source files are never modified or overwritten.
     AXStaticText value=Write to
     AXStaticText value=orders_clean.json

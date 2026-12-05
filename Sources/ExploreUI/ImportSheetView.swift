@@ -925,7 +925,7 @@ public struct ImportSheetView: View {
                         StatusChip(JSONCopy.nestedChip(columns: warnings.nestedColumns.count), kind: .warning, icon: "exclamationmark.triangle")
                     }
                     if !warnings.outOfRangeColumns.isEmpty {
-                        StatusChip(JSONCopy.outOfRangeChip, kind: .warning, icon: "exclamationmark.triangle")
+                        StatusChip(draft.jsonOutOfRangeChip ?? JSONCopy.outOfRangeChipFallback, kind: .warning, icon: "exclamationmark.triangle")
                     }
                     if !warnings.mixedColumns.isEmpty {
                         StatusChip(JSONCopy.mixedChip(columns: warnings.mixedColumns.count), kind: .warning, icon: "exclamationmark.triangle")

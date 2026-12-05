@@ -786,8 +786,14 @@ public enum JSONCopy {
         "Set decoding and malformed policy, then preview. A preview builds a temporary dataset; nothing is added to the project until you load one."
 
     // Column types notes (per column; `→ text` says what happens to the values).
+    // DEC-BRIEF-25 (ratified 2026-12-05, Opsi A): the out-of-range count comes
+    // from the engine (`ImportIssue.affectedValues`, loaded rows); the no-number
+    // strings remain the fallback when a count is unavailable.
     public static let nestedNote = "nested → JSON text"
-    public static let outOfRangeNote = "beyond 64-bit → text"
+    public static func outOfRangeNote(values: Int) -> String {
+        "\(Formatters.count(values)) beyond 64-bit → text"
+    }
+    public static let outOfRangeNoteFallback = "beyond 64-bit → text"
     public static let mixedNote = "mixed kinds → text"
     public static let isoNote = "ISO-8601"
     public static let cleanNote = "—"
@@ -796,7 +802,10 @@ public enum JSONCopy {
     public static func nestedChip(columns: Int) -> String {
         columns == 1 ? "1 column with nested values" : "\(Formatters.count(columns)) columns with nested values"
     }
-    public static let outOfRangeChip = "values beyond 64-bit kept as text"
+    public static func outOfRangeChip(values: Int) -> String {
+        values == 1 ? "1 value beyond 64-bit kept as text" : "\(Formatters.count(values)) values beyond 64-bit kept as text"
+    }
+    public static let outOfRangeChipFallback = "values beyond 64-bit kept as text"
     public static func mixedChip(columns: Int) -> String {
         columns == 1 ? "1 column with mixed value kinds" : "\(Formatters.count(columns)) columns with mixed value kinds"
     }

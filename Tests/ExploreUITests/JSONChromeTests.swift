@@ -212,14 +212,46 @@ final class JSONChromeTests: XCTestCase {
         // Per-column notes say what happens to the values (copy §2.7).
         XCTAssertEqual(draft.jsonColumnNote(column: "customer", type: .string).text, JSONCopy.nestedNote)
         XCTAssertTrue(draft.jsonColumnNote(column: "customer", type: .string).isWarning)
-        XCTAssertEqual(draft.jsonColumnNote(column: "event_ref", type: .string).text, JSONCopy.outOfRangeNote)
+        // DEC-BRIEF-25: the count comes from the engine (4 loaded rows, all
+        // beyond Int64) — copy verbatim json-copy.md §2.7.
+        XCTAssertEqual(draft.jsonColumnNote(column: "event_ref", type: .string).text, JSONCopy.outOfRangeNote(values: 4))
+        XCTAssertEqual(draft.jsonColumnNote(column: "event_ref", type: .string).text, "4 beyond 64-bit → text")
         XCTAssertEqual(draft.jsonColumnNote(column: "label", type: .string).text, JSONCopy.mixedNote)
         XCTAssertEqual(draft.jsonColumnNote(column: "placed_at", type: .datetime).text, JSONCopy.isoNote)
         XCTAssertFalse(draft.jsonColumnNote(column: "placed_at", type: .datetime).isWarning)
         XCTAssertEqual(draft.jsonColumnNote(column: "amount", type: .decimal).text, JSONCopy.cleanNote)
-        // Chips are counted from the real report (DEC-BRIEF-24).
+        // Chips are counted from the real report (DEC-BRIEF-24/25).
         XCTAssertEqual(JSONCopy.nestedChip(columns: warnings.nestedColumns.count), "1 column with nested values")
         XCTAssertEqual(JSONCopy.mixedChip(columns: warnings.mixedColumns.count), "1 column with mixed value kinds")
+        XCTAssertEqual(draft.jsonOutOfRangeChip, "4 values beyond 64-bit kept as text")
+    }
+
+    func testOutOfRangeChipFallsBackWithoutEngineCount() throws {
+        // A report whose issue carries no count (legacy path / other kinds)
+        // must render the no-number copy, never 0.
+        let report = ImportReport(
+            rowsRead: 1, rowsImported: 1, rowsSkipped: 0, rowsQuarantined: 0,
+            rowsOmitted: 0, isPartial: false,
+            issues: [ImportIssue(kind: .numberOutOfRange, line: 1, column: "a", message: "m")],
+            issuesTruncated: false, conversions: []
+        )
+        let result = ImportResult(
+            handle: ResultHandle(),
+            rowCount: 1,
+            columnCount: 1,
+            schema: [],
+            columnProfiles: [],
+            profileBasis: ProfileBasis(mode: .quick, rowsTotal: 1, rowsScanned: 1, isSampled: false, configuration: ProfilingConfiguration()),
+            previewPages: [],
+            generation: 0,
+            settings: CSVImportConfig(format: .json),
+            report: report
+        )
+        let engine = DataEngine()
+        let draft = ImportDraft(engine: engine)
+        draft.setPreviewResultForTesting(result)
+        XCTAssertEqual(draft.jsonOutOfRangeChip, JSONCopy.outOfRangeChipFallback)
+        XCTAssertEqual(draft.jsonColumnNote(column: "a", type: .string).text, JSONCopy.outOfRangeNoteFallback)
     }
 
     // MARK: - Export: destination extension + format switch (JE3/JE5)

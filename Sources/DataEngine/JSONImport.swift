@@ -164,6 +164,10 @@ public struct JSONImport: Sendable {
             repeating: [:],
             count: columns.count
         )
+        // DEC-BRIEF-25 (ratified): count out-of-range integers over **loaded**
+        // rows. Rows above the preview limit are omitted before this point,
+        // so the counter never sees them.
+        var outOfRangeValueCounts = Array(repeating: 0, count: columns.count)
         var rowsRead = 0
         var rowsSkipped = 0
         var rowsQuarantined = 0
@@ -208,6 +212,9 @@ public struct JSONImport: Sendable {
                     if firstRowByKind[columnIndex][cell.kind] == nil {
                         firstRowByKind[columnIndex][cell.kind] = index + 1
                     }
+                    if cell.kind == .largeInteger {
+                        outOfRangeValueCounts[columnIndex] += 1
+                    }
                 }
                 row.append(cell.text)
             }
@@ -247,7 +254,8 @@ public struct JSONImport: Sendable {
                     kind: .numberOutOfRange,
                     line: line,
                     column: name,
-                    message: "Integer value does not fit Int64; kept as its exact digit string"
+                    message: "Integer value does not fit Int64; kept as its exact digit string",
+                    affectedValues: max(outOfRangeValueCounts[columnIndex], 1)
                 ))
             }
 

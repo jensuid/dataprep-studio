@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>DEC-BRIEF-25 — angka warning out-of-range JSON</title>
+<style>
+  :root{
+    --surface:#ffffff; --surface-elev:#f7f7f5; --surface-muted:#efefec;
+    --border:#d9d9d4; --text:#1d1d1b; --text-2:#6b6b66; --accent:#2f6fde;
+    --warn-text:#9a5b00; --warn-bg:#fdf3e3; --warn-border:#e5c48a;
+    --mono:ui-monospace,"SF Mono",Menlo,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font:14px/1.55 -apple-system,"SF Pro Text",Helvetica,Arial,sans-serif;color:var(--text);background:var(--surface-elev);padding:40px 24px}
+  .wrap{max-width:1120px;margin:0 auto}
+  h1{font-size:22px;letter-spacing:-.01em;margin-bottom:6px}
+  .sub{color:var(--text-2);font-size:13px;margin-bottom:28px;max-width:72ch}
+  h2{font-size:15px;margin:34px 0 12px;padding-top:16px;border-top:1px solid var(--border)}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  @media(max-width:900px){.grid{grid-template-columns:1fr}}
+  .panel{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:18px}
+  .panel h3{font-size:13px;margin-bottom:4px}
+  .tag{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px;margin-bottom:10px}
+  .tag.now{background:#fdeaea;color:#a33;border:1px solid #efc4c4}
+  .tag.alt{background:#e7f0fd;color:#2f6fde;border:1px solid #c3d8f7}
+  .chip{display:inline-flex;align-items:center;gap:5px;font-size:11px;padding:2px 9px;border-radius:99px;border:1px solid var(--warn-border);background:var(--warn-bg);color:var(--warn-text)}
+  .kv{font-family:var(--mono);font-size:12px;color:var(--text-2);margin:10px 0 2px}
+  .typetable{border:1px solid var(--border);border-radius:8px;overflow:hidden;margin-top:10px;font-size:12.5px}
+  .trow{display:grid;grid-template-columns:1fr 110px 18px;align-items:center;gap:8px;padding:6px 10px;border-bottom:1px solid var(--surface-muted)}
+  .trow:last-child{border-bottom:none}
+  .tname{font-weight:600}
+  .note{display:block;font-size:11.5px;margin-top:1px}
+  .note.warn{color:var(--warn-text)}
+  .note.muted{color:var(--text-2)}
+  .glyph{color:var(--warn-text);font-size:11px;text-align:center}
+  .caption{font-size:12px;color:var(--text-2);margin-top:10px}
+  .caption b{color:var(--text)}
+  table.dec{width:100%;border-collapse:collapse;font-size:13px;background:var(--surface);border:1px solid var(--border);border-radius:10px;overflow:hidden}
+  table.dec th,table.dec td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--surface-muted);vertical-align:top}
+  table.dec th{background:var(--surface-muted);font-size:12px}
+  table.dec tr:last-child td{border-bottom:none}
+  .rec{background:var(--surface);border:1px solid #c3d8f7;border-radius:10px;padding:16px 18px;margin-top:14px}
+  .rec b{color:#2f6fde}
+  ol.plan{margin:8px 0 0 18px}
+  ol.plan li{margin-bottom:7px}
+  code{font-family:var(--mono);font-size:12px;background:var(--surface-muted);padding:1px 5px;border-radius:4px}
+  .diag{font-family:var(--mono);font-size:11.5px;color:var(--text-2);background:var(--surface-muted);border-radius:6px;padding:8px 10px;margin-top:10px;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>DEC-BRIEF-25 — angka pada warning out-of-range JSON</h1>
+  <p class="sub">Copy FROZEN <code>json-copy.md §2.7</code> memakai angka nilai (<b>“4 values beyond 64-bit kept as text”</b>, note <b>“4 beyond 64-bit → text”</b>), tetapi <code>ImportReport</code> tidak membawa count per nilai — satu <code>ImportIssue</code> per kolom, tanpa counter. Implementasi TASK-P5-008-UI memakai copy tanpa angka (interim). Keputusan owner menentukan arah final.</p>
+
+  <h2>1 — Surface yang terdampak (report chip + note per-kolom)</h2>
+  <div class="grid">
+    <div class="panel">
+      <span class="tag now">Sekarang (interim, sudah di-commit 1f58eda)</span>
+      <h3>Report — chip counted</h3>
+      <span class="chip">⚠ 2 columns with nested values</span>
+      <span class="chip">⚠ values beyond 64-bit kept as text</span>
+      <span class="chip">⚠ 1 column with mixed value kinds</span>
+      <h3 style="margin-top:16px">Column types — note baris kedua</h3>
+      <div class="typetable">
+        <div class="trow"><span><span class="tname">order_id</span></span><span>integer</span><span class="glyph"></span></div>
+        <div class="trow"><span><span class="tname">placed_at</span><span class="note muted">ISO-8601</span></span><span>datetime</span><span class="glyph"></span></div>
+        <div class="trow"><span><span class="tname">customer</span><span class="note warn">nested → JSON text</span></span><span>text</span><span class="glyph">⚠</span></div>
+        <div class="trow"><span><span class="tname">event_ref</span><span class="note warn">beyond 64-bit → text</span></span><span>text</span><span class="glyph">⚠</span></div>
+        <div class="trow"><span><span class="tname">label</span><span class="note warn">mixed kinds → text</span></span><span>text</span><span class="glyph">⚠</span></div>
+      </div>
+      <p class="caption"><b>Jujur</b> (angka = count yang benar-benar ada di report) tetapi <b>kehilangan magnitudo</b>: pengguna tidak tahu <i>berapa banyak</i> nilai yang jadi teks — dan Diagnostics juga tidak menunjukkan count (satu diagnostic per kolom).</p>
+    </div>
+    <div class="panel">
+      <span class="tag alt">Opsi A — count dari engine (copy FROZEN verbatim)</span>
+      <h3>Report — chip counted</h3>
+      <span class="chip">⚠ 2 columns with nested values</span>
+      <span class="chip">⚠ 4 values beyond 64-bit kept as text</span>
+      <span class="chip">⚠ 1 column with mixed value kinds</span>
+      <h3 style="margin-top:16px">Column types — note baris kedua</h3>
+      <div class="typetable">
+        <div class="trow"><span><span class="tname">order_id</span></span><span>integer</span><span class="glyph"></span></div>
+        <div class="trow"><span><span class="tname">placed_at</span><span class="note muted">ISO-8601</span></span><span>datetime</span><span class="glyph"></span></div>
+        <div class="trow"><span><span class="tname">customer</span><span class="note warn">nested → JSON text</span></span><span>text</span><span class="glyph">⚠</span></div>
+        <div class="trow"><span><span class="tname">event_ref</span><span class="note warn">4 beyond 64-bit → text</span></span><span>text</span><span class="glyph">⚠</span></div>
+        <div class="trow"><span><span class="tname">label</span><span class="note warn">mixed kinds → text</span></span><span>text</span><span class="glyph">⚠</span></div>
+      </div>
+      <p class="caption"><b>Angka = count nyata</b> dari engine (nilai <code>.largeInteger</code> dihitung per kolom saat scan), copy persis <code>json-copy.md</code>. Basis count = baris yang <i>loaded</i> (baris di atas preview limit tidak discan) — sama dengan invariant semua count lain di report card yang sama.</p>
+      <div class="diag">ImportIssue.kind: .numberOutOfRange
+  + affectedValues: Int?   ← additive, decodeIfPresent (synthesized Codable)
+JSONImport: counter per kolom saat kind == .largeInteger
+ImportReport TIDAK dipersist ke project file → tanpa schema bump</div>
+    </div>
+  </div>
+
+  <h2>2 — Opsi & trade-off</h2>
+  <table class="dec">
+    <tr><th style="width:14%">Opsi</th><th>Isi</th><th style="width:30%">Plus</th><th style="width:30%">Minus</th></tr>
+    <tr>
+      <td><b>A</b> — engine menambah count</td>
+      <td><code>ImportIssue.affectedValues: Int?</code> (additive, backward-compatible); <code>JSONImport</code> menghitung nilai <code>.largeInteger</code> per kolom; chip/note UI memakai angka bila ada, fallback tanpa angka bila nil.</td>
+      <td>Copy FROZEN <b>verbatim</b> terpenuhi; konsisten dengan filosofi report “counted &amp; bounded” (skipped/quarantined/conversion sudah terhitung); tidak ada skema/proyek yang berubah.</td>
+      <td>Perubahan kontrak engine kecil (butuh ratifikasi owner + test baru); jika suatu hari count tidak tersedia, fallback tetap diperlukan.</td>
+    </tr>
+    <tr>
+      <td><b>B</b> — sahkan copy tanpa angka</td>
+      <td>Status interim dipermanenkan: chip <i>“values beyond 64-bit kept as text”</i>, note <i>“beyond 64-bit → text”</i>.</td>
+      <td>Nol perubahan kode; sudah teruji 531/531 + AX PASS.</td>
+      <td>Copy FROZEN diubah permanen (paraphrase butuh sign-off owner); magnitudo tidak terlihat di <i>mana pun</i> di UI (Diagnostics juga tidak menghitung) — pengguna tidak bisa menakar dampak.</td>
+    </tr>
+    <tr>
+      <td><b>C</b> — UI menghitung dari dataset</td>
+      <td>UI menghitung nilai out-of-range dari data yang sudah jadi string di kolom.</td>
+      <td>Tanpa perubahan engine.</td>
+      <td><b>Ditolak.</b> Nilai out-of-range disimpan sebagai digit-string yang tidak bisa dibedakan dari string asli — heuristik dishonest, melanggar A3/A4.</td>
+    </tr>
+  </table>
+
+  <div class="rec">
+    <b>Rekomendasi: Opsi A.</b> Alasan: (1) copy FROZEN kembali verbatim tanpa paraphrase permanen; (2) perubahan engine-nya <i>additive</i> dan tidak menyentuh project schema (ImportReport tidak dipersist — diverifikasi: nol referensi di <code>Sources/Persistence</code>); (3) selaras dengan pola report FROZEN yang semuanya counted; (4) fallback <code>nil</code> menjaga kompatibilitas sehingga Opsi B tetap menjadi perilaku aman bila count tak tersedia. Opsi C ditolak karena tidak jujur.
+  </div>
+
+  <h2>3 — Rencana eksekusi (setelah keputusan)</h2>
+  <table class="dec">
+    <tr><th style="width:12%">Fase</th><th>Isi</th><th style="width:34%">Bukti pasca</th></tr>
+    <tr><td><b>1</b> — keputusan</td><td>Owner memilih A/B (jawaban di bawah). Tidak ada kode disentuh.</td><td>—</td></tr>
+    <tr><td><b>2</b> — engine (bila A)</td><td><code>ImportIssue.affectedValues: Int? = nil</code> + counter <code>.largeInteger</code> per kolom di <code>JSONImport</code> + test kontrak (count benar; CSV issues = nil; decode lama tanpa key = nil).</td><td>Test engine baru hijau; <code>verify.sh</code> hijau</td></tr>
+    <tr><td><b>3</b> — UI</td><td><code>ImportDraft.jsonColumnNote</code> + chip memakai angka bila <code>affectedValues != nil</code> (fallback = copy tanpa angka); test chrome diperbarui (angka dari report nyata).</td><td>Snapshot ji04 light/dark + AX audit re-run; chip “4 values…” terbaca di AX tree</td></tr>
+    <tr><td><b>4</b> — handoff</td><td><code>verify.sh</code> ≥531/531; keputusan dicatat di <code>docs/plan/decision-log.md</code> + STATE.md; bukti <code>docs/phase-5/p5-008-ui-json.md</code> diperbarui.</td><td>Commit merujuk DEC-BRIEF-25</td></tr>
+    <tr><td colspan="3">Bila owner memilih <b>B</b>: hanya fase 1+4 — status interim jadi final, copy deck di-addendum perlu catatan amendemen owner (paraphrase disahkan), tanpa perubahan kode.</td></tr>
+  </table>
+
+  <h2>4 — Keputusan yang diminta (owner)</h2>
+  <table class="dec">
+    <tr><th style="width:16%">Q</th><th>Pertanyaan</th><th style="width:26%">Jawaban</th></tr>
+    <tr><td><b>Q1</b></td><td>Arah final DEC-BRIEF-25?</td><td><b>A</b> (engine count, copy verbatim) / <b>B</b> (copy tanpa angka, final)</td></tr>
+    <tr><td><b>Q2</b> <i>(hanya jika A)</i></td><td>Basis count saat preview?</td><td>Count atas <b>baris loaded</b> (rekomendasi — invariant sama dengan count report lain) / count atas seluruh dokumen (butuh scan kedua)</td></tr>
+  </table>
+</div>
+</body>
+</html>

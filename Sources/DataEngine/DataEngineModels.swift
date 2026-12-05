@@ -311,13 +311,20 @@ public struct ImportIssue: Equatable, Codable, Sendable {
     public let message: String
     /// Original record text, kept for quarantine/inspection when available.
     public let rawLine: String?
+    /// Number of values this issue applies to, when the engine counts them
+    /// (DEC-BRIEF-25, ratified 2026-12-05: count over **loaded** rows; rows
+    /// above the preview limit are not scanned). Only the JSON
+    /// `numberOutOfRange` issue carries a count today; `nil` means "not
+    /// counted" and must never be rendered as 0.
+    public let affectedValues: Int?
 
-    public init(kind: Kind, line: Int, column: String? = nil, message: String, rawLine: String? = nil) {
+    public init(kind: Kind, line: Int, column: String? = nil, message: String, rawLine: String? = nil, affectedValues: Int? = nil) {
         self.kind = kind
         self.line = line
         self.column = column
         self.message = message
         self.rawLine = rawLine
+        self.affectedValues = affectedValues
     }
 }
 
