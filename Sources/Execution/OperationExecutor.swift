@@ -115,6 +115,17 @@ enum OperationExecutor {
                 input: input,
                 nodeID: nodeID
             )
+
+        case .pivot(let keyColumns, let pivotColumn, let valueColumn, let measure):
+            let input = try unary(inputs, nodeID: nodeID)
+            return try PivotExecutor.execute(
+                keyColumns: keyColumns,
+                pivotColumn: pivotColumn,
+                valueColumn: valueColumn,
+                measure: measure,
+                input: input,
+                nodeID: nodeID
+            )
         }
     }
 
@@ -1156,6 +1167,7 @@ enum OperationValidation {
         case .union: return .union
         case .aggregate: return .aggregate
         case .unpivot: return .unpivot
+        case .pivot: return .pivot
         }
     }
 
@@ -1221,6 +1233,14 @@ enum OperationValidation {
                 columns: columns,
                 nameColumn: nameColumn,
                 valueColumn: valueColumn
+            )?.message
+
+        case .pivot(let keyColumns, let pivotColumn, let valueColumn, let measure):
+            return PivotPlan.structuralError(
+                keyColumns: keyColumns,
+                pivotColumn: pivotColumn,
+                valueColumn: valueColumn,
+                measure: measure
             )?.message
         }
     }

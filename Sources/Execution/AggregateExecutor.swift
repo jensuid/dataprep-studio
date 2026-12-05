@@ -34,7 +34,9 @@ import Domain
 enum AggregateExecutor {
 
     /// One typed accumulator per (group, measure).
-    private enum MeasureAccumulator {
+    /// Reused by PivotExecutor so cell aggregation has exactly one
+    /// implementation (null rules, integer overflow, typing).
+    enum MeasureAccumulator {
         case countStar(Int)
         case count(Int)
         case distinct(Set<TypedValue>)

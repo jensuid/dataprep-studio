@@ -34,8 +34,8 @@ final class SchemaV5Tests: XCTestCase {
     }
 
     func testCurrentSchemaIsV6() {
-        XCTAssertEqual(ProjectSchema.current, 6)
-        XCTAssertEqual(ProjectStore.schemaVersion, 6)
+        XCTAssertEqual(ProjectSchema.current, 7)
+        XCTAssertEqual(ProjectStore.schemaVersion, 7)
     }
 
     // MARK: - v5 right/full round-trip
@@ -86,7 +86,7 @@ final class SchemaV5Tests: XCTestCase {
         XCTAssertTrue(workflowJSON.contains("\"full\""), "full join must persist")
 
         let reopened = try store.open(at: package)
-        XCTAssertEqual(reopened.manifest.schemaVersion, 6)
+        XCTAssertEqual(reopened.manifest.schemaVersion, 7)
         XCTAssertEqual(reopened.workflow.nodes, workflow.nodes)
         XCTAssertEqual(reopened.workflow.edges, workflow.edges)
         let reopenedJoinKinds = reopened.workflow.nodes.compactMap { node -> JoinKind? in
@@ -151,7 +151,7 @@ final class SchemaV5Tests: XCTestCase {
         let originalSources = try Data(contentsOf: package.appendingPathComponent("sources.json"))
 
         let migrated = try store.open(at: package)
-        XCTAssertEqual(migrated.manifest.schemaVersion, 6)
+        XCTAssertEqual(migrated.manifest.schemaVersion, 7)
         XCTAssertEqual(migrated.workflow.nodes, workflow.nodes)
         XCTAssertEqual(migrated.workflow.edges, workflow.edges)
         let reopenedJoin = try XCTUnwrap(
@@ -184,7 +184,7 @@ final class SchemaV5Tests: XCTestCase {
 
         // Re-open is a plain current-version open; no second migration.
         let reopened = try store.open(at: package)
-        XCTAssertEqual(reopened.manifest.schemaVersion, 6)
+        XCTAssertEqual(reopened.manifest.schemaVersion, 7)
         let afterReopen = try FileManager.default.contentsOfDirectory(atPath: workdir.path)
             .filter { $0.hasPrefix(".InnerLeftV4.dataprep.pre-migration-") }
         XCTAssertEqual(afterReopen.count, 1)
@@ -209,7 +209,7 @@ final class SchemaV5Tests: XCTestCase {
         ), to: package)
 
         let migrated = try store.open(at: package)
-        XCTAssertEqual(migrated.manifest.schemaVersion, 6)
+        XCTAssertEqual(migrated.manifest.schemaVersion, 7)
         XCTAssertEqual(migrated.workflow.nodes, workflow.nodes)
     }
 }

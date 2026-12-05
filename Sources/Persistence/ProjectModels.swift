@@ -41,7 +41,12 @@ public enum ProjectSchema {
     ///     package (CSV/TSV sources only) decodes unchanged, is rewritten to v6,
     ///     and keeps a recoverable `.pre-migration-v5-*` backup. A v6 package
     ///     with a `.json` source is intentionally unreadable by a v5 build.
-    public static let current: Int = 6
+    /// v7: P6-002 — `Operation.pivot` + `NodeKind.pivot` (DEC-BRIEF-28). Same
+    ///     additive-vocabulary rule as v3–v6: a v6 package decodes unchanged,
+    ///     is rewritten to v7, and keeps a recoverable `.pre-migration-v6-*`
+    ///     backup. A v7 package containing a pivot step is intentionally
+    ///     unreadable by a v6 build (version gate, clean error).
+    public static let current: Int = 7
 }
 
 /// Top-level project metadata stored in `manifest.json`.

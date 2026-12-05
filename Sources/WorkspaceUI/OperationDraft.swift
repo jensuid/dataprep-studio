@@ -181,6 +181,11 @@ public struct OperationDraft: Equatable, Sendable {
             self.unpivotColumnOrder = columns
             self.nameColumn = nameColumn
             self.valueColumn = valueColumn
+        case .pivot:
+            // Pivot editing is a separate design/UI card. The engine operation
+            // cannot be created from this build (not offered in Add Step), so
+            // the draft keeps its defaults instead of inventing a partial form.
+            break
         }
     }
 
@@ -244,6 +249,9 @@ public struct OperationDraft: Equatable, Sendable {
                 return nil
             }
             return .unpivot(columns: columns, nameColumn: name, valueColumn: value)
+        case .pivot:
+            // No UI configuration yet (see DEC-BRIEF-28 / TASK-P6-002 non-goals).
+            return nil
         case .input, .output:
             return nil
         }
@@ -511,6 +519,8 @@ public struct OperationDraft: Equatable, Sendable {
             if !name.isEmpty, !value.isEmpty, name == value {
                 errors.append("The name and value columns need different names.")
             }
+        case .pivot:
+            errors.append("Pivot editing is not available in this build.")
         case .input, .output:
             break
         }
@@ -580,6 +590,8 @@ public struct OperationDraft: Equatable, Sendable {
             let name = trimmedName(nameColumn)
             let value = trimmedName(valueColumn)
             return "\(columns.count) column\(columns.count == 1 ? "" : "s") → \(name.isEmpty ? "name" : name)/\(value.isEmpty ? "value" : value)"
+        case .pivot:
+            return "Pivot (not available)"
         case .input:
             return "Source file"
         case .output:

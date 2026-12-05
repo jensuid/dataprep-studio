@@ -233,6 +233,8 @@ public enum ConceptCardCatalog {
             return .aggregate
         case .unpivot:
             return .unpivot
+        case .pivot:
+            return .pivot
         }
     }
 
@@ -285,6 +287,7 @@ public enum ConceptCardCatalog {
         case .union: return "Union"
         case .aggregate: return "Aggregate"
         case .unpivot: return "Unpivot"
+        case .pivot: return "Pivot"
         case .output: return "Output"
         }
     }

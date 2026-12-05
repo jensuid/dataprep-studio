@@ -490,6 +490,11 @@ public final class WorkspaceModel: ObservableObject {
                     valueColumn: valueColumn,
                     inputSchema: left
                 ))?.schema ?? []
+            case .pivot:
+                // The output columns depend on the data's distinct values, so
+                // the schema is unknown until the node runs. The inspector uses
+                // the executed result schema (TASK-P6-002 is engine-only).
+                return []
             }
         }
     }

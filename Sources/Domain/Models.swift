@@ -38,6 +38,9 @@ public enum NodeKind: String, Codable, CaseIterable, Sendable {
     case aggregate
     /// P5 (TASK-P5-002): selected columns become `name`/`value` rows (spec §4.7).
     case unpivot
+    /// P6 (TASK-P6-002): long → wide; one column per distinct pivot value
+    /// (spec §4.7, DEC-BRIEF-28).
+    case pivot
     case output
 
     /// Number of incoming connections required (nil = no constraint yet / node under construction).
@@ -47,7 +50,7 @@ public enum NodeKind: String, Codable, CaseIterable, Sendable {
         case .join: return 2
         case .union: return 2 // MVP UI starts with two; engine supports ≥2 (spec §3.3)
         case .output, .filter, .selectColumns, .stringCleanup, .nullHandling,
-             .dedupe, .typeConversion, .splitColumn, .aggregate, .unpivot: return 1
+             .dedupe, .typeConversion, .splitColumn, .aggregate, .unpivot, .pivot: return 1
         }
     }
 
@@ -229,6 +232,17 @@ public enum Operation: Hashable, Codable, Sendable {
     /// (spec §4.7; schema v4). Output order, naming and type fallback are
     /// deterministic — see `UnpivotPlan`.
     case unpivot(columns: [String], nameColumn: String, valueColumn: String)
+    /// Pivot long → wide: one output row per distinct `keyColumns` combination,
+    /// one output column per distinct non-NULL `pivotColumn` value, each cell the
+    /// `measure` over the matching rows. `valueColumn` is nil only for
+    /// `count(*)`. Names/types/order are defined by `PivotPlan`
+    /// (DEC-BRIEF-28: sorted columns, NULL rules, 1..n keys, limits).
+    case pivot(
+        keyColumns: [String],
+        pivotColumn: String,
+        valueColumn: String?,
+        measure: AggregateMeasure
+    )
 }
 
 // MARK: - Graph elements

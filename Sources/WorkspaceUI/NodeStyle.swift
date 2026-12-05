@@ -70,6 +70,13 @@ public enum NodeStyles {
                   dark: DesignTokens.textSecondary.dark,
                   symbol: "rectangle.split.3x1", label: "Unpivot",
                   purpose: "Turn selected columns into name/value rows."),
+        // P6 (TASK-P6-002): engine vocabulary only. Pivot is NOT offered in
+        // “Add Step” until its design addendum is FROZEN; the neutral entry
+        // keeps a v7 project that already contains a pivot node renderable.
+        NodeStyle(kind: .pivot, light: DesignTokens.textSecondary.light,
+                  dark: DesignTokens.textSecondary.dark,
+                  symbol: "tablecells", label: "Pivot",
+                  purpose: "Turn row values into columns."),
         NodeStyle(kind: .output, light: "#34C759", dark: "#30D158",
                   symbol: "arrow.down.right.and.arrow.up.left", label: "Output",
                   purpose: "Mark the final result of the flow."),

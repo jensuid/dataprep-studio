@@ -6,6 +6,10 @@
 // and `ImportConfiguration.nestedValuePolicy`. The change is additive: a v5
 // package has CSV/TSV sources only and decodes unchanged, is rewritten as v6,
 // and keeps a recoverable `.pre-migration-v5-*` sibling backup.
+//
+// A4 note (TASK-P6-002): assertions that used to pin the *current* schema to 6
+// now expect 7 (schema v7 adds pivot vocabulary). The v5/v6 migration fixtures
+// and backup contents are unchanged.
 
 import Foundation
 import XCTest
@@ -28,9 +32,9 @@ final class SchemaV6Tests: XCTestCase {
         try? FileManager.default.removeItem(at: workdir)
     }
 
-    func testCurrentSchemaIsV6() {
-        XCTAssertEqual(ProjectSchema.current, 6)
-        XCTAssertEqual(ProjectStore.schemaVersion, 6)
+    func testCurrentSchemaIsV7() {
+        XCTAssertEqual(ProjectSchema.current, 7)
+        XCTAssertEqual(ProjectStore.schemaVersion, 7)
     }
 
     // MARK: - v6 JSON vocabulary round-trip
@@ -73,7 +77,7 @@ final class SchemaV6Tests: XCTestCase {
                       "nested value policy must persist")
 
         let reopened = try store.open(at: package)
-        XCTAssertEqual(reopened.manifest.schemaVersion, 6)
+        XCTAssertEqual(reopened.manifest.schemaVersion, 7)
         XCTAssertEqual(reopened.sources, [source])
         XCTAssertEqual(reopened.workflow, workflow)
 
@@ -146,7 +150,7 @@ final class SchemaV6Tests: XCTestCase {
         let originalWorkflow = try Data(contentsOf: package.appendingPathComponent("workflow.json"))
 
         let migrated = try store.open(at: package)
-        XCTAssertEqual(migrated.manifest.schemaVersion, 6)
+        XCTAssertEqual(migrated.manifest.schemaVersion, 7)
         XCTAssertEqual(migrated.sources, [source])
         XCTAssertEqual(migrated.workflow, workflow)
         XCTAssertEqual(migrated.sources.first?.importConfiguration.nestedValuePolicy,
@@ -173,7 +177,7 @@ final class SchemaV6Tests: XCTestCase {
 
         // Re-open is a plain v6 open; no second migration.
         let reopened = try store.open(at: package)
-        XCTAssertEqual(reopened.manifest.schemaVersion, 6)
+        XCTAssertEqual(reopened.manifest.schemaVersion, 7)
         let afterReopen = try FileManager.default.contentsOfDirectory(atPath: workdir.path)
             .filter { $0.hasPrefix(".LegacyV5.dataprep.pre-migration-") }
         XCTAssertEqual(afterReopen.count, 1)

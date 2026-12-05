@@ -42,6 +42,7 @@ public struct OperationEditorView: View {
             case .union: unionForm
             case .aggregate: aggregateForm
             case .unpivot: unpivotForm
+            case .pivot: EmptyView() // engine-only in P6; design addendum pending
             case .input, .output: EmptyView()
             }
             advanced
@@ -1239,6 +1240,8 @@ public struct OperationEditorView: View {
             return "Group order follows first appearance in the input; NULL Group By keys form one group. count(*) counts rows, count(column) ignores NULL, and sum/average/min/max return NULL when a group has no non-NULL value."
         case .unpivot:
             return "One output row per input row and selected column, in input order then configured column order. Unselected columns are kept, the name column records the source column, and mixed column types fall back to text with a warning."
+        case .pivot:
+            return "Pivot editing is not available in this build; the engine operation and schema v7 are implemented, the inspector UI is a separate design card."
         case .input, .output:
             return ""
         }

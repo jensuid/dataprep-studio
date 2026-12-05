@@ -92,7 +92,9 @@ final class ReshapeSliceTests: XCTestCase {
 
         let groups = NodeStyles.addStepGroups
         XCTAssertEqual(groups.first { $0.title == "Reshape" }?.kinds, [.aggregate, .unpivot])
-        XCTAssertEqual(Set(groups.flatMap(\.kinds)), Set(NodeKind.allCases).subtracting([.input]))
+        // TASK-P6-002 adds `.pivot` as engine vocabulary only; its UI waits for
+        // the design addendum (A4 note in docs/phase-6/p6-002-pivot.md §4).
+        XCTAssertEqual(Set(groups.flatMap(\.kinds)), Set(NodeKind.allCases).subtracting([.input, .pivot]))
     }
 
     func testAddStepCreatesReshapeNodesWithDefaultOperations() async throws {
@@ -395,7 +397,7 @@ final class ReshapeSliceTests: XCTestCase {
         }
         model.applyDraft()
 
-        XCTAssertEqual(ProjectStore.schemaVersion, 6)
+        XCTAssertEqual(ProjectStore.schemaVersion, 7)
         let projectURL = FileManager.default.temporaryDirectory
             .appendingPathComponent("reshape-\(UUID().uuidString).dataprep", isDirectory: true)
         addTeardownBlock { try? FileManager.default.removeItem(at: projectURL) }

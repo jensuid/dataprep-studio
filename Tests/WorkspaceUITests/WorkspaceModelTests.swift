@@ -68,11 +68,12 @@ final class WorkspaceModelTests: XCTestCase {
             )
         }
         let offered = Set(NodeStyles.addStepGroups.flatMap(\.kinds))
-        // TASK-P5-005 adds Aggregate/Unpivot to “Add Step” (Reshape group) after
-        // the P5 design freeze. The assertion is now the full set again — every
-        // kind except `input` is offered; the previous aggregate/unpivot
-        // exceptions were removed (A4 note in docs/phase-5/p5-005-ui.md).
-        XCTAssertEqual(offered, Set(NodeKind.allCases).subtracting([.input]))
+        // TASK-P5-005 added Aggregate/Unpivot to “Add Step” (Reshape group) after
+        // the P5 design freeze. TASK-P6-002 adds the pivot *engine* vocabulary
+        // (schema v7) but NOT its UI: Pivot is offered only after its design
+        // addendum is FROZEN, so the assertion excludes both `input` and
+        // `pivot` (A4 note in docs/phase-6/p6-002-pivot.md §4).
+        XCTAssertEqual(offered, Set(NodeKind.allCases).subtracting([.input, .pivot]))
         XCTAssertEqual(NodeStyles.addStepGroups.first { $0.title == "Reshape" }?.kinds,
                        [.aggregate, .unpivot])
     }
