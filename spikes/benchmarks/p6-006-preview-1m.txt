@@ -1,0 +1,5 @@
+SETUP imported rows=1000000 columns=12
+RESULT preview_filter_sort_f1_gt_5000_sort_desc_page_500 time_s=1.640 footprint_before_mb=851.2 footprint_after_mb=859.7 footprint_delta_mb=8.5 peak_rss_mb=2678.8
+CHECK filtered_rows=499883 page_rows=500
+RESULT preview_filter_f1_gt_5000_page_500 time_s=1.301 footprint_before_mb=859.7 footprint_after_mb=859.7 footprint_delta_mb=0.0 peak_rss_mb=2678.8
+CHECK filtered_rows_no_sort=499883

@@ -415,7 +415,7 @@ decision is recorded in `docs/plan/decision-log.md`.
 | R2 | Profiling **100k / 10k tetap** | tidak ada perubahan (keputusan: no-op) |
 | R3 | `distinct` sampled = **lower bound `≥`** + tooltip | **card `TASK-P6-005`** (butuh addendum copy/review C5) |
 | R4 | **Interim**: JSON > 1 MiB tidak `proceed`; fix penuh (parse objek + floor 8×) | interim **DONE** (`TASK-P6-003`); fix → **`TASK-P6-004`** |
-| R5 | Target §9.2 **direvisi** (paging < 200 ms; full scan < 2 s @100k×20; 1 s stretch) | keputusan dicatat; edit tabel Spek menyusul; optimasi → **`TASK-P6-006`** |
+| R5 | Target §9.2 **direvisi** (paging < 200 ms; full scan < 2 s @100k×20; 1 s stretch) | **`TASK-P6-006` DONE** — filter+sort **100k 1,28 → 0,138 s**, **1M 22,5 → 1,64 s**; target < 1 s @100k×20 tercapai (lihat `p6-006-preview-optimization.md`) |
 | R6 | **Peak estimate** di preflight vs free RAM | **`TASK-P6-004`** |
 | R7 | Ratifikasi memory-derived sekarang; **arm64 di-skip** (Spec §9.3 "where available") | angka waktu tetap lower bound Intel 2012; validasi arm64 = **release gate `TASK-P6-008`** |
 
