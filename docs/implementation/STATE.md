@@ -221,5 +221,21 @@ r4 findings: 0 blocking/0 major/4 minor. N-19/N-20 dikoreksi; **N-21/N-22 ditutu
 
 ## Card Berikutnya
 
+**P5 CLOSED (tag `p5-gate`); P5-008 engine + `[UI]` JSON DONE; TASK-P5-008-UI DONE
+(verify 534/534). Urutan P6 disepakati owner 2026-12-05:**
+
+1. **`TASK-P6-001-BENCH`** — benchmark engine 1M + ratifikasi default (budget 256 MB,
+   threshold profiling, heuristik preflight) → `docs/phase-6/data-engine-benchmarks.md`.
+   Tanpa perubahan perilaku. **Sesi baru per S1/S2** (P5 slice utuh selesai + commit).
+2. **`TASK-P6-002`** — Pivot engine (Release 1.x; blocker "Unpivot tervalidasi" sudah
+   lenyap) + **schema v7**; DEC-BRIEF semantik pivot wajib sebelum BUILD.
+3. **Paralel (C7):** draft DEC-BRIEF-26 expression language (calculated fields, Release
+   1.x) — risiko desain tertinggi, DEC-BRIEF bisa disiapkan tanpa memegang tree.
+4. Housekeeping kecil sebelum FROZEN/desain berikutnya: keputusan owner **Q1 warna node**
+   (pending sejak P5-005) + residual kontras **N-15** (chip idle dark 3.86:1 pada selected
+   row).
+
+Riwayat (selesai):
+
 1. **Review independen §7 untuk addendum JSON** (`TASK-P5-008-UI-DESIGN`, sesi BARU per S6 — reviewer tidak mengubah artefak): rubrik di `docs/design/p5/addendum-json/review-checklist.md` §2 (A-B1..A-B10 blocking) + §3 major; laporan di `docs/design/p5/addendum-json/design-review-round1.md`. Setelah lulus: remediasi (bila ada) → owner visual sign-off → entri FROZEN addendum di `docs/design/FROZEN.md` → baru card `[UI]` JSON dibuka.
 2. **Card berikutnya (TERDAFTAR):** `TASK-P5-008-UI-DESIGN` (D) — design addendum JSON UI; baris card di TASKS.md §P5 memuat tujuan/DoD/non-goals lengkap. **Pilot B4 berjalan** di bawah protokol lokal + lapisan AIF additif (DEC-BRIEF-23): loop READ→PLAN→BUILD→VERIFY(`scripts/verify.sh`)→EVIDENCE→HANDOFF tetap; lapisan AIF menambah verifier high-risk + disiplin evidence. P6 benchmark 1M dan sisa polish non-risiko tetap backlog.
