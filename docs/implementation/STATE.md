@@ -86,12 +86,14 @@
 
 ## Sedang di Tengah
 
-**Tidak ada card coding IN-PROGRESS.** P6-001-BENCH, **P6-003** (default), **P6-002** (Pivot + schema v7), **P6-004** (preflight estimator) dan **P6-006** (optimasi preview) **DONE 2026-12-05** (verify 573/573). Tersisa yang tidak butuh kode: draft **DEC-BRIEF-26** expression language. P6-005/P6-007 menunggu desain; P6-008 = release gate arm64.
+**Tidak ada card coding IN-PROGRESS.** P6-001-BENCH, P6-003, P6-002, P6-004, P6-006 DONE (verify 573/573). Sesi ini menyiapkan **DEC-BRIEF-26** (draft) dan mendaftarkan P6-009/P6-010/P6-011/P6-012/P6-GATE. Berikutnya: ratifikasi DEC-BRIEF-26 → P6-011, atau P6-009 design.
 
 
 **P5-001…P5-007 selesai + P5-GATE PASS-WITH-CAVEATS (2026-12-04)** — hijau **497/497**; tidak ada card coding IN-PROGRESS. **P5-006** menambah `Challenges` target + output-only validator, tray bottom in-flow, 19 tes, 24 PNG, a11y 899/98; bukti `docs/phase-5/p5-006-guided-challenges.md`. **P5-007** menambah right/full join, **schema v5** + migrasi/backup, 17 tes, 11 PNG; bukti `docs/phase-5/p5-007-join-kinds.md`. **P5-GATE** dua reviewer independen; remediasi major + minor; laporan `docs/phase-5/gate-report-p5*.md`; **P5 CLOSED (tag `p5-gate`)**. **P5-004** menambah toolbar Learner Mode, header Learn, concept card in-flow (aggregate/unpivot/generic), quality hint dari engine nyata + chip `Hints (1)`, Learn-more sheet, **15 tes**, **18 PNG** `docs/phase-5/ui-evidence/learning/`, dan a11y **519 AX / 67 identified PASS**; bukti `docs/phase-5/p5-004-ui.md`. **P5-005** menambah inspector Aggregate/Unpivot, Add Step Reshape, 25 PNG evidence (`docs/phase-5/ui-evidence/`), a11y lama 215/52, dan 10 tes; bukti `docs/phase-5/p5-005-ui.md`. **P5-DESIGN FROZEN 2026-12-03 (owner sign-off).** Kontrak terkunci di `docs/design/FROZEN.md` §P5; **Q1 warna/ikon node = netral sementara** (`tokens.md` tidak diubah). **TASK-P5-DESIGN-2 addendum FROZEN 2026-12-04** (owner sign-off; review r2 PASS-WITH-CAVEATS + delta PASS; 22 frame + 9 crop + prototype; Q1 netral; Q-C1 fixture C3 data-only wajib sebelum `[UI]` P5-006; Q-C5 urutan right/full di P5-007). **Tidak ada card coding IN-PROGRESS** — **TASK-P5-008-UI (`[UI]` JSON chrome) DONE 2026-12-05**: import sheet varian `.json` + export segmented CSV·JSON sesuai addendum FROZEN; 14 test chrome baru; AX audit native PASS (396 nodes/105 identified, kontrol CSV absen, announcement §5 verbatim); 10 PNG light/dark `docs/phase-5/ui-evidence/json/`; regresi CSV render-konkuren HEAD vs baru 30/33 piksel-identik (3 PNG export = delta FROZEN JE-01/JE-02); verify **534/534** pasca-DEC-BRIEF-25; bukti `docs/phase-5/p5-008-ui-json.md`. **TASK-P5-008-UI-DESIGN addendum FROZEN 2026-12-05 (owner sign-off)** — addendum chrome JSON di `docs/design/p5/addendum-json/` (7 artefak): import sheet varian `.json` (Structure group, Encoding UTF-8/16/32 per DEC-BRIEF-24, banner null-info, warning note per-kolom + chip counted keduanya per DEC-BRIEF-24) dan export sheet segmented CSV·JSON (blok JSON values semantik tetap DEC-BRIEF-22, destination `.json`, non-finite error). Sheet FROZEN 920×668/720×660 tidak berubah; varian CSV dirujuk FROZEN, bukan digambar ulang. Review independen §7 selesai: r1 FAIL (2 blocking + 4 major; laporan `docs/design/p5/addendum-json-review-round1.md`) → remediasi → r2 **PASS** (`addendum-json-review-round2.md`); Q-J1/Q-J2 diputuskan owner (**DEC-BRIEF-24**, nol perubahan artefak); entri FROZEN di `docs/design/FROZEN.md`; **card `[UI]` JSON dibuka secara desain** — bukti native (AX/snapshot/keyboard/verify ≥517/517) wajib saat coding.
 
 ## Keputusan Tertunda (DEC-BRIEF)
+
+**DEC-BRIEF-26 — expression language / calculated fields (Release 1.x), MENUNGGU OWNER.** Paket keputusan `docs/phase-6/dec-brief-26-expression-language.md` (D1–D10 + grammar + draft decision-log). Rekomendasi: satu kolom baru per node; subset aritmetika/perbandingan/logika + `&` + 8 fungsi; kolom selalu `[Nama]`; literal `'string'`; inferensi statis tanpa coercion; **propagasi NULL ketat** + `IS NULL`/`COALESCE`; error statis keras, ÷0/overflow per baris = NULL + warning ber-count; nama hasil tabrakan = error; **schema v8** + backup; batas 4.096 char/depth 64, purity (tanpa `NOW/RAND`). **BUILD `TASK-P6-011` diblokir sampai ratifikasi.**
 
 **DEC-BRIEF-28 — DIRATIFIKASI OWNER 2026-12-05 (semua rekomendasi, pilihan eksplisit).** D1 key 1..n; D2 kolom turunan terurut per tipe; D3 pivot NULL dibuang + warning; D4 key NULL baris sendiri + warning; D5 cell kosong NULL; D6 tepat satu measure (`count(*)` tanpa value column); D7 nama = teks nilai + `(empty)` + suffix `_2`; D8 guard warning > 50 kolom / > 10 jt cell, error > 1.000 kolom / > 100 jt cell; D9 0 baris = info, semua pivot NULL = error; D10 **schema v7** + migrasi v6→v7 + backup. **Implementasi: TASK-P6-002 DONE 2026-12-05** — engine + persistence (verify **565/565**); UI Pivot **belum** (addendum desain C1/C5). Bukti `docs/phase-6/p6-002-pivot.md` + `docs/phase-6/dec-brief-28-pivot-semantics.md`. **Status: DIRATIFIKASI.**
 
@@ -233,16 +235,22 @@ r4 findings: 0 blocking/0 major/4 minor. N-19/N-20 dikoreksi; **N-21/N-22 ditutu
 
 ## Card Berikutnya
 
-**P5 CLOSED (tag `p5-gate`). P6-001-BENCH, P6-003, P6-002, P6-004 dan P6-006 DONE
-2026-12-05 (verify 573/573); DEC-BRIEF-27/28 DIRATIFIKASI.**
+**P5 CLOSED (tag `p5-gate`). P6-001-BENCH, P6-003, P6-002, P6-004, P6-006 DONE
+2026-12-05 (verify 573/573); DEC-BRIEF-27/28 DIRATIFIKASI; DEC-BRIEF-26 DRAFT.**
 
-1. **Draft `DEC-BRIEF-26`** — expression language / calculated fields (Release 1.x,
-   C7): risiko desain tertinggi, bisa disiapkan tanpa memegang tree.
-2. **Design-gated:** `TASK-P6-005` (copy `distinct` sampled `≥`, R3) dan
-   `TASK-P6-007` (setting budget pengguna) — keduanya butuh addendum/review desain (C1/C5).
-3. **`TASK-P6-008`** — release gate arm64 (build + smoke + benchmark spot-check) sebelum rilis universal.
-4. **Backlog:** skenario pivot di `DataEngineBench`; CSV sniff row estimate (+8,8 %);
-   `PivotPlan` schema preview untuk UI yang akan datang.
+Urutan disepakati owner 2026-12-06 (rekomendasi tech-lead):
+
+1. **`DEC-BRIEF-26`** — expression language: **draft siap**, menunggu ratifikasi owner.
+   Setelah itu **`TASK-P6-011`** (engine + schema v8).
+2. **`TASK-P6-009`** — Pivot design addendum (bundel **Q1 warna node**, **N-15 kontras**,
+   copy **`distinct`** P6-005) → review independen (S6) → FROZEN.
+3. **`TASK-P6-010`** — `[UI]` Pivot (+ engine API schema turunan) setelah FROZEN.
+4. **`TASK-P6-005`** — implementasi copy `distinct` `≥` (setelah review #2).
+5. **`TASK-P6-012`** — compare mode: butuh DEC-BRIEF semantik sendiri.
+6. **`TASK-P6-008`** — release gate arm64; **`TASK-P6-007`** — setting budget (desain).
+7. **`TASK-P6-GATE`** — review independen milestone setelah fitur Release 1.x P6 selesai.
+8. **Backlog:** skenario pivot di `DataEngineBench`; CSV sniff row estimate; revisi tabel
+   target §9.2 di Spek (keputusan R5 sudah ratified).
 
 Riwayat (selesai):
 
