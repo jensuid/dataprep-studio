@@ -354,6 +354,14 @@ public struct JSONImport: Sendable {
     /// Advisory preflight. Files up to 1 MB are parsed for exact-ish counts;
     /// larger files fall back to a documented file-size heuristic (this is an
     /// estimate, never a RAM guarantee — same contract as the CSV sniff).
+    /// Advisory preflight scan (DEC-BRIEF-27 R4 → TASK-P6-004).
+    ///
+    /// Files up to 1 MiB are parsed exactly (as before). Larger files used to
+    /// fall back to a constant 1 column / 128 B row, which measured 8.3× below
+    /// the real footprint on the 1M fixture. Now a real prefix of complete
+    /// objects is scanned: the first object gives the column count and the
+    /// complete records give the average row length (separators included), so
+    /// `estimatedRows = fileSize / avgRowBytes` is accurate.
     public func sniff(url: URL, config: CSVImportConfig) throws -> ImportSniff {
         guard FileManager.default.fileExists(atPath: url.path) else {
             throw ImportError.fileNotFound(url.path)
@@ -374,16 +382,143 @@ public struct JSONImport: Sendable {
                 sampleRecordCount: max(1, imported.report.rowsImported)
             )
         }
+
+        let prefixLimit = 4 * 1024 * 1024
+        let handle = try FileHandle(forReadingFrom: url)
+        defer { try? handle.close() }
+        var data = try handle.read(upToCount: prefixLimit) ?? Data()
+
+        var decoded = String(data: data, encoding: config.encoding)
+        var trimmed = 0
+        while decoded == nil, trimmed < 8, !data.isEmpty {
+            data.removeLast()
+            trimmed += 1
+            decoded = String(data: data, encoding: config.encoding)
+        }
+        guard let text = decoded else {
+            throw ImportError.unsupportedEncoding(config.encoding)
+        }
+
+        let scan = Self.scanCompleteObjects(in: text)
+        if let firstObject = scan.firstObject,
+           let columns = Self.objectKeyCount(firstObject),
+           scan.completeRecords > 0 {
+            return ImportSniff(
+                fileSizeBytes: fileSize,
+                columnCount: max(1, columns),
+                sampleBytes: max(1, scan.consumedBytes),
+                sampleRecordCount: scan.completeRecords
+            )
+        }
+
+        // Degenerate file (e.g. one object larger than the prefix): keep a
+        // conservative fixed assumption. The 8× file-size floor in
+        // `preflightImport` still prevents the old under-estimate.
         return ImportSniff(
             fileSizeBytes: fileSize,
             columnCount: 1,
-            sampleBytes: min(fileSize, 128 * 1024),
-            // Advisory heuristic: ~128 bytes per object in the 128 KB sample.
-            // The preflight divides sampleBytes by sampleRecordCount to get an
-            // average row size, so this must be a *sample* row count, not the
-            // estimated total (which would inflate the estimate quadratically).
-            sampleRecordCount: max(1, min(fileSize, 128 * 1024) / 128)
+            sampleBytes: max(1, data.count),
+            sampleRecordCount: 1
         )
+    }
+
+    // MARK: - Prefix scan (preflight only)
+
+    /// Complete objects found in a prefix: the first object's text (for its key
+    /// count), how many objects completed, and the bytes they span (from the
+    /// first `{` to the last `}`, separators included).
+    struct ObjectScan: Sendable {
+        let firstObject: String?
+        let completeRecords: Int
+        let consumedBytes: Int
+    }
+
+    static func scanCompleteObjects(in text: String) -> ObjectScan {
+        let bytes = Array(text.utf8)
+        var index = 0
+        func skipWhitespace() {
+            while index < bytes.count, isWhitespace(bytes[index]) { index += 1 }
+        }
+        skipWhitespace()
+        guard index < bytes.count, bytes[index] == UInt8(ascii: "[") else {
+            return ObjectScan(firstObject: nil, completeRecords: 0, consumedBytes: 0)
+        }
+        index += 1
+
+        var firstObject: String?
+        var records = 0
+        var firstStart: Int?
+        var lastEnd: Int?
+
+        while true {
+            skipWhitespace()
+            guard index < bytes.count else { break }
+            if bytes[index] == UInt8(ascii: "]") { break }
+            if bytes[index] == UInt8(ascii: ",") {
+                index += 1
+                skipWhitespace()
+            }
+            guard index < bytes.count, bytes[index] == UInt8(ascii: "{") else { break }
+            let start = index
+            guard let end = matchingBrace(in: bytes, from: index) else { break }
+            if firstStart == nil { firstStart = start }
+            lastEnd = end
+            records += 1
+            if firstObject == nil {
+                firstObject = String(decoding: bytes[start...end], as: UTF8.self)
+            }
+            index = end + 1
+        }
+
+        guard records > 0, let start = firstStart, let end = lastEnd else {
+            return ObjectScan(firstObject: nil, completeRecords: 0, consumedBytes: 0)
+        }
+        return ObjectScan(
+            firstObject: firstObject,
+            completeRecords: records,
+            consumedBytes: max(1, end - start + 1)
+        )
+    }
+
+    /// Index of the `}` matching the `{` at `start`, accounting for JSON
+    /// strings and escapes; nil when the prefix ends inside the object.
+    private static func matchingBrace(in bytes: [UInt8], from start: Int) -> Int? {
+        var depth = 0
+        var inString = false
+        var escaped = false
+        var index = start
+        while index < bytes.count {
+            let byte = bytes[index]
+            if inString {
+                if escaped {
+                    escaped = false
+                } else if byte == UInt8(ascii: "\\") {
+                    escaped = true
+                } else if byte == UInt8(ascii: "\"") {
+                    inString = false
+                }
+            } else if byte == UInt8(ascii: "\"") {
+                inString = true
+            } else if byte == UInt8(ascii: "{") {
+                depth += 1
+            } else if byte == UInt8(ascii: "}") {
+                depth -= 1
+                if depth == 0 { return index }
+            }
+            index += 1
+        }
+        return nil
+    }
+
+    private static func isWhitespace(_ byte: UInt8) -> Bool {
+        byte == 0x20 || byte == 0x0A || byte == 0x0D || byte == 0x09
+    }
+
+    private static func objectKeyCount(_ text: String) -> Int? {
+        guard let data = text.data(using: .utf8),
+              let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+        else { return nil }
+        return object.count
     }
 
     // MARK: - Configuration

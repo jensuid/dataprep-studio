@@ -163,8 +163,11 @@ struct BenchMain {
         print("PREFLIGHT estimated_rows=\(preflight.estimatedRows)"
             + " estimated_columns=\(preflight.estimatedColumnCount)"
             + " estimated_resident_mb=\(Measure.mb(preflight.estimatedResidentBytes))"
+            + " estimated_peak_mb=\(Measure.mb(preflight.estimatedPeakBytes))"
+            + " available_mb=\(Measure.mb(preflight.availableMemoryBytes))"
             + " file_size_mb=\(Measure.mb(preflight.fileSizeBytes))"
             + " fits_budget=\(preflight.fitsBudget)"
+            + " fits_memory=\(preflight.fitsAvailableMemory)"
             + " recommendation=\(preflight.recommendation.rawValue)")
     }
 

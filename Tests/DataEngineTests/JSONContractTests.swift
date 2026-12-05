@@ -507,7 +507,11 @@ final class JSONContractTests: XCTestCase {
         CSVImportConfig(format: .json)
     }
 
-    func testJSONLargeFilePreflightUsesSampleRowHeuristic() async throws {
+    func testJSONLargeFilePreflightMeasuresRowLength() async throws {
+        // TASK-P6-004 (DEC-BRIEF-27 R4) replaced the fixed “fileSize/128”
+        // heuristic with a real prefix scan. This file has 120,000 one-key
+        // objects of ~11.5 B each: the estimate must now be close to the real
+        // row count instead of the old ~10k (an order of magnitude under).
         let items = (1...120_000).map { "{\"id\":\($0)}" }.joined(separator: ",")
         let text = "[" + items + "]"
         XCTAssertGreaterThan(text.utf8.count, 1_048_576)
@@ -517,10 +521,9 @@ final class JSONContractTests: XCTestCase {
             url: url,
             config: CSVImportConfig(format: .json)
         )
-        // ~fileSize/128, not a quadratic / nonsense estimate.
-        XCTAssertGreaterThan(preflight.estimatedRows, 1_000)
-        XCTAssertLessThan(preflight.estimatedRows, 100_000)
-        XCTAssertGreaterThanOrEqual(preflight.estimatedColumnCount, 1)
+        XCTAssertEqual(preflight.estimatedColumnCount, 1)
+        XCTAssertEqual(Double(preflight.estimatedRows), 120_000, accuracy: 12_000)
+        XCTAssertGreaterThanOrEqual(preflight.estimatedResidentBytes, preflight.fileSizeBytes * 8)
     }
 
     func testImportCSVRejectsJSONFormat() async throws {

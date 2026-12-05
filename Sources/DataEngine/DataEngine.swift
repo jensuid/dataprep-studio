@@ -3,6 +3,7 @@
 // DataFrames are execution data, never UI state. Not assumed Sendable.
 
 import Foundation
+import Darwin
 import TabularData
 import Domain
 
@@ -268,36 +269,49 @@ public actor DataEngine {
         let averageRowBytes = max(1, sniff.sampleBytes / records)
         let estimatedRows = max(1, sniff.fileSizeBytes / averageRowBytes)
         let estimatedColumnCount = max(1, sniff.columnCount)
-        // Typed values ~16 bytes/value plus the preserved source text (~file size).
-        let estimatedResidentBytes = estimatedRows * estimatedColumnCount * 16 + sniff.fileSizeBytes
+        // Typed values ~16 bytes/value plus the preserved source text, with a
+        // measured 8× file-size floor (1M CSV/JSON measured 8.0×/9.3×, 100k CSV
+        // 9.6×). The floor makes a degenerate sniff (no complete record in the
+        // prefix) conservative instead of 8.3× under (DEC-BRIEF-27 R4).
+        let typedBytes = estimatedRows * estimatedColumnCount * 16 + sniff.fileSizeBytes
+        let estimatedResidentBytes = max(typedBytes, sniff.fileSizeBytes * 8)
+
+        // DEC-BRIEF-27 R6: the budget is an eviction policy, so the answer to
+        // "will this file fit?" is the transient peak vs available memory.
+        let peakFactor = config.format == .json
+            ? DataEngine.jsonPeakFactor
+            : DataEngine.csvPeakFactor
+        let estimatedPeakBytes = Int(
+            (Double(estimatedResidentBytes) * peakFactor).rounded(.up)
+        )
+        let availableMemory = DataEngine.availableMemoryBytes()
+        let fitsMemory = availableMemory == 0 || estimatedPeakBytes <= availableMemory
+
         let current = residentBytes()
         let fits = memoryBudgetBytes == 0 || current + estimatedResidentBytes <= memoryBudgetBytes
-
-        // DEC-BRIEF-27 R4 interim (owner-ratified 2026-12-05): above 1 MiB the
-        // JSON sniffer cannot infer the column count and assumes a fixed 128 B
-        // row length, which measured 8.3× below the real footprint on the 1M
-        // fixture (218 MiB estimated vs 1.81 GiB measured) and produced an
-        // unsafe `proceed`. Until TASK-P6-004 replaces the estimate, never
-        // recommend a full load for a JSON file above the sniffed size.
-        let jsonEstimateUnreliable = config.format == .json && sniff.fileSizeBytes > 1_048_576
         let recommendation: ImportPreflightRecommendation =
-            (fits && !jsonEstimateUnreliable) ? .proceed : .previewFirst
+            (fits && fitsMemory) ? .proceed : .previewFirst
 
         let note: String
-        if jsonEstimateUnreliable && fits {
-            note = "Estimated \(estimatedResidentBytes) bytes (file \(sniff.fileSizeBytes) bytes) fits the configured budget, "
-                + "but the JSON estimate is not reliable above 1 MiB (column count and row length are assumed). "
-                + "Preview first and load the full file only after checking the measured footprint."
-        } else if jsonEstimateUnreliable {
-            note = "Estimated \(estimatedResidentBytes) bytes exceeds the remaining budget "
-                + "(\(max(0, memoryBudgetBytes - current)) bytes), and the JSON estimate is not reliable above 1 MiB. "
-                + "Import a bounded preview or raise the memory budget before loading the full file."
-        } else if fits {
-            note = "Estimated \(estimatedResidentBytes) bytes (file \(sniff.fileSizeBytes) bytes) fits the configured budget."
+        if fits && fitsMemory {
+            note = "Estimated \(estimatedResidentBytes) bytes resident (peak ~\(estimatedPeakBytes) bytes) "
+                + "fits the configured budget"
+                + (availableMemory > 0 ? " and available memory (\(availableMemory) bytes)." : ".")
         } else {
-            note = "Estimated \(estimatedResidentBytes) bytes exceeds the remaining budget "
-                + "(\(max(0, memoryBudgetBytes - current)) bytes). Import a bounded preview or "
-                + "raise the memory budget before loading the full file."
+            var reasons: [String] = []
+            if !fits {
+                reasons.append(
+                    "exceeds the remaining budget (\(max(0, memoryBudgetBytes - current)) bytes)"
+                )
+            }
+            if !fitsMemory {
+                reasons.append(
+                    "its peak (~\(estimatedPeakBytes) bytes) exceeds available memory (\(availableMemory) bytes)"
+                )
+            }
+            note = "Estimated \(estimatedResidentBytes) bytes resident "
+                + reasons.joined(separator: " and ")
+                + ". Import a bounded preview or raise the memory budget before loading the full file."
         }
 
         return ImportPreflight(
@@ -308,9 +322,41 @@ public actor DataEngine {
             budgetBytes: memoryBudgetBytes,
             currentResidentBytes: current,
             fitsBudget: fits,
+            estimatedPeakBytes: estimatedPeakBytes,
+            availableMemoryBytes: availableMemory,
+            fitsAvailableMemory: fitsMemory,
             recommendation: recommendation,
             note: note
         )
+    }
+
+    // MARK: - Preflight policy constants
+
+    /// Measured peak/resident ratios (TASK-P6-001-BENCH §4.1): CSV 2.76–3.15×,
+    /// JSON 1.25×; rounded up for the advisory.
+    static let csvPeakFactor = 3.2
+    static let jsonPeakFactor = 1.3
+
+    /// Bytes the system can hand to this process without swapping (free +
+    /// inactive + speculative + purgeable pages), or 0 when the kernel cannot
+    /// answer (treated as "unknown", never as "plenty"). Advisory only: another
+    /// process can consume the same pages before the import allocates.
+    static func availableMemoryBytes() -> Int {
+        var stats = vm_statistics64_data_t()
+        var count = mach_msg_type_number_t(
+            MemoryLayout<vm_statistics64_data_t>.size / MemoryLayout<integer_t>.size
+        )
+        let result = withUnsafeMutablePointer(to: &stats) { pointer in
+            pointer.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
+                host_statistics64(mach_host_self(), HOST_VM_INFO64, $0, &count)
+            }
+        }
+        guard result == KERN_SUCCESS else { return 0 }
+        let pages = Int(stats.free_count)
+            + Int(stats.inactive_count)
+            + Int(stats.speculative_count)
+            + Int(stats.purgeable_count)
+        return max(0, pages * Int(vm_page_size))
     }
 
     // MARK: - Store (for P3 pipeline output)

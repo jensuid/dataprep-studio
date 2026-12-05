@@ -254,6 +254,13 @@ public struct ImportPreflight: Equatable, Sendable {
     public let budgetBytes: Int
     public let currentResidentBytes: Int
     public let fitsBudget: Bool
+    /// Transient peak during import (tokenizer/frame copies), not the resident
+    /// footprint. Measured factors: CSV 2.76–3.15×, JSON 1.25× (P6-001-BENCH).
+    public let estimatedPeakBytes: Int
+    /// Memory the process can still allocate, when the platform can answer
+    /// (`os_proc_available_memory`); 0 means "not measured".
+    public let availableMemoryBytes: Int
+    public let fitsAvailableMemory: Bool
     public let recommendation: ImportPreflightRecommendation
     public let note: String
 
@@ -265,6 +272,9 @@ public struct ImportPreflight: Equatable, Sendable {
         budgetBytes: Int,
         currentResidentBytes: Int,
         fitsBudget: Bool,
+        estimatedPeakBytes: Int = 0,
+        availableMemoryBytes: Int = 0,
+        fitsAvailableMemory: Bool = true,
         recommendation: ImportPreflightRecommendation,
         note: String
     ) {
@@ -275,6 +285,9 @@ public struct ImportPreflight: Equatable, Sendable {
         self.budgetBytes = budgetBytes
         self.currentResidentBytes = currentResidentBytes
         self.fitsBudget = fitsBudget
+        self.estimatedPeakBytes = estimatedPeakBytes
+        self.availableMemoryBytes = availableMemoryBytes
+        self.fitsAvailableMemory = fitsAvailableMemory
         self.recommendation = recommendation
         self.note = note
     }

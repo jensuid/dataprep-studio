@@ -211,11 +211,10 @@ final class LifecycleMemoryExportTests: XCTestCase {
         XCTAssertEqual(status.budgetBytes, 1024 * 1024 * 1024)
     }
 
-    func testPreflightJSONAboveOneMiBNeverProceeds() async throws {
-        // DEC-BRIEF-27 R4 interim: above 1 MiB the JSON sniffer assumes 1
-        // column and a 128 B row, which measured 8.3× below the real
-        // footprint. Even when the (unreliable) estimate fits, the advisory
-        // must not recommend a full load.
+    func testPreflightJSONAboveOneMiBInfersRealColumns() async throws {
+        // TASK-P6-004 replaced the interim “never proceed” guard with a real
+        // prefix scan (DEC-BRIEF-27 R4): the same file now reports its real
+        // column count instead of the placeholder 1, so the estimate is usable.
         var json = "["
         var index = 0
         while json.utf8.count < 1_100_000 {
@@ -232,9 +231,11 @@ final class LifecycleMemoryExportTests: XCTestCase {
         let preflight = try await engine.preflightImport(url: url, config: config)
 
         XCTAssertGreaterThan(preflight.fileSizeBytes, 1_048_576)
-        XCTAssertNotEqual(preflight.recommendation, .proceed)
-        XCTAssertEqual(preflight.recommendation, .previewFirst)
-        XCTAssertTrue(preflight.note.contains("JSON estimate is not reliable"))
+        XCTAssertEqual(preflight.estimatedColumnCount, 3)
+        XCTAssertGreaterThanOrEqual(
+            preflight.estimatedResidentBytes, preflight.fileSizeBytes * 8
+        )
+        XCTAssertFalse(preflight.note.contains("JSON estimate is not reliable"))
     }
 
     func testPreflightJSONAtOrBelowOneMiBStillProceeds() async throws {
