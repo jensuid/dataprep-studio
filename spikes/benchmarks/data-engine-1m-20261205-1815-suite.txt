@@ -1,0 +1,149 @@
+# DataEngineBench run — 2026-12-05T11:15:39Z
+# harness version: ENV benchmark=p6-bench-v2
+# swift: swift-driver version: 1.87.3 Apple Swift version 5.9.2 (swiftlang-5.9.2.2.56 clang-1500.1.0.2.5)
+# repeats: cheap scenarios 5, heavy scenarios 1, filter: suite-csv-1m suite-100k
+# fixture dir: .bench-fixtures (not committed)
+=== SCENARIO suite-csv-1m (repeats=1) ===
+ENV os=Version 13.7.8 (Build 22H730)
+ENV host=jensus-macbook-pro.local cpu_count=4 phys_mem_mb=16384.0
+ENV swift_compiler=unknown (see bench-engine.sh header for `swift --version` capture)
+ENV build_config=release (via scripts/bench-engine.sh)
+ENV benchmark=p6-bench-v2
+RESULT import_csv_1m time_s=219.186 footprint_before_mb=1.3 footprint_after_mb=851.7 footprint_delta_mb=850.3 peak_rss_mb=2680.1
+CHECK import_rows=1000000 columns=12 basis=quick_sampled=true scanned=10000
+MEMORY after_import estimated_resident_mb=457.6 budget_mb=256.0 over_budget=true
+RESULT preview_page_offset_0_limit_500_run1 time_s=0.024 footprint_before_mb=851.7 footprint_after_mb=859.3 footprint_delta_mb=7.6 peak_rss_mb=2680.1
+CHECK preview_rows total=1000000
+RESULT preview_page_offset_999500_limit_500_run1 time_s=0.017 footprint_before_mb=859.3 footprint_after_mb=859.3 footprint_delta_mb=0.0 peak_rss_mb=2680.1
+RESULT preview_page_offset_0_limit_500_run2 time_s=0.021 footprint_before_mb=859.3 footprint_after_mb=859.3 footprint_delta_mb=0.0 peak_rss_mb=2680.1
+RESULT preview_page_offset_999500_limit_500_run2 time_s=0.012 footprint_before_mb=859.3 footprint_after_mb=859.3 footprint_delta_mb=0.0 peak_rss_mb=2680.1
+RESULT preview_page_offset_0_limit_500_run3 time_s=0.017 footprint_before_mb=859.3 footprint_after_mb=859.3 footprint_delta_mb=0.0 peak_rss_mb=2680.1
+RESULT preview_page_offset_999500_limit_500_run3 time_s=0.022 footprint_before_mb=859.3 footprint_after_mb=859.3 footprint_delta_mb=0.0 peak_rss_mb=2680.1
+RESULT preview_filter_sort_f1_gt_5000_run1 time_s=32.846 footprint_before_mb=859.3 footprint_after_mb=861.4 footprint_delta_mb=2.2 peak_rss_mb=2680.1
+CHECK filtered_rows=499883
+RESULT preview_filter_f1_gt_5000_run1 time_s=9.239 footprint_before_mb=861.4 footprint_after_mb=861.4 footprint_delta_mb=0.0 peak_rss_mb=2680.1
+CHECK filtered_rows_no_sort=499883
+RESULT preview_filter_sort_f1_gt_5000_run2 time_s=20.546 footprint_before_mb=861.4 footprint_after_mb=861.4 footprint_delta_mb=0.0 peak_rss_mb=2680.1
+RESULT preview_filter_f1_gt_5000_run2 time_s=7.341 footprint_before_mb=861.4 footprint_after_mb=861.4 footprint_delta_mb=0.0 peak_rss_mb=2680.1
+RESULT preview_filter_sort_f1_gt_5000_run3 time_s=22.507 footprint_before_mb=861.4 footprint_after_mb=861.4 footprint_delta_mb=0.0 peak_rss_mb=2680.1
+RESULT preview_filter_f1_gt_5000_run3 time_s=8.801 footprint_before_mb=861.4 footprint_after_mb=861.4 footprint_delta_mb=0.0 peak_rss_mb=2680.1
+RESULT profile_quick_1m_cache_miss time_s=0.090 footprint_before_mb=861.4 footprint_after_mb=861.5 footprint_delta_mb=0.0 peak_rss_mb=2680.1
+CHECK profile_quick basis=quick scanned=9999 sampled=true
+RESULT profile_full_1m_cache_miss time_s=16.269 footprint_before_mb=861.5 footprint_after_mb=856.0 footprint_delta_mb=0.0 peak_rss_mb=2680.1
+CHECK profile_full basis=full scanned=1000000 sampled=false
+RESULT aggregate_groupby_region_run1 time_s=16.446 footprint_before_mb=856.0 footprint_after_mb=849.4 footprint_delta_mb=0.0 peak_rss_mb=2680.1
+CHECK aggregate_rows=8 columns=4
+RESULT aggregate_groupby_region_run2 time_s=19.509 footprint_before_mb=849.4 footprint_after_mb=849.4 footprint_delta_mb=0.0 peak_rss_mb=2680.1
+RESULT aggregate_groupby_region_run3 time_s=26.467 footprint_before_mb=849.4 footprint_after_mb=849.4 footprint_delta_mb=0.0 peak_rss_mb=2680.1
+RESULT unpivot_v1_v2_run1 time_s=53.038 footprint_before_mb=849.4 footprint_after_mb=1113.3 footprint_delta_mb=264.0 peak_rss_mb=2680.1
+CHECK unpivot_rows=2000000 columns=12
+RESULT unpivot_v1_v2_run2 time_s=39.375 footprint_before_mb=1113.3 footprint_after_mb=1113.3 footprint_delta_mb=0.0 peak_rss_mb=2733.5
+RESULT unpivot_v1_v2_run3 time_s=43.272 footprint_before_mb=1113.3 footprint_after_mb=1113.3 footprint_delta_mb=0.0 peak_rss_mb=2806.6
+RESULT export_csv_run1 time_s=122.787 footprint_before_mb=1113.3 footprint_after_mb=1113.4 footprint_delta_mb=0.1 peak_rss_mb=2806.6
+CHECK export_csv rows=1000000 bytes=110703993
+RESULT export_csv_run2 time_s=77.441 footprint_before_mb=1113.4 footprint_after_mb=1113.4 footprint_delta_mb=0.0 peak_rss_mb=2806.6
+RESULT export_json_run1 time_s=40.827 footprint_before_mb=1113.4 footprint_after_mb=1113.4 footprint_delta_mb=0.0 peak_rss_mb=2806.6
+CHECK export_json rows=1000000 bytes=204703941
+SETUP imported rows=100000 columns=12
+MEMORY after_small_import estimated_resident_mb=424.4 residents=3 evicted=1 big_still_resident=false
+=== SCENARIO suite-100k (repeats=5) ===
+ENV os=Version 13.7.8 (Build 22H730)
+ENV host=jensus-macbook-pro.local cpu_count=4 phys_mem_mb=16384.0
+ENV swift_compiler=unknown (see bench-engine.sh header for `swift --version` capture)
+ENV build_config=release (via scripts/bench-engine.sh)
+ENV benchmark=p6-bench-v2
+RESULT import_csv_100k time_s=15.760 footprint_before_mb=1.3 footprint_after_mb=100.2 footprint_delta_mb=98.9 peak_rss_mb=272.9
+CHECK import_rows=100000 basis=quick_sampled=false scanned=100000
+MEMORY after_import estimated_resident_mb=45.3 budget_mb=256.0 over_budget=false
+RESULT preview_page_offset_0_limit_500_run1 time_s=0.011 footprint_before_mb=100.2 footprint_after_mb=100.2 footprint_delta_mb=0.0 peak_rss_mb=272.9
+RESULT preview_page_offset_0_limit_500_run2 time_s=0.009 footprint_before_mb=100.2 footprint_after_mb=100.2 footprint_delta_mb=0.0 peak_rss_mb=272.9
+RESULT preview_filter_sort_f1_gt_5000_run1 time_s=1.151 footprint_before_mb=100.2 footprint_after_mb=100.4 footprint_delta_mb=0.1 peak_rss_mb=272.9
+CHECK filtered_rows=49922
+RESULT preview_filter_sort_f1_gt_5000_run2 time_s=1.146 footprint_before_mb=100.4 footprint_after_mb=100.4 footprint_delta_mb=0.0 peak_rss_mb=272.9
+RESULT preview_filter_sort_f1_gt_5000_run3 time_s=1.160 footprint_before_mb=100.4 footprint_after_mb=100.4 footprint_delta_mb=0.0 peak_rss_mb=272.9
+RESULT profile_quick_100k_cache_miss time_s=0.726 footprint_before_mb=100.4 footprint_after_mb=100.4 footprint_delta_mb=0.1 peak_rss_mb=272.9
+CHECK profile_quick basis=quick scanned=100000 sampled=false
+RESULT profile_full_100k_cache_miss time_s=0.693 footprint_before_mb=100.4 footprint_after_mb=100.5 footprint_delta_mb=0.1 peak_rss_mb=272.9
+CHECK profile_full basis=full scanned=100000
+RESULT aggregate_groupby_region_run1 time_s=0.710 footprint_before_mb=100.5 footprint_after_mb=102.1 footprint_delta_mb=1.6 peak_rss_mb=272.9
+CHECK aggregate_rows=8
+ENV os=Version 13.7.8 (Build 22H730)
+ENV host=jensus-macbook-pro.local cpu_count=4 phys_mem_mb=16384.0
+ENV swift_compiler=unknown (see bench-engine.sh header for `swift --version` capture)
+ENV build_config=release (via scripts/bench-engine.sh)
+ENV benchmark=p6-bench-v2
+RESULT import_csv_100k time_s=14.222 footprint_before_mb=1.3 footprint_after_mb=100.2 footprint_delta_mb=98.9 peak_rss_mb=273.1
+CHECK import_rows=100000 basis=quick_sampled=false scanned=100000
+MEMORY after_import estimated_resident_mb=45.3 budget_mb=256.0 over_budget=false
+RESULT preview_page_offset_0_limit_500_run1 time_s=0.008 footprint_before_mb=100.2 footprint_after_mb=100.2 footprint_delta_mb=0.0 peak_rss_mb=273.1
+RESULT preview_page_offset_0_limit_500_run2 time_s=0.009 footprint_before_mb=100.2 footprint_after_mb=100.2 footprint_delta_mb=0.0 peak_rss_mb=273.1
+RESULT preview_filter_sort_f1_gt_5000_run1 time_s=1.309 footprint_before_mb=100.2 footprint_after_mb=100.3 footprint_delta_mb=0.1 peak_rss_mb=273.1
+CHECK filtered_rows=49922
+RESULT preview_filter_sort_f1_gt_5000_run2 time_s=1.300 footprint_before_mb=100.3 footprint_after_mb=100.3 footprint_delta_mb=0.0 peak_rss_mb=273.1
+RESULT preview_filter_sort_f1_gt_5000_run3 time_s=1.333 footprint_before_mb=100.3 footprint_after_mb=100.3 footprint_delta_mb=0.0 peak_rss_mb=273.1
+RESULT profile_quick_100k_cache_miss time_s=0.698 footprint_before_mb=100.3 footprint_after_mb=100.4 footprint_delta_mb=0.0 peak_rss_mb=273.1
+CHECK profile_quick basis=quick scanned=100000 sampled=false
+RESULT profile_full_100k_cache_miss time_s=0.739 footprint_before_mb=100.4 footprint_after_mb=100.3 footprint_delta_mb=0.0 peak_rss_mb=273.1
+CHECK profile_full basis=full scanned=100000
+RESULT aggregate_groupby_region_run1 time_s=0.737 footprint_before_mb=100.4 footprint_after_mb=102.0 footprint_delta_mb=1.6 peak_rss_mb=273.1
+CHECK aggregate_rows=8
+ENV os=Version 13.7.8 (Build 22H730)
+ENV host=jensus-macbook-pro.local cpu_count=4 phys_mem_mb=16384.0
+ENV swift_compiler=unknown (see bench-engine.sh header for `swift --version` capture)
+ENV build_config=release (via scripts/bench-engine.sh)
+ENV benchmark=p6-bench-v2
+RESULT import_csv_100k time_s=14.173 footprint_before_mb=1.3 footprint_after_mb=100.2 footprint_delta_mb=98.9 peak_rss_mb=273.2
+CHECK import_rows=100000 basis=quick_sampled=false scanned=100000
+MEMORY after_import estimated_resident_mb=45.3 budget_mb=256.0 over_budget=false
+RESULT preview_page_offset_0_limit_500_run1 time_s=0.035 footprint_before_mb=100.2 footprint_after_mb=100.2 footprint_delta_mb=0.0 peak_rss_mb=273.2
+RESULT preview_page_offset_0_limit_500_run2 time_s=0.013 footprint_before_mb=100.2 footprint_after_mb=100.2 footprint_delta_mb=0.0 peak_rss_mb=273.2
+RESULT preview_filter_sort_f1_gt_5000_run1 time_s=1.441 footprint_before_mb=100.2 footprint_after_mb=100.3 footprint_delta_mb=0.1 peak_rss_mb=273.2
+CHECK filtered_rows=49922
+RESULT preview_filter_sort_f1_gt_5000_run2 time_s=1.280 footprint_before_mb=100.3 footprint_after_mb=100.3 footprint_delta_mb=0.0 peak_rss_mb=273.2
+RESULT preview_filter_sort_f1_gt_5000_run3 time_s=1.302 footprint_before_mb=100.3 footprint_after_mb=100.3 footprint_delta_mb=0.0 peak_rss_mb=273.2
+RESULT profile_quick_100k_cache_miss time_s=0.660 footprint_before_mb=100.3 footprint_after_mb=100.4 footprint_delta_mb=0.1 peak_rss_mb=273.2
+CHECK profile_quick basis=quick scanned=100000 sampled=false
+RESULT profile_full_100k_cache_miss time_s=0.680 footprint_before_mb=100.4 footprint_after_mb=100.4 footprint_delta_mb=0.0 peak_rss_mb=273.2
+CHECK profile_full basis=full scanned=100000
+RESULT aggregate_groupby_region_run1 time_s=0.716 footprint_before_mb=100.4 footprint_after_mb=102.0 footprint_delta_mb=1.6 peak_rss_mb=273.2
+CHECK aggregate_rows=8
+ENV os=Version 13.7.8 (Build 22H730)
+ENV host=jensus-macbook-pro.local cpu_count=4 phys_mem_mb=16384.0
+ENV swift_compiler=unknown (see bench-engine.sh header for `swift --version` capture)
+ENV build_config=release (via scripts/bench-engine.sh)
+ENV benchmark=p6-bench-v2
+RESULT import_csv_100k time_s=14.098 footprint_before_mb=1.3 footprint_after_mb=100.2 footprint_delta_mb=98.9 peak_rss_mb=273.1
+CHECK import_rows=100000 basis=quick_sampled=false scanned=100000
+MEMORY after_import estimated_resident_mb=45.3 budget_mb=256.0 over_budget=false
+RESULT preview_page_offset_0_limit_500_run1 time_s=0.011 footprint_before_mb=100.2 footprint_after_mb=100.2 footprint_delta_mb=0.0 peak_rss_mb=273.1
+RESULT preview_page_offset_0_limit_500_run2 time_s=0.009 footprint_before_mb=100.2 footprint_after_mb=100.2 footprint_delta_mb=0.0 peak_rss_mb=273.1
+RESULT preview_filter_sort_f1_gt_5000_run1 time_s=1.256 footprint_before_mb=100.2 footprint_after_mb=100.4 footprint_delta_mb=0.1 peak_rss_mb=273.1
+CHECK filtered_rows=49922
+RESULT preview_filter_sort_f1_gt_5000_run2 time_s=1.330 footprint_before_mb=100.4 footprint_after_mb=100.4 footprint_delta_mb=0.0 peak_rss_mb=273.1
+RESULT preview_filter_sort_f1_gt_5000_run3 time_s=1.224 footprint_before_mb=100.4 footprint_after_mb=100.4 footprint_delta_mb=0.0 peak_rss_mb=273.1
+RESULT profile_quick_100k_cache_miss time_s=0.684 footprint_before_mb=100.4 footprint_after_mb=100.4 footprint_delta_mb=0.1 peak_rss_mb=273.1
+CHECK profile_quick basis=quick scanned=100000 sampled=false
+RESULT profile_full_100k_cache_miss time_s=0.679 footprint_before_mb=100.4 footprint_after_mb=100.4 footprint_delta_mb=0.0 peak_rss_mb=273.1
+CHECK profile_full basis=full scanned=100000
+RESULT aggregate_groupby_region_run1 time_s=0.882 footprint_before_mb=100.4 footprint_after_mb=102.1 footprint_delta_mb=1.6 peak_rss_mb=273.1
+CHECK aggregate_rows=8
+ENV os=Version 13.7.8 (Build 22H730)
+ENV host=jensus-macbook-pro.local cpu_count=4 phys_mem_mb=16384.0
+ENV swift_compiler=unknown (see bench-engine.sh header for `swift --version` capture)
+ENV build_config=release (via scripts/bench-engine.sh)
+ENV benchmark=p6-bench-v2
+RESULT import_csv_100k time_s=14.493 footprint_before_mb=1.3 footprint_after_mb=100.3 footprint_delta_mb=98.9 peak_rss_mb=273.2
+CHECK import_rows=100000 basis=quick_sampled=false scanned=100000
+MEMORY after_import estimated_resident_mb=45.3 budget_mb=256.0 over_budget=false
+RESULT preview_page_offset_0_limit_500_run1 time_s=0.011 footprint_before_mb=100.3 footprint_after_mb=100.3 footprint_delta_mb=0.0 peak_rss_mb=273.2
+RESULT preview_page_offset_0_limit_500_run2 time_s=0.009 footprint_before_mb=100.3 footprint_after_mb=100.3 footprint_delta_mb=0.0 peak_rss_mb=273.2
+RESULT preview_filter_sort_f1_gt_5000_run1 time_s=1.280 footprint_before_mb=100.3 footprint_after_mb=100.4 footprint_delta_mb=0.1 peak_rss_mb=273.2
+CHECK filtered_rows=49922
+RESULT preview_filter_sort_f1_gt_5000_run2 time_s=1.275 footprint_before_mb=100.4 footprint_after_mb=100.4 footprint_delta_mb=0.0 peak_rss_mb=273.2
+RESULT preview_filter_sort_f1_gt_5000_run3 time_s=1.402 footprint_before_mb=100.4 footprint_after_mb=100.4 footprint_delta_mb=0.0 peak_rss_mb=273.2
+RESULT profile_quick_100k_cache_miss time_s=0.677 footprint_before_mb=100.4 footprint_after_mb=100.4 footprint_delta_mb=0.0 peak_rss_mb=273.2
+CHECK profile_quick basis=quick scanned=100000 sampled=false
+RESULT profile_full_100k_cache_miss time_s=0.663 footprint_before_mb=100.4 footprint_after_mb=100.4 footprint_delta_mb=0.0 peak_rss_mb=273.2
+CHECK profile_full basis=full scanned=100000
+RESULT aggregate_groupby_region_run1 time_s=0.722 footprint_before_mb=100.4 footprint_after_mb=102.1 footprint_delta_mb=1.6 peak_rss_mb=273.2
+CHECK aggregate_rows=8

@@ -1,0 +1,37 @@
+# DataEngineBench run — 2026-12-05T11:37:47Z
+# harness version: ENV benchmark=p6-bench-v2
+# swift: swift-driver version: 1.87.3 Apple Swift version 5.9.2 (swiftlang-5.9.2.2.56 clang-1500.1.0.2.5)
+# repeats: cheap scenarios 5, heavy scenarios 1, filter: join-1m evict-reload profile-accuracy-1m
+# fixture dir: .bench-fixtures (not committed)
+=== SCENARIO join-1m (repeats=1) ===
+SETUP imported rows=1000000 columns=12
+SETUP imported rows=500000 columns=2
+RESULT join_inner_id_key_duplicate_right time_s=15.258 footprint_before_mb=944.6 footprint_after_mb=986.8 footprint_delta_mb=42.3 peak_rss_mb=2678.8
+CHECK join_rows=500000 columns=14
+CHECK join_left_rows=1000000 matched_left=250000 unmatched_left=750000 unmatched_right=0 duplicate_right_keys=250000 many_to_many=false
+=== SCENARIO profile-accuracy-1m (repeats=1) ===
+SETUP imported rows=1000000 columns=12
+RESULT profile_full_exact time_s=7.692 footprint_before_mb=851.1 footprint_after_mb=857.9 footprint_delta_mb=6.9 peak_rss_mb=2678.8
+RESULT profile_quick_sample_10000 time_s=0.000 footprint_before_mb=857.9 footprint_after_mb=857.9 footprint_delta_mb=0.0 peak_rss_mb=2678.8
+CHECK profile_accuracy sample_rows=10000 total_rows=1000000 sampled=true
+CHECK profile_accuracy column=id type=integer missing_pp=0.0000 distinct_deficit=0.9900 min_rel_err=0.0000 max_rel_err=0.0001
+CHECK profile_accuracy column=name type=string missing_pp=0.0000 distinct_deficit=0.9900 min_rel_err=0.0000 max_rel_err=0.0000
+CHECK profile_accuracy column=v1 type=integer missing_pp=0.0000 distinct_deficit=0.0000 min_rel_err=0.0000 max_rel_err=0.0000
+CHECK profile_accuracy column=v2 type=integer missing_pp=0.0000 distinct_deficit=0.0000 min_rel_err=0.0000 max_rel_err=0.0000
+CHECK profile_accuracy column=f1 type=decimal missing_pp=0.0000 distinct_deficit=0.9900 min_rel_err=38.7750 max_rel_err=0.0002
+CHECK profile_accuracy column=f2 type=decimal missing_pp=0.0000 distinct_deficit=0.9900 min_rel_err=18.5901 max_rel_err=0.0000
+CHECK profile_accuracy column=date type=string missing_pp=0.0000 distinct_deficit=0.0000 min_rel_err=0.0000 max_rel_err=0.0000
+CHECK profile_accuracy column=flag type=boolean missing_pp=0.0000 distinct_deficit=0.0000 min_rel_err=0.0000 max_rel_err=0.0000
+CHECK profile_accuracy column=region type=string missing_pp=0.0000 distinct_deficit=0.0000 min_rel_err=0.0000 max_rel_err=0.0000
+CHECK profile_accuracy column=status type=string missing_pp=0.0000 distinct_deficit=0.0000 min_rel_err=0.0000 max_rel_err=0.0000
+CHECK profile_accuracy column=text type=string missing_pp=0.0000 distinct_deficit=0.9900 min_rel_err=0.0000 max_rel_err=0.0000
+CHECK profile_accuracy column=score type=decimal missing_pp=0.0000 distinct_deficit=0.3672 min_rel_err=20000000.0000 max_rel_err=0.0000
+CHECK profile_accuracy_worst missing_pp=0.0000 distinct_deficit=0.9900 min_rel_err=20000000.0000 max_rel_err=0.0002
+=== SCENARIO evict-reload (repeats=1) ===
+SETUP imported rows=100000 columns=12
+SETUP imported rows=1000000 columns=12
+CHECK after_two_imports residents=1 evicted=1 estimated_resident_mb=457.6 budget_mb=96.0
+CHECK eviction happened ok
+RESULT reload_evicted_from_source time_s=14.497 footprint_before_mb=907.2 footprint_after_mb=699.4 footprint_delta_mb=0.0 peak_rss_mb=2799.4
+CHECK reload rows=100000 status=succeeded
+CHECK after_reload residents=1 evicted=1

@@ -1,0 +1,9 @@
+# DataEngineBench run — 2026-12-05T11:30:45Z
+# harness version: ENV benchmark=p6-bench-v2
+# swift: swift-driver version: 1.87.3 Apple Swift version 5.9.2 (swiftlang-5.9.2.2.56 clang-1500.1.0.2.5)
+# repeats: cheap scenarios 5, heavy scenarios 1, filter: evict-reload join-1m profile-accuracy-1m
+# fixture dir: .bench-fixtures (not committed)
+=== SCENARIO join-1m (repeats=1) ===
+SETUP imported rows=1000000 columns=12
+SETUP imported rows=500000 columns=2
+ERROR join: datasetEvicted(FADB071A-B330-4FF2-8605-D8FCBA121FFE)

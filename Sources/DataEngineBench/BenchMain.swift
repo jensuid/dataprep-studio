@@ -298,8 +298,9 @@ struct BenchMain {
                 ? Double(max(0, exactProfile.distinctCount - sampledProfile.distinctCount))
                     / Double(exactProfile.distinctCount)
                 : 0
-            let minError = statError(exact: exactProfile.min, sampled: sampledProfile.min)
-            let maxError = statError(exact: exactProfile.max, sampled: sampledProfile.max)
+            let (minError, maxError) = statErrors(
+                exact: exactProfile, sampled: sampledProfile
+            )
             worstMissing = max(worstMissing, missingPP)
             worstDistinct = max(worstDistinct, distinctDeficit)
             worstMin = max(worstMin, minError)
@@ -308,31 +309,78 @@ struct BenchMain {
                 + " type=\(exactProfile.columnType.rawValue)"
                 + " missing_pp=\(four(missingPP))"
                 + " distinct_deficit=\(four(distinctDeficit))"
-                + " min_rel_err=\(four(minError)) max_rel_err=\(four(maxError))")
+                + " min_exact=\(valueText(exactProfile.min))"
+                + " min_sampled=\(valueText(sampledProfile.min))"
+                + " min_err_span=\(four(minError))"
+                + " max_exact=\(valueText(exactProfile.max))"
+                + " max_sampled=\(valueText(sampledProfile.max))"
+                + " max_err_span=\(four(maxError))")
         }
         print("CHECK profile_accuracy_worst"
             + " missing_pp=\(four(worstMissing))"
             + " distinct_deficit=\(four(worstDistinct))"
-            + " min_rel_err=\(four(worstMin)) max_rel_err=\(four(worstMax))")
+            + " min_err_span=\(four(worstMin)) max_err_span=\(four(worstMax))")
     }
 
     static func four(_ value: Double) -> String {
         String(format: "%.4f", value)
     }
 
-    static func statError(exact: ProfileStatistic, sampled: ProfileStatistic) -> Double {
-        guard let exactValue = exact.value, let sampledValue = sampled.value else { return 0 }
-        switch (exactValue, sampledValue) {
+    /// Min/max errors are normalised by the **observed span** of the column
+    /// (exact max − exact min), not by the value itself: several benchmark
+    /// columns have an exact min at or near zero, so a value-relative error
+    /// explodes for a drift of 0.0001 and says nothing about quality. A
+    /// span-normalised error is directly readable as "fraction of the column
+    /// range that the sampled extreme is off by".
+    static func statErrors(exact: ColumnProfile, sampled: ColumnProfile) -> (Double, Double) {
+        let span = valueSpan(exact)
+        let denominator: Double
+        if let span, span > 1e-9 {
+            denominator = span
+        } else if let exactMin = exact.min.value {
+            denominator = max(1, magnitude(exactMin))
+        } else {
+            denominator = 1
+        }
+        let minError = distance(exact.min.value, sampled.min.value) / denominator
+        let maxError = distance(exact.max.value, sampled.max.value) / denominator
+        return (minError, maxError)
+    }
+
+    static func valueSpan(_ profile: ColumnProfile) -> Double? {
+        guard let low = profile.min.value, let high = profile.max.value else { return nil }
+        return distance(low, high)
+    }
+
+    /// Absolute distance in the column's unit; dates are converted to days.
+    static func distance(_ lhs: ProfileValue?, _ rhs: ProfileValue?) -> Double {
+        guard let lhs, let rhs else { return 0 }
+        switch (lhs, rhs) {
         case let (.integer(a), .integer(b)):
-            return abs(Double(b) - Double(a)) / max(1, abs(Double(a)))
+            return abs(Double(b) - Double(a))
         case let (.decimal(a), .decimal(b)):
-            return abs(b - a) / max(1e-9, abs(a))
+            return abs(b - a)
         case let (.date(a), .date(b)):
-            // Days, not seconds: a 1 s drift on a calendar-date column is not
-            // a meaningful relative error.
             return abs(b.timeIntervalSince(a)) / 86_400.0
         default:
             return 0
+        }
+    }
+
+    static func magnitude(_ value: ProfileValue) -> Double {
+        switch value {
+        case .integer(let number): return abs(Double(number))
+        case .decimal(let number): return abs(number)
+        case .date(let date): return abs(date.timeIntervalSince1970)
+        }
+    }
+
+    static func valueText(_ statistic: ProfileStatistic) -> String {
+        guard let value = statistic.value else { return "n/a" }
+        switch value {
+        case .integer(let number): return "\(number)"
+        case .decimal(let number): return String(format: "%.4f", number)
+        case .date(let date): return String(format: "%.0f", date.timeIntervalSince1970)
         }
     }
 
@@ -376,6 +424,12 @@ struct BenchMain {
     static func runJoin(left: String, right: String) async throws {
         let engine = makeEngine()
         let leftHandle = try await loadUntimed(engine, file: left)
+        // Pin the left input while the right side is imported. Under the
+        // default 256 MB budget the 1M import is already over budget, so
+        // registering the right table would otherwise evict the left one and
+        // the join would fail with `datasetEvicted` (the UI pins the working
+        // upstream while the join node is selected, spec §5.6).
+        try await engine.pin(handle: leftHandle)
         let rightHandle = try await loadUntimed(engine, file: right)
         let execution = ExecutionEngine(dataEngine: engine)
         let operation = Domain.Operation.join(
@@ -387,6 +441,7 @@ struct BenchMain {
                 operation, on: [leftHandle, rightHandle], nodeID: NodeID()
             )
         }
+        await engine.unpin(handle: leftHandle)
         print("CHECK join_rows=\(result.rowCount) columns=\(result.columnCount)")
         if let diagnostics = result.joinDiagnostics {
             print("CHECK join_left_rows=\(diagnostics.leftRows) matched_left=\(diagnostics.matchedLeftRows)"

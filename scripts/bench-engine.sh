@@ -122,43 +122,10 @@ run_scenario() {
   rm -rf "$EXPORT_TMP"
 } | tee "$OUT"
 
-# ---- median / p95 per RESULT line, grouped by scenario ----------------------
+# ---- median / p95 per RESULT line, grouped by scenario + operation ---------
 echo ""
-echo "=== SUMMARY (median / p95 over repeats) ==="
-awk '
-  /^=== SCENARIO / { scenario = $3; seen[scenario] = 0; next }
-  /^RESULT / {
-    time = ""; fb = ""; fa = ""; fd = ""; rss = ""
-    for (i = 2; i <= NF; i++) {
-      if ($i ~ /^time_s=/)           { sub(/^time_s=/, "", $i);           time = $i }
-      else if ($i ~ /^footprint_before_mb=/) { sub(/^footprint_before_mb=/, "", $i); fb = $i }
-      else if ($i ~ /^footprint_after_mb=/)  { sub(/^footprint_after_mb=/, "", $i);  fa = $i }
-      else if ($i ~ /^footprint_delta_mb=/)  { sub(/^footprint_delta_mb=/, "", $i);  fd = $i }
-      else if ($i ~ /^peak_rss_mb=/) { sub(/^peak_rss_mb=/, "", $i);      rss = $i }
-    }
-    n[scenario]++
-    t[scenario "," n[scenario]] = time
-    d[scenario "," n[scenario]] = fd
-    r[scenario "," n[scenario]] = rss
-  }
-  END {
-    printf "%-40s %8s %10s %10s %14s %14s %14s\n", "scenario", "runs", "t_med", "t_p95", "dfoot_med", "dfoot_p95", "rss_med"
-    for (s in n) {
-      m = n[s]
-      # insertion sort on time / delta / rss
-      for (i = 2; i <= m; i++) {
-        tv = t[s "," i]; dv = d[s "," i]; rv = r[s "," i]
-        for (j = i - 1; j >= 1 && t[s "," j] + 0 > tv + 0; j--) {
-          t[s "," (j+1)] = t[s "," j]; d[s "," (j+1)] = d[s "," j]; r[s "," (j+1)] = r[s "," j]
-        }
-        t[s "," (j+1)] = tv; d[s "," (j+1)] = dv; r[s "," (j+1)] = rv
-      }
-      med = int((m + 1) / 2)
-      p95 = m; if (p95 >= 2) p95 = int(0.95 * m + 0.5); if (p95 < 1) p95 = 1
-      printf "%-40s %8d %10s %10s %14s %14s %14s\n", s, m, t[s "," med], t[s "," p95], d[s "," med], d[s "," p95], r[s "," med]
-    }
-  }
-' "$OUT"
+echo "=== SUMMARY (median / p95 over repeats, per operation) ==="
+awk -f "$ROOT/scripts/bench-summary.awk" "$OUT"
 
 echo ""
 echo "bench: raw output saved to $OUT"

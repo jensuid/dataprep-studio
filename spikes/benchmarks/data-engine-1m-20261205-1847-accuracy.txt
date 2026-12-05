@@ -1,0 +1,23 @@
+# DataEngineBench run — 2026-12-05T11:48:27Z
+# harness version: ENV benchmark=p6-bench-v2
+# swift: swift-driver version: 1.87.3 Apple Swift version 5.9.2 (swiftlang-5.9.2.2.56 clang-1500.1.0.2.5)
+# repeats: cheap scenarios 5, heavy scenarios 1, filter: profile-accuracy-1m
+# fixture dir: .bench-fixtures (not committed)
+=== SCENARIO profile-accuracy-1m (repeats=1) ===
+SETUP imported rows=1000000 columns=12
+RESULT profile_full_exact time_s=7.620 footprint_before_mb=851.1 footprint_after_mb=858.0 footprint_delta_mb=6.9 peak_rss_mb=2678.8
+RESULT profile_quick_sample_10000 time_s=0.000 footprint_before_mb=858.0 footprint_after_mb=858.0 footprint_delta_mb=0.0 peak_rss_mb=2678.8
+CHECK profile_accuracy sample_rows=10000 total_rows=1000000 sampled=true
+CHECK profile_accuracy column=id type=integer missing_pp=0.0000 distinct_deficit=0.9900 min_exact=0 min_sampled=0 min_err_span=0.0000 max_exact=999999 max_sampled=999900 max_err_span=0.0001
+CHECK profile_accuracy column=name type=string missing_pp=0.0000 distinct_deficit=0.9900 min_exact=n/a min_sampled=n/a min_err_span=0.0000 max_exact=n/a max_sampled=n/a max_err_span=0.0000
+CHECK profile_accuracy column=v1 type=integer missing_pp=0.0000 distinct_deficit=0.0000 min_exact=0 min_sampled=0 min_err_span=0.0000 max_exact=999 max_sampled=999 max_err_span=0.0000
+CHECK profile_accuracy column=v2 type=integer missing_pp=0.0000 distinct_deficit=0.0000 min_exact=0 min_sampled=0 min_err_span=0.0000 max_exact=999 max_sampled=999 max_err_span=0.0000
+CHECK profile_accuracy column=f1 type=decimal missing_pp=0.0000 distinct_deficit=0.9900 min_exact=0.0040 min_sampled=0.1591 min_err_span=0.0000 max_exact=9999.9986 max_sampled=9998.4792 max_err_span=0.0002
+CHECK profile_accuracy column=f2 type=decimal missing_pp=0.0000 distinct_deficit=0.9900 min_exact=0.0161 min_sampled=0.3154 min_err_span=0.0000 max_exact=9999.9783 max_sampled=9999.9462 max_err_span=0.0000
+CHECK profile_accuracy column=date type=string missing_pp=0.0000 distinct_deficit=0.0000 min_exact=n/a min_sampled=n/a min_err_span=0.0000 max_exact=n/a max_sampled=n/a max_err_span=0.0000
+CHECK profile_accuracy column=flag type=boolean missing_pp=0.0000 distinct_deficit=0.0000 min_exact=n/a min_sampled=n/a min_err_span=0.0000 max_exact=n/a max_sampled=n/a max_err_span=0.0000
+CHECK profile_accuracy column=region type=string missing_pp=0.0000 distinct_deficit=0.0000 min_exact=n/a min_sampled=n/a min_err_span=0.0000 max_exact=n/a max_sampled=n/a max_err_span=0.0000
+CHECK profile_accuracy column=status type=string missing_pp=0.0000 distinct_deficit=0.0000 min_exact=n/a min_sampled=n/a min_err_span=0.0000 max_exact=n/a max_sampled=n/a max_err_span=0.0000
+CHECK profile_accuracy column=text type=string missing_pp=0.0000 distinct_deficit=0.9900 min_exact=n/a min_sampled=n/a min_err_span=0.0000 max_exact=n/a max_sampled=n/a max_err_span=0.0000
+CHECK profile_accuracy column=score type=decimal missing_pp=0.0000 distinct_deficit=0.3672 min_exact=0.0000 min_sampled=0.0200 min_err_span=0.0002 max_exact=100.0000 max_sampled=100.0000 max_err_span=0.0000
+CHECK profile_accuracy_worst missing_pp=0.0000 distinct_deficit=0.9900 min_err_span=0.0002 max_err_span=0.0002
