@@ -350,4 +350,84 @@ final class PreviewContractTests: XCTestCase {
         XCTAssertEqual(first.rowIDs, [2, 0])
         XCTAssertEqual(first.totalRows, 2)
     }
+
+    // MARK: - TASK-P6-006: precomputed keys keep the exact contract
+
+    func testPrecomputedKeysMatchHandComputedFilterSearchSort() async throws {
+        let engine = makeEngine()
+        var frame = DataFrame()
+        frame.append(column: Column<Int>(name: "n", contents: [3, nil, 1, 3, 2, nil]))
+        frame.append(column: Column<String>(name: "s", contents: ["b", "A", "a", nil, "B", "a"]))
+        frame.append(column: Column<Double>(name: "d", contents: [1.5, 2.5, nil, 0.5, 1.5, 3.0]))
+        let handle = await engine.storeDataset(
+            frame: frame,
+            schema: [
+                ColumnSpec(name: "n", type: .integer),
+                ColumnSpec(name: "s", type: .string),
+                ColumnSpec(name: "d", type: .decimal)
+            ],
+            columnOrder: ["n", "s", "d"]
+        )
+
+        // filter n > 1 → rows 0,3,4; search "b" → 0,4; sort s asc: "B"(4) < "b"(0).
+        let combined = try await engine.preview(handle: handle, query: PreviewQuery(
+            filters: [PreviewFilter(column: "n", op: .greaterThan, value: "1")],
+            search: PreviewSearch(query: "b"),
+            sort: PreviewSort(column: "s", direction: .ascending),
+            offset: 0,
+            limit: 10
+        ))
+        XCTAssertEqual(combined.totalRows, 2)
+        XCTAssertEqual(combined.rowIDs, [4, 0])
+
+        // Full sort by s asc: case-insensitive first, raw case as tie-break,
+        // then source order; NULL always last.
+        let sorted = try await engine.preview(handle: handle, query: PreviewQuery(
+            sort: PreviewSort(column: "s", direction: .ascending),
+            offset: 0,
+            limit: 10
+        ))
+        XCTAssertEqual(sorted.rowIDs, [1, 2, 5, 4, 0, 3])
+
+        // Numeric descending with NULLs last and ties in source order.
+        let numeric = try await engine.preview(handle: handle, query: PreviewQuery(
+            sort: PreviewSort(column: "n", direction: .descending),
+            offset: 0,
+            limit: 10
+        ))
+        XCTAssertEqual(numeric.rowIDs, [0, 3, 4, 2, 1, 5])
+    }
+
+    func testDateFilterAndSortUseTypedValues() async throws {
+        let engine = makeEngine()
+        let first = Date(timeIntervalSince1970: 1_000)
+        let second = Date(timeIntervalSince1970: 2_000)
+        let third = Date(timeIntervalSince1970: 3_000)
+        var frame = DataFrame()
+        frame.append(column: Column<Date>(name: "when", contents: [second, nil, third, first]))
+        frame.append(column: Column<Int>(name: "id", contents: [0, 1, 2, 3]))
+        let handle = await engine.storeDataset(
+            frame: frame,
+            schema: [
+                ColumnSpec(name: "when", type: .date),
+                ColumnSpec(name: "id", type: .integer)
+            ],
+            columnOrder: ["when", "id"]
+        )
+
+        // The date filter constant is parsed once; comparison stays typed.
+        let filtered = try await engine.preview(handle: handle, query: PreviewQuery(
+            filters: [PreviewFilter(
+                column: "when",
+                op: .greaterThanOrEqual,
+                value: "1970-01-01T00:33:20Z"
+            )],
+            sort: PreviewSort(column: "when", direction: .descending),
+            offset: 0,
+            limit: 10
+        ))
+        XCTAssertEqual(filtered.rowIDs, [2, 0])
+        XCTAssertEqual(filtered.totalRows, 2)
+    }
 }
+

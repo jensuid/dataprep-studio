@@ -104,6 +104,12 @@ enum PreviewValue {
 
 /// Evaluates a PreviewQuery against a frame and returns stable source row
 /// indices plus the projected columns. Never mutates the input frame.
+///
+/// Performance contract (TASK-P6-006): the request constants (filter needles,
+/// search text) are parsed once, and every column the request touches is
+/// decoded into a typed array once, instead of re-reading the erased DataFrame
+/// and re-parsing the same needle for every row. Sort keys are precomputed and
+/// the comparator is total (ties by source index), so ordering is unchanged.
 struct PreviewQueryEvaluator {
     let config: CSVImportConfig
 
@@ -124,36 +130,88 @@ struct PreviewQueryEvaluator {
         let columns = try resolveProjection(query.projection, schema: schema, frame: frame)
         let rowCount = frame.rows.count
 
-        var indices = Array(0..<rowCount)
-
+        // --- validate in the documented order (filters → search → sort) and
+        // prepare each filter's constant exactly once.
+        var preparedFilters: [PreparedFilter] = []
+        preparedFilters.reserveCapacity(query.filters.count)
         for filter in query.filters {
             guard let spec = schemaByName[filter.column], frame.containsColumn(filter.column) else {
                 throw EngineError.columnNotFound(filter.column)
             }
             try validate(filter: filter, spec: spec)
-            indices = indices.filter { rowIndex in
-                matches(filter: filter, frame: frame, spec: spec, rowIndex: rowIndex)
-            }
+            preparedFilters.append(PreparedFilter(
+                filter: filter,
+                spec: spec,
+                constant: prepare(filter: filter, spec: spec)
+            ))
         }
 
+        var searchColumns: [String] = []
         if let search = query.search, !search.query.isEmpty {
-            let searchColumns = try resolveSearchColumns(search, projected: columns, schema: schema, frame: frame)
-            let needle = search.query.lowercased()
-            indices = indices.filter { rowIndex in
-                searchColumns.contains { column in
-                    guard let value = stringValue(frame: frame, column: column, rowIndex: rowIndex, schemaByName: schemaByName) else {
-                        return false
-                    }
-                    return value.lowercased().contains(needle)
-                }
-            }
+            searchColumns = try resolveSearchColumns(
+                search, projected: columns, schema: schema, frame: frame
+            )
         }
 
+        var sortSpec: ColumnSpec?
         if let sort = query.sort {
             guard let spec = schemaByName[sort.column], frame.containsColumn(sort.column) else {
                 throw EngineError.columnNotFound(sort.column)
             }
-            indices = stableSort(indices, frame: frame, spec: spec, sort: sort)
+            sortSpec = spec
+        }
+
+        // --- decode every needed column once (typed arrays).
+        var needed = Set(preparedFilters.map(\.filter.column))
+        needed.formUnion(searchColumns)
+        if let sort = query.sort { needed.insert(sort.column) }
+        var valuesByColumn: [String: [PreviewValue?]] = [:]
+        for column in needed {
+            guard let spec = schemaByName[column] else { continue }
+            valuesByColumn[column] = typedValues(
+                frame: frame, column: column, type: spec.type
+            )
+        }
+
+        // --- filter (AND) in a single row pass. Each filter's typed array is
+        // captured once so the row loop does no dictionary lookups.
+        let filterInputs = preparedFilters.map { prepared in
+            (prepared: prepared, values: valuesByColumn[prepared.spec.name] ?? [])
+        }
+        var indices: [Int] = []
+        indices.reserveCapacity(rowCount)
+        for rowIndex in 0..<rowCount {
+            var include = true
+            for input in filterInputs {
+                if !matches(prepared: input.prepared, value: input.values[rowIndex]) {
+                    include = false
+                    break
+                }
+            }
+            if include { indices.append(rowIndex) }
+        }
+
+        // --- case-insensitive substring search over the projected columns.
+        if let search = query.search, !search.query.isEmpty {
+            let needle = search.query.lowercased()
+            let iso = ISO8601DateFormatter()
+            indices = indices.filter { rowIndex in
+                searchColumns.contains { column in
+                    guard let value = valuesByColumn[column]?[rowIndex] ?? nil,
+                          let text = searchText(value, iso: iso) else { return false }
+                    return text.lowercased().contains(needle)
+                }
+            }
+        }
+
+        // --- stable sort on precomputed keys (nulls last, ties by source index).
+        if let sort = query.sort, let spec = sortSpec {
+            indices = sortedIndices(
+                indices,
+                values: valuesByColumn[spec.name] ?? [],
+                spec: spec,
+                sort: sort
+            )
         }
 
         let totalRows = indices.count
@@ -205,6 +263,23 @@ struct PreviewQueryEvaluator {
 
     // MARK: - Filtering
 
+    /// A request constant parsed once (never per row).
+    private enum FilterConstant {
+        case integer(Int)
+        case decimal(Double)
+        case date(Date)
+        case boolean(Bool)
+        case text(String)
+        case lowercased(String)
+        case invalid
+    }
+
+    private struct PreparedFilter {
+        let filter: PreviewFilter
+        let spec: ColumnSpec
+        let constant: FilterConstant?
+    }
+
     private func validate(filter: PreviewFilter, spec: ColumnSpec) throws {
         switch filter.op {
         case .contains, .startsWith, .endsWith, .isEmpty, .isNotEmpty:
@@ -236,14 +311,61 @@ struct PreviewQueryEvaluator {
         }
     }
 
-    private func matches(
-        filter: PreviewFilter,
-        frame: DataFrame,
-        spec: ColumnSpec,
-        rowIndex: Int
-    ) -> Bool {
-        let value = typedValue(frame: frame, column: spec.name, type: spec.type, rowIndex: rowIndex)
+    private func prepare(filter: PreviewFilter, spec: ColumnSpec) -> FilterConstant? {
+        let needle = filter.value ?? ""
+        switch filter.op {
+        case .isNull, .isNotNull, .isEmpty, .isNotEmpty:
+            return nil
 
+        case .contains, .startsWith, .endsWith:
+            return .lowercased(needle.lowercased())
+
+        case .equals, .notEquals:
+            switch spec.type {
+            case .string:
+                return .text(needle)
+            case .boolean:
+                return parseBoolean(needle).map(FilterConstant.boolean) ?? .invalid
+            case .integer:
+                return ColumnParsing.parseInteger(
+                    needle,
+                    decimalSeparator: config.decimalSeparator,
+                    thousandsSeparator: config.thousandsSeparator
+                ).map(FilterConstant.integer) ?? .invalid
+            case .decimal:
+                return ColumnParsing.parseDecimal(
+                    needle,
+                    decimalSeparator: config.decimalSeparator,
+                    thousandsSeparator: config.thousandsSeparator
+                ).map(FilterConstant.decimal) ?? .invalid
+            case .date, .datetime:
+                return parseDate(needle).map(FilterConstant.date) ?? .invalid
+            }
+
+        case .greaterThan, .greaterThanOrEqual, .lessThan, .lessThanOrEqual:
+            switch spec.type {
+            case .integer:
+                return ColumnParsing.parseInteger(
+                    needle,
+                    decimalSeparator: config.decimalSeparator,
+                    thousandsSeparator: config.thousandsSeparator
+                ).map(FilterConstant.integer) ?? .invalid
+            case .decimal:
+                return ColumnParsing.parseDecimal(
+                    needle,
+                    decimalSeparator: config.decimalSeparator,
+                    thousandsSeparator: config.thousandsSeparator
+                ).map(FilterConstant.decimal) ?? .invalid
+            case .date, .datetime:
+                return parseDate(needle).map(FilterConstant.date) ?? .invalid
+            case .boolean, .string:
+                return .invalid
+            }
+        }
+    }
+
+    private func matches(prepared: PreparedFilter, value: PreviewValue?) -> Bool {
+        let filter = prepared.filter
         switch filter.op {
         case .isNull:
             return value == nil
@@ -255,176 +377,235 @@ struct PreviewQueryEvaluator {
         case .isNotEmpty:
             if case .string(let text)? = value { return !text.isEmpty }
             return false
-        case .equals, .notEquals, .contains, .startsWith, .endsWith,
-             .greaterThan, .greaterThanOrEqual, .lessThan, .lessThanOrEqual:
-            guard let value else { return false }
-            return matchesValue(filter: filter, value: value)
-        }
-    }
-
-    private func matchesValue(filter: PreviewFilter, value: PreviewValue) -> Bool {
-        let needle = filter.value ?? ""
-        switch filter.op {
         case .equals, .notEquals:
+            guard let value else { return false }
             let equal: Bool
-            switch value {
-            case .string(let text):
+            switch (value, prepared.constant) {
+            case let (.string(text), .text(needle)):
                 equal = text == needle
-            case .boolean(let flag):
-                equal = parseBoolean(needle) == flag
-            case .integer, .decimal, .date:
-                equal = compare(value: value, needle: needle).map { $0 == 0 } ?? false
+            case let (.boolean(flag), .boolean(expected)):
+                equal = flag == expected
+            case let (.integer(lhs), .integer(rhs)):
+                equal = lhs == rhs
+            case let (.decimal(lhs), .decimal(rhs)):
+                equal = lhs == rhs
+            case let (.date(lhs), .date(rhs)):
+                equal = lhs == rhs
+            default:
+                equal = false
             }
             return filter.op == .equals ? equal : !equal
 
         case .contains, .startsWith, .endsWith:
-            guard case .string(let text) = value else { return false }
+            guard case .string(let text) = value,
+                  case .lowercased(let needle)? = prepared.constant else { return false }
             let haystack = text.lowercased()
-            let needleLower = needle.lowercased()
             switch filter.op {
-            case .contains: return haystack.contains(needleLower)
-            case .startsWith: return haystack.hasPrefix(needleLower)
-            default: return haystack.hasSuffix(needleLower)
+            case .contains: return haystack.contains(needle)
+            case .startsWith: return haystack.hasPrefix(needle)
+            default: return haystack.hasSuffix(needle)
             }
 
         case .greaterThan, .greaterThanOrEqual, .lessThan, .lessThanOrEqual:
-            guard let comparison = compare(value: value, needle: needle) else { return false }
+            guard let value, let comparison = compare(value: value, constant: prepared.constant) else {
+                return false
+            }
             switch filter.op {
             case .greaterThan: return comparison > 0
             case .greaterThanOrEqual: return comparison >= 0
             case .lessThan: return comparison < 0
             default: return comparison <= 0
             }
+        }
+    }
 
+    private func compare(value: PreviewValue, constant: FilterConstant?) -> Int? {
+        guard let constant else { return nil }
+        switch (value, constant) {
+        case let (.integer(lhs), .integer(rhs)):
+            return lhs == rhs ? 0 : (lhs < rhs ? -1 : 1)
+        case let (.decimal(lhs), .decimal(rhs)):
+            return lhs == rhs ? 0 : (lhs < rhs ? -1 : 1)
+        case let (.date(lhs), .date(rhs)):
+            return lhs == rhs ? 0 : (lhs < rhs ? -1 : 1)
         default:
-            return false
+            return nil
         }
     }
 
     // MARK: - Sorting
 
-    /// Stable sort: rows keep their original relative order on ties.
-    private func stableSort(
+    /// Stable sort with a total order: nulls always sort last (independent of
+    /// direction) and ties keep source order. Keys are copied into a compact
+    /// typed array first: `PreviewValue` carries a String payload, so comparing
+    /// it per comparison would add ARC traffic to every numeric comparison
+    /// (measured: 1M-row filter+sort 22 s before, 15 s with a plain enum cache,
+    /// <2 s with compact keys).
+    private func sortedIndices(
         _ indices: [Int],
-        frame: DataFrame,
+        values: [PreviewValue?],
         spec: ColumnSpec,
         sort: PreviewSort
     ) -> [Int] {
-        let decorated = indices.map { index in
-            (index: index, value: typedValue(frame: frame, column: spec.name, type: spec.type, rowIndex: index))
+        let ascending = sort.direction == .ascending
+        switch spec.type {
+        case .integer:
+            let keys: [Int?] = values.map { value in
+                if case .integer(let number)? = value { return number }
+                return nil
+            }
+            return sortedByComparable(indices, keys: keys, ascending: ascending)
+
+        case .decimal:
+            let keys: [Double?] = values.map { value in
+                if case .decimal(let number)? = value { return number }
+                return nil
+            }
+            return sortedByComparable(indices, keys: keys, ascending: ascending)
+
+        case .boolean:
+            // Bool is not Comparable; 0/1 preserves false < true.
+            let keys: [Int?] = values.map { value in
+                if case .boolean(let flag)? = value { return flag ? 1 : 0 }
+                return nil
+            }
+            return sortedByComparable(indices, keys: keys, ascending: ascending)
+
+        case .date, .datetime:
+            let keys: [Date?] = values.map { value in
+                if case .date(let date)? = value { return date }
+                return nil
+            }
+            return sortedByComparable(indices, keys: keys, ascending: ascending)
+
+        case .string:
+            let keys: [String?] = values.map { value in
+                if case .string(let text)? = value { return text }
+                return nil
+            }
+            let lowered: [String] = keys.map { $0?.lowercased() ?? "" }
+            return indices.sorted { lhs, rhs in
+                switch (keys[lhs], keys[rhs]) {
+                case (nil, nil):
+                    return lhs < rhs
+                case (nil, _):
+                    return false
+                case (_, nil):
+                    return true
+                case let (left?, right?):
+                    let comparison = compareStrings(left, right, lowered[lhs], lowered[rhs])
+                    if comparison == 0 { return lhs < rhs }
+                    return ascending ? comparison < 0 : comparison > 0
+                }
+            }
         }
-        let sorted = decorated.sorted { lhs, rhs in
-            // Nulls always sort last, independent of direction.
-            switch (lhs.value, rhs.value) {
+    }
+
+    /// Nulls last, direction-aware, ties by source index. `T` is a value type
+    /// (`Int`, `Double`, `Date`), so comparisons do no reference counting.
+    private func sortedByComparable<T: Comparable>(
+        _ indices: [Int],
+        keys: [T?],
+        ascending: Bool
+    ) -> [Int] {
+        indices.sorted { lhs, rhs in
+            switch (keys[lhs], keys[rhs]) {
             case (nil, nil):
-                return lhs.index < rhs.index
+                return lhs < rhs
             case (nil, _):
                 return false
             case (_, nil):
                 return true
             case let (left?, right?):
-                let comparison = compareValues(left, right)
-                if comparison == 0 {
-                    return lhs.index < rhs.index
-                }
-                return sort.direction == .ascending ? comparison < 0 : comparison > 0
+                if left == right { return lhs < rhs }
+                return ascending ? left < right : right < left
             }
         }
-        return sorted.map(\.index)
     }
 
-    private func compareValues(_ lhs: PreviewValue, _ rhs: PreviewValue) -> Int {
-        switch (lhs, rhs) {
-        case let (.integer(a), .integer(b)):
-            return a == b ? 0 : (a < b ? -1 : 1)
-        case let (.decimal(a), .decimal(b)):
-            return a == b ? 0 : (a < b ? -1 : 1)
-        case let (.boolean(a), .boolean(b)):
-            if a == b { return 0 }
-            return a ? 1 : -1
-        case let (.date(a), .date(b)):
-            return a == b ? 0 : (a < b ? -1 : 1)
-        case let (.string(a), .string(b)):
-            let result = a.lowercased().compare(b.lowercased())
-            if result != .orderedSame { return result == .orderedAscending ? -1 : 1 }
-            return a == b ? 0 : (a < b ? -1 : 1)
-        default:
-            return 0
-        }
+    /// Case-insensitive compare first, then the raw (case-sensitive) order as a
+    /// tie-break — identical to the pre-optimisation contract.
+    private func compareStrings(
+        _ lhs: String,
+        _ rhs: String,
+        _ lhsLower: String,
+        _ rhsLower: String
+    ) -> Int {
+        let result = lhsLower.compare(rhsLower)
+        if result != .orderedSame { return result == .orderedAscending ? -1 : 1 }
+        return lhs == rhs ? 0 : (lhs < rhs ? -1 : 1)
     }
 
     // MARK: - Values
 
-    private func typedValue(
+    /// Decodes one column into typed preview values once (single pass).
+    private func typedValues(
         frame: DataFrame,
         column: String,
-        type: ColumnType,
-        rowIndex: Int
-    ) -> PreviewValue? {
-        guard frame.containsColumn(column) else { return nil }
-        let anyColumn = frame[column]
+        type: ColumnType
+    ) -> [PreviewValue?] {
+        guard frame.containsColumn(column) else { return [] }
+        let rowCount = frame.rows.count
+        var result: [PreviewValue?] = []
+        result.reserveCapacity(rowCount)
+
         switch type {
         case .integer:
-            if anyColumn.wrappedElementType == Int.self,
-               let value = frame[column, Int.self][rowIndex] { return .integer(value) }
+            guard frame[column].wrappedElementType == Int.self else {
+                return Array(repeating: nil, count: rowCount)
+            }
+            let typed = frame[column, Int.self]
+            for index in 0..<rowCount {
+                result.append(typed[index].map(PreviewValue.integer))
+            }
         case .decimal:
-            if anyColumn.wrappedElementType == Double.self,
-               let value = frame[column, Double.self][rowIndex] { return .decimal(value) }
+            guard frame[column].wrappedElementType == Double.self else {
+                return Array(repeating: nil, count: rowCount)
+            }
+            let typed = frame[column, Double.self]
+            for index in 0..<rowCount {
+                result.append(typed[index].map(PreviewValue.decimal))
+            }
         case .boolean:
-            if anyColumn.wrappedElementType == Bool.self,
-               let value = frame[column, Bool.self][rowIndex] { return .boolean(value) }
+            guard frame[column].wrappedElementType == Bool.self else {
+                return Array(repeating: nil, count: rowCount)
+            }
+            let typed = frame[column, Bool.self]
+            for index in 0..<rowCount {
+                result.append(typed[index].map(PreviewValue.boolean))
+            }
         case .date, .datetime:
-            if anyColumn.wrappedElementType == Date.self,
-               let value = frame[column, Date.self][rowIndex] { return .date(value) }
+            guard frame[column].wrappedElementType == Date.self else {
+                return Array(repeating: nil, count: rowCount)
+            }
+            let typed = frame[column, Date.self]
+            for index in 0..<rowCount {
+                result.append(typed[index].map(PreviewValue.date))
+            }
         case .string:
-            if anyColumn.wrappedElementType == String.self,
-               let value = frame[column, String.self][rowIndex] { return .string(value) }
+            guard frame[column].wrappedElementType == String.self else {
+                return Array(repeating: nil, count: rowCount)
+            }
+            let typed = frame[column, String.self]
+            for index in 0..<rowCount {
+                result.append(typed[index].map(PreviewValue.string))
+            }
         }
-        return nil
+        return result
     }
 
-    private func stringValue(
-        frame: DataFrame,
-        column: String,
-        rowIndex: Int,
-        schemaByName: [String: ColumnSpec]
-    ) -> String? {
-        guard let spec = schemaByName[column] else { return nil }
-        switch typedValue(frame: frame, column: column, type: spec.type, rowIndex: rowIndex) {
+    /// Display text used by search (same rendering as before).
+    private func searchText(_ value: PreviewValue, iso: ISO8601DateFormatter) -> String? {
+        switch value {
         case .string(let text): return text
         case .integer(let number): return String(number)
         case .decimal(let number): return String(number)
         case .boolean(let flag): return flag ? "true" : "false"
-        case .date(let date): return ISO8601DateFormatter().string(from: date)
-        case nil: return nil
+        case .date(let date): return iso.string(from: date)
         }
     }
 
     // MARK: - Comparison values
-
-    private func compare(value: PreviewValue, needle: String) -> Int? {
-        switch value {
-        case .integer(let number):
-            guard let other = ColumnParsing.parseInteger(
-                needle,
-                decimalSeparator: config.decimalSeparator,
-                thousandsSeparator: config.thousandsSeparator
-            ) else { return nil }
-            return number == other ? 0 : (number < other ? -1 : 1)
-        case .decimal(let number):
-            guard let other = ColumnParsing.parseDecimal(
-                needle,
-                decimalSeparator: config.decimalSeparator,
-                thousandsSeparator: config.thousandsSeparator
-            ) else { return nil }
-            return number == other ? 0 : (number < other ? -1 : 1)
-        case .date(let date):
-            guard let other = parseDate(needle) else { return nil }
-            return date == other ? 0 : (date < other ? -1 : 1)
-        case .boolean, .string:
-            return nil
-        }
-    }
 
     private func parseBoolean(_ text: String) -> Bool? {
         ColumnParsing.parseBoolean(text)

@@ -19,6 +19,7 @@
 //   DataEngineBench budget-default <big.csv> <small.csv>
 
 import Foundation
+import TabularData
 import Domain
 import DataEngine
 import Execution
@@ -66,6 +67,11 @@ struct BenchMain {
         case "preview-filter-sort":
             guard args.count == 1 else { throw usageError }
             try await runPreviewFilterSort(file: args[0])
+        case "preview-memory":
+            // Isolated evaluator benchmark (no import): same query shape as
+            // preview-filter-sort on an in-memory frame.
+            guard args.count >= 1 else { throw usageError }
+            try await runPreviewInMemory(rows: Int(args[0]) ?? 1_000_000)
         case "profile":
             guard args.count == 2 else { throw usageError }
             try await runProfile(file: args[0], modeName: args[1])
@@ -208,6 +214,54 @@ struct BenchMain {
             try await engine.preview(handle: handle, offset: max(0, rows - 500), limit: 500)
         }
         print("CHECK preview_deep total=\(deep.totalRows) page_rows=\(deep.rowIDs.count)")
+    }
+
+    /// In-memory evaluator benchmark with no import, so filter/sort cost can be
+    /// compared across implementations without a 4-minute CSV load.
+    static func runPreviewInMemory(rows: Int) async throws {
+        let engine = makeEngine()
+        var frame = DataFrame()
+        var ids: [Int] = []
+        ids.reserveCapacity(rows)
+        var values: [Double] = []
+        values.reserveCapacity(rows)
+        var regions: [String] = []
+        regions.reserveCapacity(rows)
+        for index in 0..<rows {
+            ids.append(index)
+            values.append(Double((index &* 37) % 100_000) / 10.0)
+            regions.append("region_\(index % 8)")
+        }
+        frame.append(column: Column<Int>(name: "id", contents: ids))
+        frame.append(column: Column<Double>(name: "f1", contents: values))
+        frame.append(column: Column<String>(name: "region", contents: regions))
+        let handle = await engine.storeDataset(
+            frame: frame,
+            schema: [
+                ColumnSpec(name: "id", type: .integer),
+                ColumnSpec(name: "f1", type: .decimal),
+                ColumnSpec(name: "region", type: .string)
+            ],
+            columnOrder: ["id", "f1", "region"]
+        )
+        let query = PreviewQuery(
+            filters: [PreviewFilter(column: "f1", op: .greaterThan, value: "5000")],
+            sort: PreviewSort(column: "f1", direction: .descending),
+            offset: 0,
+            limit: 500
+        )
+        let page = try await timed("memory_filter_sort") {
+            try await engine.preview(handle: handle, query: query)
+        }
+        print("CHECK memory_filtered=\(page.totalRows)")
+        let filterOnly = PreviewQuery(
+            filters: [PreviewFilter(column: "f1", op: .greaterThan, value: "5000")],
+            offset: 0,
+            limit: 500
+        )
+        _ = try await timed("memory_filter") {
+            try await engine.preview(handle: handle, query: filterOnly)
+        }
     }
 
     static func runPreviewFilterSort(file: String) async throws {
