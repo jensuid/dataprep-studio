@@ -358,8 +358,11 @@ DEC-BRIEF-27: benchmark-derived defaults (budget / profiling / preflight)
 ## 7. Limitations
 
 - **Single host, legacy Intel** (2012 MacBook Pro, 2 physical cores). No Apple
-  Silicon, no modern Intel. Absolute times are not transferable; ratios and the
-  order of magnitude are the durable result.
+  Silicon, no modern Intel. Spec §9.3 asks for both **"where available"**: arm64
+  was not available and is therefore **deferred to the release gate
+  `TASK-P6-008`** (build + smoke + benchmark spot-check before a Release 1.x
+  distribution). Absolute times are not transferable; ratios and the order of
+  magnitude are the durable result. Memory results are host-independent.
 - **n = 1** for imports, join, forced-budget eviction and accuracy; n = 3 for the
   1M operations; n = 5 for the 100k suite. No p95 where n < 3.
 - **Fixture shape** is 12 columns, not the Spec §9.3 medium (100k × 20); wide
@@ -414,7 +417,7 @@ decision is recorded in `docs/plan/decision-log.md`.
 | R4 | **Interim**: JSON > 1 MiB tidak `proceed`; fix penuh (parse objek + floor 8×) | interim **DONE** (`TASK-P6-003`); fix → **`TASK-P6-004`** |
 | R5 | Target §9.2 **direvisi** (paging < 200 ms; full scan < 2 s @100k×20; 1 s stretch) | keputusan dicatat; edit tabel Spek menyusul; optimasi → **`TASK-P6-006`** |
 | R6 | **Peak estimate** di preflight vs free RAM | **`TASK-P6-004`** |
-| R7 | Ratifikasi memory-derived sekarang; waktu absolut menunggu Apple Silicon | run Apple Silicon = lanjutan P6-001-BENCH |
+| R7 | Ratifikasi memory-derived sekarang; **arm64 di-skip** (Spec §9.3 "where available") | angka waktu tetap lower bound Intel 2012; validasi arm64 = **release gate `TASK-P6-008`** |
 
 **Efek pada angka di dokumen ini:** semua angka 1M diukur pada default **256 MB**
 (zaman sebelum ratifikasi). Sejak `TASK-P6-003`, `DataEngine()` memakai **1 GiB**;

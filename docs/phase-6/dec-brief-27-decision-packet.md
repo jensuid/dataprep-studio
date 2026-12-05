@@ -19,13 +19,14 @@
 | R4 | Preflight JSON | **interim: jangan `proceed`**; card: parse record + floor 8× (Opsi C lalu A+B) | ya, card terpisah | tidak (memory) |
 | R5 | Target Spek §9.2 (preview <1 s) | **revisi target + pisahkan paging vs full scan** (Opsi B) | dokumen Spek | **ya (waktu)** |
 | R6 | "Budget = kebutuhan RAM" | **jangan**; tambah estimasi **peak** di preflight (Opsi B) | ya, card R4 | tidak |
-| R7 | Angka absolut & envelope 1M | **re-run Apple Silicon**; ratifikasi rasio sekarang (Opsi A+B) | tidak | **ya (waktu)** |
+| R7 | Angka absolut & envelope 1M | ratifikasi rasio sekarang; **arm64 di-skip** (§9.3 "where available") → **gate `TASK-P6-008`** | tidak | **ya (waktu)** |
 
 **Prinsip pemisahan yang saya pakai:** *memory facts* (footprint, eviction) tidak
 bergantung hardware — angka byte sama di mesin mana pun untuk data yang sama.
 *Time facts* bergantung hardware. Jadi **R1/R2/R3/R4/R6 aman diratifikasi
-sekarang**, sedangkan **R5/R7** harus menunggu run di Apple Silicon (Spec §9.3
-memang mewajibkan Intel **dan** Apple Silicon).
+sekarang**. **R5/R7** menunggu angka arm64 — tetapi **arm64 di-skip 2026-12-05**
+(hardware tidak tersedia; Spec §9.3 hanya meminta "where available"), sehingga
+validasi arm64 menjadi **release gate `TASK-P6-008`**, bukan langkah sekarang.
 
 ---
 
@@ -286,13 +287,13 @@ mencegah dua perubahan preflight yang saling bertabrakan.
 ### Konteks
 - Host: MacBook Pro 2012, i5-3210M (2 core/4 thread), 16 GB → angka waktu **lower
   bound**; memory **tidak** bergantung host.
-- Spec §9.3 mewajibkan Intel **dan** Apple Silicon; hanya Intel lama tersedia.
+- Spec §9.3: Intel dan Apple Silicon **"where available"**; hanya Intel lama tersedia → arm64 di-skip 2026-12-05 (gate `TASK-P6-008`).
 - Envelope 1M: import terbaik 219 s (CSV) / 966 s (JSON); 1M filter+sort 22,5 s;
   unpivot 43 s. Bahkan dengan asumsi Apple Silicon 10× lebih cepat: import ±22 s,
   filter+sort ±2 s — **tetap bukan interaktif**.
 
 ### Opsi
-**A. Re-run di Apple Silicon sebelum meratifikasi target waktu** (rekomendasi).
+**A. Re-run di Apple Silicon sebelum meratifikasi target waktu** (rekomendasi — **ditolak karena hardware tidak tersedia**; Spec §9.3 hanya mewajibkan "where available").
 **B. Ratifikasi rasio/perilaku sekarang, tahan angka absolut** (rekomendasi,
 dijalankan bersamaan dengan A).
 **C. Ekstrapolasi "Apple Silicon kira-kira 10×"** — ditolak: tidak ada bukti,
@@ -303,7 +304,7 @@ target is met without benchmark output").
 
 **Reasoning:** keputusan yang lahir dari **memori** (R1/R3/R4/R6) tidak berubah
 di mesin lain — aman diratifikasi hari ini. Keputusan yang lahir dari **waktu**
-(R5, envelope) harus menunggu baseline Apple Silicon. Envelope 1M sebaiknya
+(R5, envelope) menunggu baseline arm64 yang di-defer ke gate `TASK-P6-008`. Envelope 1M sebaiknya
 diputuskan sebagai **aksi batch** (previewFirst default, full load = konfirmasi +
 progress + cancel), bukan sebagai janji interaktif — dan itu keputusan produk,
 bukan hasil benchmark.
@@ -319,7 +320,7 @@ bukan hasil benchmark.
 | **Card B — Explore copy** | `≥` + tooltip untuk `distinct` sampled; addendum copy/design review (C5); test copy | butuh review desain |
 | **Card C — Optimasi preview** | pushdown filter/sort, hindari materialisasi String per baris; DoD: 100k×20 filter+sort < 1 s (stretch) | setelah Pivot (P6-002) |
 | **Izin ubah default** | `DataEngine` default 1 GiB + test + catatan Spek §5.6 | ratifikasi R1 |
-| **Tunda** | R5 angka target & envelope: finalkan setelah run Apple Silicon (R7) | hardware |
+| **Tunda** | R5 angka target & envelope: finalkan setelah gate arm64 (`TASK-P6-008`) | hardware |
 
 **Tidak diblokir:** `TASK-P6-002` (Pivot) tetap bisa berjalan paralel dengan
 Card A/B karena tidak menyentuh engine import/preflight maupun copy Explore
@@ -368,7 +369,7 @@ DEC-BRIEF-27: benchmark-derived defaults (budget / profiling / preflight)
                    R4 = C sekarang (interim no-proceed) + card A+B ;
                    R5 = B (revisi target, 1 s stretch) ;
                    R6 = B (estimasi peak di preflight) ;
-                   R7 = B sekarang + A (re-run Apple Silicon).
+                   R7 = B sekarang (arm64 di-skip; gate P6-008).
   Acuan Spek: §5.6 (budget bukan RAM ceiling), §4.2 (preflight),
               §4.3 (profiling), §9.2 (target + "refine after baseline"),
               §9.3 (dataset + hardware), aturan coding agent #11 (no claim tanpa benchmark).
@@ -383,4 +384,4 @@ DEC-BRIEF-27: benchmark-derived defaults (budget / profiling / preflight)
 4. R4: **interim no-`proceed` sekarang** + card perbaikan (C→A+B)? — atau tunggu card (A+B saja) / always previewFirst (D).
 5. R5: **revisi target** (paging <200 ms; full scan <2 s @100k×20; 1 s stretch)? (B) — atau pertahankan 1 s + optimasi (A).
 6. R6: tambah **estimasi peak** di preflight? (B) — atau copy warning saja (A).
-7. R7: **ratifikasi memory-derived sekarang**, tunda angka waktu sampai run Apple Silicon? (B+A) — atau tunggu semuanya.
+7. R7: **ratifikasi memory-derived sekarang**, arm64 di-skip (hardware tidak tersedia) dan validasi arm64 jadi release gate? (B) — atau tunda semua.
