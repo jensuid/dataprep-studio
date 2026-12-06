@@ -1,6 +1,6 @@
 # P6 — Token & contrast recommendations (Q1, N-15)
 
-> **Card:** `TASK-P6-009` · **Status: PROPOSAL — menunggu keputusan owner (Q-P2/Q-P3).**
+> **Card:** `TASK-P6-009` · **Status: DISETUJUI OWNER 2026-12-06 (Q-P2/Q-P3) — berlaku saat FROZEN.**
 > File ini **tidak mengubah** `docs/design/tokens.md` atau `docs/design/FROZEN.md`.
 > Bila owner menyetujui, perubahan token/atribut chip masuk sebagai amendment FROZEN
 > (tanggal + alasan) dan diimplementasikan di card `[UI]` (P6-010) dengan bukti snapshot.
@@ -113,12 +113,12 @@ menghapus kelas bug yang sama untuk chip OK/warn/error pada baris terpilih.
 
 ---
 
-## 3. Ringkasan keputusan owner
+## 3. Ringkasan keputusan owner — DIRATIFIKASI 2026-12-06
 
 | # | Keputusan | Default rekomendasi |
 |---|---|---|
-| Q-P2 | Q1: ratifikasi slate/plum/sage + calc netral | **Ya** (3 hue reshape) |
-| Q-P3 | N-15: chip status opaque `surface-elevated` | **Ya** (semua status) |
+| Q-P2 | Q1: ratifikasi slate/plum/sage + calc netral | **DIRATIFIKASI** (3 hue reshape) |
+| Q-P3 | N-15: chip status opaque `surface-elevated` | **DIRATIFIKASI** (semua status) |
 
 Bila Q-P2/Q-P3 ditolak, addendum tetap valid: Pivot memakai `text-secondary` netral dan
 chip lama; tetapi N-15 tetap tercatat sebagai backlog dan tidak boleh diklaim AA.

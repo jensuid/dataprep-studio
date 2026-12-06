@@ -1,11 +1,11 @@
 # P6 Design Spike — Pivot UI (addendum P5 Workspace)
 
-> **Card:** `TASK-P6-009` · **Mode:** desain (bukan coding) · **Status: DRAFT — BUKAN FROZEN.**
+> **Card:** `TASK-P6-009` · **Mode:** desain (bukan coding) · **Status: Q-P1…Q-P5 RATIFIED 2026-12-06 — MENUNGGU VISUAL SIGN-OFF; BUKAN FROZEN.**
 > **Review independen: r1 FAIL (7 blocking / 10 major / 8 minor)** —
 > `docs/design/p6/pivot-review-round1.md`; remediasi (lihat §2a) → **r2 PASS-WITH-CAVEATS**
 > (`pivot-review-round2-delta.md`, 2 major sisa) → diperbaiki → **r3 PASS**
-> (`pivot-review-round3-final.md`). **Status tetap DRAFT:** owner visual sign-off dan
-> keputusan Q-P1…Q-P5 belum; `TASK-P6-010` belum dibuka.
+> (`pivot-review-round3-final.md`). **Keputusan Q-P1…Q-P5 DIRATIFIKASI owner 2026-12-06**
+> (DEC-BRIEF-29); **status tetap DRAFT sampai visual sign-off**; `TASK-P6-010` belum dibuka.
 > Addendum ini belum punya review independen §7 dan belum punya owner visual sign-off.
 > Jangan buka card `[UI]` `TASK-P6-010` sebelum reviewer menulis laporan dan owner mencatat
 > entri FROZEN di `docs/design/FROZEN.md`.
@@ -129,15 +129,15 @@ Reviewer = agent terpisah/read-only (`p6-pivot-reviewer`); tidak mengubah artefa
 6. Reviewer independen (§7) menulis temuan di `docs/design/p6/pivot-review-round1.md`,
    **tidak mengedit artefak**. Owner visual sign-off → entri FROZEN dibuat owner/S2.
 
-## 4. Open questions untuk owner (dibundel di card)
+## 4. Keputusan owner (dibundel di card) — DIRATIFIKASI 2026-12-06
 
-| # | Pertanyaan | Rekomendasi spike |
+| # | Pertanyaan | Keputusan owner (DEC-BRIEF-29) |
 |---|---|---|
-| Q-P1 | Strategi kolom turunan: Preview changes yang ada, atau engine API scan nilai unik? | **Preview-based (PV3)** — nol API baru, tetapi preview mengeksekusi operasi penuh. Wajib: progress + Cancel (FROZEN), ukur 1M baris, dan fallback engine scan API bila preview > target interaktif |
-| Q-P2 | Q1 warna node: ratifikasi slate/plum/sage + calc netral, atau tetap semua netral? | **Ratifikasi 3 hue reshape; calc netral** — kontras terukur, keluarga visual jelas |
-| Q-P3 | N-15: chip opaque `surface-elevated` untuk semua status, atau hanya idle? | **Semua chip status** — menghapus kelas bug yang sama, satu aturan; nilai token tidak berubah |
-| Q-P4 | Copy `distinct` sampled P6-005: `≥N · sampled` + tooltip? | **Ya** — lower bound jujur, cocok dengan DEC-BRIEF-27 R3 |
-| Q-P5 | Apply tanpa preview: diizinkan (dengan hint) atau diblokir sampai preview sukses? | **Diizinkan** — konsisten staged pattern; guardrail keras baru muncul saat Run/preview, sama seperti engine |
+| Q-P1 | Strategi kolom turunan: Preview changes yang ada, atau engine API scan nilai unik? | **DIRATIFIKASI** — preview-based (PV3); nol API baru; progress/Cancel, ukur 1M, fallback scan API bila perlu |
+| Q-P2 | Q1 warna node: ratifikasi slate/plum/sage + calc netral, atau tetap semua netral? | **DIRATIFIKASI** — 3 hue reshape; calc netral |
+| Q-P3 | N-15: chip opaque `surface-elevated` untuk semua status, atau hanya idle? | **DIRATIFIKASI** — semua chip status; nilai token tidak berubah |
+| Q-P4 | Copy `distinct` sampled P6-005: `≥N · sampled` + tooltip? | **DIRATIFIKASI** — meta `≥N`, detail `≥N · sampled`, tooltip-only |
+| Q-P5 | Apply tanpa preview: diizinkan (dengan hint) atau diblokir sampai preview sukses? | **DIRATIFIKASI** — diizinkan; state Run gagal sudah didefinisikan |
 
 Q-P2/Q-P3 mengubah visual FROZEN (`tokens.md`/chip CSS) sehingga **wajib** keputusan owner
 sebelum FROZEN addendum; Q-P1/Q-P4/Q-P5 dapat diratifikasi bersamaan.

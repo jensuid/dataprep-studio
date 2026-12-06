@@ -88,13 +88,13 @@
 
 ## 4. Owner questions (dibundel)
 
-| # | Pertanyaan | Rekomendasi | Bila ditolak |
-|---|---|---|---|
-| Q-P1 | Output columns via Preview changes (tanpa API baru) | **Ya** | Tambah card engine API + revisi PV3 |
-| Q-P2 | Q1: slate/plum/sage + calc netral | **Ya** | Semua netral; Q1 tetap backlog |
-| Q-P3 | N-15: chip status opaque | **Ya** | Chip lama; N-15 tetap backlog, jangan klaim AA |
-| Q-P4 | P6-005 `≥N · sampled` | **Ya** | Copy lama; lower bound tidak diklaim |
-| Q-P5 | Apply tanpa preview | **Ya** | Blokir Apply sampai preview (revisi PV5 + copy) |
+| # | Pertanyaan | Keputusan owner 2026-12-06 |
+|---|---|---|
+| Q-P1 | Output columns via Preview changes (tanpa API baru) | **DIRATIFIKASI** |
+| Q-P2 | Q1: slate/plum/sage + calc netral | **DIRATIFIKASI** |
+| Q-P3 | N-15: chip status opaque | **DIRATIFIKASI** |
+| Q-P4 | P6-005 `≥N · sampled` | **DIRATIFIKASI** |
+| Q-P5 | Apply tanpa preview | **DIRATIFIKASI** |
 
 ---
 
