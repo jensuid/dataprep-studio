@@ -1,6 +1,6 @@
 # P6 Pivot UI — Accessibility & keyboard plan
 
-> **Card:** `TASK-P6-009` · **Status: DRAFT — BUKAN FROZEN.**
+> **Card:** `TASK-P6-009` · **Status: FROZEN 2026-12-06** (owner visual sign-off; `FROZEN.md` §P6).
 > Rencana a11y untuk Pivot (Add Step + inspector + output table). Mengacu FROZEN
 > `tokens.md`, FROZEN Workspace `a11y` (W4/W5), pola P5-004/005/006, dan kontrak
 > `a11y-keyboard.md` P5. **Ini rencana, bukan bukti native.** Bukti AX/VoiceOver/keyboard

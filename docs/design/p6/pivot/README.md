@@ -1,11 +1,12 @@
 # P6 Design Spike — Pivot UI (addendum P5 Workspace)
 
-> **Card:** `TASK-P6-009` · **Mode:** desain (bukan coding) · **Status: Q-P1…Q-P5 RATIFIED 2026-12-06 — MENUNGGU VISUAL SIGN-OFF; BUKAN FROZEN.**
+> **Card:** `TASK-P6-009` · **Mode:** desain (bukan coding) · **Status: FROZEN 2026-12-06** (owner visual sign-off + DEC-BRIEF-29; entri `docs/design/FROZEN.md` §P6).
 > **Review independen: r1 FAIL (7 blocking / 10 major / 8 minor)** —
 > `docs/design/p6/pivot-review-round1.md`; remediasi (lihat §2a) → **r2 PASS-WITH-CAVEATS**
 > (`pivot-review-round2-delta.md`, 2 major sisa) → diperbaiki → **r3 PASS**
 > (`pivot-review-round3-final.md`). **Keputusan Q-P1…Q-P5 DIRATIFIKASI owner 2026-12-06**
-> (DEC-BRIEF-29); **status tetap DRAFT sampai visual sign-off**; `TASK-P6-010` belum dibuka.
+> (DEC-BRIEF-29) dan **visual sign-off diberikan 2026-12-06**; FROZEN tercatat di
+> `docs/design/FROZEN.md` §P6; `TASK-P6-010` dibuka secara desain.
 > Addendum ini belum punya review independen §7 dan belum punya owner visual sign-off.
 > Jangan buka card `[UI]` `TASK-P6-010` sebelum reviewer menulis laporan dan owner mencatat
 > entri FROZEN di `docs/design/FROZEN.md`.
@@ -101,15 +102,15 @@ Reviewer = agent terpisah/read-only (`p6-pivot-reviewer`); tidak mengubah artefa
 
 | File | Isi | Status |
 |---|---|---|
-| `README.md` | Scope, keputusan, open questions, non-goals | Review |
-| `pivot-copy.md` | Copy deck English: Add Step, inspector, state, guardrail, error, Diagnostics, distinct P6-005 | Review |
-| `state-inventory.md` | Matriks state `PV-01…PV-05`, `PV-R/C/V/O/P/D/L` + `PV-X1…X4`; trigger + aksi + source kontrak + bukti | Review |
-| `wireframes.html` | 8 frame + 4 crop: Add Step, empty, configured, previewed, result, limits error, 1100×700, dark; CROP-PV1 7 state, CROP-PV2 6 state, CROP-PV3 distinct, CROP-PV4 Q1/N-15 | Review |
-| `prototype.html` | Prototype interaktif: Add Step → Pivot; pilih pivot column (status/coupon_code/order_id); Preview → output columns/error; tab Preview; theme | Review |
-| `a11y-keyboard.md` | Focus order, key map, label/value, announcement, target, kontras | Review |
-| `token-recommendations.md` | Q1 palette + N-15 opaque chips + pengukuran kontras; keputusan owner | Review |
-| `explore-distinct-addendum.md` | Addendum copy-only P6-005 di Explore FROZEN | Review |
-| `review-checklist.md` | Keputusan PV, rubrik reviewer §7, pertanyaan owner, bukti `[UI]` wajib | Review |
+| `README.md` | Scope, keputusan, open questions, non-goals | FROZEN |
+| `pivot-copy.md` | Copy deck English: Add Step, inspector, state, guardrail, error, Diagnostics, distinct P6-005 | FROZEN |
+| `state-inventory.md` | Matriks state `PV-01…PV-05`, `PV-R/C/V/O/P/D/L` + `PV-X1…X4`; trigger + aksi + source kontrak + bukti | FROZEN |
+| `wireframes.html` | 8 frame + 4 crop: Add Step, empty, configured, previewed, result, limits error, 1100×700, dark; CROP-PV1 7 state, CROP-PV2 6 state, CROP-PV3 distinct, CROP-PV4 Q1/N-15 | FROZEN |
+| `prototype.html` | Prototype interaktif: Add Step → Pivot; pilih pivot column (status/coupon_code/order_id); Preview → output columns/error; tab Preview; theme | FROZEN |
+| `a11y-keyboard.md` | Focus order, key map, label/value, announcement, target, kontras | FROZEN |
+| `token-recommendations.md` | Q1 palette + N-15 opaque chips + pengukuran kontras; keputusan owner | FROZEN |
+| `explore-distinct-addendum.md` | Addendum copy-only P6-005 di Explore FROZEN | FROZEN |
+| `review-checklist.md` | Keputusan PV, rubrik reviewer §7, pertanyaan owner, bukti `[UI]` wajib | FROZEN |
 
 **Cara review yang disarankan**
 
@@ -127,7 +128,8 @@ Reviewer = agent terpisah/read-only (`p6-pivot-reviewer`); tidak mengubah artefa
 5. Baca `token-recommendations.md` + `explore-distinct-addendum.md`; ini tiga keputusan owner
    yang dibundel (Q1, N-15, P6-005).
 6. Reviewer independen (§7) menulis temuan di `docs/design/p6/pivot-review-round1.md`,
-   **tidak mengedit artefak**. Owner visual sign-off → entri FROZEN dibuat owner/S2.
+   **tidak mengedit artefak**. Owner visual sign-off **2026-12-06** → entri FROZEN di
+   `docs/design/FROZEN.md` §P6.
 
 ## 4. Keputusan owner (dibundel di card) — DIRATIFIKASI 2026-12-06
 
@@ -139,8 +141,8 @@ Reviewer = agent terpisah/read-only (`p6-pivot-reviewer`); tidak mengubah artefa
 | Q-P4 | Copy `distinct` sampled P6-005: `≥N · sampled` + tooltip? | **DIRATIFIKASI** — meta `≥N`, detail `≥N · sampled`, tooltip-only |
 | Q-P5 | Apply tanpa preview: diizinkan (dengan hint) atau diblokir sampai preview sukses? | **DIRATIFIKASI** — diizinkan; state Run gagal sudah didefinisikan |
 
-Q-P2/Q-P3 mengubah visual FROZEN (`tokens.md`/chip CSS) sehingga **wajib** keputusan owner
-sebelum FROZEN addendum; Q-P1/Q-P4/Q-P5 dapat diratifikasi bersamaan.
+Q-P2/Q-P3 mengubah visual FROZEN (`tokens.md`/chip CSS); **keduanya sudah diratifikasi
+2026-12-06** dan `tokens.md`/`shell.html` diperbarui di sesi FROZEN.
 
 ## 5. Yang **tidak** diklaim addendum ini
 

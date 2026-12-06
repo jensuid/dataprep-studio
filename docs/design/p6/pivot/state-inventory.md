@@ -1,6 +1,6 @@
 # P6 Pivot UI — State inventory
 
-> **Card:** `TASK-P6-009` · **Status: DRAFT — BUKAN FROZEN.**
+> **Card:** `TASK-P6-009` · **Status: FROZEN 2026-12-06** (owner visual sign-off; `FROZEN.md` §P6).
 > Setiap state punya **trigger nyata**, **source kontrak**, dan **bukti**
 > (frame/crop/prototype) atau **referensi eksplisit ke state FROZEN**.
 > State FROZEN yang tidak berubah sengaja tidak digambar ulang agar diff terlihat.

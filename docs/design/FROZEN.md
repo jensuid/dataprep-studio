@@ -244,3 +244,73 @@ FROZEN + warn-mark; tanpa kind banner baru).
 Bukti implementasi (AX tree native kedua sheet varian JSON + snapshot light/dark, regression
 varian CSV diff-nol, test chrome format detection/section visibility/destination
 ekstensi/announcement/focus order, `verify.sh` hijau ≥517/517) wajib sebelum DONE.
+
+---
+
+## P6 Pivot UI — FROZEN 2026-12-06 (owner visual sign-off + DEC-BRIEF-29)
+
+Owner memberikan **visual sign-off 2026-12-06** untuk addendum Pivot (`TASK-P6-009`):
+`docs/design/p6/pivot/` (9 artefak). Sebelumnya review independen §7 oleh agent terpisah/read-only:
+**r1 FAIL** (7 blocking / 10 major / 8 minor, `docs/design/p6/pivot-review-round1.md`) → remediasi →
+**r2 PASS-WITH-CAVEATS** (2 major, `pivot-review-round2-delta.md`) → perbaikan → **r3 PASS**
+(0 terbuka, `docs/design/p6/pivot-review-round3-final.md`). Reviewer tidak mengubah artefak.
+
+**Keputusan owner 2026-12-06 — DEC-BRIEF-29:** Q-P1…Q-P5 sesuai rekomendasi; **Q1 node palette
+DIRATIFIKASI** (menggantikan P5-D3 "netral sementara" untuk Aggregate/Unpivot); **N-15 ditutup**;
+**P6-005 copy** disetujui. `tokens.md` dan `shell.html` diperbarui pada sesi FROZEN ini.
+
+### Kontrak yang dikunci
+
+| # | Keputusan |
+|---|---|
+| PV1 | Add Step grup **Reshape** = `Aggregate · Unpivot · Pivot`; label `Pivot`, ikon `square.grid.3x3` (bukan `tablecells`). |
+| PV2 | Inspector urutan **Rows (1..n)** → **Columns from** → **Values** → **Output columns** → NULL disclosure → validasi → footer; tabs Config/Preview/Diagnostics FROZEN. |
+| PV3 | Kolom turunan memakai **`Preview changes`** yang ada (eksekusi operasi penuh) — **tanpa engine API scan baru**; Q-P1. |
+| PV4 | Preview eksplisit; tidak ada auto-preview per keystroke (FROZEN W2/P5-D5). |
+| PV5 | **Apply diizinkan setelah validasi struktural** walau belum preview; hint "Preview to reveal"; Apply hanya menandai stale. |
+| PV6 | Kolom turunan mengikuti urutan engine (**sorted by value**, per tipe kolom); tanpa sort manual v1. |
+| PV7 | Tepat **satu measure**; `count(*)` = teks statis `All rows` (picker diganti, bukan disabled select). |
+| PV8 | Guardrail: warning **>50 kolom / >10 jt cell** (Apply enabled); error **>1.000 kolom / >100 jt cell** (Apply disabled). |
+| PV9 | NULL: key NULL baris sendiri; pivot NULL dibuang + count; cell kosong NULL; disclosure + Diagnostics, bukan banner per baris. |
+| PV10 | Nama bentrok → suffix `_2` + marker + warning `pivot.renamedColumns`; bukan error. |
+| PV14 | Output columns = daftar nama/tipe (bukan matriks data); matriks di tab Preview. |
+| PV15 | 1100×700: inspector 280/sidebar 200, tabel scroll, footer tetap; tanpa panel baru. |
+| PV16 | **Preview basi setelah edit**: outcome dibuang/ditandai, banner "Preview out of date", tabel lama tidak tampil; P6-010 wajib invalidasi. |
+| PV17 | **Run gagal** (limit ditemukan saat Run) = node `failed`, banner, Diagnostics `operation.invalidConfiguration`. |
+| PV18 | Error engine melewati **presentation adapter** §7.4 (strip `Invalid operation configuration: `, group angka, map `Min`→`Minimum`); test string persis; bila tidak diimplementasikan, tampilkan raw string. |
+| PV19 | Reorder Rows = tombol **Move up/down** + `⌘↑`/`⌘↓` (pola P5 Group by), target ≥24×24; Remove target ≥24×24. |
+| Q1 | **Aggregate** slate `#4F6D8C`/`#8FB0CC`; **Unpivot** plum `#9A4D8F`/`#C98BBF`; **Pivot** sage `#5C7C6B`/`#93BFA7`; **calculated field** netral `text-secondary` (belum ada UI). Semua ≥3:1 non-teks; ikon+label tetap penanda utama. |
+| N-15 | **Semua chip status** memakai latar **opaque `surface-elevated` + border** (bukan tint translusen). Idle selected: 3,86 → **5,90** dark; 4,52 → **6,35** light. Nilai token tidak berubah; prosa 4,93 (surface) vs 3,86 (selected) direkonsiliasi di `tokens.md` §1. |
+| P6-005 | `distinct` sampled: meta `distinct ≥N` (tanpa `· sampled`), detail `≥N · sampled`, tooltip `Lower bound from a sample of N of M rows`; full profile tidak berubah; **tanpa caption/hint line** baru. |
+
+### Perubahan visual yang menyertai FROZEN
+
+- `docs/design/tokens.md` §2: baris `aggregate`/`unpivot`/`pivot` (slate/plum/sage) +
+  `calculatedField` netral; ikon tetap wajib diverifikasi A1 saat implementasi.
+- `docs/design/shell.html`: token `--ds-node-aggregate/unpivot/pivot` (light/dark) dan aturan
+  `.st-ok/.st-warn/.st-idle/.st-err` opaque `surface-elevated` + border.
+- Implementasi `NodeStyle.swift`/chip SwiftUI mengikuti token ini di **P6-010** (bukan di sesi desain).
+
+### Caveat yang dikunci saat FROZEN
+
+- **Bukti native belum ada:** AX tree, snapshot light/dark 1280×820 + 1100×700, keyboard
+  walkthrough, announcement, dan regresi FROZEN adalah **kewajiban `TASK-P6-010`**; FROZEN ini
+  mengunci desain, bukan bukti implementasi.
+- **Copy `[UI]` = `pivot-copy.md`** setelah presentation adapter §7.4; parafrase butuh review owner.
+- **Preview cost:** `Preview changes` mengeksekusi operasi penuh; P6-010 wajib progress + Cancel,
+  mengukur 1M, dan mengusulkan fallback engine scan API bila preview > target interaktif.
+- **Q1 ikon:** `square.grid.3x3` wajib diverifikasi di macOS 13 (A1); bila tidak ada, ajukan
+  alternatif — jangan fallback ke `tablecells` (dipakai Select/Remove).
+- **Calculated field tetap netral** sampai design card UI-nya; Q1 tidak memberi warna ke node itu.
+- **Non-goals terkunci:** multi-measure, top-N "Other", sort manual kolom, totals/subtotals,
+  out-of-core, engine API scan nilai unik, perubahan `Operation`/schema.
+- **N-15** menutup caveat P1 (3,86 selected-row); amendment ini tidak mengubah nilai token apa pun.
+
+**Artefak terkunci:** `docs/design/p6/pivot/` — README, `pivot-copy.md`, `state-inventory.md`,
+`wireframes.html` (8 frame + 4 crop), `prototype.html` (9 skenario), `a11y-keyboard.md`,
+`token-recommendations.md`, `explore-distinct-addendum.md`, `review-checklist.md`; laporan review
+r1/r2/r3 di `docs/design/p6/`.
+
+**Card `[UI]` `TASK-P6-010` (Pivot) dibuka** setelah entri ini; coding sesi terpisah. Bukti
+implementasi (AX tree native, snapshot light/dark + 1100, test model/UI, `verify.sh` hijau
+≥654/654, save/open schema v8) wajib sebelum DONE.

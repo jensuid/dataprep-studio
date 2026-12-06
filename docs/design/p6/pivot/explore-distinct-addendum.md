@@ -1,7 +1,7 @@
 # Explore — `distinct` sampled = lower bound (P6-005 copy addendum)
 
 > **Card:** `TASK-P6-005` (follow-up DEC-BRIEF-27 R3) · **Di-desain di:** `TASK-P6-009`
-> · **Status: DISETUJUI OWNER 2026-12-06 (Q-P4) — FROZEN menyusul.**
+> · **Status: FROZEN 2026-12-06** (Q-P4; `FROZEN.md` §P6).
 > Layar Explore **FROZEN** (`docs/design/explore/`) tidak didesain ulang. Addendum ini
 > hanya mengubah **teks** satu statistik: `distinct` pada profil **sampled** menjadi lower
 > bound (`≥`), plus tooltip. Tidak ada layout, token, kontrol, atau alur baru.

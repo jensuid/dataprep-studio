@@ -41,6 +41,9 @@
   --ds-node-join: #32ADE6;
   --ds-node-union: #41B7E8;
   --ds-node-output: #34C759;
+  --ds-node-aggregate: #4F6D8C;
+  --ds-node-unpivot: #9A4D8F;
+  --ds-node-pivot: #5C7C6B;
 
   --ds-space-1: 4px; --ds-space-2: 8px; --ds-space-3: 12px;
   --ds-space-4: 16px; --ds-space-5: 24px; --ds-space-6: 32px;
@@ -81,6 +84,9 @@
   --ds-node-join: #64D2FF;
   --ds-node-union: #70D7FF;
   --ds-node-output: #30D158;
+  --ds-node-aggregate: #8FB0CC;
+  --ds-node-unpivot: #C98BBF;
+  --ds-node-pivot: #93BFA7;
   --ds-shadow: 0 1px 3px rgba(0,0,0,.40);
 }
 
@@ -233,11 +239,13 @@ button.src-row, button.flow-row {
 .flow-row .glyph svg { width: 11px; height: 11px; }
 .flow-name { display: block; flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .flow-status { margin-left: auto; font-size: 10px; padding: 1px 7px; border-radius: 999px; flex: none; }
-/* Chip status memakai varian *-text (M-4: warna semantik mentah bukan untuk teks);
-   latar dari token via color-mix (N-16 gate r3: tanpa hard-code rgba, FROZEN #1) */
-.st-ok { color: var(--ds-success-text); background: color-mix(in srgb, var(--ds-success) 16%, transparent); }
-.st-warn { color: var(--ds-warning-text); background: color-mix(in srgb, var(--ds-warning) 16%, transparent); }
-.st-idle { color: var(--ds-text-secondary); background: color-mix(in srgb, var(--ds-text-secondary) 14%, transparent); }
+/* Chip status memakai varian *-text (M-4: warna semantik mentah bukan untuk teks).
+   Amandemen P6 2026-12-06 (N-15 ditutup): latar OPAQUE surface-elevated + border, supaya
+   kontras tidak bergantung baris di bawahnya (selected-row dark 3,86 → 5,90). Tanpa token baru. */
+.st-ok { color: var(--ds-success-text); background: var(--ds-surface-elevated); border: 1px solid var(--ds-border); }
+.st-warn { color: var(--ds-warning-text); background: var(--ds-surface-elevated); border: 1px solid var(--ds-border); }
+.st-idle { color: var(--ds-text-secondary); background: var(--ds-surface-elevated); border: 1px solid var(--ds-border); }
+.st-err { color: var(--ds-error-text); background: var(--ds-surface-elevated); border: 1px solid var(--ds-border); }
 
 /* ============ Region 3: Canvas ============ */
 .canvas {

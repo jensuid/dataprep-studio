@@ -1,6 +1,6 @@
 # P6 Pivot UI — Copy deck (English)
 
-> **Card:** `TASK-P6-009` · **Status: DRAFT — BUKAN FROZEN.**
+> **Card:** `TASK-P6-009` · **Status: FROZEN 2026-12-06** (owner visual sign-off; `FROZEN.md` §P6).
 > Copy = **verbatim untuk card `[UI]` P6-010** setelah melewati **error presentation contract**
 > §7.3 (prefix/angka/label). Semua kalimat perilaku dipetakan ke kontrak engine nyata:
 > `Sources/Domain/PivotPlan.swift`, `Sources/Execution/PivotExecutor.swift`,

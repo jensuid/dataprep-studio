@@ -1,6 +1,6 @@
 # P6 Pivot UI — Review checklist, decisions & owner sign-off
 
-> **Card:** `TASK-P6-009` · **Status: DRAFT — BUKAN FROZEN.**
+> **Card:** `TASK-P6-009` · **Status: FROZEN 2026-12-06** (owner visual sign-off; `FROZEN.md` §P6).
 > Reviewer independen (§7, sesi/agent berbeda) memakai dokumen ini sebagai rubrik. Tulis
 > temuan di `docs/design/p6/pivot-review-round1.md` (file terpisah), **jangan edit artefak**.
 > Owner visual sign-off → entri FROZEN addendum di `docs/design/FROZEN.md` (dibuat S2/owner);

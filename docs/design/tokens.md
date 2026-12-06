@@ -1,7 +1,7 @@
 # DataPrep Studio — Design Tokens (Design Foundation)
 
 > **Card:** TASK-P1-005 · **Acuan:** Spek §3.1 (4 region), §3.7 (visual system), §3.8 (aksesibilitas), §5.3 (node/runtime vocabulary).
-> **Status:** DRAFT — menunggu review owner → FROZEN. Setelah FROZEN, perubahan hanya lewat review eksplisit (kontrak visual terkunci).
+> **Status:** **FROZEN** (P1 2026-11-29, re-freeze #3 2026-11-30) + **amendment P6 2026-12-06** (Q1 node palette + N-15 chip opaque, owner visual sign-off; lihat `FROZEN.md` §P6). Perubahan hanya lewat review eksplisit (C5).
 > **Konsumen:** semua view SwiftUI milestone berikutnya; `shell.html` adalah pratinjau hi-fi dari token ini.
 > Token HTML di `shell.html` memakai nama variabel identik (`--ds-*`) supaya pemetaan ke SwiftUI setia pada prototype.
 
@@ -53,7 +53,15 @@ Semua nilai diambil dari palet sistem macOS (SF system colors) agar native; hex 
 
 Klaim lama "semua teks AA" pada token accent/success/warning/error mentah (4.02–2.20:1) TIDAK BENAR dan dicabut: warna semantik mentah hanya untuk dot/ikon/fill; sebagai teks wajib pakai varian `*-text`.
 
-**Kontras terkomposit (gate r3 N-15 — re-freeze #3, diratifikasi owner):** klaim AA diukur terhadap latar **efektif** tempat teks berada — tint chip status dan fill seleksi dihitung dengan alpha dikomposit berlapis, bukan warna token di atas surface saja. Nilai token berubah (ditandai `*`): `text-secondary` light `#6E6E73 → #5F5F64`, `success-text` light `#1F7A32 → #1A6B2B`, `accent-text` dark `#409CFF → #5CB0FF`. Latar chip/tag wajib dari token via `color-mix(in srgb, var(--ds-*) N%, transparent)` — tanpa rgba hard-code (FROZEN #1). Angka pasangan minimum terkomposit (light/dark): chip OK terpilih 5.06/5.46 · chip idle 5.21/4.93 · metadata baris terpilih 5.44/4.89 · tab aktif 4.97/5.02 — semua ≥ 4.5 (AA).
+**Amandemen P6 (2026-12-06) — N-15 ditutup:** chip status kini memakai latar **opaque**
+`surface-elevated` + border `border` (bukan tint translusen), sehingga kontras tidak lagi
+dikomposit ulang di atas baris terpilih. `tokens.md`/`FROZEN.md` sebelumnya mengklaim
+"chip idle 5,21/4,93 … semua ≥4,5"; angka **4,93** adalah chip di atas **surface biasa**,
+sedangkan **3,86** (dark) / **4,52** (light) adalah residual selected-row yang kini ditutup.
+Nilai token **tidak berubah**; angka baru: idle selected **5,90** dark / **6,35** light,
+ok/warn/error 8,84/8,89/6,34 dark dan 6,60/6,22/6,00 light.
+
+**Kontras terkomposit (gate r3 N-15 — re-freeze #3, diratifikasi owner):** klaim AA diukur terhadap latar **efektif** tempat teks berada — fill seleksi dihitung dengan alpha dikomposit berlapis, bukan warna token di atas surface saja. Nilai token berubah (ditandai `*`): `text-secondary` light `#6E6E73 → #5F5F64`, `success-text` light `#1F7A32 → #1A6B2B`, `accent-text` dark `#409CFF → #5CB0FF`. Angka pasangan minimum terkomposit (light/dark): chip OK terpilih 5.06/5.46 · chip idle 5.21/4.93 (di atas **surface**) · metadata baris terpilih 5.44/4.89 · tab aktif 4.97/5.02 — semua ≥ 4.5 (AA) **pada pasangan yang didokumentasikan**; residual selected-row 3,86/4,52 ditutup oleh amandemen P6 di atas. Aturan `color-mix(in srgb, var(--ds-*) N%, transparent)` tetap berlaku untuk **tag/tint non-status** dan fill; chip status memakai aturan opaque P6 (tanpa hard-code rgba, FROZEN #1).
 
 ## 2. Warna & ikon per tipe node (Spek §3.7 "node-type colors and icon mapping")
 
@@ -73,6 +81,10 @@ Ikon: SF Symbols (nama final diverifikasi saat implementasi P3 — aturan A1 "AP
 | `join` | `node/join` (cyan) | `#32ADE6` / `#64D2FF` | `arrow.triangle.merge` |
 | `union` | `node/union` (cyan muda) | `#41B7E8`* / `#70D7FF`* | `arrow.triangle.trianglepath`* |
 | `output` | `node/output` (green) | `#34C759` / `#30D158` | `arrow.down.right.and.arrow.up.left`* |
+| `aggregate` | `node/aggregate` (slate) — **P6** | `#4F6D8C` / `#8FB0CC` | `sum` |
+| `unpivot` | `node/unpivot` (plum) — **P6** | `#9A4D8F` / `#C98BBF` | `rectangle.split.3x1` |
+| `pivot` | `node/pivot` (sage) — **P6** | `#5C7C6B` / `#93BFA7` | `square.grid.3x3` |
+| `calculatedField` | `text-secondary` (netral) — **P6** | `#5F5F64` / `#A8A8AD` | `function` |
 
 \* nama simbol & nuansa `union` (dekat `join`) ditandai untuk verifikasi/diferensiasi saat Spike P3; keduanya wajib tetap dibedakan lewat ikon + label, bukan hanya warna.
 

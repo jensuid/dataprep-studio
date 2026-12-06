@@ -1,6 +1,6 @@
 # P6 — Token & contrast recommendations (Q1, N-15)
 
-> **Card:** `TASK-P6-009` · **Status: DISETUJUI OWNER 2026-12-06 (Q-P2/Q-P3) — berlaku saat FROZEN.**
+> **Card:** `TASK-P6-009` · **Status: FROZEN 2026-12-06** — Q-P2/Q-P3 disetujui dan diterapkan ke `tokens.md` + `shell.html` (`FROZEN.md` §P6).
 > File ini **tidak mengubah** `docs/design/tokens.md` atau `docs/design/FROZEN.md`.
 > Bila owner menyetujui, perubahan token/atribut chip masuk sebagai amendment FROZEN
 > (tanggal + alasan) dan diimplementasikan di card `[UI]` (P6-010) dengan bukti snapshot.
