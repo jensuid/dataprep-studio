@@ -1,0 +1,1022 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DataPrep Studio — P6 Pivot Prototype</title>
+<style>
+:root{
+  --ds-background:#ECECEC; --ds-surface:#FFFFFF; --ds-surface-elevated:#FFFFFF;
+  --ds-surface-muted:#F5F5F5; --ds-border:#D9D9D9;
+  --ds-text-primary:#1D1D1F; --ds-text-secondary:#5F5F64; --ds-text-tertiary:#98989D;
+  --ds-accent:#007AFF; --ds-accent-text:#0062CC; --ds-accent-control:#0064D2; --ds-accent-contrast:#FFFFFF;
+  --ds-success:#34C759; --ds-warning:#FF9500; --ds-error:#FF3B30;
+  --ds-success-text:#1A6B2B; --ds-warning-text:#8F5200; --ds-error-text:#C21F14;
+  --ds-accent-muted:rgba(0,122,255,.12);
+  --node-input:#30B0C7; --node-filter:#FF9500; --node-select:#AF52DE; --node-string:#00C7BE;
+  --node-null:#FFCC00; --node-dedupe:#5E5CE6; --node-type:#FF2D55; --node-split:#A2845E;
+  --node-join:#32ADE6; --node-union:#41B7E8; --node-output:#34C759;
+  /* PROPOSAL ONLY — pending owner / FROZEN. Never treat as node tokens. */
+  --prop-agg:#4F6D8C; --prop-unp:#9A4D8F;
+  --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; --space-5:24px; --space-6:32px;
+  --r-control:4px; --r-card:6px; --r-panel:10px; --r-pill:999px;
+  --shadow:0 1px 3px rgba(0,0,0,.10);
+  --control-h:22px; --toolbar-h:52px; --sidebar-w:240px; --inspector-w:320px;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,monospace;
+}
+html[data-theme="dark"]{
+  --ds-background:#1E1E1E; --ds-surface:#262626; --ds-surface-elevated:#2C2C2C;
+  --ds-surface-muted:#333333; --ds-border:#3A3A3A;
+  --ds-text-primary:#F2F2F2; --ds-text-secondary:#A8A8AD; --ds-text-tertiary:#7C7C81;
+  --ds-accent:#0A84FF; --ds-accent-text:#5CB0FF; --ds-accent-control:#0069E0; --ds-accent-contrast:#FFFFFF;
+  --ds-success:#30D158; --ds-warning:#FF9F0A; --ds-error:#FF453A;
+  --ds-success-text:#7BE39A; --ds-warning-text:#FFC46E; --ds-error-text:#FF8F88;
+  --ds-accent-muted:rgba(10,132,255,.22);
+  --node-input:#6AC4DC; --node-filter:#FF9F0A; --node-select:#BF5AF2; --node-string:#66E0DA;
+  --node-null:#FFD60A; --node-dedupe:#7D7AFF; --node-type:#FF375F; --node-split:#AC8E68;
+  --node-join:#64D2FF; --node-union:#70D7FF; --node-output:#30D158;
+  --prop-agg:#8FB0CC; --prop-unp:#C98BBF;
+  --shadow:0 1px 3px rgba(0,0,0,.40);
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;padding:24px 24px 64px;background:var(--ds-background);color:var(--ds-text-primary);
+  font-family:var(--font);font-size:13px;line-height:1.35;-webkit-font-smoothing:antialiased}
+.mono{font-family:var(--mono);font-size:12px}
+.wrap{max-width:1360px;margin:0 auto}
+.doc-head{display:flex;gap:16px;align-items:flex-start;border-bottom:1px solid var(--ds-border);padding-bottom:14px}
+.doc-head h1{font-size:20px;margin:0 0 4px;letter-spacing:-.01em}
+.doc-head p{margin:0;color:var(--ds-text-secondary);max-width:900px}
+.meta{margin-top:6px;font-size:11px;color:var(--ds-text-secondary)}
+.spacer,.grow{flex:1}
+.pill{display:inline-flex;align-items:center;gap:6px;border:1px dashed var(--ds-warning-text);
+  color:var(--ds-warning-text);background:color-mix(in srgb,var(--ds-warning) 12%,transparent);
+  padding:5px 9px;border-radius:var(--r-pill);font-size:11px;font-weight:600;white-space:nowrap}
+.btn{font:inherit;font-size:13px;min-height:24px;padding:0 10px;border-radius:var(--r-control);
+  border:1px solid var(--ds-border);background:var(--ds-surface);color:var(--ds-text-primary);cursor:pointer}
+.btn.primary{background:var(--ds-accent-control);border-color:var(--ds-accent-control);color:var(--ds-accent-contrast);font-weight:600}
+.btn.small{min-height:24px;font-size:11px;padding:0 8px}
+.btn[disabled]{opacity:.55;cursor:not-allowed}
+.link{font:inherit;font-size:11px;color:var(--ds-accent-text);background:none;border:0;padding:0;cursor:pointer;min-height:24px}
+:focus-visible{outline:2px solid var(--ds-accent);outline-offset:1px}
+.tabs{display:flex;gap:2px;padding:0 12px;border-bottom:1px solid var(--ds-border)}
+.tab{font:inherit;font-size:13px;color:var(--ds-text-secondary);background:none;border:0;
+  min-height:24px;padding:7px 9px;border-bottom:2px solid transparent;cursor:pointer}
+.tab.sel{color:var(--ds-accent-text);border-bottom-color:var(--ds-accent);font-weight:600}
+.screen-nav{display:flex;gap:6px;margin:12px 0 10px;flex-wrap:wrap}
+.screen-nav button{min-height:26px;font-size:11px}
+.screen-nav button.sel{background:var(--ds-accent-muted);border-color:var(--ds-accent);color:var(--ds-accent-text);font-weight:600}
+
+/* App shell */
+.app{width:1280px;height:820px;display:flex;flex-direction:column;background:var(--ds-background);
+  border:1px solid var(--ds-border);border-radius:var(--r-panel);overflow:hidden;box-shadow:var(--shadow)}
+.tb{height:var(--toolbar-h);display:flex;align-items:center;gap:8px;padding:0 12px;
+  background:var(--ds-surface);border-bottom:1px solid var(--ds-border)}
+.tb .title{font-size:16px;font-weight:600}
+.tb .save{font-size:11px;color:var(--ds-text-secondary);padding-left:8px;border-left:1px solid var(--ds-border)}
+.main{flex:1;display:flex;min-height:0}
+.side{width:var(--sidebar-w);background:var(--ds-surface);border-right:1px solid var(--ds-border);
+  display:flex;flex-direction:column}
+.side h2{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--ds-text-secondary);
+  margin:12px 12px 6px;font-weight:600}
+.side .item{display:flex;gap:8px;align-items:center;min-height:28px;padding:0 12px;cursor:pointer;
+  border:0;background:none;width:100%;text-align:left;font:inherit;font-size:13px;color:var(--ds-text-primary)}
+.side .item:hover{background:var(--ds-surface-muted)}
+.side .item.sel{background:var(--ds-accent-muted)}
+.side .item .n{color:var(--ds-text-secondary);font-size:11px;width:14px}
+.side .item .k{margin-left:auto;font-size:11px;color:var(--ds-text-secondary)}
+.side .src{padding:8px 12px;border-bottom:1px solid var(--ds-border);font-size:11px;color:var(--ds-text-secondary)}
+.side .src b{display:block;color:var(--ds-text-primary);font-size:13px;font-weight:600}
+.canvas{flex:1;position:relative;background:
+  linear-gradient(var(--ds-border) 1px,transparent 1px) 0 0/24px 24px,
+  linear-gradient(90deg,var(--ds-border) 1px,transparent 1px) 0 0/24px 24px,
+  var(--ds-surface-muted);overflow:hidden}
+.nodes{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:10px}
+.node{width:168px;height:72px;flex:0 0 168px;background:var(--ds-surface);border:1px solid var(--ds-border);
+  border-radius:var(--r-card);box-shadow:var(--shadow);position:relative;padding:7px 10px 6px}
+.node.sel{border:2px solid var(--ds-accent);background:color-mix(in srgb,var(--ds-surface) 88%,var(--ds-accent) 12%)}
+.node.proposal-node{outline:1px dashed var(--ds-warning-text);outline-offset:2px}
+.node .bar{position:absolute;left:0;top:8px;bottom:8px;width:3px;border-radius:2px}
+.node .h{display:flex;gap:6px;align-items:center;padding-left:6px;padding-right:34px}
+.node .h .t{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.node .s{font-size:11px;color:var(--ds-text-secondary);padding-left:6px;margin-top:1px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.node .f{font-family:var(--mono);font-size:12px;color:var(--ds-text-secondary);padding-left:6px;margin-top:5px}
+.node .badge{position:absolute;right:7px;top:7px;display:inline-flex;align-items:center;gap:4px;
+  font-size:11px;color:var(--ds-text-secondary)}
+.node .badge .dot{width:6px;height:6px;border-radius:50%;background:var(--ds-text-tertiary)}
+.node .badge.ok .dot{background:var(--ds-success)} .node .badge.warn .dot{background:var(--ds-warning)}
+.node .badge.run .dot{background:var(--ds-accent)}
+.canvas-note{position:absolute;left:12px;bottom:10px;font-size:11px;color:var(--ds-text-secondary)}
+.zoom{position:absolute;right:12px;bottom:10px;font-family:var(--mono);font-size:12px;color:var(--ds-text-secondary)}
+.legend{display:flex;gap:12px;align-items:center;font-size:11px;color:var(--ds-text-secondary);margin-top:8px}
+.legend .dash{width:26px;height:12px;border:1px dashed var(--ds-warning-text);border-radius:2px}
+
+.insp{width:var(--inspector-w);background:var(--ds-surface);border-left:1px solid var(--ds-border);
+  display:flex;flex-direction:column;min-height:0}
+.ih{padding:10px 12px 8px;border-bottom:1px solid var(--ds-border)}
+.ih .r{display:flex;align-items:center;gap:6px}
+.ih h3{font-size:16px;margin:0;font-weight:600}
+.icon-btn{width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;
+  border:1px solid transparent;border-radius:var(--r-control);background:none;color:var(--ds-text-secondary);
+  cursor:pointer;font:inherit;font-size:13px;position:relative}
+.icon-btn:hover{border-color:var(--ds-border);color:var(--ds-text-primary)}
+.icon-btn.on{color:var(--ds-accent-text);background:var(--ds-accent-muted)}
+.ih .kind{font-size:11px;color:var(--ds-text-secondary);margin-top:2px}
+.panel{display:none;flex:1;min-height:0;flex-direction:column}
+.panel.active{display:flex}
+.body{flex:1;overflow:auto;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.foot{display:flex;gap:8px;align-items:center;padding:9px 12px;border-top:1px solid var(--ds-border);flex:none}
+.banner{display:flex;gap:8px;align-items:flex-start;padding:7px 9px;border-radius:var(--r-card);
+  font-size:11px;line-height:1.4}
+.banner.info{background:var(--ds-accent-muted);border:1px solid color-mix(in srgb,var(--ds-accent) 30%,transparent);
+  color:var(--ds-accent-text)}
+.banner.warn{background:color-mix(in srgb,var(--ds-warning) 12%,transparent);
+  border:1px solid color-mix(in srgb,var(--ds-warning) 35%,transparent);color:var(--ds-warning-text)}
+.banner.ok{background:color-mix(in srgb,var(--ds-success) 12%,transparent);
+  border:1px solid color-mix(in srgb,var(--ds-success) 35%,transparent);color:var(--ds-success-text)}
+.banner b{font-weight:600}
+.card{border:1px solid var(--ds-border);border-radius:var(--r-card);background:var(--ds-surface-muted)}
+.card .ch{display:flex;align-items:center;gap:6px;min-height:28px;padding:0 8px;cursor:pointer;
+  width:100%;background:none;border:0;font:inherit;font-size:13px;color:var(--ds-text-primary);text-align:left}
+.card .ch .ic{color:var(--ds-accent-text)}
+.card .ch .meta{margin-left:auto;color:var(--ds-text-secondary);font-size:11px}
+.card .cb{display:none;padding:8px;border-top:1px solid var(--ds-border);color:var(--ds-text-secondary);
+  max-height:220px;overflow:auto;line-height:1.45;font-size:13px}
+.card.open .cb{display:block}
+.card .cb b{color:var(--ds-text-primary)}
+.card .cb .lbl{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.03em;margin:6px 0 2px}
+.card .cb .strip{background:var(--ds-surface);border:1px solid var(--ds-border);border-radius:var(--r-control);
+  padding:5px 7px;font-family:var(--mono);font-size:12px;margin:4px 0}
+.card .cb .actions{display:flex;gap:8px;margin-top:8px}
+.hint{display:flex;gap:7px;align-items:flex-start;padding:6px 8px;border-radius:var(--r-card);
+  background:color-mix(in srgb,var(--ds-warning) 12%,transparent);
+  border:1px solid color-mix(in srgb,var(--ds-warning) 35%,transparent);color:var(--ds-warning-text);
+  font-size:11px}
+.hint .t{flex:1}
+.hint button{font:inherit;font-size:11px;background:none;border:0;color:inherit;cursor:pointer;
+  min-height:24px;padding:0 4px}
+.chip{display:inline-flex;align-items:center;gap:4px;padding:2px 6px;border-radius:var(--r-pill);
+  border:1px solid var(--ds-border);background:var(--ds-surface-muted);color:var(--ds-text-secondary);
+  font-family:var(--mono);font-size:12px}
+.chip.warn{background:color-mix(in srgb,var(--ds-warning) 12%,transparent);color:var(--ds-warning-text);
+  border-color:color-mix(in srgb,var(--ds-warning) 35%,transparent)}
+.chiprow{display:flex;gap:4px;flex-wrap:wrap}
+.sec{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--ds-text-secondary);
+  margin-top:2px}
+.rowline{display:flex;align-items:center;gap:6px;min-height:28px;font-size:13px}
+.rowline .f{font-family:var(--mono);font-size:12px}
+.rowline .name{color:var(--ds-text-secondary);font-size:11px}
+.rowline .type{margin-left:auto;font-family:var(--mono);font-size:12px;color:var(--ds-text-secondary)}
+.rowline .x{margin-left:4px;width:24px;height:24px;border:0;background:none;color:var(--ds-text-tertiary);
+  cursor:pointer;font-size:13px}
+.list{border:1px solid var(--ds-border);border-radius:var(--r-card);padding:3px 6px}
+.field{display:flex;flex-direction:column;gap:2px;flex:1}
+.field .label{font-size:11px;color:var(--ds-text-secondary)}
+.input{min-height:24px;display:flex;align-items:center;padding:0 7px;background:var(--ds-surface);
+  border:1px solid var(--ds-border);border-radius:var(--r-control);font-size:13px;color:var(--ds-text-primary)}
+.input.mono{font-family:var(--mono);font-size:12px}
+.row2{display:flex;gap:8px}
+.kpis{display:flex;align-items:center;gap:6px;margin-top:2px;font-size:11px;color:var(--ds-text-secondary)}
+.kpi{display:flex;align-items:baseline;gap:4px}
+.kpi .v{font-family:var(--mono);font-size:12px;color:var(--ds-text-primary);font-weight:600}
+table.grid{width:100%;border-collapse:collapse;font-size:12px}
+table.grid th{position:sticky;top:0;background:var(--ds-surface-muted);color:var(--ds-text-secondary);
+  font-size:11px;font-weight:600;text-align:left;padding:4px 5px;border-bottom:1px solid var(--ds-border);z-index:1}
+table.grid td{padding:3px 5px;border-bottom:1px solid var(--ds-border);white-space:nowrap}
+table.grid td.num{text-align:right;font-family:var(--mono);font-size:12px}
+table.grid tr:last-child td{border-bottom:0}
+.tblwrap{max-height:300px;overflow:auto;border:1px solid var(--ds-border);border-radius:var(--r-card)}
+.note{font-size:11px;color:var(--ds-text-secondary);line-height:1.4}
+details.disclosure{border:1px solid var(--ds-border);border-radius:var(--r-card);background:var(--ds-surface-muted);
+  font-size:13px}
+details.disclosure summary{padding:6px 8px;cursor:pointer;color:var(--ds-text-secondary);min-height:24px}
+details.disclosure .dc{padding:0 8px 8px;color:var(--ds-text-secondary);line-height:1.45}
+details.disclosure ul{margin:4px 0 0;padding-left:16px}
+.learner-note{font-size:11px;color:var(--ds-text-secondary);border:1px dashed var(--ds-border);
+  border-radius:var(--r-card);padding:6px 8px}
+.proof{font-size:11px;color:var(--ds-text-secondary);border-top:1px dashed var(--ds-border);margin-top:10px;padding-top:8px}
+.doc-foot{margin-top:14px;font-size:11px;color:var(--ds-text-secondary);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+
+.app{position:relative}
+.menu{position:absolute;z-index:30;top:44px;left:913px;width:250px;background:var(--ds-surface-elevated);border:1px solid var(--ds-border);
+  border-radius:var(--r-card);box-shadow:var(--shadow);padding:4px;font-size:13px}
+.menu[hidden]{display:none}
+.menu .msec{padding:5px 8px 2px;font-size:11px;font-weight:600;color:var(--ds-text-secondary);text-transform:uppercase;letter-spacing:.03em}
+.menu button.mi{display:flex;align-items:center;gap:8px;padding:4px 8px;border:0;background:none;width:100%;text-align:left;
+  border-radius:var(--r-control);min-height:24px;font:inherit;font-size:13px;color:var(--ds-text-primary);cursor:pointer}
+.menu button.mi:hover,.menu button.mi:focus-visible{background:var(--ds-accent-muted)}
+.menu button.mi .ic{width:16px;text-align:center;font-size:12px}
+.menu button.mi.sel{background:var(--ds-accent-muted);color:var(--ds-accent-text)}
+.menu .new{font-size:11px;font-weight:600;color:var(--ds-accent-text);border:1px solid var(--ds-accent);border-radius:var(--r-pill);padding:0 4px;margin-left:auto}
+.banner.err{background:color-mix(in srgb,var(--ds-error) 12%,transparent);border:1px solid color-mix(in srgb,var(--ds-error) 35%,transparent);color:var(--ds-error-text)}
+.emptybox{border:1px dashed var(--ds-border);border-radius:var(--r-card);padding:9px;text-align:center;font-size:11px;color:var(--ds-text-secondary)}
+.emptybox b{color:var(--ds-text-primary)}
+.chip{font-family:var(--font);font-size:11px;background:var(--ds-surface);color:var(--ds-text-primary)}
+.chip button.x{min-height:24px;min-width:24px;border:0;background:none;color:var(--ds-text-secondary);cursor:pointer;font:inherit;padding:0}
+.chip .grip{color:var(--ds-text-tertiary);font-size:11px}
+.rowline .f{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.matrix{width:100%;border-collapse:collapse;font-size:12px}
+.matrix th{position:sticky;top:0;background:var(--ds-surface-muted);color:var(--ds-text-secondary);font-size:11px;font-weight:600;
+  text-align:left;padding:4px 5px;border-bottom:1px solid var(--ds-border);white-space:nowrap;z-index:1}
+.matrix td{padding:4px 5px;border-bottom:1px solid var(--ds-border);white-space:nowrap}
+.matrix td.num{text-align:right;font-family:var(--mono);font-size:12px}
+.matrix td.null{color:var(--ds-text-secondary);font-family:var(--mono)}
+.matrix th:first-child,.matrix td:first-child{position:sticky;left:0;background:var(--ds-surface);z-index:1}
+.matrix th:first-child{background:var(--ds-surface-muted)}
+.matrixwrap{max-height:260px;overflow:auto;border:1px solid var(--ds-border);border-radius:var(--r-card)}
+.kpi{display:flex;align-items:baseline;gap:5px}
+.kpi .v{font-family:var(--mono);font-size:12px;font-weight:600}
+.kpi .l{font-size:11px;color:var(--ds-text-secondary)}
+.kpis .arrow{color:var(--ds-text-secondary);font-size:11px}
+.helper{font-size:11px;color:var(--ds-text-secondary);line-height:1.4}
+.out-table{width:100%;border-collapse:collapse;font-size:12px}
+.out-table th{text-align:left;font-size:11px;color:var(--ds-text-secondary);padding:2px 4px;border-bottom:1px solid var(--ds-border)}
+.out-table td{padding:2px 4px;border-bottom:1px solid var(--ds-border);font-family:var(--mono);font-size:12px}
+.out-table td.type{color:var(--ds-text-secondary)}
+.tabs .tab{min-height:24px}
+.ann{position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden}
+.live{border:1px dashed var(--ds-border);border-radius:var(--r-card);padding:6px 8px;font-size:11px;color:var(--ds-text-secondary);min-height:18px}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="doc-head">
+    <div>
+      <h1>DataPrep Studio — P6 Pivot Prototype</h1>
+      <p>Interactive golden path for the Pivot inspector: empty → configure → preview (data-dependent output
+      columns) → apply/run, plus wide-warning and hard-error branches. Static design artifact; it makes no
+      engine call and shows fixture numbers only.</p>
+      <div class="meta">TASK-P6-009 · <b>NOT FROZEN</b> · review independen §7 + owner visual sign-off pending ·
+      Baseline Pivot engine P6-002 (schema v7) / P6-011 (schema v8) · Q1 colour still neutral in this prototype
+      (proposal lives in <span class="mono">wireframes.html</span> CROP-PV4)</div>
+    </div>
+    <div class="spacer"></div>
+    <button class="btn" id="themeBtn" aria-label="Toggle dark theme">Dark theme</button>
+  </header>
+
+  <nav class="screen-nav" aria-label="Prototype scenarios">
+    <button class="btn sel" data-preset="empty" aria-current="step">1 · Empty</button>
+    <button class="btn" data-preset="configured">2 · Configured</button>
+    <button class="btn" data-preset="preview">3 · Previewed</button>
+    <button class="btn" data-preset="wide">4 · Wide warning</button>
+    <button class="btn" data-preset="error">5 · Hard error</button>
+    <button class="btn" data-preset="runError">6 · Run failed</button>
+    <button class="btn" data-preset="stale">7 · Preview stale</button>
+    <button class="btn" data-preset="applied">8 · Applied</button>
+    <button class="btn" data-preset="result">9 · Result</button>
+    <button class="btn" id="resetBtn" aria-label="Reset prototype">Reset</button>
+  </nav>
+
+  <div class="app" aria-label="DataPrep Studio Workspace — Pivot prototype">
+    <div class="tb">
+      <span class="title">Retail orders</span>
+      <span class="save" id="saveState">Unsaved changes</span>
+      <span class="grow"></span>
+      <button class="btn small">Add Data</button>
+      <button class="btn small" id="addStepBtn" aria-haspopup="menu" aria-expanded="false">Add Step</button>
+      <button class="btn small" id="runBtn">Run</button>
+      <button class="btn small" disabled>Undo</button>
+      <button class="btn small" disabled>Redo</button>
+      <button class="btn small">Export</button>
+      <span style="width:1px;height:20px;background:var(--ds-border)"></span>
+      <button class="btn small" id="learnerBtn" aria-pressed="false" title="Learner Mode (off)">Learner</button>
+    </div>
+
+    <div class="menu" id="addStepMenu" role="menu" aria-label="Add Step" hidden>
+      <div class="msec">Clean</div>
+      <button class="mi" role="menuitem"><span class="ic" style="color:var(--node-filter)">▤</span>Filter Rows</button>
+      <button class="mi" role="menuitem"><span class="ic" style="color:var(--node-select)">▥</span>Select / Remove Columns</button>
+      <button class="mi" role="menuitem"><span class="ic" style="color:var(--node-string)">T</span>Clean Strings</button>
+      <button class="mi" role="menuitem"><span class="ic" style="color:var(--node-null)">⊘</span>Handle Nulls</button>
+      <button class="mi" role="menuitem"><span class="ic" style="color:var(--node-dedupe)">⧉</span>Deduplicate</button>
+      <button class="mi" role="menuitem"><span class="ic" style="color:var(--node-type)">↔</span>Convert Type</button>
+      <button class="mi" role="menuitem"><span class="ic" style="color:var(--node-split)">◫</span>Split Column</button>
+      <div class="msec">Reshape</div>
+      <button class="mi" role="menuitem"><span class="ic" style="color:var(--ds-text-secondary)">Σ</span>Aggregate</button>
+      <button class="mi" role="menuitem"><span class="ic" style="color:var(--ds-text-secondary)">⇄</span>Unpivot</button>
+      <button class="mi sel" role="menuitem" id="menuPivot"><span class="ic">▦</span>Pivot<span class="new">NEW</span></button>
+      <div class="msec">Combine</div>
+      <button class="mi" role="menuitem"><span class="ic" style="color:var(--node-join)">⋈</span>Join</button>
+      <button class="mi" role="menuitem"><span class="ic" style="color:var(--node-union)">⇉</span>Union</button>
+      <div class="msec">Output</div>
+      <button class="mi" role="menuitem"><span class="ic" style="color:var(--node-output)">▣</span>Output</button>
+    </div>
+
+    <div class="main">
+      <aside class="side" aria-label="Data sources and flow outline">
+        <div class="src"><b>orders.csv</b>7,992 of 8,000 rows · 12 columns<br>8 malformed skipped</div>
+        <h2>Flow outline</h2>
+        <button class="item" data-select="input"><span class="n">1</span><span>Load orders.csv</span><span class="k">7,992 × 12</span></button>
+        <button class="item sel" id="outlinePivot"><span class="n">2</span><span>Pivot</span><span class="k" id="pivotOutlineK">idle</span></button>
+        <button class="item" id="outlineOut"><span class="n">3</span><span>Result</span><span class="k" id="outOutlineK">idle</span></button>
+      </aside>
+
+      <div class="canvas" role="img" aria-label="Flow canvas: source, pivot, output">
+        <div class="nodes">
+          <div class="node" id="nodeInput">
+            <span class="bar" style="background:var(--node-input)"></span>
+            <div class="h"><span style="color:var(--node-input)">↓</span><span class="t">Load orders.csv</span></div>
+            <div class="s">Input</div><div class="f">7,992 × 12</div>
+            <span class="badge ok"><span class="dot"></span>ok</span>
+          </div>
+          <div class="node sel" id="nodePivot">
+            <span class="bar" style="background:var(--ds-text-secondary)"></span>
+            <div class="h"><span style="color:var(--ds-text-secondary)">▦</span><span class="t">Pivot</span></div>
+            <div class="s" id="pivotSummary">Not configured</div><div class="f" id="pivotCardCounts">Not previewed</div>
+            <span class="badge" id="pivotCardBadge"><span class="dot"></span>idle</span>
+          </div>
+          <div class="node" id="nodeOut">
+            <span class="bar" style="background:var(--node-output)"></span>
+            <div class="h"><span style="color:var(--node-output)">▣</span><span class="t">Result</span></div>
+            <div class="s">Output</div><div class="f" id="outCounts">—</div>
+            <span class="badge" id="outBadge"><span class="dot"></span>idle</span>
+          </div>
+        </div>
+        <div class="canvas-note" id="canvasNote">Design simulation — no engine call; fixture numbers.</div>
+        <div class="zoom">90%</div>
+      </div>
+
+      <aside class="insp" aria-label="Inspector">
+        <div class="ih">
+          <div class="r">
+            <h3 id="inspTitle">Pivot</h3>
+            <button class="icon-btn" id="learnBtn" aria-expanded="false" aria-controls="pivotCard" title="Learn about Pivot" aria-label="Learn about Pivot">ⓘ</button>
+            <span class="grow"></span>
+            <button class="icon-btn" title="Collapse inspector" aria-label="Collapse inspector">×</button>
+          </div>
+          <div class="kind">Reshape · pivot · selected step</div>
+        </div>
+        <div class="tabs" role="tablist" aria-label="Inspector tabs" id="tabs">
+          <button class="tab sel" id="tabConfig" role="tab" aria-selected="true" aria-controls="panel-config" tabindex="0" data-tab="config">Config</button>
+          <button class="tab" id="tabPreview" role="tab" aria-selected="false" aria-controls="panel-preview" tabindex="-1" data-tab="preview">Preview</button>
+          <button class="tab" id="tabDiag" role="tab" aria-selected="false" aria-controls="panel-diag" tabindex="-1" data-tab="diagnostics">Diagnostics</button>
+        </div>
+
+        <section class="panel active" id="panel-config" role="tabpanel" aria-labelledby="tabConfig" aria-label="Pivot configuration">
+          <div class="body">
+            <div id="bannerSlot"></div>
+
+            <div class="card" id="pivotCard">
+              <button class="ch" id="pivotCardToggle" aria-expanded="false" aria-controls="pivotCardBody">
+                <span class="ic">ⓘ</span><span>What Pivot does · 40 sec</span><span class="meta">⌄</span>
+              </button>
+              <div class="cb" id="pivotCardBody">
+                <div class="lbl">What</div>
+                Pivot turns the distinct values of one column into new columns. Each output row is one key
+                combination; each cell aggregates the matching rows.
+                <div class="lbl">Why</div>
+                Use it when you need a matrix — for example, one row per region and one column per status.
+                <div class="lbl">Before → after</div>
+                <div class="strip">7,992 rows × 12 columns → 4 rows × 4 columns</div>
+                <div class="lbl">Caution</div>
+                <span>The output columns depend on the data. Preview before Apply; a high-cardinality column can hit
+                the 1,000-column limit.</span>
+                <div class="actions"><button class="btn small" id="learnMoreBtn">Learn more</button><button class="btn small" id="cardDismiss">Dismiss</button></div>
+              </div>
+            </div>
+
+            <div class="sec">Rows</div>
+            <div class="helper">One output row per unique combination of these columns, in this order.</div>
+            <div id="rowChips" class="chiprow"></div>
+            <div class="row2" style="margin-top:4px">
+              <div class="field"><div class="label">Add row key</div>
+                <select id="rowSelect" class="input" aria-label="Row key column">
+                  <option value="">Choose a column</option>
+                  <option value="region">region</option>
+                  <option value="channel">channel</option>
+                  <option value="status">status</option>
+                  <option value="segment">segment</option>
+                </select></div>
+              <button class="btn small" id="addRowBtn" style="align-self:flex-end">+ Add column</button>
+            </div>
+            <div class="helper">A NULL key forms its own row; an empty string "" is a value.</div>
+
+            <div class="sec">Columns from</div>
+            <div class="field"><div class="label">Pivot column</div>
+              <select id="pivotSelect" class="input" aria-label="Pivot column">
+                <option value="">Choose a column</option>
+                <option value="status">status · string</option>
+                <option value="coupon_code">coupon_code · string (57 values)</option>
+                <option value="order_id">order_id · integer (7,992 values)</option>
+                <option value="order_date">order_date · date (7,992 values)</option>
+              </select></div>
+            <div class="helper">Each distinct value becomes one column, sorted by value for the column's type.
+            NULL values are skipped and counted in Diagnostics.</div>
+
+            <div class="sec">Values</div>
+            <div class="row2">
+              <div class="field"><div class="label">Measure</div>
+                <select id="measureSelect" class="input" aria-label="Measure">
+                  <option value="countStar">Count rows (count(*))</option>
+                  <option value="count">Count values</option>
+                  <option value="countDistinct">Count distinct</option>
+                  <option value="sum">Sum</option>
+                  <option value="average">Average</option>
+                  <option value="min">Minimum</option>
+                  <option value="max">Maximum</option>
+                </select></div>
+              <div class="field"><div class="label">Value column</div>
+                <select id="valueSelect" class="input" aria-label="Value column">
+                  <option value="total">total · decimal</option>
+                  <option value="qty">qty · integer</option>
+                  <option value="status">status · string</option>
+                </select>
+                <div id="allRows" class="input" hidden aria-label="Value column: all rows">All rows</div></div>
+            </div>
+            <div class="helper" id="valuesHelper">One measure per cell. Missing combinations are NULL, not 0.</div>
+
+            <div class="sec">Output columns</div>
+            <div id="outputSection"></div>
+            <div class="helper">A pivot warns above 50 columns or 10,000,000 cells and fails above 1,000 columns or 100,000,000 cells.</div>
+
+            <details class="disclosure">
+              <summary>How Pivot handles NULLs</summary>
+              <div class="dc"><ul>
+                <li>A NULL value in the pivot column is skipped; the rows are counted in Diagnostics.</li>
+                <li>A NULL row key forms its own output row; an empty string "" is a normal value.</li>
+                <li>A cell with no matching rows is NULL — never 0 and never "".</li>
+                <li>sum, average, min and max ignore NULL; count(*) counts rows, count(column) counts non-NULL values.</li>
+                <li>If every pivot value is NULL, the step fails with “there is nothing to pivot”.</li>
+              </ul></div>
+            </details>
+            <div id="validationSlot"></div>
+            <div class="note" id="previewHint" hidden>Preview to reveal output columns before applying.</div>
+          </div>
+          <div class="foot">
+            <button class="btn" id="revertBtn" disabled>Revert</button>
+            <span class="grow"></span>
+            <button class="btn" id="previewBtn">Preview changes</button>
+            <button class="btn primary" id="applyBtn" disabled>Apply</button>
+          </div>
+        </section>
+
+        <section class="panel" id="panel-preview" role="tabpanel" aria-labelledby="tabPreview" aria-label="Pivot preview">
+          <div class="body" id="previewBody"></div>
+          <div class="foot"><button class="btn" id="runAgainBtn" hidden>Run again</button><span class="grow"></span></div>
+        </section>
+
+        <section class="panel" id="panel-diag" role="tabpanel" aria-labelledby="tabDiag" aria-label="Pivot diagnostics">
+          <div class="body" id="diagBody"></div>
+        </section>
+      </aside>
+    </div>
+  </div>
+
+  <div class="doc-foot">
+    <span>Design simulation: fixture <span class="mono">orders.csv</span> 7,992 × 12; no engine call. In the Add Step menu only <b>Pivot</b> is wired; other items are FROZEN menu mocks.</span>
+    <span>Keyboard: <span class="mono">⌘⇧A</span> Add Step · <span class="mono">Tab</span> inspector · <span class="mono">←/→</span> tabs.</span>
+    <span>Live region: <span class="live" id="liveReg" aria-live="polite">Ready.</span></span>
+  </div>
+</div>
+
+
+<script>
+(function(){
+  const $ = (id) => document.getElementById(id);
+  const html = document.documentElement;
+  const themeBtn = $('themeBtn');
+  const announce = (text) => { $('liveReg').textContent = text; };
+
+  const DATA = {
+    matrix: [
+      ['East','184,320.50','22,110.00','9,480.25'],
+      ['West','201,775.10','18,640.00','12,220.75'],
+      ['North','96,410.00','11,205.50','5,340.00'],
+      ['South','87,995.40', null,'4,105.10']
+    ],
+    derived: ['paid','pending','refunded'],
+    wideDerived: ['SAVE10','SAVE20','WELCOME','region_2']
+  };
+
+  const EMPTY_CONFIG = { rows: [], pivot: '', measure: 'sum', value: 'total' };
+
+  const state = {
+    rows: [], pivot: '', measure: 'sum', value: 'total',
+    preview: null, previewStale: false, runError: null,
+    saved: JSON.parse(JSON.stringify(EMPTY_CONFIG)),
+    applied: false, run: false, tab: 'config'
+  };
+
+  function config() {
+    return { rows: state.rows.slice(), pivot: state.pivot, measure: state.measure, value: state.value };
+  }
+
+  function sameConfig(a, b) {
+    return a.pivot === b.pivot && a.measure === b.measure && a.value === b.value &&
+      a.rows.length === b.rows.length && a.rows.every((v, i) => v === b.rows[i]);
+  }
+
+  function isDirty() { return !sameConfig(config(), state.saved); }
+
+  function needsValue() { return state.measure !== 'countStar'; }
+
+  function measureLabel() {
+    return {sum:'Sum', average:'Average', min:'Minimum', max:'Maximum',
+      count:'Count values', countDistinct:'Count distinct', countStar:'Count rows (count(*))'}[state.measure] || state.measure;
+  }
+
+  function measureType() {
+    switch (state.measure) {
+      case 'countStar': case 'count': case 'countDistinct': return 'integer';
+      case 'average': return 'decimal';
+      case 'sum': return state.value === 'qty' ? 'integer' : 'decimal';
+      case 'min': case 'max': return state.value === 'qty' ? 'integer' : (state.value === 'status' ? 'string' : 'decimal');
+      default: return 'decimal';
+    }
+  }
+
+  function typeIssue() {
+    if (!needsValue()) return null;
+    if (state.value === 'status' && (state.measure === 'sum' || state.measure === 'average')) {
+      return `${measureLabel()} needs a number column; 'status' is string.`;
+    }
+    return null;
+  }
+
+  function valid() {
+    return state.rows.length > 0 && state.pivot !== '' &&
+      (!needsValue() || state.value !== '') && !typeIssue();
+  }
+
+  function pivotColumnType() {
+    if (state.pivot === 'order_id') return 'integer';
+    if (state.pivot === 'order_date') return 'date';
+    return 'string';
+  }
+
+  function makePreview() {
+    if (!valid()) return null;
+    const multi = state.rows.length > 1;
+    if (state.pivot === 'order_id' || state.pivot === 'order_date') {
+      return { kind: 'error', message: 'The pivot column has 7,992 distinct values; at most 1,000 columns are supported. Filter the pivot column or aggregate first.' };
+    }
+    if (state.pivot === 'coupon_code') {
+      return { kind: 'wide', rows: multi ? 12 : 4, columns: multi ? 59 : 58,
+        derived: DATA.wideDerived.slice(), warnings: ['wide','nullPivot','renamed'], multi: multi };
+    }
+    return { kind: 'ok', rows: multi ? 12 : 4, columns: state.rows.length + 3,
+      derived: DATA.derived.slice(), warnings: ['nullPivot'], multi: multi };
+  }
+
+  function setBanner(kind, inner) {
+    $('bannerSlot').innerHTML = inner ? `<div class="banner ${kind}">${inner}</div>` : '';
+  }
+
+  function renderBanner() {
+    if (state.runError) {
+      return setBanner('err', '<span>✕</span><div><b>Pivot can\'t run</b> ' + state.runError + '</div>');
+    }
+    if (state.run) {
+      return setBanner('ok', '<span>✓</span><div><b>Run completed</b> ' + sizeText() + '. This is the last completed result.</div>');
+    }
+    if (state.previewStale) {
+      return setBanner('warn', '<span>▲</span><div><b>Preview out of date</b>The configuration changed after the last preview. Preview changes again to see output columns.</div>');
+    }
+    if (state.preview && !state.applied && state.preview.kind !== 'error') {
+      const label = state.preview.kind === 'wide' ? 'Preview ready with warnings' : 'Preview ready';
+      return setBanner('info', '<span>✓</span><div><b>' + label + '</b> ' + sizeText() + '. Nothing has run. Apply commits the step; Run produces the result.</div>');
+    }
+    if (isDirty()) {
+      return setBanner('warn', '<span>▲</span><div><b>Unapplied changes</b> Preview them on the input, or Apply to update the flow. Nothing has run.</div>');
+    }
+    if (state.applied) {
+      return setBanner('warn', '<span>▲</span><div><b>Applied — run to update.</b> The step and downstream nodes are stale. Nothing was executed.</div>');
+    }
+    if (state.preview) {
+      return setBanner('info', '<span>✓</span><div><b>Preview ready</b> ' + sizeText() + '. Nothing has run. Apply commits the step; Run produces the result.</div>');
+    }
+    if (valid()) {
+      return setBanner('info', '<span>ⓘ</span><div><b>Ready</b>The configuration is valid. Preview to reveal output columns.</div>');
+    }
+    return setBanner('info', '<span>ⓘ</span><div><b>Start here</b> Choose at least one row key, the pivot column, and one measure.</div>');
+  }
+
+  function sizeText() {
+    const p = state.preview;
+    return p ? `${p.rows} rows × ${p.columns} columns` : 'No preview';
+  }
+
+  function countsText() {
+    const p = state.preview;
+    return p ? `${p.rows} × ${p.columns}` : 'Not previewed';
+  }
+
+  function renderRows() {
+    const box = $('rowChips');
+    if (!state.rows.length) {
+      box.innerHTML = '<div class="emptybox" style="width:100%"><b>No row key yet.</b> Choose at least one column.</div>';
+      return;
+    }
+    box.innerHTML = state.rows.map((name, i) => `
+      <span class="chip" data-key="${name}" tabindex="0" role="option" aria-label="Row key ${name}, position ${i+1} of ${state.rows.length}">
+        <span class="grip">⠿</span>${name}
+        <button class="x" data-move="up" data-name="${name}" aria-label="Move ${name} up" title="Move up" ${i === 0 ? 'disabled' : ''}>↑</button>
+        <button class="x" data-move="down" data-name="${name}" aria-label="Move ${name} down" title="Move down" ${i === state.rows.length - 1 ? 'disabled' : ''}>↓</button>
+        <button class="x" data-remove="${name}" aria-label="Remove row key ${name}" title="Remove">×</button>
+      </span>`).join('');
+
+    box.querySelectorAll('[data-remove]').forEach(b => b.addEventListener('click', () => {
+      edit(() => { state.rows = state.rows.filter(n => n !== b.dataset.remove); });
+      announce(`Row key ${b.dataset.remove} removed. ${state.rows.length} row keys.`);
+    }));
+    box.querySelectorAll('[data-move]').forEach(b => b.addEventListener('click', () => {
+      moveKey(b.dataset.name, b.dataset.move === 'up' ? -1 : 1);
+    }));
+    box.querySelectorAll('.chip').forEach(chip => chip.addEventListener('keydown', (e) => {
+      if (!e.metaKey) return;
+      if (e.key === 'ArrowUp') { e.preventDefault(); moveKey(chip.dataset.key, -1); }
+      if (e.key === 'ArrowDown') { e.preventDefault(); moveKey(chip.dataset.key, 1); }
+    }));
+  }
+
+  function moveKey(name, delta) {
+    const i = state.rows.indexOf(name);
+    const j = i + delta;
+    if (i < 0 || j < 0 || j >= state.rows.length) return;
+    edit(() => {
+      const rows = state.rows.slice();
+      rows.splice(i, 1);
+      rows.splice(j, 0, name);
+      state.rows = rows;
+    });
+    announce(`Row key ${name}, position ${j + 1} of ${state.rows.length}.`);
+  }
+
+  function renderValueField() {
+    const staticText = $('allRows');
+    const select = $('valueSelect');
+    if (!needsValue()) {
+      select.hidden = true;
+      staticText.hidden = false;
+    } else {
+      select.hidden = false;
+      staticText.hidden = true;
+    }
+    $('valuesHelper').textContent = !needsValue()
+      ? 'count(*) counts every row; it does not take a value column.'
+      : 'One measure per cell. Missing combinations are NULL, not 0.';
+  }
+
+  function outTable(p) {
+    const rows = ['<tr><th>Name</th><th>Type</th></tr>'];
+    state.rows.forEach(n => rows.push(`<tr><td>${n}</td><td class="type">string</td></tr>`));
+    p.derived.forEach(n => rows.push(`<tr><td>${n}</td><td class="type">${measureType()}</td></tr>`));
+    return `<table class="out-table">${rows.join('')}</table>`;
+  }
+
+  function renderOutput() {
+    const box = $('outputSection');
+    const p = state.preview;
+    if (state.previewStale) {
+      box.innerHTML = `<div class="banner warn"><span>▲</span><div><b>Preview out of date</b>Preview changes again to list the current columns.</div></div>
+        <div class="emptybox"><b>Preview out of date</b><br>The previous column list is hidden so it cannot be mistaken for the current configuration.</div>`;
+      return;
+    }
+    if (state.runError) {
+      box.innerHTML = '<div class="emptybox"><b>Not previewed</b><br>Run failed before the output columns could be confirmed. Fix the pivot column and preview again.</div>';
+      return;
+    }
+    if (!p) {
+      box.innerHTML = `<div class="emptybox"><b>Not previewed</b><br>Output columns depend on the data and appear after Preview changes.</div>
+        <div class="helper" style="margin-top:4px">The pivot cannot know its columns until it scans the pivot column.</div>`;
+      return;
+    }
+    if (p.kind === 'error') {
+      box.innerHTML = `<div class="banner err"><span>✕</span><div><b>Pivot can't run</b> ${p.message}</div></div>`;
+      return;
+    }
+    if (p.kind === 'wide') {
+      const hidden = p.columns - state.rows.length - p.derived.length;
+      box.innerHTML = `<div class="banner warn"><span>▲</span><div><b>The pivot produces ${p.rows} row(s) × ${p.columns} column(s).</b> Preview before applying.</div></div>` +
+        outTable(p) + `<div class="helper" style="margin-top:4px">… ${hidden} more columns. One value already used a name; a numeric suffix was added.</div>`;
+      return;
+    }
+    box.innerHTML = outTable(p) + `<div class="helper" style="margin-top:4px">${p.rows} rows × ${p.columns} columns · sorted by value.</div>`;
+  }
+
+  function renderValidation() {
+    const box = $('validationSlot');
+    if (typeIssue()) {
+      box.innerHTML = `<div class="banner err"><span>✕</span><div><b>Pivot can't run</b> ${typeIssue()}</div></div>`;
+    } else if (!valid() && (state.rows.length || state.pivot)) {
+      box.innerHTML = '<div class="banner info"><span>ⓘ</span><div><b>Incomplete</b>Choose the missing row key, pivot column, or value column.</div></div>';
+    } else {
+      box.innerHTML = '';
+    }
+  }
+
+  function renderFooter() {
+    $('revertBtn').disabled = !isDirty() || state.run;
+    $('previewBtn').disabled = !valid() || state.run;
+    $('applyBtn').disabled = !valid() || (state.preview && state.preview.kind === 'error') ||
+      state.run || (state.applied && !isDirty());
+    $('runBtn').disabled = !state.applied || isDirty() || state.run || !!state.runError;
+    $('previewHint').hidden = !valid() || !!state.preview || state.run;
+  }
+
+  function renderNodes() {
+    let summary = 'Not configured', counts = 'Not previewed', badge = 'idle', cls = '';
+    if (state.runError) { summary = `${state.pivot} → run failed`; counts = 'Error'; badge = 'failed'; cls = 'warn'; }
+    else if (state.run) { summary = `${state.rows.length} row key(s) → ${state.preview.columns} columns`; counts = countsText(); badge = 'ok'; cls = 'ok'; }
+    else if (state.applied) { summary = isDirty() ? 'Draft differs from the applied step' : `${state.rows.length} row key(s) → ${state.preview ? state.preview.columns : '?'} columns`; counts = state.preview ? countsText() : 'Not previewed'; badge = 'stale'; cls = 'warn'; }
+    else if (state.previewStale) { summary = 'Preview out of date'; counts = 'Not previewed'; badge = 'idle'; }
+    else if (state.preview && state.preview.kind === 'ok') { summary = `${state.rows.length} row key(s) → ${state.preview.columns} columns`; counts = countsText(); badge = 'idle'; }
+    else if (state.preview && state.preview.kind === 'wide') { summary = `${state.pivot} → ${state.preview.columns} columns`; counts = countsText(); badge = 'idle'; }
+    else if (state.preview && state.preview.kind === 'error') { summary = `${state.pivot} → too many columns`; counts = 'Error'; badge = 'idle'; }
+    else if (valid()) { summary = `Rows ${state.rows.join(', ')} · ${state.pivot}`; }
+    $('pivotSummary').textContent = summary;
+    $('pivotCardCounts').textContent = counts;
+    const b = $('pivotCardBadge');
+    b.className = 'badge ' + cls;
+    b.innerHTML = '<span class="dot"></span>' + badge;
+    $('pivotOutlineK').textContent = badge;
+    const outCounts = state.run ? countsText() : '—';
+    $('outCounts').textContent = outCounts;
+    const ob = $('outBadge');
+    ob.className = 'badge ' + (state.run ? 'ok' : '');
+    ob.innerHTML = '<span class="dot"></span>' + (state.run ? 'ok' : 'idle');
+    $('outOutlineK').textContent = state.run ? 'ok' : 'idle';
+    $('saveState').textContent = isDirty() ? 'Unsaved changes' : (state.applied ? 'Applied' : 'Session only');
+  }
+
+  function matrixHTML(p) {
+    let head = '<tr>';
+    state.rows.forEach(n => head += `<th>${n}</th>`);
+    p.derived.forEach(n => head += `<th>${n}</th>`);
+    head += '</tr>';
+    let body = '';
+    DATA.matrix.forEach((r, idx) => {
+      let tr = `<tr><td>${r[0]}</td>`;
+      if (state.rows.length > 1) tr += `<td>${idx % 2 === 0 ? 'web' : 'store'}</td>`;
+      for (let i = 1; i <= p.derived.length; i++) {
+        const v = r[i];
+        tr += v === null || v === undefined ? '<td class="null">⊘ NULL</td>' : `<td class="num">${v}</td>`;
+      }
+      body += tr + '</tr>';
+    });
+    return `<div class="matrixwrap"><table class="matrix">${head}${body}</table></div>`;
+  }
+
+  function renderPreview() {
+    const body = $('previewBody');
+    const p = state.preview;
+    if (state.runError) {
+      body.innerHTML = `<div class="banner err"><span>✕</span><div><b>Pivot can't run</b> ${state.runError}</div></div>
+        <div class="helper">Change the pivot column, or filter/aggregate the input first. Preview again to re-check.</div>`;
+      return;
+    }
+    if (!p || state.previewStale) {
+      body.innerHTML = `<div class="emptybox"><b>Nothing to preview yet.</b><br>Configure Rows, columns and a measure, then choose Preview changes or Run.</div>`;
+      return;
+    }
+    if (p.kind === 'error') {
+      body.innerHTML = `<div class="banner err"><span>✕</span><div><b>Pivot can't run</b> ${p.message}</div></div>
+        <div class="helper">Change the pivot column, or filter/aggregate the input first.</div>`;
+      return;
+    }
+    const kpi = `<div class="kpis"><span class="kpi"><span class="v">7,992 × 12</span><span class="l">input</span></span>
+      <span class="arrow">→</span><span class="kpi"><span class="v">${p.rows} × ${p.columns}</span><span class="l">output</span></span></div>`;
+    const banner = state.run
+      ? `<div class="banner ok"><span>✓</span><div><b>Run completed</b> ${p.rows} rows in 0.3 s. This is the last completed result.</div></div>`
+      : `<div class="banner info"><span>ⓘ</span><div><b>Preview only — nothing has run.</b> Apply commits the configuration; Run produces the result.</div></div>`;
+    const multiNote = p.multi ? `<div class="helper">Multi-key matrix: showing ${Math.min(4, p.rows)} of ${p.rows} rows; the second key alternates for illustration.</div>` : '';
+    body.innerHTML = kpi + banner + multiNote + matrixHTML(p) +
+      `<div class="helper">Cells with no matching rows are NULL. Column order is sorted by pivot value.</div>`;
+  }
+
+  function diagnostic(code, severity, message) {
+    return `<div class="list"><div class="rowline"><span class="f"><b>${code}</b><br><span class="helper">${message}</span></span><span class="chip ${severity === 'warning' ? 'warn' : ''}">${severity}</span></div></div>`;
+  }
+
+  function renderDiagnostics() {
+    const body = $('diagBody');
+    if (state.runError) {
+      body.innerHTML = diagnostic('operation.invalidConfiguration', 'error', state.runError);
+      return;
+    }
+    const p = state.preview;
+    if (!p || p.kind === 'error') {
+      body.innerHTML = '<div class="emptybox"><b>No diagnostics.</b><br>Run the step to see pivot warnings and counts.</div>';
+      return;
+    }
+    let items = [diagnostic('pivot.nullPivotValues', 'warning', '2 row(s) have a NULL value in the pivot column; those rows are not included in the matrix.')];
+    if (p.kind === 'wide') {
+      items.push(diagnostic('pivot.wideOutput', 'warning', `The pivot produces ${p.rows} row(s) × ${p.columns} column(s). Preview before applying.`));
+      items.push(diagnostic('pivot.renamedColumns', 'warning', '1 pivot value(s) produced a column name that was already taken; a numeric suffix was added.'));
+    }
+    if (state.rows.length > 1) {
+      items.push(diagnostic('pivot.nullKeys', 'warning', '1 row(s) have a NULL key; NULL keys form their own row.'));
+    }
+    body.innerHTML = items.join('');
+  }
+
+  function render() {
+    renderRows();
+    $('pivotSelect').value = state.pivot;
+    $('measureSelect').value = state.measure;
+    $('valueSelect').value = state.value;
+    renderValueField();
+    $('runAgainBtn').hidden = !state.run;
+    renderBanner(); renderOutput(); renderValidation(); renderFooter(); renderNodes(); renderPreview(); renderDiagnostics();
+  }
+
+  function edit(mutation) {
+    mutation();
+    if (state.preview) { state.preview = null; state.previewStale = true; }
+    state.runError = null;
+    state.run = false;
+    render();
+  }
+
+  function preview() {
+    if (!valid()) { announce(typeIssue() || 'Finish the pivot configuration first.'); return; }
+    state.preview = makePreview();
+    state.previewStale = false;
+    state.runError = null;
+    state.run = false;
+    const p = state.preview;
+    if (p.kind === 'error') announce('Pivot preview failed. ' + p.message);
+    else if (p.kind === 'wide') announce(`Preview ready with warnings. ${p.rows} rows, ${p.columns} columns.`);
+    else announce(`Preview ready. ${p.rows} rows, ${p.columns} columns.`);
+    render();
+  }
+
+  function apply() {
+    if (!valid()) { announce('Fix the configuration before applying.'); return; }
+    if (state.preview && state.preview.kind === 'error') { announce('Fix the pivot column before applying.'); return; }
+    state.saved = config();
+    state.applied = true;
+    state.previewStale = false;
+    state.run = false;
+    announce('Pivot applied. The step and downstream are stale.');
+    render();
+  }
+
+  function run() {
+    if (!state.applied) { announce('Apply the configuration before running.'); return; }
+    if (isDirty()) { announce('Apply the draft before running.'); return; }
+    if (!state.preview) state.preview = makePreview();
+    if (!state.preview || state.preview.kind === 'error') {
+      state.runError = state.preview ? state.preview.message : 'The pivot could not be evaluated.';
+      state.run = false;
+      announce('Pivot run failed. ' + state.runError);
+      render();
+      setTab('preview');
+      return;
+    }
+    state.runError = null;
+    state.run = true;
+    announce(`Pivot run completed. ${state.preview.rows} rows, ${state.preview.columns} columns.`);
+    render();
+    setTab('preview');
+  }
+
+  function revert() {
+    state.rows = state.saved.rows.slice();
+    state.pivot = state.saved.pivot;
+    state.measure = state.saved.measure;
+    state.value = state.saved.value;
+    state.preview = null;
+    state.previewStale = false;
+    state.runError = null;
+    state.run = false;
+    announce('Draft reverted to the applied configuration.');
+    render();
+  }
+
+  function setTab(tab) {
+    state.tab = tab;
+    document.querySelectorAll('.tabs .tab').forEach(t => {
+      const on = t.dataset.tab === tab;
+      t.classList.toggle('sel', on);
+      t.setAttribute('aria-selected', on ? 'true' : 'false');
+      t.tabIndex = on ? 0 : -1;
+    });
+    $('panel-config').classList.toggle('active', tab === 'config');
+    $('panel-preview').classList.toggle('active', tab === 'preview');
+    $('panel-diag').classList.toggle('active', tab === 'diagnostics');
+    if (tab === 'preview') renderPreview();
+    if (tab === 'diagnostics') renderDiagnostics();
+  }
+
+  const presets = {
+    empty:      { rows: [], pivot: '', measure: 'sum', value: 'total', saved: EMPTY_CONFIG, preview: null, previewStale: false, runError: null, applied: false, run: false },
+    configured: { rows: ['region'], pivot: 'status', measure: 'sum', value: 'total', saved: EMPTY_CONFIG, preview: null, previewStale: false, runError: null, applied: false, run: false },
+    preview:    { rows: ['region'], pivot: 'status', measure: 'sum', value: 'total', saved: EMPTY_CONFIG, preview: { kind: 'ok', rows: 4, columns: 4, derived: DATA.derived, warnings: ['nullPivot'], multi: false }, previewStale: false, runError: null, applied: false, run: false },
+    wide:       { rows: ['region'], pivot: 'coupon_code', measure: 'sum', value: 'total', saved: EMPTY_CONFIG, preview: { kind: 'wide', rows: 4, columns: 58, derived: DATA.wideDerived, warnings: ['wide','nullPivot','renamed'], multi: false }, previewStale: false, runError: null, applied: false, run: false },
+    error:      { rows: ['region'], pivot: 'order_id', measure: 'sum', value: 'total', saved: EMPTY_CONFIG, preview: { kind: 'error', message: 'The pivot column has 7,992 distinct values; at most 1,000 columns are supported. Filter the pivot column or aggregate first.' }, previewStale: false, runError: null, applied: false, run: false },
+    runError:   { rows: ['region'], pivot: 'order_id', measure: 'sum', value: 'total', saved: { rows: ['region'], pivot: 'order_id', measure: 'sum', value: 'total' }, preview: null, previewStale: false, runError: 'The pivot column has 7,992 distinct values; at most 1,000 columns are supported. Filter the pivot column or aggregate first.', applied: true, run: false },
+    stale:      { rows: ['region'], pivot: 'coupon_code', measure: 'sum', value: 'total', saved: { rows: ['region'], pivot: 'status', measure: 'sum', value: 'total' }, preview: null, previewStale: true, runError: null, applied: false, run: false },
+    applied:    { rows: ['region'], pivot: 'status', measure: 'sum', value: 'total', saved: { rows: ['region'], pivot: 'status', measure: 'sum', value: 'total' }, preview: { kind: 'ok', rows: 4, columns: 4, derived: DATA.derived, warnings: ['nullPivot'], multi: false }, previewStale: false, runError: null, applied: true, run: false },
+    result:     { rows: ['region'], pivot: 'status', measure: 'sum', value: 'total', saved: { rows: ['region'], pivot: 'status', measure: 'sum', value: 'total' }, preview: { kind: 'ok', rows: 4, columns: 4, derived: DATA.derived, warnings: ['nullPivot'], multi: false }, previewStale: false, runError: null, applied: true, run: true }
+  };
+
+  function loadPreset(name) {
+    const preset = JSON.parse(JSON.stringify(presets[name]));
+    state.rows = preset.rows;
+    state.pivot = preset.pivot;
+    state.measure = preset.measure;
+    state.value = preset.value;
+    state.saved = preset.saved;
+    state.preview = preset.preview;
+    state.previewStale = preset.previewStale;
+    state.runError = preset.runError;
+    state.applied = preset.applied;
+    state.run = preset.run;
+    document.querySelectorAll('.screen-nav [data-preset]').forEach(b => {
+      const on = b.dataset.preset === name;
+      b.classList.toggle('sel', on);
+      if (on) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
+    });
+    setTab(name === 'result' ? 'preview' : 'config');
+    render();
+    announce(`Scenario: ${name}.`);
+  }
+
+  // Events
+  document.querySelectorAll('.screen-nav [data-preset]').forEach(b => b.addEventListener('click', () => loadPreset(b.dataset.preset)));
+  $('resetBtn').addEventListener('click', () => loadPreset('empty'));
+  $('previewBtn').addEventListener('click', preview);
+  $('applyBtn').addEventListener('click', apply);
+  $('runBtn').addEventListener('click', run);
+  $('runAgainBtn').addEventListener('click', run);
+  $('revertBtn').addEventListener('click', revert);
+  $('addRowBtn').addEventListener('click', () => {
+    const name = $('rowSelect').value;
+    if (!name) { announce('Choose a column to add as a row key.'); return; }
+    if (state.rows.includes(name)) { announce(`${name} is already a row key.`); return; }
+    edit(() => { state.rows.push(name); });
+    announce(`Row key ${name} added. ${state.rows.length} row keys.`);
+  });
+  $('pivotSelect').addEventListener('change', (e) => {
+    edit(() => { state.pivot = e.target.value; });
+    if (state.pivot) announce(`Pivot column ${state.pivot}, ${pivotColumnType()}.`);
+  });
+  $('measureSelect').addEventListener('change', (e) => {
+    edit(() => { state.measure = e.target.value; });
+    announce(`Measure ${e.target.selectedOptions[0].textContent}.`);
+  });
+  $('valueSelect').addEventListener('change', (e) => {
+    edit(() => { state.value = e.target.value; });
+  });
+
+  // Add Step menu
+  const menu = $('addStepMenu');
+  const addBtn = $('addStepBtn');
+  addBtn.addEventListener('click', () => {
+    const open = menu.hidden;
+    menu.hidden = !open;
+    addBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open) $('menuPivot').focus();
+  });
+  $('menuPivot').addEventListener('click', () => {
+    menu.hidden = true; addBtn.setAttribute('aria-expanded', 'false');
+    loadPreset('empty');
+    announce('Pivot added. Configure rows, columns from, and values.');
+    $('pivotSelect').focus();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !menu.hidden) { menu.hidden = true; addBtn.setAttribute('aria-expanded', 'false'); addBtn.focus(); }
+  });
+
+  // Tabs keyboard
+  const tabButtons = Array.from(document.querySelectorAll('.tabs .tab'));
+  $('tabs').addEventListener('keydown', (e) => {
+    const i = tabButtons.indexOf(document.activeElement);
+    if (i < 0) return;
+    let next = null;
+    if (e.key === 'ArrowRight') next = (i + 1) % tabButtons.length;
+    if (e.key === 'ArrowLeft') next = (i - 1 + tabButtons.length) % tabButtons.length;
+    if (e.key === 'Home') next = 0;
+    if (e.key === 'End') next = tabButtons.length - 1;
+    if (next !== null) { e.preventDefault(); tabButtons[next].focus(); setTab(tabButtons[next].dataset.tab); }
+  });
+  tabButtons.forEach(t => t.addEventListener('click', () => setTab(t.dataset.tab)));
+
+  // Learning card
+  $('pivotCardToggle').addEventListener('click', () => {
+    const card = $('pivotCard');
+    const open = !card.classList.contains('open');
+    card.classList.toggle('open', open);
+    $('pivotCardToggle').setAttribute('aria-expanded', open ? 'true' : 'false');
+    $('learnBtn').setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
+  $('learnBtn').addEventListener('click', () => { $('pivotCard').classList.add('open'); $('pivotCardToggle').focus(); });
+  $('cardDismiss').addEventListener('click', () => { $('pivotCard').classList.remove('open'); announce('Concept card dismissed for this session.'); });
+  $('learnMoreBtn').addEventListener('click', () => announce('Learn more about Pivot.'));
+
+  themeBtn.addEventListener('click', () => {
+    const dark = html.getAttribute('data-theme') === 'dark';
+    html.setAttribute('data-theme', dark ? 'light' : 'dark');
+    themeBtn.textContent = dark ? 'Dark theme' : 'Light theme';
+  });
+
+  loadPreset('empty');
+})();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,1183 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DataPrep Studio — P6 Pivot Wireframes (addendum)</title>
+<style>
+:root{
+  --ds-background:#ECECEC; --ds-surface:#FFFFFF; --ds-surface-elevated:#FFFFFF;
+  --ds-surface-muted:#F5F5F5; --ds-border:#D9D9D9;
+  --ds-text-primary:#1D1D1F; --ds-text-secondary:#5F5F64; --ds-text-tertiary:#98989D;
+  --ds-accent:#007AFF; --ds-accent-text:#0062CC; --ds-accent-control:#0064D2; --ds-accent-contrast:#FFFFFF;
+  --ds-success:#34C759; --ds-warning:#FF9500; --ds-error:#FF3B30;
+  --ds-success-text:#1A6B2B; --ds-warning-text:#8F5200; --ds-error-text:#C21F14;
+  --ds-accent-muted:rgba(0,122,255,.12);
+  --node-input:#30B0C7; --node-filter:#FF9500; --node-select:#AF52DE; --node-string:#00C7BE;
+  --node-null:#FFCC00; --node-dedupe:#5E5CE6; --node-type:#FF2D55; --node-split:#A2845E;
+  --node-join:#32ADE6; --node-union:#41B7E8; --node-output:#34C759;
+  /* PROPOSAL ONLY — pending owner / FROZEN. Not node tokens. */
+  --prop-agg:#4F6D8C; --prop-unp:#9A4D8F;
+  --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; --space-5:24px; --space-6:32px;
+  --r-control:4px; --r-card:6px; --r-panel:10px; --r-pill:999px;
+  --shadow:0 1px 3px rgba(0,0,0,.10);
+  --control-h:22px; --toolbar-h:52px; --sidebar-w:240px; --inspector-w:320px;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,monospace;
+}
+html[data-theme="dark"], .frame[data-theme="dark"]{
+  --ds-background:#1E1E1E; --ds-surface:#262626; --ds-surface-elevated:#2C2C2C;
+  --ds-surface-muted:#333333; --ds-border:#3A3A3A;
+  --ds-text-primary:#F2F2F2; --ds-text-secondary:#A8A8AD; --ds-text-tertiary:#7C7C81;
+  --ds-accent:#0A84FF; --ds-accent-text:#5CB0FF; --ds-accent-control:#0069E0; --ds-accent-contrast:#FFFFFF;
+  --ds-success:#30D158; --ds-warning:#FF9F0A; --ds-error:#FF453A;
+  --ds-success-text:#7BE39A; --ds-warning-text:#FFC46E; --ds-error-text:#FF8F88;
+  --ds-accent-muted:rgba(10,132,255,.22);
+  --node-input:#6AC4DC; --node-filter:#FF9F0A; --node-select:#BF5AF2; --node-string:#66E0DA;
+  --node-null:#FFD60A; --node-dedupe:#7D7AFF; --node-type:#FF375F; --node-split:#AC8E68;
+  --node-join:#64D2FF; --node-union:#70D7FF; --node-output:#30D158;
+  --prop-agg:#8FB0CC; --prop-unp:#C98BBF;
+  --shadow:0 1px 3px rgba(0,0,0,.40);
+}
+*{box-sizing:border-box}
+body{margin:0;padding:24px 24px 64px;background:var(--ds-background);color:var(--ds-text-primary);
+  font-family:var(--font);font-size:13px;line-height:1.35;-webkit-font-smoothing:antialiased}
+.mono{font-family:var(--mono);font-size:12px}
+.wrap{max-width:1360px;margin:0 auto}
+.doc-head{display:flex;gap:16px;align-items:flex-start;border-bottom:1px solid var(--ds-border);padding-bottom:16px}
+.doc-head h1{font-size:20px;margin:0 0 4px;letter-spacing:-.01em}
+.doc-head p{margin:0;color:var(--ds-text-secondary);max-width:900px}
+.meta{margin-top:6px;font-size:11px;color:var(--ds-text-secondary)}
+.spacer{flex:1}
+.pill{display:inline-flex;align-items:center;gap:6px;border:1px dashed var(--ds-warning-text);
+  color:var(--ds-warning-text);background:color-mix(in srgb,var(--ds-warning) 12%,transparent);
+  padding:5px 9px;border-radius:var(--r-pill);font-size:11px;font-weight:600;white-space:nowrap}
+.btn{font:inherit;font-size:13px;height:28px;padding:0 10px;border-radius:var(--r-control);
+  border:1px solid var(--ds-border);background:var(--ds-surface);color:var(--ds-text-primary);cursor:pointer}
+.btn.primary{background:var(--ds-accent-control);border-color:var(--ds-accent-control);color:var(--ds-accent-contrast);font-weight:600}
+.btn.small{height:22px;font-size:11px;padding:0 8px}
+.btn[disabled]{opacity:.55;cursor:not-allowed}
+:focus-visible{outline:2px solid var(--ds-accent);outline-offset:1px}
+.doc-section{margin:24px 0 8px}
+h2.caption{font-size:12px;font-weight:600;letter-spacing:.02em;text-transform:uppercase;color:var(--ds-text-secondary);margin:28px 0 8px}
+.legend{display:flex;flex-wrap:wrap;gap:14px;align-items:center;font-size:11px;color:var(--ds-text-secondary);
+  border:1px solid var(--ds-border);border-radius:var(--r-card);padding:8px 10px;background:var(--ds-surface)}
+.sw{width:10px;height:10px;border-radius:2px;display:inline-block;margin-right:4px;vertical-align:-1px}
+/* screen sections */
+.screen{margin:0 0 48px;scroll-margin-top:16px}
+.screen-head{display:flex;gap:12px;align-items:baseline;margin-bottom:8px}
+.screen-num{font-family:var(--mono);font-size:12px;color:var(--ds-text-secondary);border:1px solid var(--ds-border);
+  border-radius:var(--r-pill);padding:2px 7px;background:var(--ds-surface);white-space:nowrap}
+.screen-head h2{font-size:16px;margin:0;letter-spacing:-.012em}
+.screen-head .purpose{color:var(--ds-text-secondary);font-size:12px;margin-left:4px}
+.frame-wrap{overflow-x:auto;padding-bottom:6px}
+.frame{width:1280px;height:820px;display:flex;flex-direction:column;background:var(--ds-background);
+  border:1px solid var(--ds-border);border-radius:var(--r-panel);overflow:hidden;box-shadow:var(--shadow)}
+.frame.min{width:1100px;height:700px}
+/* toolbar */
+.tb{height:var(--toolbar-h);flex:none;display:flex;align-items:center;gap:8px;padding:0 12px;
+  background:var(--ds-surface);border-bottom:1px solid var(--ds-border)}
+.tb .title{font-size:16px;font-weight:600;white-space:nowrap}
+.tb .save{font-size:11px;color:var(--ds-text-secondary);white-space:nowrap}
+.tb .grow{flex:1}
+.tb .group{display:flex;align-items:center;gap:6px}
+.tb .div{width:1px;height:22px;background:var(--ds-border)}
+.icon-btn{width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;border:0;
+  background:transparent;border-radius:var(--r-control);color:var(--ds-text-secondary);cursor:pointer;font:inherit}
+.icon-btn:hover{background:var(--ds-surface-muted);color:var(--ds-text-primary)}
+.icon-btn.on{background:var(--ds-accent-muted);color:var(--ds-accent-text)}
+.main{flex:1;min-height:0;display:flex}
+/* sidebar */
+.side{width:var(--sidebar-w);flex:none;background:var(--ds-surface);border-right:1px solid var(--ds-border);
+  display:flex;flex-direction:column;overflow:hidden}
+.frame.min .side{width:200px}
+.ph{display:flex;align-items:center;gap:6px;padding:12px 12px 6px;font-size:13px;font-weight:600}
+.ph .count{font-family:var(--mono);font-size:12px;color:var(--ds-text-secondary);font-weight:400}
+.side-sec{padding:0 8px 8px}
+.src{display:flex;flex-direction:column;gap:2px;padding:6px 8px;border-radius:var(--r-control)}
+.src.sel{background:var(--ds-accent-muted)}
+.src .l1{display:flex;align-items:center;gap:6px;font-size:13px}
+.src .l2{font-family:var(--mono);font-size:12px;color:var(--ds-text-secondary)}
+.dot{width:8px;height:8px;border-radius:50%;flex:none;background:var(--ds-text-tertiary)}
+.dot.ok{background:var(--ds-success)} .dot.warn{background:var(--ds-warning)} .dot.err{background:var(--ds-error)}
+.outline{padding:0 8px 12px;overflow:auto}
+.orow{display:flex;align-items:center;gap:6px;padding:5px 8px;border-radius:var(--r-control);font-size:13px;
+  border:0;background:transparent;width:100%;text-align:left;color:var(--ds-text-primary);cursor:pointer}
+.orow:hover{background:var(--ds-surface-muted)}
+.orow.sel{background:var(--ds-accent-muted)}
+.orow .kind{width:14px;flex:none;text-align:center}
+.orow .txt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.orow .st{font-family:var(--mono);font-size:12px;color:var(--ds-text-secondary);white-space:nowrap}
+.orow .st.ok{color:var(--ds-success-text)} .orow .st.warn{color:var(--ds-warning-text)}
+.orow .st.err{color:var(--ds-error-text)}
+.orow .lv{width:10px;flex:none}
+/* canvas */
+.canv{flex:1;min-width:0;position:relative;background:var(--ds-surface-muted);overflow:hidden}
+.grid{position:absolute;inset:0;background-image:radial-gradient(var(--ds-border) 1px,transparent 1px);
+  background-size:16px 16px;opacity:.45}
+.chain{position:absolute;inset:0}
+.node{position:absolute;width:168px;height:72px;background:var(--ds-surface);border:1px solid var(--ds-border);
+  border-radius:var(--r-card);box-shadow:var(--shadow);padding:8px 8px 6px 12px;overflow:hidden}
+.node .bar{position:absolute;left:0;top:0;bottom:0;width:3px;border-radius:var(--r-card) 0 0 var(--r-card)}
+.node .h{display:flex;align-items:center;gap:7px;padding-right:58px}
+.node .ico{font-size:13px;width:18px;text-align:center;flex:none}
+.node .t{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.node .s{font-size:11px;color:var(--ds-text-secondary);margin:3px 0 0 25px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.node .f{font-family:var(--mono);font-size:12px;color:var(--ds-text-secondary);margin:3px 0 0 25px}
+.node .badge{position:absolute;right:6px;top:6px;display:inline-flex;align-items:center;gap:3px;font-size:11px;
+  color:var(--ds-text-secondary);background:var(--ds-surface);padding:1px 3px;border-radius:var(--r-control)}
+.node .badge.ok{color:var(--ds-success-text)} .node .badge.warn{color:var(--ds-warning-text)}
+.node .badge.err{color:var(--ds-error-text)}
+.node.sel{border:2px solid var(--ds-accent);background:var(--ds-accent-muted);box-shadow:none}
+.node.dim{opacity:.55}
+.node .port{position:absolute;width:10px;height:10px;border-radius:50%;background:var(--ds-surface);
+  border:1.5px solid var(--ds-text-secondary);top:50%;margin-top:-5px}
+.node .port.in{left:-6px} .node .port.out{right:-6px}
+.edge{position:absolute;inset:0;pointer-events:none}
+.edge path{fill:none;stroke:var(--ds-text-secondary);stroke-width:1.5;opacity:.7}
+.canvas-note{position:absolute;left:12px;bottom:10px;font-size:11px;color:var(--ds-text-secondary)}
+.zoom{position:absolute;right:12px;bottom:10px;border:1px solid var(--ds-border);border-radius:var(--r-control);
+  background:var(--ds-surface);font-family:var(--mono);font-size:12px;color:var(--ds-text-secondary);padding:2px 7px}
+/* inspector */
+.insp{width:var(--inspector-w);flex:none;background:var(--ds-surface);border-left:1px solid var(--ds-border);
+  display:flex;flex-direction:column;overflow:hidden}
+.frame.min .insp{width:280px}
+.ih{padding:10px 12px 8px;border-bottom:1px solid var(--ds-border)}
+.ih .r{display:flex;align-items:center;gap:6px}
+.ih h3{font-size:16px;margin:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ih .kind{font-size:11px;color:var(--ds-text-secondary);margin-top:2px}
+.tabs{display:flex;gap:2px;padding:0 8px;border-bottom:1px solid var(--ds-border);align-items:center}
+.tab{font:inherit;font-size:13px;padding:7px 8px 6px;border:0;background:transparent;color:var(--ds-text-secondary);
+  cursor:pointer;border-bottom:2px solid transparent}
+.tab.sel{color:var(--ds-accent-text);border-bottom-color:var(--ds-accent);font-weight:600}
+.tab .n{font-family:var(--mono);font-size:12px;color:var(--ds-text-secondary);margin-left:3px}
+.body{flex:1;overflow:auto;padding:10px 12px}
+.foot{flex:none;border-top:1px solid var(--ds-border);padding:8px 12px;display:flex;align-items:center;gap:6px;background:var(--ds-surface)}
+.foot .grow{flex:1}
+.banner{display:flex;gap:7px;padding:7px 8px;border-radius:var(--r-card);border:1px solid transparent;font-size:11px;margin-bottom:8px}
+.banner.warn{background:color-mix(in srgb,var(--ds-warning) 12%,transparent);border-color:color-mix(in srgb,var(--ds-warning) 35%,transparent);color:var(--ds-warning-text)}
+.banner.info{background:var(--ds-accent-muted);border-color:color-mix(in srgb,var(--ds-accent) 30%,transparent);color:var(--ds-accent-text)}
+.banner.err{background:color-mix(in srgb,var(--ds-error) 12%,transparent);border-color:color-mix(in srgb,var(--ds-error) 35%,transparent);color:var(--ds-error-text)}
+.banner b{display:block;font-weight:600}
+.sec{font-size:13px;font-weight:600;margin:10px 0 5px}
+.sec:first-child{margin-top:0}
+.help{font-size:11px;color:var(--ds-text-secondary);margin:-2px 0 5px}
+.field{margin-bottom:7px}
+.label{font-size:11px;color:var(--ds-text-secondary);margin-bottom:3px}
+.input{height:22px;border:1px solid var(--ds-border);border-radius:var(--r-control);background:var(--ds-surface);
+  display:flex;align-items:center;padding:0 7px;font-size:13px;gap:4px}
+.input .chev{margin-left:auto;color:var(--ds-text-secondary);font-size:11px}
+.input.focus{outline:2px solid var(--ds-accent);outline-offset:1px}
+.input.err{border-color:var(--ds-error)}
+.row2{display:flex;gap:6px}.row2>.field{flex:1}
+.chiprow{display:flex;flex-wrap:wrap;gap:4px}
+.chip{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--ds-border);border-radius:var(--r-pill);
+  background:var(--ds-surface-muted);padding:2px 7px;font-size:11px;color:var(--ds-text-primary)}
+.chip .x{color:var(--ds-text-secondary);font-size:11px}
+.rowline{display:flex;align-items:center;gap:5px;padding:4px 6px;border:1px solid var(--ds-border);
+  border-radius:var(--r-control);margin-bottom:4px;background:var(--ds-surface);font-size:11px}
+.rowline .hnd{color:var(--ds-text-tertiary);font-size:11px}
+.rowline .f{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rowline .name{font-family:var(--mono);font-size:12px;color:var(--ds-text-secondary)}
+.rowline .rm{color:var(--ds-text-secondary);font-size:11px}
+.emptybox{border:1px dashed var(--ds-border);border-radius:var(--r-card);padding:10px;text-align:center;
+  font-size:11px;color:var(--ds-text-secondary);margin-bottom:6px}
+.tbl{width:100%;border-collapse:collapse;font-size:12px}
+.tbl th{background:var(--ds-surface-muted);text-align:left;font-weight:600;font-size:11px;color:var(--ds-text-secondary);
+  padding:4px 5px;border-bottom:1px solid var(--ds-border);white-space:nowrap}
+.tbl td{padding:4px 5px;border-bottom:1px solid var(--ds-border);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tbl td.num{font-family:var(--mono);text-align:right}
+.tbl td.null{color:var(--ds-text-secondary);font-family:var(--mono)}
+.tbl td.empty{color:var(--ds-text-secondary);font-family:var(--mono)}
+.tbl .selrow{background:var(--ds-accent-muted)}
+.note{font-size:11px;color:var(--ds-text-secondary);margin-top:4px}
+.kpis{display:flex;align-items:center;gap:8px;padding:7px 8px;background:var(--ds-surface-muted);
+  border:1px solid var(--ds-border);border-radius:var(--r-card);margin-bottom:8px}
+.kpi .v{font-family:var(--mono);font-size:12px;display:block}
+.kpi .l{font-size:11px;color:var(--ds-text-secondary)}
+.arrow{color:var(--ds-text-secondary);font-size:11px}
+.spinner{width:10px;height:10px;border-radius:50%;border:1.5px solid var(--ds-accent);border-right-color:transparent;display:inline-block}
+/* learning */
+.hint{display:flex;gap:6px;align-items:flex-start;padding:6px 8px;border-bottom:1px solid var(--ds-border);
+  background:color-mix(in srgb,var(--ds-warning) 12%,transparent);color:var(--ds-warning-text);font-size:11px}
+.hint .hx{flex:1}.hint .hx b{display:block;font-weight:600}
+.hint .ha{color:var(--ds-warning-text);font-size:11px;text-decoration:underline;white-space:nowrap}
+.hint.info{background:var(--ds-accent-muted);color:var(--ds-accent-text)}
+.hint.err{background:color-mix(in srgb,var(--ds-error) 12%,transparent);color:var(--ds-error-text)}
+.reopen{display:flex;align-items:center;gap:6px;padding:5px 12px;border-bottom:1px solid var(--ds-border);
+  font-size:11px;color:var(--ds-text-secondary);background:var(--ds-surface-muted)}
+.card{border:1px solid var(--ds-border);border-radius:var(--r-card);background:var(--ds-surface-muted);margin-bottom:8px;overflow:hidden}
+.card .ch{display:flex;align-items:center;gap:6px;padding:6px 8px;font-size:13px;color:var(--ds-text-primary)}
+.card .ch .ic{color:var(--ds-accent-text)}
+.card .ch .meta{color:var(--ds-text-secondary);font-size:11px;margin-left:auto;white-space:nowrap}
+.card .cb{padding:8px;border-top:1px solid var(--ds-border);font-size:11px;color:var(--ds-text-primary);line-height:1.45}
+.card .cb h4{font-size:11px;text-transform:uppercase;letter-spacing:.03em;color:var(--ds-text-secondary);margin:6px 0 2px}
+.card .cb p{margin:0 0 4px}
+.card .ba{display:flex;gap:6px;align-items:center;background:var(--ds-surface);border:1px solid var(--ds-border);
+  border-radius:var(--r-control);padding:5px 6px;margin:5px 0;font-family:var(--mono);font-size:12px}
+.card .caution{color:var(--ds-warning-text);background:color-mix(in srgb,var(--ds-warning) 12%,transparent);
+  border-radius:var(--r-control);padding:5px 6px;margin:5px 0}
+.card .caution b{font-weight:600}
+.card .actions{display:flex;gap:6px;margin-top:6px;align-items:center}
+.link{color:var(--ds-accent-text);font-size:11px;text-decoration:underline;background:none;border:0;padding:0;cursor:pointer;font:inherit}
+/* annotations */
+.an{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;
+  background:var(--ds-text-primary);color:var(--ds-background);font-size:11px;font-weight:700;vertical-align:1px;margin-left:3px}
+.proofs{margin:6px 0 0;padding-left:0;list-style:none;font-size:11px;color:var(--ds-text-secondary);max-width:1100px}
+.proofs li{display:flex;gap:6px;margin:3px 0}
+.proofs .pn{flex:none;width:15px;height:15px;border-radius:50%;background:var(--ds-border);color:var(--ds-text-primary);
+  display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700}
+.state-tag{font-family:var(--mono);font-size:12px;color:var(--ds-text-secondary);margin-left:6px;white-space:nowrap}
+.frame-caption{font-size:11px;color:var(--ds-text-secondary);margin-top:6px;max-width:1100px}
+.frame-caption b{color:var(--ds-text-primary)}
+@media print{.frame-wrap{overflow:visible}.screen{break-inside:avoid}.frame{box-shadow:none}}
+
+/* ---- P6 Pivot addendum additions (no new tokens) ---- */
+.menu{position:absolute;z-index:20;width:250px;background:var(--ds-surface-elevated);border:1px solid var(--ds-border);
+  border-radius:var(--r-card);box-shadow:var(--shadow);padding:4px;font-size:13px}
+.menu .msec{padding:5px 8px 2px;font-size:11px;font-weight:600;color:var(--ds-text-secondary);text-transform:uppercase;letter-spacing:.03em}
+.menu .mi{display:flex;align-items:center;gap:8px;padding:4px 8px;border-radius:var(--r-control);min-height:24px}
+.menu .mi .ic{width:16px;text-align:center;font-size:12px}
+.menu .mi.sel{background:var(--ds-accent-muted);color:var(--ds-accent-text)}
+.menu .mi .hint{margin-left:auto;font-size:11px;color:var(--ds-text-secondary)}
+.menu .new{font-size:11px;font-weight:600;color:var(--ds-accent-text);border:1px solid var(--ds-accent);border-radius:var(--r-pill);padding:0 4px}
+.matrix th:first-child,.matrix td:first-child{position:sticky;left:0;background:var(--ds-surface);z-index:1}
+.matrix th:first-child{background:var(--ds-surface-muted)}
+.matrix td.null{color:var(--ds-text-secondary)}
+.kpi{display:flex;align-items:center;gap:8px;padding:6px 8px;background:var(--ds-surface-muted);border:1px solid var(--ds-border);border-radius:var(--r-card);margin-bottom:8px}
+.kpi .pair{display:flex;align-items:baseline;gap:5px}
+.kpi .pair .v{font-family:var(--mono);font-size:12px}
+.kpi .pair .l{font-size:11px;color:var(--ds-text-secondary)}
+.crop-wrap{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start;margin:8px 0 4px}
+.crop{background:var(--ds-surface);border:1px solid var(--ds-border);border-radius:var(--r-card);overflow:hidden}
+.crop .ch{display:flex;align-items:center;gap:6px;padding:6px 9px;background:var(--ds-surface-muted);border-bottom:1px solid var(--ds-border);
+  font-size:11px;font-weight:600;color:var(--ds-text-secondary)}
+.crop .cb{padding:8px 10px}
+.crop .cb .sec{margin-top:6px}
+.crop-360{width:360px}.crop-400{width:400px}.crop-640{width:640px}
+.insp-mini{width:320px;background:var(--ds-surface);border-right:1px solid var(--ds-border)}
+.small-note{font-size:11px;color:var(--ds-text-secondary);margin-top:3px}
+.swatches{display:flex;flex-wrap:wrap;gap:10px}
+.swatch{display:flex;gap:6px;align-items:center;border:1px solid var(--ds-border);border-radius:var(--r-card);padding:6px 8px;font-size:11px;min-width:150px}
+.swatch .bar{width:3px;height:26px;border-radius:2px}
+.swatch .nm{font-weight:600;font-size:12px}
+.swatch .raw{font-family:var(--mono);font-size:11px;color:var(--ds-text-secondary)}
+.chipdemo{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:var(--r-control);margin-bottom:5px}
+.chipdemo.sel{background:var(--ds-accent-muted)}
+.st{display:inline-flex;align-items:center;gap:4px;border-radius:var(--r-pill);padding:1px 7px;font-size:11px;white-space:nowrap}
+.st-idle-current{color:var(--ds-text-secondary);background:color-mix(in srgb,var(--ds-text-secondary) 14%,transparent)}
+.st-ok-current{color:var(--ds-success-text);background:color-mix(in srgb,var(--ds-success-text) 14%,transparent)}
+.st-warn-current{color:var(--ds-warning-text);background:color-mix(in srgb,var(--ds-warning-text) 14%,transparent)}
+.st-err-current{color:var(--ds-error-text);background:color-mix(in srgb,var(--ds-error-text) 14%,transparent)}
+.st-idle-proposed{color:var(--ds-text-secondary);background:var(--ds-surface-elevated);border:1px solid var(--ds-border)}
+.st-ok-proposed{color:var(--ds-success-text);background:var(--ds-surface-elevated);border:1px solid var(--ds-border)}
+.st-warn-proposed{color:var(--ds-warning-text);background:var(--ds-surface-elevated);border:1px solid var(--ds-border)}
+.st-err-proposed{color:var(--ds-error-text);background:var(--ds-surface-elevated);border:1px solid var(--ds-border)}
+.chip .mv{color:var(--ds-text-secondary);font-size:11px;padding:0 2px}
+.chip .x,.chip .mv{min-width:24px;min-height:24px;display:inline-flex;align-items:center;justify-content:center}
+.ratio{font-family:var(--mono);font-size:11px;color:var(--ds-warning-text)}
+.profile-snippet .col-row{display:flex;gap:8px;align-items:center;padding:4px 6px;border-bottom:1px solid var(--ds-border);font-size:11px}
+.profile-snippet .col-name{font-weight:600;font-size:12px}
+.profile-snippet .col-meta{color:var(--ds-text-secondary);font-size:11px}
+.profile-snippet .kv{display:grid;grid-template-columns:110px 1fr;gap:2px 8px;font-size:11px}
+.profile-snippet .kv .k{color:var(--ds-text-secondary)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="doc-head">
+    <div>
+      <h1>DataPrep Studio — P6 Pivot Wireframes <span style="font-weight:400;color:var(--ds-text-secondary)">(addendum P5 Workspace)</span></h1>
+      <p>Eight frames + four crops for the Pivot inspector, Add Step entry, data-dependent output columns,
+      null/limit states, 1100×700 and dark. Rooted in the FROZEN Workspace shell; only the Pivot
+      node/inspector content is new. All numbers are design fixture data (C4), not engine output.</p>
+      <div class="meta">Card TASK-P6-009 · Status DRAFT — not FROZEN · Baseline Pivot engine P6-002 (schema v7) + P6-011 (schema v8)
+      · Tokens from docs/design/tokens.md · Q1 colour proposal marked PENDING (CROP-PV4)</div>
+    </div>
+    <div class="spacer"></div>
+    <span class="pill">DRAFT — review pending</span>
+  </header>
+  <div class="doc-section">
+    <div class="legend">
+      <span><span class="sw" style="background:var(--ds-text-secondary)"></span>Pivot node (neutral until Q1)</span>
+      <span><span class="sw" style="background:var(--ds-surface-muted);border:1px solid var(--ds-border)"></span>surface-muted</span>
+      <span><span class="sw" style="background:var(--ds-accent)"></span>accent / focus</span>
+      <span><span class="sw" style="background:var(--ds-warning)"></span>warning</span>
+      <span><span class="sw" style="background:var(--ds-error)"></span>error</span>
+      <span>Target 1280×820; min 1100×700; light/dark.</span>
+    </div>
+  </div>
+  <div class="doc-section">
+    <h2 class="caption">Frames</h2>
+    <table class="tbl" style="max-width:900px"><thead><tr><th>Frame</th><th>State</th><th>ID</th><th>Frame</th><th>State</th><th>ID</th></tr></thead><tbody>
+      <tr><td>WF-01</td><td>Add Step — Reshape + Pivot</td><td class="mono">PV-01</td><td>WF-05</td><td>Preview tab — result matrix</td><td class="mono">PV-05</td></tr>
+      <tr><td>WF-02</td><td>Pivot empty</td><td class="mono">PV-02</td><td>WF-06</td><td>Hard limit error</td><td class="mono">PV-O5</td></tr>
+      <tr><td>WF-03</td><td>Configured — not previewed</td><td class="mono">PV-03</td><td>WF-07</td><td>1100×700</td><td class="mono">PV-L10</td></tr>
+      <tr><td>WF-04</td><td>Previewed — output columns</td><td class="mono">PV-04</td><td>WF-08</td><td>Dark theme</td><td class="mono">PV-L9</td></tr>
+    </tbody></table>
+    <p class="frame-caption">Crops: CROP-PV1 output columns (7 states), CROP-PV2 edge/run states (6), CROP-PV3 Explore
+    <span class="mono">distinct ≥</span> (P6-005), CROP-PV4 Q1 palette + N-15 chip fix (proposal).</p>
+  </div>
+
+<section class="screen" id="WF-01">
+  <div class="screen-head"><span class="screen-num">WF-01</span><h2>Add Step — Reshape gains Pivot</h2>
+    <span class="purpose">Native menu; Pivot is the last Reshape item.</span><span class="state-tag">PV-01</span></div>
+  <div class="frame-wrap"><div class="frame" role="img" aria-label="WF-01 Add Step — Reshape gains Pivot at 1280 by 820">
+  <div class="tb">
+    <span class="title">Flow — Untitled</span><span class="save">Session only · not saved</span>
+    <span class="grow"></span>
+    <span class="group"><button class="btn">Add Data</button><button class="btn">Add Step</button>
+      <button class="btn">Run</button><button class="btn" disabled>Undo</button><button class="btn" disabled>Redo</button>
+      <button class="btn">Export</button><span class="div"></span><button class="icon-btn on" title="Learner Mode">▤ Learner</button>
+      <button class="icon-btn" title="Appearance">◐</button><button class="icon-btn" title="Collapse sidebar">◧</button>
+      <button class="icon-btn" title="Collapse inspector">◨</button></span>
+  </div>
+  <div class="main">
+    <aside class="side">
+  <div class="ph">Data Sources <span class="count">2</span></div>
+  <div class="side-sec">
+    <div class="src"><div class="l1"><span class="dot ok"></span>orders.csv</div><div class="l2">7,992 × 12 · succeeded</div></div>
+    <div class="src"><div class="l1"><span class="dot ok"></span>customers.csv</div><div class="l2">180 × 8 · succeeded</div></div>
+  </div>
+  <div class="ph" style="padding-top:8px">Flow Outline <span class="count">3</span></div>
+  <div class="outline">
+    <button class="orow"><span class="lv"></span><span class="kind" style="color:var(--node-input)">▣</span><span class="txt">orders.csv</span><span class="st ok">✓</span></button>
+    <button class="orow sel"><span class="lv" style="width:12px"></span><span class="kind" style="color:var(--ds-text-secondary)">▦</span><span class="txt">Pivot</span><span class="st ">idle</span></button>
+    <button class="orow"><span class="lv" style="width:24px"></span><span class="kind" style="color:var(--node-output)">▣</span><span class="txt">Output</span><span class="st ">idle</span></button>
+    <div class="note" style="padding:6px 8px 0">Pivot reads the upstream schema before it runs.</div>
+  </div>
+</aside>
+    <div class="canv">
+  <div class="grid"></div>
+  <svg class="edge" width="720" height="768" viewBox="0 0 720 768" aria-hidden="true">
+    <path d="M188 86 L 240 86"/>
+    <path d="M408 86 L 436 86"/>
+  </svg>
+  <div class="node" style="left:20px;top:50px">
+    <span class="bar" style="background:var(--node-input)"></span>
+    <div class="h"><span class="ico" style="color:var(--node-input)">▣</span><span class="t">orders.csv</span></div>
+    <div class="s">CSV · comma · header</div><div class="f">7,992 × 12</div>
+    <span class="badge ok"><span class="dot ok"></span>succeeded</span>
+    <span class="port out"></span>
+  </div>
+  <div class="node sel" style="left:240px;top:50px">
+    <span class="bar" style="background:var(--ds-text-secondary)"></span>
+    <div class="h"><span class="ico" style="color:var(--ds-text-secondary)">▦</span><span class="t">Pivot</span></div>
+    <div class="s">region → status</div><div class="f">Not previewed</div>
+    <span class="badge "><span class="dot "></span>idle</span>
+    <span class="port in"></span><span class="port out"></span>
+  </div>
+  <div class="node" style="left:436px;top:50px">
+    <span class="bar" style="background:var(--node-output)"></span>
+    <div class="h"><span class="ico" style="color:var(--node-output)">▣</span><span class="t">Output</span></div>
+    <div class="s">Final result</div><div class="f">—</div>
+    <span class="badge idle"><span class="dot idle"></span>idle</span>
+    <span class="port in"></span>
+  </div>
+  <div class="menu" style="left:450px;top:4px" role="menu" aria-label="Add Step">
+  <div class="msec">Clean</div>
+  <div class="mi"><span class="ic" style="color:var(--node-filter)">▤</span>Filter Rows</div>
+  <div class="mi"><span class="ic" style="color:var(--node-select)">▥</span>Select / Remove Columns</div>
+  <div class="mi"><span class="ic" style="color:var(--node-string)">T</span>Clean Strings</div>
+  <div class="mi"><span class="ic" style="color:var(--node-null)">⊘</span>Handle Nulls</div>
+  <div class="mi"><span class="ic" style="color:var(--node-dedupe)">⧉</span>Deduplicate</div>
+  <div class="mi"><span class="ic" style="color:var(--node-type)">↔</span>Convert Type</div>
+  <div class="mi"><span class="ic" style="color:var(--node-split)">◫</span>Split Column</div>
+  <div class="msec">Reshape</div>
+  <div class="mi"><span class="ic" style="color:var(--ds-text-secondary)">Σ</span>Aggregate</div>
+  <div class="mi"><span class="ic" style="color:var(--ds-text-secondary)">⇄</span>Unpivot</div>
+  <div class="mi sel" aria-current="true"><span class="ic">▦</span>Pivot<span class="new">NEW</span></div>
+  <div class="msec">Combine</div>
+  <div class="mi"><span class="ic" style="color:var(--node-join)">⋈</span>Join</div>
+  <div class="mi"><span class="ic" style="color:var(--node-union)">⇉</span>Union</div>
+  <div class="msec">Output</div>
+  <div class="mi"><span class="ic" style="color:var(--node-output)">▣</span>Output</div>
+</div>
+  <div class="canvas-note">Add Step menu open; Pivot not yet added.</div><div class="zoom">90%</div>
+</div>
+    <aside class="insp">
+  <div class="ih"><div class="r"><h3>Pivot</h3>
+    <button class="icon-btn on" title="Learn about Pivot">ⓘ</button>
+    <button class="icon-btn" title="Collapse inspector">×</button></div>
+    <div class="kind">Reshape · pivot · selected step</div></div>
+  <div class="tabs" role="tablist"><button class="tab sel">Config</button><button class="tab">Preview</button><button class="tab">Diagnostics</button></div>
+  <div class="body">
+<div class="banner warn"><span>▲</span><div><b>Unapplied changes</b>Preview them on the input, or Apply to update the flow. Nothing has run.</div></div><div class="card"><div class="ch"><span class="ic">ⓘ</span><span>What Pivot does · 40 sec</span><span class="meta">⌄</span></div></div><div class="sec">Rows</div>
+<div class="help">One output row per unique combination of these columns, in this order.</div>
+<div class="emptybox">No row key yet. Choose at least one column.</div>
+<button class="btn small">+ Add column</button><div class="sec">Columns from</div>
+<div class="field"><div class="label">Pivot column</div><div class="input">Choose a column<span class="chev">▾</span></div></div>
+<div class="help">Each distinct value becomes one column, sorted by value for the column's type. NULL values are skipped.</div><div class="sec">Values</div>
+<div class="row2"><div class="field"><div class="label">Measure</div><div class="input">Sum <span class="chev">▾</span></div></div>
+<div class="field"><div class="label">Value column</div><div class="input">Choose a column <span class="chev">▾</span></div></div></div>
+<div class="help">One measure per cell. Missing combinations are NULL, not 0.</div><div class="sec">Output columns</div>
+<div class="emptybox"><b>Not previewed</b><br>Output columns depend on the data and appear after Preview changes.</div>
+<div class="note">The pivot cannot know its columns until it scans the pivot column.</div>
+<div class="note" style="margin-top:5px">A pivot warns above 50 columns or 10,000,000 cells and fails above 1,000 columns or 100,000,000 cells.</div><details style="margin-top:6px"><summary class="note" style="cursor:pointer">How Pivot handles NULLs</summary>
+<div class="note">NULL in the pivot column is skipped; a NULL row key is its own row; a missing cell is NULL; count(*) counts rows, count(column) ignores NULL.</div></details>
+  </div>
+  <div class="foot"><button class="btn" disabled>Revert</button><span class="grow"></span><button class="btn" disabled>Preview changes</button><button class="btn primary" disabled>Apply</button></div>
+</aside>
+  </div>
+  </div></div>
+  <div class="frame-caption">Menu = native <span class="mono">Menu/Section</span> (FROZEN); the only change is the third Reshape item. No shortcut is added; <span class="mono">⌘⇧A</span> still opens Add Step.</div>
+  <ul class="proofs"><li><span class="pn">1</span><span>Grup FROZEN tetap Clean/Reshape/Combine/Output; Pivot masuk Reshape setelah Unpivot (PV1).</span></li><li><span class="pn">2</span><span>Label + ikon; warna node masih netral karena Q1 belum diratifikasi.</span></li><li><span class="pn">3</span><span>Tidak ada jalur entry kedua (menu kanvas/toolbar/drag) — hanya menu FROZEN ini.</span></li><li><span class="pn">4</span><span>Item menu = target native ≥24 px; fokus keyboard ditangani AppKit Menu.</span></li></ul>
+</section>
+<section class="screen" id="WF-02">
+  <div class="screen-head"><span class="screen-num">WF-02</span><h2>Pivot — empty configuration</h2>
+    <span class="purpose">New node; Rows/Columns/Values empty; output not previewed.</span><span class="state-tag">PV-02</span></div>
+  <div class="frame-wrap"><div class="frame" role="img" aria-label="WF-02 Pivot — empty configuration at 1280 by 820">
+  <div class="tb">
+    <span class="title">Flow — Untitled</span><span class="save">Session only · not saved</span>
+    <span class="grow"></span>
+    <span class="group"><button class="btn">Add Data</button><button class="btn">Add Step</button>
+      <button class="btn">Run</button><button class="btn" disabled>Undo</button><button class="btn" disabled>Redo</button>
+      <button class="btn">Export</button><span class="div"></span><button class="icon-btn on" title="Learner Mode">▤ Learner</button>
+      <button class="icon-btn" title="Appearance">◐</button><button class="icon-btn" title="Collapse sidebar">◧</button>
+      <button class="icon-btn" title="Collapse inspector">◨</button></span>
+  </div>
+  <div class="main">
+    <aside class="side">
+  <div class="ph">Data Sources <span class="count">2</span></div>
+  <div class="side-sec">
+    <div class="src"><div class="l1"><span class="dot ok"></span>orders.csv</div><div class="l2">7,992 × 12 · succeeded</div></div>
+    <div class="src"><div class="l1"><span class="dot ok"></span>customers.csv</div><div class="l2">180 × 8 · succeeded</div></div>
+  </div>
+  <div class="ph" style="padding-top:8px">Flow Outline <span class="count">3</span></div>
+  <div class="outline">
+    <button class="orow"><span class="lv"></span><span class="kind" style="color:var(--node-input)">▣</span><span class="txt">orders.csv</span><span class="st ok">✓</span></button>
+    <button class="orow sel"><span class="lv" style="width:12px"></span><span class="kind" style="color:var(--ds-text-secondary)">▦</span><span class="txt">Pivot</span><span class="st ">idle</span></button>
+    <button class="orow"><span class="lv" style="width:24px"></span><span class="kind" style="color:var(--node-output)">▣</span><span class="txt">Output</span><span class="st ">idle</span></button>
+    <div class="note" style="padding:6px 8px 0">Pivot reads the upstream schema before it runs.</div>
+  </div>
+</aside>
+    <div class="canv">
+  <div class="grid"></div>
+  <svg class="edge" width="720" height="768" viewBox="0 0 720 768" aria-hidden="true">
+    <path d="M188 86 L 240 86"/>
+    <path d="M408 86 L 436 86"/>
+  </svg>
+  <div class="node" style="left:20px;top:50px">
+    <span class="bar" style="background:var(--node-input)"></span>
+    <div class="h"><span class="ico" style="color:var(--node-input)">▣</span><span class="t">orders.csv</span></div>
+    <div class="s">CSV · comma · header</div><div class="f">7,992 × 12</div>
+    <span class="badge ok"><span class="dot ok"></span>succeeded</span>
+    <span class="port out"></span>
+  </div>
+  <div class="node sel" style="left:240px;top:50px">
+    <span class="bar" style="background:var(--ds-text-secondary)"></span>
+    <div class="h"><span class="ico" style="color:var(--ds-text-secondary)">▦</span><span class="t">Pivot</span></div>
+    <div class="s">Not configured</div><div class="f">Not previewed</div>
+    <span class="badge "><span class="dot "></span>idle</span>
+    <span class="port in"></span><span class="port out"></span>
+  </div>
+  <div class="node" style="left:436px;top:50px">
+    <span class="bar" style="background:var(--node-output)"></span>
+    <div class="h"><span class="ico" style="color:var(--node-output)">▣</span><span class="t">Output</span></div>
+    <div class="s">Final result</div><div class="f">—</div>
+    <span class="badge idle"><span class="dot idle"></span>idle</span>
+    <span class="port in"></span>
+  </div>
+  
+  <div class="canvas-note">Pivot added; nothing configured.</div><div class="zoom">90%</div>
+</div>
+    <aside class="insp">
+  <div class="ih"><div class="r"><h3>Pivot</h3>
+    <button class="icon-btn on" title="Learn about Pivot">ⓘ</button>
+    <button class="icon-btn" title="Collapse inspector">×</button></div>
+    <div class="kind">Reshape · pivot · selected step</div></div>
+  <div class="tabs" role="tablist"><button class="tab sel">Config</button><button class="tab">Preview</button><button class="tab">Diagnostics</button></div>
+  <div class="body">
+<div class="card"><div class="ch"><span class="ic">ⓘ</span><span>What Pivot does · 40 sec</span><span class="meta">⌄</span></div></div><div class="sec">Rows</div>
+<div class="help">One output row per unique combination of these columns, in this order.</div>
+<div class="emptybox">No row key yet. Choose at least one column.</div>
+<button class="btn small">+ Add column</button><div class="sec">Columns from</div>
+<div class="field"><div class="label">Pivot column</div><div class="input">Choose a column<span class="chev">▾</span></div></div>
+<div class="help">Each distinct value becomes one column, sorted by value for the column's type. NULL values are skipped.</div><div class="sec">Values</div>
+<div class="row2"><div class="field"><div class="label">Measure</div><div class="input">Sum <span class="chev">▾</span></div></div>
+<div class="field"><div class="label">Value column</div><div class="input">Choose a column <span class="chev">▾</span></div></div></div>
+<div class="help">One measure per cell. Missing combinations are NULL, not 0.</div><div class="sec">Output columns</div>
+<div class="emptybox"><b>Not previewed</b><br>Output columns depend on the data and appear after Preview changes.</div>
+<div class="note">The pivot cannot know its columns until it scans the pivot column.</div>
+<div class="note" style="margin-top:5px">A pivot warns above 50 columns or 10,000,000 cells and fails above 1,000 columns or 100,000,000 cells.</div><details style="margin-top:6px"><summary class="note" style="cursor:pointer">How Pivot handles NULLs</summary>
+<div class="note">NULL in the pivot column is skipped; a NULL row key is its own row; a missing cell is NULL; count(*) counts rows, count(column) ignores NULL.</div></details><div class="banner info" style="margin-top:8px"><span>ⓘ</span><div><b>Start here</b>Choose at least one row key, the pivot column, and one measure.</div></div>
+  </div>
+  <div class="foot"><button class="btn" disabled>Revert</button><span class="grow"></span><button class="btn" disabled>Preview changes</button><button class="btn primary" disabled>Apply</button></div>
+</aside>
+  </div>
+  </div></div>
+  <div class="frame-caption">Empty state menjelaskan langkah pertama, bukan form tanpa arah. Footer menunjukkan Preview/Apply disabled — tidak ada tombol yang berpura-pura.</div>
+  <ul class="proofs"><li><span class="pn">1</span><span>Tidak ada default row key/pivot column: pengguna memilih (tidak mengarang konfigurasi).</span></li><li><span class="pn">2</span><span>Output columns menyatakan "Not previewed" sejak awal — kolom memang belum diketahui.</span></li><li><span class="pn">3</span><span>Node tetap `idle`; tidak ada counts palsu.</span></li><li><span class="pn">4</span><span>Guardrail 50/1.000 kolom terlihat sebelum pengguna menekan Apply (PV8).</span></li></ul>
+</section>
+<section class="screen" id="WF-03">
+  <div class="screen-head"><span class="screen-num">WF-03</span><h2>Pivot — configured, output not previewed</h2>
+    <span class="purpose">Rows region; Columns status; Sum total. Valid but not scanned.</span><span class="state-tag">PV-03</span></div>
+  <div class="frame-wrap"><div class="frame" role="img" aria-label="WF-03 Pivot — configured, output not previewed at 1280 by 820">
+  <div class="tb">
+    <span class="title">Flow — Untitled</span><span class="save">Session only · not saved</span>
+    <span class="grow"></span>
+    <span class="group"><button class="btn">Add Data</button><button class="btn">Add Step</button>
+      <button class="btn">Run</button><button class="btn" disabled>Undo</button><button class="btn" disabled>Redo</button>
+      <button class="btn">Export</button><span class="div"></span><button class="icon-btn on" title="Learner Mode">▤ Learner</button>
+      <button class="icon-btn" title="Appearance">◐</button><button class="icon-btn" title="Collapse sidebar">◧</button>
+      <button class="icon-btn" title="Collapse inspector">◨</button></span>
+  </div>
+  <div class="main">
+    <aside class="side">
+  <div class="ph">Data Sources <span class="count">2</span></div>
+  <div class="side-sec">
+    <div class="src"><div class="l1"><span class="dot ok"></span>orders.csv</div><div class="l2">7,992 × 12 · succeeded</div></div>
+    <div class="src"><div class="l1"><span class="dot ok"></span>customers.csv</div><div class="l2">180 × 8 · succeeded</div></div>
+  </div>
+  <div class="ph" style="padding-top:8px">Flow Outline <span class="count">3</span></div>
+  <div class="outline">
+    <button class="orow"><span class="lv"></span><span class="kind" style="color:var(--node-input)">▣</span><span class="txt">orders.csv</span><span class="st ok">✓</span></button>
+    <button class="orow sel"><span class="lv" style="width:12px"></span><span class="kind" style="color:var(--ds-text-secondary)">▦</span><span class="txt">Pivot</span><span class="st ">idle</span></button>
+    <button class="orow"><span class="lv" style="width:24px"></span><span class="kind" style="color:var(--node-output)">▣</span><span class="txt">Output</span><span class="st ">idle</span></button>
+    <div class="note" style="padding:6px 8px 0">Pivot reads the upstream schema before it runs.</div>
+  </div>
+</aside>
+    <div class="canv">
+  <div class="grid"></div>
+  <svg class="edge" width="720" height="768" viewBox="0 0 720 768" aria-hidden="true">
+    <path d="M188 86 L 240 86"/>
+    <path d="M408 86 L 436 86"/>
+  </svg>
+  <div class="node" style="left:20px;top:50px">
+    <span class="bar" style="background:var(--node-input)"></span>
+    <div class="h"><span class="ico" style="color:var(--node-input)">▣</span><span class="t">orders.csv</span></div>
+    <div class="s">CSV · comma · header</div><div class="f">7,992 × 12</div>
+    <span class="badge ok"><span class="dot ok"></span>succeeded</span>
+    <span class="port out"></span>
+  </div>
+  <div class="node sel" style="left:240px;top:50px">
+    <span class="bar" style="background:var(--ds-text-secondary)"></span>
+    <div class="h"><span class="ico" style="color:var(--ds-text-secondary)">▦</span><span class="t">Pivot</span></div>
+    <div class="s">region, channel → status</div><div class="f">Not previewed</div>
+    <span class="badge "><span class="dot "></span>idle</span>
+    <span class="port in"></span><span class="port out"></span>
+  </div>
+  <div class="node" style="left:436px;top:50px">
+    <span class="bar" style="background:var(--node-output)"></span>
+    <div class="h"><span class="ico" style="color:var(--node-output)">▣</span><span class="t">Output</span></div>
+    <div class="s">Final result</div><div class="f">—</div>
+    <span class="badge idle"><span class="dot idle"></span>idle</span>
+    <span class="port in"></span>
+  </div>
+  
+  <div class="canvas-note">Draft valid; preview not run.</div><div class="zoom">90%</div>
+</div>
+    <aside class="insp">
+  <div class="ih"><div class="r"><h3>Pivot</h3>
+    <button class="icon-btn on" title="Learn about Pivot">ⓘ</button>
+    <button class="icon-btn" title="Collapse inspector">×</button></div>
+    <div class="kind">Reshape · pivot · selected step</div></div>
+  <div class="tabs" role="tablist"><button class="tab sel">Config</button><button class="tab">Preview</button><button class="tab">Diagnostics</button></div>
+  <div class="body">
+<div class="banner warn"><span>▲</span><div><b>Unapplied changes</b>Preview them on the input, or Apply to update the flow. Nothing has run.</div></div><div class="card"><div class="ch"><span class="ic">ⓘ</span><span>What Pivot does · 40 sec</span><span class="meta">⌄</span></div></div><div class="sec">Rows</div>
+<div class="help">One output row per unique combination of these columns, in this order.</div>
+<div class="chiprow" style="margin-bottom:6px"><span class="chip">⠿ region <span class="mv">↑</span><span class="mv">↓</span><span class="x">×</span></span><span class="chip">⠿ channel <span class="mv">↑</span><span class="mv">↓</span><span class="x">×</span></span><button class="btn small">+ Add column</button></div>
+<div class="note">⌘↑ / ⌘↓ to reorder; move/remove targets ≥24×24.</div><div class="sec">Columns from</div>
+<div class="field"><div class="label">Pivot column</div><div class="input">status <span class="chev">▾</span></div>
+<div class="help">status · string</div></div>
+<div class="help">NULL values are skipped and counted in Diagnostics.</div><div class="sec">Values</div>
+<div class="row2"><div class="field"><div class="label">Measure</div><div class="input">Sum <span class="chev">▾</span></div></div>
+<div class="field"><div class="label">Value column</div><div class="input">total <span class="chev">▾</span></div></div></div>
+<div class="help">One measure per cell. Missing combinations are NULL, not 0.</div><div class="sec">Output columns</div>
+<div class="emptybox"><b>Not previewed</b><br>Output columns depend on the data and appear after Preview changes.</div>
+<div class="note">The pivot cannot know its columns until it scans the pivot column.</div>
+<div class="note" style="margin-top:5px">A pivot warns above 50 columns or 10,000,000 cells and fails above 1,000 columns or 100,000,000 cells.</div><div class="note">Preview to reveal output columns before applying.</div>
+  </div>
+  <div class="foot"><button class="btn">Revert</button><span class="grow"></span><button class="btn">Preview changes</button><button class="btn primary">Apply</button></div>
+</aside>
+  </div>
+  </div></div>
+  <div class="frame-caption">Apply tetap enabled (Q-P5) karena validator struktural lulus; output columns tetap "Not previewed" sampai Preview changes dijalankan. Hint, bukan gerbang baru.</div>
+  <ul class="proofs"><li><span class="pn">1</span><span>Output columns sengaja kosong: skema bergantung nilai unik, bukan schema upstream (PV3).</span></li><li><span class="pn">2</span><span>Preview changes eksplisit — tidak ada auto-preview per keystroke (PV4).</span></li><li><span class="pn">3</span><span>Apply enabled karena form valid; Apply hanya menandai stale, tidak menjalankan (PV5).</span></li><li><span class="pn">4</span><span>Tidak ada picker "sort columns" — urutan mengikuti engine (PV6).</span></li></ul>
+</section>
+<section class="screen" id="WF-04">
+  <div class="screen-head"><span class="screen-num">WF-04</span><h2>Pivot — previewed, output columns known</h2>
+    <span class="purpose">Preview sukses: 4×4, sorted paid/pending/refunded.</span><span class="state-tag">PV-04</span></div>
+  <div class="frame-wrap"><div class="frame" role="img" aria-label="WF-04 Pivot — previewed, output columns known at 1280 by 820">
+  <div class="tb">
+    <span class="title">Flow — Untitled</span><span class="save">Session only · not saved</span>
+    <span class="grow"></span>
+    <span class="group"><button class="btn">Add Data</button><button class="btn">Add Step</button>
+      <button class="btn">Run</button><button class="btn" disabled>Undo</button><button class="btn" disabled>Redo</button>
+      <button class="btn">Export</button><span class="div"></span><button class="icon-btn on" title="Learner Mode">▤ Learner</button>
+      <button class="icon-btn" title="Appearance">◐</button><button class="icon-btn" title="Collapse sidebar">◧</button>
+      <button class="icon-btn" title="Collapse inspector">◨</button></span>
+  </div>
+  <div class="main">
+    <aside class="side">
+  <div class="ph">Data Sources <span class="count">2</span></div>
+  <div class="side-sec">
+    <div class="src"><div class="l1"><span class="dot ok"></span>orders.csv</div><div class="l2">7,992 × 12 · succeeded</div></div>
+    <div class="src"><div class="l1"><span class="dot ok"></span>customers.csv</div><div class="l2">180 × 8 · succeeded</div></div>
+  </div>
+  <div class="ph" style="padding-top:8px">Flow Outline <span class="count">3</span></div>
+  <div class="outline">
+    <button class="orow"><span class="lv"></span><span class="kind" style="color:var(--node-input)">▣</span><span class="txt">orders.csv</span><span class="st ok">✓</span></button>
+    <button class="orow sel"><span class="lv" style="width:12px"></span><span class="kind" style="color:var(--ds-text-secondary)">▦</span><span class="txt">Pivot</span><span class="st ">idle</span></button>
+    <button class="orow"><span class="lv" style="width:24px"></span><span class="kind" style="color:var(--node-output)">▣</span><span class="txt">Output</span><span class="st ">idle</span></button>
+    <div class="note" style="padding:6px 8px 0">Pivot reads the upstream schema before it runs.</div>
+  </div>
+</aside>
+    <div class="canv">
+  <div class="grid"></div>
+  <svg class="edge" width="720" height="768" viewBox="0 0 720 768" aria-hidden="true">
+    <path d="M188 86 L 240 86"/>
+    <path d="M408 86 L 436 86"/>
+  </svg>
+  <div class="node" style="left:20px;top:50px">
+    <span class="bar" style="background:var(--node-input)"></span>
+    <div class="h"><span class="ico" style="color:var(--node-input)">▣</span><span class="t">orders.csv</span></div>
+    <div class="s">CSV · comma · header</div><div class="f">7,992 × 12</div>
+    <span class="badge ok"><span class="dot ok"></span>succeeded</span>
+    <span class="port out"></span>
+  </div>
+  <div class="node sel" style="left:240px;top:50px">
+    <span class="bar" style="background:var(--ds-text-secondary)"></span>
+    <div class="h"><span class="ico" style="color:var(--ds-text-secondary)">▦</span><span class="t">Pivot</span></div>
+    <div class="s">region → status</div><div class="f">4 × 4</div>
+    <span class="badge "><span class="dot "></span>idle</span>
+    <span class="port in"></span><span class="port out"></span>
+  </div>
+  <div class="node" style="left:436px;top:50px">
+    <span class="bar" style="background:var(--node-output)"></span>
+    <div class="h"><span class="ico" style="color:var(--node-output)">▣</span><span class="t">Output</span></div>
+    <div class="s">Final result</div><div class="f">—</div>
+    <span class="badge idle"><span class="dot idle"></span>idle</span>
+    <span class="port in"></span>
+  </div>
+  
+  <div class="canvas-note">Preview only; nothing has run.</div><div class="zoom">90%</div>
+</div>
+    <aside class="insp">
+  <div class="ih"><div class="r"><h3>Pivot</h3>
+    <button class="icon-btn on" title="Learn about Pivot">ⓘ</button>
+    <button class="icon-btn" title="Collapse inspector">×</button></div>
+    <div class="kind">Reshape · pivot · selected step</div></div>
+  <div class="tabs" role="tablist"><button class="tab sel">Config</button><button class="tab">Preview</button><button class="tab">Diagnostics</button></div>
+  <div class="body">
+<div class="banner info"><span>✓</span><div><b>Preview ready</b> 4 rows × 4 columns. Nothing has run. Apply commits the step; Run produces the result.</div></div><div class="card"><div class="ch"><span class="ic">ⓘ</span><span>What Pivot does · 40 sec</span><span class="meta">⌄</span></div></div><div class="sec">Rows</div>
+<div class="help">One output row per unique combination of these columns, in this order.</div>
+<div class="chiprow" style="margin-bottom:6px"><span class="chip">⠿ region <span class="mv">↑</span><span class="mv">↓</span><span class="x">×</span></span><button class="btn small">+ Add column</button></div>
+<div class="note">⌘↑ / ⌘↓ to reorder; remove target ≥24×24. A NULL key forms its own row; "" is a value.</div><div class="sec">Columns from</div>
+<div class="field"><div class="label">Pivot column</div><div class="input">status <span class="chev">▾</span></div>
+<div class="help">status · string</div></div>
+<div class="help">NULL values are skipped and counted in Diagnostics.</div><div class="sec">Values</div>
+<div class="row2"><div class="field"><div class="label">Measure</div><div class="input">Sum <span class="chev">▾</span></div></div>
+<div class="field"><div class="label">Value column</div><div class="input">total <span class="chev">▾</span></div></div></div>
+<div class="help">One measure per cell. Missing combinations are NULL, not 0.</div><div class="sec">Output columns</div>
+<table class="tbl"><thead><tr><th>Name</th><th>Type</th></tr></thead><tbody>
+<tr><td>region</td><td>string</td></tr>
+<tr><td>paid</td><td>decimal</td></tr>
+<tr><td>pending</td><td>decimal</td></tr>
+<tr><td>refunded</td><td>decimal</td></tr>
+</tbody></table>
+<div class="note">4 rows × 4 columns · sorted by value.</div>
+<div class="note">Warnings start above 50 columns or 10,000,000 cells; errors above 1,000 or 100,000,000.</div><details style="margin-top:6px"><summary class="note" style="cursor:pointer">How Pivot handles NULLs</summary>
+<div class="note">NULL in the pivot column is skipped; a NULL row key is its own row; a missing cell is NULL; count(*) counts rows, count(column) ignores NULL.</div></details>
+  </div>
+  <div class="foot"><button class="btn">Revert</button><span class="grow"></span><button class="btn">Preview changes</button><button class="btn primary">Apply</button></div>
+</aside>
+  </div>
+  </div></div>
+  <div class="frame-caption">Setelah Preview changes, skema turunan nyata ditampilkan: key + tiga kolom nilai. Angka 4×4 berasal dari fixture desain, bukan klaim engine.</div>
+  <ul class="proofs"><li><span class="pn">1</span><span>Kolom turunan terurut berdasarkan nilai (paid, pending, refunded) — bukan urutan kemunculan (PV6).</span></li><li><span class="pn">2</span><span>Tabel hanya nama+tipe; matriks data ada di tab Preview (PV14).</span></li><li><span class="pn">3</span><span>Banner "Preview ready" + count; Apply tetap CTA utama.</span></li><li><span class="pn">4</span><span>Nama kolom key tetap tipe aslinya; kolom turunan nullable (tidak diklaim di frame, kontrak engine).</span></li></ul>
+</section>
+<section class="screen" id="WF-05">
+  <div class="screen-head"><span class="screen-num">WF-05</span><h2>Pivot — result matrix (Preview tab)</h2>
+    <span class="purpose">Run selesai; matrix 4×4; satu cell NULL.</span><span class="state-tag">PV-05</span></div>
+  <div class="frame-wrap"><div class="frame" role="img" aria-label="WF-05 Pivot — result matrix (Preview tab) at 1280 by 820">
+  <div class="tb">
+    <span class="title">Flow — Untitled</span><span class="save">Session only · not saved</span>
+    <span class="grow"></span>
+    <span class="group"><button class="btn">Add Data</button><button class="btn">Add Step</button>
+      <button class="btn">Run</button><button class="btn" disabled>Undo</button><button class="btn" disabled>Redo</button>
+      <button class="btn">Export</button><span class="div"></span><button class="icon-btn on" title="Learner Mode">▤ Learner</button>
+      <button class="icon-btn" title="Appearance">◐</button><button class="icon-btn" title="Collapse sidebar">◧</button>
+      <button class="icon-btn" title="Collapse inspector">◨</button></span>
+  </div>
+  <div class="main">
+    <aside class="side">
+  <div class="ph">Data Sources <span class="count">2</span></div>
+  <div class="side-sec">
+    <div class="src"><div class="l1"><span class="dot ok"></span>orders.csv</div><div class="l2">7,992 × 12 · succeeded</div></div>
+    <div class="src"><div class="l1"><span class="dot ok"></span>customers.csv</div><div class="l2">180 × 8 · succeeded</div></div>
+  </div>
+  <div class="ph" style="padding-top:8px">Flow Outline <span class="count">3</span></div>
+  <div class="outline">
+    <button class="orow"><span class="lv"></span><span class="kind" style="color:var(--node-input)">▣</span><span class="txt">orders.csv</span><span class="st ok">✓</span></button>
+    <button class="orow sel"><span class="lv" style="width:12px"></span><span class="kind" style="color:var(--ds-text-secondary)">▦</span><span class="txt">Pivot</span><span class="st ok">ok</span></button>
+    <button class="orow"><span class="lv" style="width:24px"></span><span class="kind" style="color:var(--node-output)">▣</span><span class="txt">Output</span><span class="st ok">ok</span></button>
+    <div class="note" style="padding:6px 8px 0">Pivot reads the upstream schema before it runs.</div>
+  </div>
+</aside>
+    <div class="canv">
+  <div class="grid"></div>
+  <svg class="edge" width="720" height="768" viewBox="0 0 720 768" aria-hidden="true">
+    <path d="M188 86 L 240 86"/>
+    <path d="M408 86 L 436 86"/>
+  </svg>
+  <div class="node" style="left:20px;top:50px">
+    <span class="bar" style="background:var(--node-input)"></span>
+    <div class="h"><span class="ico" style="color:var(--node-input)">▣</span><span class="t">orders.csv</span></div>
+    <div class="s">CSV · comma · header</div><div class="f">7,992 × 12</div>
+    <span class="badge ok"><span class="dot ok"></span>succeeded</span>
+    <span class="port out"></span>
+  </div>
+  <div class="node sel" style="left:240px;top:50px">
+    <span class="bar" style="background:var(--ds-text-secondary)"></span>
+    <div class="h"><span class="ico" style="color:var(--ds-text-secondary)">▦</span><span class="t">Pivot</span></div>
+    <div class="s">region → status</div><div class="f">4 × 4</div>
+    <span class="badge ok"><span class="dot ok"></span>ok</span>
+    <span class="port in"></span><span class="port out"></span>
+  </div>
+  <div class="node" style="left:436px;top:50px">
+    <span class="bar" style="background:var(--node-output)"></span>
+    <div class="h"><span class="ico" style="color:var(--node-output)">▣</span><span class="t">Output</span></div>
+    <div class="s">Final result</div><div class="f">4 × 4</div>
+    <span class="badge ok"><span class="dot ok"></span>ok</span>
+    <span class="port in"></span>
+  </div>
+  
+  <div class="canvas-note">Run completed; downstream is current.</div><div class="zoom">90%</div>
+</div>
+    <aside class="insp">
+  <div class="ih"><div class="r"><h3>Pivot</h3>
+    <button class="icon-btn on" title="Learn about Pivot">ⓘ</button>
+    <button class="icon-btn" title="Collapse inspector">×</button></div>
+    <div class="kind">Reshape · pivot · selected step</div></div>
+  <div class="tabs" role="tablist"><button class="tab">Config</button><button class="tab sel">Preview</button><button class="tab">Diagnostics</button></div>
+  <div class="body">
+<div class="kpi"><span class="pair"><span class="v">7,992 × 12</span><span class="l">input</span></span><span class="arrow">→</span><span class="pair"><span class="v">4 × 4</span><span class="l">output</span></span><span class="grow"></span><span class="note">exact scan</span></div>
+<div class="banner ok" style="background:color-mix(in srgb,var(--ds-success) 12%,transparent);border-color:color-mix(in srgb,var(--ds-success) 35%,transparent);color:var(--ds-success-text)"><span>✓</span><div><b>Run completed</b>4 rows in 0.3 s. This is the last completed result.</div></div>
+<table class="tbl matrix"><thead><tr><th>region</th><th>paid</th><th>pending</th><th>refunded</th></tr></thead><tbody>
+<tr><td>East</td><td class="num">184,320.50</td><td class="num">22,110.00</td><td class="num">9,480.25</td></tr>
+<tr><td>West</td><td class="num">201,775.10</td><td class="num">18,640.00</td><td class="num">12,220.75</td></tr>
+<tr><td>North</td><td class="num">96,410.00</td><td class="num">11,205.50</td><td class="num">5,340.00</td></tr>
+<tr><td>South</td><td class="num">87,995.40</td><td class="null">⊘ NULL</td><td class="num">4,105.10</td></tr>
+</tbody></table>
+<div class="note">Cells with no matching rows are NULL. Column order is sorted by pivot value.</div>
+  </div>
+  <div class="foot"><button class="btn">Run again</button><span class="grow"></span><button class="btn">Export</button></div>
+</aside>
+  </div>
+  </div></div>
+  <div class="frame-caption">Satu cell NULL membuktikan D5 (bukan 0/""); baris mengikuti first-appearance key, kolom terurut nilai. Angka = fixture desain.</div>
+  <ul class="proofs"><li><span class="pn">1</span><span>NULL cell eksplisit ⊘ NULL, mono; dibaca "NULL" oleh VoiceOver (a11y §4).</span></li><li><span class="pn">2</span><span>KPI input→output + durasi memberi konteks sebelum/sesudah tanpa klaim cell-diff (FROZEN W5).</span></li><li><span class="pn">3</span><span>Node Pivot + Output `ok`; downstream tidak stale setelah Run.</span></li><li><span class="pn">4</span><span>Tidak ada export baru; tombol Export = FROZEN toolbar/inspector path.</span></li></ul>
+</section>
+<section class="screen" id="WF-06">
+  <div class="screen-head"><span class="screen-num">WF-06</span><h2>Pivot — high-cardinality hard error</h2>
+    <span class="purpose">Pivot column order_id (7,992 values) > 1,000 column limit.</span><span class="state-tag">PV-O5</span></div>
+  <div class="frame-wrap"><div class="frame" role="img" aria-label="WF-06 Pivot — high-cardinality hard error at 1280 by 820">
+  <div class="tb">
+    <span class="title">Flow — Untitled</span><span class="save">Session only · not saved</span>
+    <span class="grow"></span>
+    <span class="group"><button class="btn">Add Data</button><button class="btn">Add Step</button>
+      <button class="btn">Run</button><button class="btn" disabled>Undo</button><button class="btn" disabled>Redo</button>
+      <button class="btn">Export</button><span class="div"></span><button class="icon-btn on" title="Learner Mode">▤ Learner</button>
+      <button class="icon-btn" title="Appearance">◐</button><button class="icon-btn" title="Collapse sidebar">◧</button>
+      <button class="icon-btn" title="Collapse inspector">◨</button></span>
+  </div>
+  <div class="main">
+    <aside class="side">
+  <div class="ph">Data Sources <span class="count">2</span></div>
+  <div class="side-sec">
+    <div class="src"><div class="l1"><span class="dot ok"></span>orders.csv</div><div class="l2">7,992 × 12 · succeeded</div></div>
+    <div class="src"><div class="l1"><span class="dot ok"></span>customers.csv</div><div class="l2">180 × 8 · succeeded</div></div>
+  </div>
+  <div class="ph" style="padding-top:8px">Flow Outline <span class="count">3</span></div>
+  <div class="outline">
+    <button class="orow"><span class="lv"></span><span class="kind" style="color:var(--node-input)">▣</span><span class="txt">orders.csv</span><span class="st ok">✓</span></button>
+    <button class="orow sel"><span class="lv" style="width:12px"></span><span class="kind" style="color:var(--ds-text-secondary)">▦</span><span class="txt">Pivot</span><span class="st ">idle</span></button>
+    <button class="orow"><span class="lv" style="width:24px"></span><span class="kind" style="color:var(--node-output)">▣</span><span class="txt">Output</span><span class="st ">idle</span></button>
+    <div class="note" style="padding:6px 8px 0">Pivot reads the upstream schema before it runs.</div>
+  </div>
+</aside>
+    <div class="canv">
+  <div class="grid"></div>
+  <svg class="edge" width="720" height="768" viewBox="0 0 720 768" aria-hidden="true">
+    <path d="M188 86 L 240 86"/>
+    <path d="M408 86 L 436 86"/>
+  </svg>
+  <div class="node" style="left:20px;top:50px">
+    <span class="bar" style="background:var(--node-input)"></span>
+    <div class="h"><span class="ico" style="color:var(--node-input)">▣</span><span class="t">orders.csv</span></div>
+    <div class="s">CSV · comma · header</div><div class="f">7,992 × 12</div>
+    <span class="badge ok"><span class="dot ok"></span>succeeded</span>
+    <span class="port out"></span>
+  </div>
+  <div class="node sel" style="left:240px;top:50px">
+    <span class="bar" style="background:var(--ds-text-secondary)"></span>
+    <div class="h"><span class="ico" style="color:var(--ds-text-secondary)">▦</span><span class="t">Pivot</span></div>
+    <div class="s">order_id → too many columns</div><div class="f">Error</div>
+    <span class="badge "><span class="dot "></span>idle</span>
+    <span class="port in"></span><span class="port out"></span>
+  </div>
+  <div class="node" style="left:436px;top:50px">
+    <span class="bar" style="background:var(--node-output)"></span>
+    <div class="h"><span class="ico" style="color:var(--node-output)">▣</span><span class="t">Output</span></div>
+    <div class="s">Final result</div><div class="f">—</div>
+    <span class="badge idle"><span class="dot idle"></span>idle</span>
+    <span class="port in"></span>
+  </div>
+  
+  <div class="canvas-note">Preview failed; configuration stays editable.</div><div class="zoom">90%</div>
+</div>
+    <aside class="insp">
+  <div class="ih"><div class="r"><h3>Pivot</h3>
+    <button class="icon-btn on" title="Learn about Pivot">ⓘ</button>
+    <button class="icon-btn" title="Collapse inspector">×</button></div>
+    <div class="kind">Reshape · pivot · selected step</div></div>
+  <div class="tabs" role="tablist"><button class="tab sel">Config</button><button class="tab">Preview</button><button class="tab">Diagnostics</button></div>
+  <div class="body">
+<div class="card"><div class="ch"><span class="ic">ⓘ</span><span>What Pivot does · 40 sec</span><span class="meta">⌄</span></div></div><div class="sec">Rows</div>
+<div class="help">One output row per unique combination of these columns, in this order.</div>
+<div class="chiprow" style="margin-bottom:6px"><span class="chip">⠿ region <span class="mv">↑</span><span class="mv">↓</span><span class="x">×</span></span><button class="btn small">+ Add column</button></div>
+<div class="note">⌘↑ / ⌘↓ to reorder; remove target ≥24×24. A NULL key forms its own row; "" is a value.</div><div class="sec">Columns from</div>
+<div class="field"><div class="label">Pivot column</div><div class="input err">order_id <span class="chev">▾</span></div>
+<div class="help">Preview failed: order_id has 7,992 distinct values.</div></div><div class="sec">Values</div>
+<div class="row2"><div class="field"><div class="label">Measure</div><div class="input">Sum <span class="chev">▾</span></div></div>
+<div class="field"><div class="label">Value column</div><div class="input">total <span class="chev">▾</span></div></div></div>
+<div class="help">One measure per cell. Missing combinations are NULL, not 0.</div><div class="sec">Output columns</div>
+<div class="banner err"><span>✕</span><div><b>The pivot column has 7,992 distinct values; at most 1,000 columns are supported.</b> Filter the pivot column or aggregate first.</div></div>
+<div class="note">Errors start above 1,000 columns or 100,000,000 cells; Apply is disabled.</div><details style="margin-top:6px"><summary class="note" style="cursor:pointer">How Pivot handles NULLs</summary>
+<div class="note">NULL in the pivot column is skipped; a NULL row key is its own row; a missing cell is NULL; count(*) counts rows, count(column) ignores NULL.</div></details><div class="note">Choose a lower-cardinality column, or filter/aggregate the input first.</div>
+  </div>
+  <div class="foot"><button class="btn">Revert</button><span class="grow"></span><button class="btn">Preview changes</button><button class="btn primary" disabled>Apply</button></div>
+</aside>
+  </div>
+  </div></div>
+  <div class="frame-caption">Error keras dari <span class="mono">PivotPlanError.tooManyColumns</span>; Apply disabled, Preview tetap tersedia untuk mencoba kolom lain. Copy = pesan engine.</div>
+  <ul class="proofs"><li><span class="pn">1</span><span>Batas keras 1.000 kolom (D8) terlihat sebelum Apply, bukan setelah Run.</span></li><li><span class="pn">2</span><span>Kolom input yang salah ditandai `err` + fokus tetap bisa diperbaiki.</span></li><li><span class="pn">3</span><span>Tidak ada tabel separuh jadi: output columns hanya banner error.</span></li><li><span class="pn">4</span><span>Preview changes tetap enabled untuk re-check setelah mengganti kolom.</span></li></ul>
+</section>
+<section class="screen" id="WF-07">
+  <div class="screen-head"><span class="screen-num">WF-07</span><h2>Pivot — 1100×700</h2>
+    <span class="purpose">Inspector 280 px; output table scroll internal.</span><span class="state-tag">PV-L10</span></div>
+  <div class="frame-wrap"><div class="frame min" role="img" aria-label="WF-07 Pivot — 1100×700 at 1100 by 700">
+  <div class="tb">
+    <span class="title">Flow — Untitled</span><span class="save">Session only · not saved</span>
+    <span class="grow"></span>
+    <span class="group"><button class="btn">Add Data</button><button class="btn">Add Step</button>
+      <button class="btn">Run</button><button class="btn" disabled>Undo</button><button class="btn" disabled>Redo</button>
+      <button class="btn">Export</button><span class="div"></span><button class="icon-btn on" title="Learner Mode">▤ Learner</button>
+      <button class="icon-btn" title="Appearance">◐</button><button class="icon-btn" title="Collapse sidebar">◧</button>
+      <button class="icon-btn" title="Collapse inspector">◨</button></span>
+  </div>
+  <div class="main">
+    <aside class="side">
+  <div class="ph">Data Sources <span class="count">2</span></div>
+  <div class="side-sec">
+    <div class="src"><div class="l1"><span class="dot ok"></span>orders.csv</div><div class="l2">7,992 × 12 · succeeded</div></div>
+    <div class="src"><div class="l1"><span class="dot ok"></span>customers.csv</div><div class="l2">180 × 8 · succeeded</div></div>
+  </div>
+  <div class="ph" style="padding-top:8px">Flow Outline <span class="count">3</span></div>
+  <div class="outline">
+    <button class="orow"><span class="lv"></span><span class="kind" style="color:var(--node-input)">▣</span><span class="txt">orders.csv</span><span class="st ok">✓</span></button>
+    <button class="orow sel"><span class="lv" style="width:12px"></span><span class="kind" style="color:var(--ds-text-secondary)">▦</span><span class="txt">Pivot</span><span class="st ">idle</span></button>
+    <button class="orow"><span class="lv" style="width:24px"></span><span class="kind" style="color:var(--node-output)">▣</span><span class="txt">Output</span><span class="st ">idle</span></button>
+    <div class="note" style="padding:6px 8px 0">Pivot reads the upstream schema before it runs.</div>
+  </div>
+</aside>
+    <div class="canv">
+  <div class="grid"></div>
+  <svg class="edge" width="720" height="768" viewBox="0 0 720 768" aria-hidden="true">
+    <path d="M188 86 L 240 86"/>
+    <path d="M408 86 L 436 86"/>
+  </svg>
+  <div class="node" style="left:20px;top:50px">
+    <span class="bar" style="background:var(--node-input)"></span>
+    <div class="h"><span class="ico" style="color:var(--node-input)">▣</span><span class="t">orders.csv</span></div>
+    <div class="s">CSV · comma · header</div><div class="f">7,992 × 12</div>
+    <span class="badge ok"><span class="dot ok"></span>succeeded</span>
+    <span class="port out"></span>
+  </div>
+  <div class="node sel" style="left:240px;top:50px">
+    <span class="bar" style="background:var(--ds-text-secondary)"></span>
+    <div class="h"><span class="ico" style="color:var(--ds-text-secondary)">▦</span><span class="t">Pivot</span></div>
+    <div class="s">region → status</div><div class="f">4 × 4</div>
+    <span class="badge "><span class="dot "></span>idle</span>
+    <span class="port in"></span><span class="port out"></span>
+  </div>
+  <div class="node" style="left:436px;top:50px">
+    <span class="bar" style="background:var(--node-output)"></span>
+    <div class="h"><span class="ico" style="color:var(--node-output)">▣</span><span class="t">Output</span></div>
+    <div class="s">Final result</div><div class="f">—</div>
+    <span class="badge idle"><span class="dot idle"></span>idle</span>
+    <span class="port in"></span>
+  </div>
+  
+  <div class="canvas-note">Min window: 1100×700.</div><div class="zoom">90%</div>
+</div>
+    <aside class="insp">
+  <div class="ih"><div class="r"><h3>Pivot</h3>
+    <button class="icon-btn on" title="Learn about Pivot">ⓘ</button>
+    <button class="icon-btn" title="Collapse inspector">×</button></div>
+    <div class="kind">Reshape · pivot · selected step</div></div>
+  <div class="tabs" role="tablist"><button class="tab sel">Config</button><button class="tab">Preview</button><button class="tab">Diagnostics</button></div>
+  <div class="body">
+<div class="banner info"><span>✓</span><div><b>Preview ready</b> 4 rows × 4 columns. Nothing has run. Apply commits the step; Run produces the result.</div></div><div class="card"><div class="ch"><span class="ic">ⓘ</span><span>What Pivot does · 40 sec</span><span class="meta">⌄</span></div></div><div class="sec">Rows</div>
+<div class="help">One output row per unique combination of these columns, in this order.</div>
+<div class="chiprow" style="margin-bottom:6px"><span class="chip">⠿ region <span class="mv">↑</span><span class="mv">↓</span><span class="x">×</span></span><button class="btn small">+ Add column</button></div>
+<div class="note">⌘↑ / ⌘↓ to reorder; remove target ≥24×24. A NULL key forms its own row; "" is a value.</div><div class="sec">Columns from</div>
+<div class="field"><div class="label">Pivot column</div><div class="input">status <span class="chev">▾</span></div>
+<div class="help">status · string</div></div>
+<div class="help">NULL values are skipped and counted in Diagnostics.</div><div class="sec">Values</div>
+<div class="row2"><div class="field"><div class="label">Measure</div><div class="input">Sum <span class="chev">▾</span></div></div>
+<div class="field"><div class="label">Value column</div><div class="input">total <span class="chev">▾</span></div></div></div>
+<div class="help">One measure per cell. Missing combinations are NULL, not 0.</div><div class="sec">Output columns</div>
+<table class="tbl"><thead><tr><th>Name</th><th>Type</th></tr></thead><tbody>
+<tr><td>region</td><td>string</td></tr>
+<tr><td>paid</td><td>decimal</td></tr>
+<tr><td>pending</td><td>decimal</td></tr>
+<tr><td>refunded</td><td>decimal</td></tr>
+</tbody></table>
+<div class="note">4 rows × 4 columns · sorted by value.</div>
+<div class="note">Warnings start above 50 columns or 10,000,000 cells; errors above 1,000 or 100,000,000.</div><details style="margin-top:6px"><summary class="note" style="cursor:pointer">How Pivot handles NULLs</summary>
+<div class="note">NULL in the pivot column is skipped; a NULL row key is its own row; a missing cell is NULL; count(*) counts rows, count(column) ignores NULL.</div></details>
+  </div>
+  <div class="foot"><button class="btn">Revert</button><span class="grow"></span><button class="btn">Preview changes</button><button class="btn primary">Apply</button></div>
+</aside>
+  </div>
+  </div></div>
+  <div class="frame-caption">Pada 1100×700 sidebar 200/inspector 280 (FROZEN); output table dan body scroll, footer tetap terlihat. Tidak ada panel baru.</div>
+  <ul class="proofs"><li><span class="pn">1</span><span>Footer Revert/Preview/Apply tetap in-flow dan terlihat tanpa scroll halaman.</span></li><li><span class="pn">2</span><span>Tabel output scroll internal; header kolom tetap terbaca.</span></li><li><span class="pn">3</span><span>Tidak ada reflow yang menutupi CTA atau tab.</span></li><li><span class="pn">4</span><span>Toolbar tetap version FROZEN (Add Step/Run/Export).</span></li></ul>
+</section>
+<section class="screen" id="WF-08">
+  <div class="screen-head"><span class="screen-num">WF-08</span><h2>Pivot — dark theme</h2>
+    <span class="purpose">Token dark; banner, tabel, chip tetap terbaca.</span><span class="state-tag">PV-L9</span></div>
+  <div class="frame-wrap"><div class="frame" data-theme="dark" role="img" aria-label="WF-08 Pivot — dark theme at 1280 by 820">
+  <div class="tb">
+    <span class="title">Flow — Untitled</span><span class="save">Session only · not saved</span>
+    <span class="grow"></span>
+    <span class="group"><button class="btn">Add Data</button><button class="btn">Add Step</button>
+      <button class="btn">Run</button><button class="btn" disabled>Undo</button><button class="btn" disabled>Redo</button>
+      <button class="btn">Export</button><span class="div"></span><button class="icon-btn on" title="Learner Mode">▤ Learner</button>
+      <button class="icon-btn" title="Appearance">◐</button><button class="icon-btn" title="Collapse sidebar">◧</button>
+      <button class="icon-btn" title="Collapse inspector">◨</button></span>
+  </div>
+  <div class="main">
+    <aside class="side">
+  <div class="ph">Data Sources <span class="count">2</span></div>
+  <div class="side-sec">
+    <div class="src"><div class="l1"><span class="dot ok"></span>orders.csv</div><div class="l2">7,992 × 12 · succeeded</div></div>
+    <div class="src"><div class="l1"><span class="dot ok"></span>customers.csv</div><div class="l2">180 × 8 · succeeded</div></div>
+  </div>
+  <div class="ph" style="padding-top:8px">Flow Outline <span class="count">3</span></div>
+  <div class="outline">
+    <button class="orow"><span class="lv"></span><span class="kind" style="color:var(--node-input)">▣</span><span class="txt">orders.csv</span><span class="st ok">✓</span></button>
+    <button class="orow sel"><span class="lv" style="width:12px"></span><span class="kind" style="color:var(--ds-text-secondary)">▦</span><span class="txt">Pivot</span><span class="st ">idle</span></button>
+    <button class="orow"><span class="lv" style="width:24px"></span><span class="kind" style="color:var(--node-output)">▣</span><span class="txt">Output</span><span class="st ">idle</span></button>
+    <div class="note" style="padding:6px 8px 0">Pivot reads the upstream schema before it runs.</div>
+  </div>
+</aside>
+    <div class="canv">
+  <div class="grid"></div>
+  <svg class="edge" width="720" height="768" viewBox="0 0 720 768" aria-hidden="true">
+    <path d="M188 86 L 240 86"/>
+    <path d="M408 86 L 436 86"/>
+  </svg>
+  <div class="node" style="left:20px;top:50px">
+    <span class="bar" style="background:var(--node-input)"></span>
+    <div class="h"><span class="ico" style="color:var(--node-input)">▣</span><span class="t">orders.csv</span></div>
+    <div class="s">CSV · comma · header</div><div class="f">7,992 × 12</div>
+    <span class="badge ok"><span class="dot ok"></span>succeeded</span>
+    <span class="port out"></span>
+  </div>
+  <div class="node sel" style="left:240px;top:50px">
+    <span class="bar" style="background:var(--ds-text-secondary)"></span>
+    <div class="h"><span class="ico" style="color:var(--ds-text-secondary)">▦</span><span class="t">Pivot</span></div>
+    <div class="s">region → status</div><div class="f">4 × 4</div>
+    <span class="badge "><span class="dot "></span>idle</span>
+    <span class="port in"></span><span class="port out"></span>
+  </div>
+  <div class="node" style="left:436px;top:50px">
+    <span class="bar" style="background:var(--node-output)"></span>
+    <div class="h"><span class="ico" style="color:var(--node-output)">▣</span><span class="t">Output</span></div>
+    <div class="s">Final result</div><div class="f">—</div>
+    <span class="badge idle"><span class="dot idle"></span>idle</span>
+    <span class="port in"></span>
+  </div>
+  
+  <div class="canvas-note">Dark theme; preview state.</div><div class="zoom">90%</div>
+</div>
+    <aside class="insp">
+  <div class="ih"><div class="r"><h3>Pivot</h3>
+    <button class="icon-btn on" title="Learn about Pivot">ⓘ</button>
+    <button class="icon-btn" title="Collapse inspector">×</button></div>
+    <div class="kind">Reshape · pivot · selected step</div></div>
+  <div class="tabs" role="tablist"><button class="tab sel">Config</button><button class="tab">Preview</button><button class="tab">Diagnostics</button></div>
+  <div class="body">
+<div class="banner info"><span>✓</span><div><b>Preview ready</b> 4 rows × 4 columns. Nothing has run. Apply commits the step; Run produces the result.</div></div><div class="card"><div class="ch"><span class="ic">ⓘ</span><span>What Pivot does · 40 sec</span><span class="meta">⌄</span></div></div><div class="sec">Rows</div>
+<div class="help">One output row per unique combination of these columns, in this order.</div>
+<div class="chiprow" style="margin-bottom:6px"><span class="chip">⠿ region <span class="mv">↑</span><span class="mv">↓</span><span class="x">×</span></span><button class="btn small">+ Add column</button></div>
+<div class="note">⌘↑ / ⌘↓ to reorder; remove target ≥24×24. A NULL key forms its own row; "" is a value.</div><div class="sec">Columns from</div>
+<div class="field"><div class="label">Pivot column</div><div class="input">status <span class="chev">▾</span></div>
+<div class="help">status · string</div></div>
+<div class="help">NULL values are skipped and counted in Diagnostics.</div><div class="sec">Values</div>
+<div class="row2"><div class="field"><div class="label">Measure</div><div class="input">Sum <span class="chev">▾</span></div></div>
+<div class="field"><div class="label">Value column</div><div class="input">total <span class="chev">▾</span></div></div></div>
+<div class="help">One measure per cell. Missing combinations are NULL, not 0.</div><div class="sec">Output columns</div>
+<table class="tbl"><thead><tr><th>Name</th><th>Type</th></tr></thead><tbody>
+<tr><td>region</td><td>string</td></tr>
+<tr><td>paid</td><td>decimal</td></tr>
+<tr><td>pending</td><td>decimal</td></tr>
+<tr><td>refunded</td><td>decimal</td></tr>
+</tbody></table>
+<div class="note">4 rows × 4 columns · sorted by value.</div>
+<div class="note">Warnings start above 50 columns or 10,000,000 cells; errors above 1,000 or 100,000,000.</div><details style="margin-top:6px"><summary class="note" style="cursor:pointer">How Pivot handles NULLs</summary>
+<div class="note">NULL in the pivot column is skipped; a NULL row key is its own row; a missing cell is NULL; count(*) counts rows, count(column) ignores NULL.</div></details>
+  </div>
+  <div class="foot"><button class="btn">Revert</button><span class="grow"></span><button class="btn">Preview changes</button><button class="btn primary">Apply</button></div>
+</aside>
+  </div>
+  </div></div>
+  <div class="frame-caption">Semua pasangan memakai token dark FROZEN; tidak ada hard-code. Chip status memakai aturan opaque proposal (CROP-PV4) — belum kontrak.</div>
+  <ul class="proofs"><li><span class="pn">1</span><span>Banner info/warning/error memakai pasangan `*-text` di tint FROZEN.</span></li><li><span class="pn">2</span><span>Tabel dan input terbaca pada surface-elevated/surface dark.</span></li><li><span class="pn">3</span><span>Tidak ada warna node baru (Pivot netral) — Q1 proposal terpisah.</span></li><li><span class="pn">4</span><span>Kontras diukur di `token-recommendations.md`, bukan diklaim dari frame.</span></li></ul>
+</section>
+<h2 class="caption" style="margin-top:32px">Crops — states, Q1 and N-15</h2>
+<section class="screen" id="crop-pv1">
+  <div class="screen-head"><span class="screen-num">CROP-PV1</span><h2>Output columns — seven honest states</h2>
+    <span class="purpose">Not previewed → table → renamed → wide → hard error → cell limit → (empty).</span><span class="state-tag">PV-O1…O6, PV-P4</span></div>
+  <div class="crop-wrap">
+    <div class="crop crop-360"><div class="ch">A · Not previewed (valid)</div><div class="cb"><div class="sec">Output columns</div>
+<div class="emptybox"><b>Not previewed</b><br>Output columns depend on the data and appear after Preview changes.</div>
+<div class="note">The pivot cannot know its columns until it scans the pivot column.</div>
+<div class="note" style="margin-top:5px">A pivot warns above 50 columns or 10,000,000 cells and fails above 1,000 columns or 100,000,000 cells.</div></div></div>
+    <div class="crop crop-360"><div class="ch">B · Previewed (sorted by value)</div><div class="cb"><div class="sec">Output columns</div>
+<table class="tbl"><thead><tr><th>Name</th><th>Type</th></tr></thead><tbody>
+<tr><td>region</td><td>string</td></tr>
+<tr><td>paid</td><td>decimal</td></tr>
+<tr><td>pending</td><td>decimal</td></tr>
+<tr><td>refunded</td><td>decimal</td></tr>
+</tbody></table>
+<div class="note">4 rows × 4 columns · sorted by value.</div>
+<div class="note">Warnings start above 50 columns or 10,000,000 cells; errors above 1,000 or 100,000,000.</div></div></div>
+    <div class="crop crop-360"><div class="ch">C · Renamed column (value collides with a key)</div><div class="cb"><div class="sec">Output columns</div>
+<table class="tbl"><thead><tr><th>Name</th><th>Type</th></tr></thead><tbody>
+<tr><td>channel</td><td>string</td></tr>
+<tr><td>web_2 <span class="note">renamed</span></td><td>decimal</td></tr>
+<tr><td>store</td><td>decimal</td></tr>
+<tr><td>partner</td><td>decimal</td></tr>
+</tbody></table>
+<div class="note">4 rows × 4 columns · 1 value already used a name; a numeric suffix was added.</div>
+<div class="note">Warning: pivot.renamedColumns; Apply stays enabled.</div></div></div>
+    <div class="crop crop-360"><div class="ch">D · Wide warning (57 values → 58 columns)</div><div class="cb"><div class="sec">Output columns</div>
+<div class="banner warn"><span>▲</span><div><b>The pivot produces 4 row(s) × 58 column(s).</b> Preview before applying.</div></div>
+<table class="tbl"><thead><tr><th>Name</th><th>Type</th></tr></thead><tbody>
+<tr><td>region</td><td>string</td></tr>
+<tr><td>SAVE10</td><td>decimal</td></tr>
+<tr><td>SAVE20</td><td>decimal</td></tr>
+<tr><td>WELCOME</td><td>decimal</td></tr>
+<tr><td>region_2 <span class="note">renamed</span></td><td>decimal</td></tr>
+<tr><td colspan="2" class="note">… 53 more columns (58 total)</td></tr>
+</tbody></table>
+<div class="note">Warnings start above 50 columns or 10,000,000 cells. Apply stays enabled.</div></div></div>
+    <div class="crop crop-360"><div class="ch">E · Hard column error (7,992 values)</div><div class="cb"><div class="sec">Output columns</div>
+<div class="banner err"><span>✕</span><div><b>The pivot column has 7,992 distinct values; at most 1,000 columns are supported.</b> Filter the pivot column or aggregate first.</div></div>
+<div class="note">Errors start above 1,000 columns or 100,000,000 cells; Apply is disabled.</div></div></div>
+    <div class="crop crop-360"><div class="ch">F · Hard cell error (1M × 200)</div><div class="cb"><div class="sec">Output columns</div>
+<div class="banner err"><span>✕</span><div><b>The pivot would produce 1,000,000 rows × 200 columns; at most 100,000,000 cells are supported.</b> Filter the data or choose a lower-cardinality pivot column.</div></div>
+<div class="note">Cell count = rows × all output columns; Apply is disabled.</div></div></div>
+    <div class="crop crop-360"><div class="ch">G · Empty-string pivot value → (empty)</div><div class="cb"><div class="sec">Output columns</div>
+<table class="tbl"><thead><tr><th>Name</th><th>Type</th></tr></thead><tbody>
+<tr><td>region</td><td>string</td></tr>
+<tr><td>(empty)</td><td>decimal</td></tr>
+<tr><td>(empty)_2 <span class="note">renamed</span></td><td>decimal</td></tr>
+</tbody></table>
+<div class="note">Pivot value "" → header (empty); a collision gets (empty)_2 (engine D7).</div></div></div>
+  </div>
+  <div class="frame-caption">A dan B adalah state yang sama sebelum/sesudah <span class="mono">Preview changes</span>.
+  C = rename warning (Apply enabled); D = wide warning (Apply enabled); E/F = hard errors (Apply disabled);
+  G = engine header <span class="mono">(empty)</span>/<span class="mono">(empty)_2</span>. Wide menampilkan 5 kolom
+  (1 key + 4 derived) sehingga sisa 53 dari 58. Tidak ada state "previewed" palsu di A.</div>
+</section>
+<section class="screen" id="crop-pv2">
+  <div class="screen-head"><span class="screen-num">CROP-PV2</span><h2>Edge states — diagnostics, stale, run failure</h2>
+    <span class="purpose">Satu run = satu set diagnostic; empty input, all-NULL, applied, run failed, preview stale.</span><span class="state-tag">PV-D1…D5, PV-L3, PV-P7, PV-O10</span></div>
+  <div class="crop-wrap">
+    <div class="crop crop-400"><div class="ch">Diagnostics — wide run (4 row × 58 col, 1 rename)</div><div class="cb">
+      <div class="rowline"><span class="f"><b>pivot.wideOutput</b><br><span class="note">The pivot produces 4 row(s) × 58 column(s). Preview before applying.</span></span><span class="name">warn</span></div>
+      <div class="rowline"><span class="f"><b>pivot.renamedColumns</b><br><span class="note">1 pivot value(s) produced a column name that was already taken; a numeric suffix was added.</span></span><span class="name">warn</span></div>
+      <div class="rowline"><span class="f"><b>pivot.nullPivotValues</b><br><span class="note">2 row(s) have a NULL value in the pivot column; those rows are not included in the matrix.</span></span><span class="name">warn</span></div>
+      <div class="rowline"><span class="f"><b>pivot.nullKeys</b><br><span class="note">1 row(s) have a NULL key; NULL keys form their own row.</span></span><span class="name">warn</span></div>
+    </div></div>
+    <div class="crop crop-400"><div class="ch">Empty input — info, key-only schema</div><div class="cb">
+      <div class="banner info"><span>ⓘ</span><div><b>Input has no rows</b>The pivot produced no rows. Output schema keeps only the row keys.</div></div>
+      <table class="tbl"><thead><tr><th>Name</th><th>Type</th></tr></thead><tbody><tr><td>region</td><td>string</td></tr></tbody></table>
+      <div class="note">pivot.emptyInput is severity info, not a warning; Apply stays enabled.</div>
+    </div></div>
+    <div class="crop crop-400"><div class="ch">All pivot values NULL — hard error</div><div class="cb">
+      <div class="banner err"><span>✕</span><div><b>Pivot can't run</b>Every row has a NULL value in the pivot column 'status'; there is nothing to pivot (7,992 row(s) affected).</div></div>
+      <div class="note">Rows exist but no usable pivot value: engine D9 returns an error, not an empty matrix.</div>
+    </div></div>
+    <div class="crop crop-400"><div class="ch">Applied — stale (node stale)</div><div class="cb">
+      <div class="banner warn"><span>▲</span><div><b>Applied — run to update.</b>The step and downstream nodes are stale. Nothing was executed.</div></div>
+      <div class="rowline"><span class="f">Pivot node badge</span><span class="name">stale</span></div>
+      <div class="note">Run enabled; Revert enabled only when the draft is dirty.</div>
+    </div></div>
+    <div class="crop crop-400"><div class="ch">Run failed — limit found at Run (PV-P7)</div><div class="cb">
+      <div class="banner err"><span>✕</span><div><b>Pivot can't run</b>The pivot column has 7,992 distinct values; at most 1,000 columns are supported. Filter the pivot column or aggregate first.</div></div>
+      <div class="rowline"><span class="f">Pivot node badge</span><span class="name">failed</span></div>
+      <div class="rowline"><span class="f">Diagnostics code</span><span class="name">operation.invalidConfiguration</span></div>
+      <div class="note">Terjadi bila Apply tanpa preview lalu Run; perbaiki kolom, Preview lagi, lalu Apply/Run.</div>
+    </div></div>
+    <div class="crop crop-400"><div class="ch">Preview out of date after edit (PV-O10)</div><div class="cb"><div class="sec">Output columns</div>
+<div class="banner warn"><span>▲</span><div><b>Preview out of date</b>The configuration changed after the last preview. Preview changes again to see output columns.</div></div>
+<div class="emptybox"><b>Preview out of date</b><br>The previous column list is hidden so it cannot be mistaken for the current configuration.</div>
+      <div class="note">Tabel lama disembunyikan; Apply enabled bila struktur valid. P6-010 wajib menginvalidasi outcome.</div>
+    </div></div>
+  </div>
+  <div class="frame-caption">Diagnostics tidak menambah banner per-baris. Setiap panel = satu run/state; tidak ada kombinasi
+  <span class="mono">emptyInput</span> + warning lain yang mustahil. Copy error = hasil presentation adapter (§7.4).</div>
+</section>
+<section class="screen" id="crop-pv3">
+  <div class="screen-head"><span class="screen-num">CROP-PV3</span><h2>Explore — <span class="mono">distinct ≥N</span> sampled (P6-005)</h2>
+    <span class="purpose">Copy-only: sampled = lower bound; full profile unchanged; tooltip, bukan baris baru.</span><span class="state-tag">PV-X1…X4</span></div>
+  <div class="crop-wrap">
+    <div class="crop crop-640"><div class="ch">Profile list + detail — quick sample 10,000 of 248,310</div><div class="cb profile-snippet">
+      <div class="col-row"><span class="col-name">total</span><span class="col-meta">decimal · missing 0 (sample) · <b>distinct ≥ 3,412</b></span></div>
+      <div class="col-row" style="background:var(--ds-accent-muted)"><span class="col-name">status</span><span class="col-meta">string · missing 0 (sample) · <b>distinct ≥ 5</b></span></div>
+      <div class="col-row"><span class="col-name">discount</span><span class="col-meta">decimal · missing 500 (sample) · <b>distinct ≥ 812</b></span></div>
+      <div style="margin-top:8px" class="kv"><span class="k">Distinct</span><span><b>≥ 5 · sampled</b></span><span class="k">Sample rows</span><span>10,000 of 248,310</span></div>
+      <div class="note" style="margin-top:4px" title="Lower bound from a sample of 10,000 of 248,310 rows.">ⓘ Tooltip: lower bound from a sample of 10,000 of 248,310 rows. No extra caption line.</div>
+    </div></div>
+    <div class="crop crop-400"><div class="ch">Full profile — unchanged</div><div class="cb profile-snippet">
+      <div class="col-row"><span class="col-name">status</span><span class="col-meta">string · missing 0 · <b>distinct 5</b></span></div>
+      <div class="kv" style="margin-top:8px"><span class="k">Distinct</span><span><b>5</b></span><span class="k">Rows scanned</span><span>248,310</span></div>
+      <div class="note" style="margin-top:5px">No <span class="mono">≥</span> and no "sampled" on an exact scan.</div>
+    </div></div>
+  </div>
+  <div class="frame-caption">Hanya teks: meta <span class="mono">distinct ≥ 3,412</span> (tanpa <span class="mono">· sampled</span>;
+  <span class="mono">(sample)</span> sudah ada) dan detail <span class="mono">≥ 5 · sampled</span>; tooltip menambah basis.
+  Tidak ada baris/caption baru; uji <span class="mono">lineLimit(1)</span> di 320 px.</div>
+</section>
+<section class="screen" id="crop-pv4">
+  <div class="screen-head"><span class="screen-num">CROP-PV4</span><h2>Q1 node palette + N-15 chip fix (PROPOSALS)</h2>
+    <span class="purpose">Owner decisions Q-P2/Q-P3; tokens.md untouched; all status chips.</span><span class="state-tag">Q-P2 · Q-P3</span></div>
+  <div class="crop-wrap">
+    <div class="crop crop-640"><div class="ch">Q1 — reshape family (proposal only)</div><div class="cb"><div class="swatches">
+  <div class="swatch"><span class="bar" style="background:#4F6D8C"></span><span><span class="nm">Aggregate</span><br><span class="raw">#4F6D8C / #8FB0CC · 5.39 / 6.67</span></span></div>
+  <div class="swatch"><span class="bar" style="background:#9A4D8F"></span><span><span class="nm">Unpivot</span><br><span class="raw">#9A4D8F / #C98BBF · 5.48 / 5.71</span></span></div>
+  <div class="swatch"><span class="bar" style="background:#5C7C6B"></span><span><span class="nm">Pivot</span><br><span class="raw">#5C7C6B / #93BFA7 · 4.61 / 7.39</span></span></div>
+  <div class="swatch"><span class="bar" style="background:var(--ds-text-secondary)"></span><span><span class="nm">Calculated field</span><br><span class="raw">neutral text-secondary</span></span></div>
+</div>
+      <div class="note" style="margin-top:6px">Kontras non-teks terhadap surface light/dark; semua ≥ 3:1. Warna tetap bukan satu-satunya penanda: ikon + label. Ikon fallback <span class="mono">tablecells</span> ditolak.</div>
+    </div></div>
+    <div class="crop crop-640"><div class="ch">N-15 — all status chips on a selected dark row</div><div class="cb">
+      <div class="frame" data-theme="dark" style="width:auto;height:auto;display:block;border:0;border-radius:0;box-shadow:none;overflow:visible;background:var(--ds-surface)">
+        <div class="chipdemo sel"><span class="st st-idle-current">◌ idle</span><span class="st st-ok-current">✓ ok</span><span class="st st-warn-current">▲ warn</span><span class="st st-err-current">✕ error</span><span class="ratio">current dark 3.86:1 · light 4.52:1</span></div>
+        <div class="chipdemo sel" style="background:color-mix(in srgb,var(--ds-accent) 22%, transparent)"><span class="st st-idle-proposed">◌ idle</span><span class="st st-ok-proposed">✓ ok</span><span class="st st-warn-proposed">▲ warn</span><span class="st st-err-proposed">✕ error</span><span class="ratio">proposed dark 5.90:1 · light 6.35:1</span></div>
+      </div>
+      <div class="note">Proposal: <b>semua</b> chip status memakai <span class="mono">surface-elevated</span> + <span class="mono">border</span>, jadi kontras tidak bergantung baris di bawahnya. Nilai token tidak berubah; klaim FROZEN 4,93 (surface) vs 3,86 (selected) direkonsiliasi.</div>
+    </div></div>
+  </div>
+  <div class="frame-caption">Kedua crop adalah <b>proposal</b>, bukan kontrak: `docs/design/tokens.md` dan `docs/design/FROZEN.md` sengaja tidak diubah.
+  Bila owner menolak, Pivot memakai netral dan N-15 tetap backlog.</div>
+</section>
+</div>
+</body>
+</html>
